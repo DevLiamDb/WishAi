@@ -1,0 +1,209 @@
+"""
+Sécurité mémoire/température pendant l'entraînement — WishAI.
+
+Utilisé par nanogpt_bpe.py (boucle principale). Communique avec
+monitor.py et go.py via system/control.json (3 phases : alerte,
+pause, critique — voir src/protection.py pour les seuils par niveau).
+"""
+
+import os
+import sys
+import time
+import json
+import subprocess as _sp
+
+import torch
+import psutil
+
+_CORE_DIR = os.path.dirname(os.path.abspath(__file__))
+_SRC_DIR  = os.path.dirname(_CORE_DIR)
+_ROOT_DIR = os.path.dirname(_SRC_DIR)
+_SYS_DIR  = os.path.join(_ROOT_DIR, "system")
+
+CONTROL_FILE = os.path.join(_SYS_DIR, "control.json")
+CONFIG_FILE  = os.path.join(_ROOT_DIR, "config.json")
+
+sys.path.insert(0, _SRC_DIR)
+from protection import charger_seuils as _charger_seuils
+
+_PROT_SEUILS, _PROT_NIVEAU = _charger_seuils(CONFIG_FILE)
+
+# Limites recalculées selon le matériel réel — voir configurer_limites_memoire()
+LIMITE_VRAM_GO = 5.0
+LIMITE_RAM_GO  = 14.0
+
+# Flag phase 1 — activé par check_securite(), lu par la boucle principale
+_ralentir = False
+
+
+def _ecrire_control(commande, **extra):
+    data = {"commande": commande, "timestamp": time.time()}
+    data.update(extra)
+    # Ecriture atomique : on ecrit dans un .tmp puis on remplace d'un coup,
+    # pour qu'un lecteur ne tombe jamais sur un control.json a moitie ecrit.
+    try:
+        tmp = CONTROL_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(tmp, CONTROL_FILE)
+    except Exception:
+        pass
+
+
+def _lire_control():
+    try:
+        with open(CONTROL_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {"commande": "run"}
+
+
+def configurer_limites_memoire(vram_total_go, ram_total_go):
+    """Calcule la limite VRAM à 85% du total."""
+    global LIMITE_VRAM_GO, LIMITE_RAM_GO
+    if vram_total_go > 0:
+        LIMITE_VRAM_GO = round(vram_total_go * 0.85, 1)
+    # RAM gérée via pourcentage dans check_securite() — LIMITE_RAM_GO garde
+    # son rôle de seuil absolu de dernier recours
+    LIMITE_RAM_GO = round(ram_total_go * 0.96, 1)
+
+
+def lire_vram_systeme():
+    """Lit la VRAM utilisée (en Go) via nvidia-smi."""
+    try:
+        r = _sp.run(
+            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=2
+        )
+        return float(r.stdout.strip()) / 1024
+    except Exception:
+        if torch.cuda.is_available():
+            return torch.cuda.memory_allocated() / 1e9
+        return 0.0
+
+
+def lire_temp_gpu():
+    """Lit la température du GPU (en °C) via nvidia-smi."""
+    try:
+        r = _sp.run(
+            ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=2
+        )
+        return int(r.stdout.strip())
+    except Exception:
+        return 0
+
+
+def get_memoire():
+    """Retourne un dict avec toutes les infos mémoire et CPU."""
+    vram_utilise = lire_vram_systeme()
+    vram_total   = (torch.cuda.get_device_properties(0).total_memory / 1e9
+                    if torch.cuda.is_available() else 6.0)
+    ram          = psutil.virtual_memory()
+    return {
+        "vram_go"      : round(vram_utilise, 2),
+        "vram_total_go": round(vram_total, 2),
+        "ram_go"       : round(ram.used / 1e9, 2),
+        "ram_total_go" : round(ram.total / 1e9, 2),
+        "vram_pct"     : round(vram_utilise / vram_total * 100, 1) if vram_total > 0 else 0,
+        "ram_pct"      : round(ram.percent, 1),
+        "cpu_pct"      : round(psutil.cpu_percent(interval=None), 1),
+    }
+
+
+def ralentir_actif():
+    """Etat du flag phase-1 — la boucle principale ajoute un sleep si True."""
+    return _ralentir
+
+
+def ralentir_ms():
+    """Nombre de ms à ajouter par itération quand ralentir_actif() est True."""
+    return _PROT_SEUILS["ralentir_ms"]
+
+
+def check_securite(log_data, log_file):
+    """
+    Vérifie RAM, VRAM et température selon le niveau de protection choisi.
+
+    3 phases :
+      Phase 1 — alerte    : met _ralentir=True, la boucle principale ajoute un sleep
+      Phase 2 — pause     : reste en vie, attend signal "resume" de monitor.py
+      Phase 3 — critique  : sauvegarde checkpoint, écrit "arret_critique", retourne False
+                            → go.py relance automatiquement depuis le checkpoint
+
+    log_data / log_file : dict de log en cours + son chemin sur disque, pour que
+    cette fonction puisse y écrire le statut (arret_critique / pause / entrainement).
+
+    Retourne True (continuer) ou False (arrêt, go.py prend le relais).
+    """
+    global _ralentir
+    s    = _PROT_SEUILS
+    mem  = get_memoire()
+    temp = lire_temp_gpu()
+    ram_pct = mem["ram_pct"]
+
+    def _ecrire_log(status):
+        log_data["status"]      = status
+        log_data["last_update"] = time.time()
+        try:
+            with open(log_file, "w", encoding="utf-8") as f:
+                json.dump(log_data, f, ensure_ascii=False)
+        except Exception:
+            pass
+
+    # ── Phase 3 : critique — arrêt + reprise automatique ─────────
+    crit_ram  = ram_pct >= s["critique_ram"]
+    crit_temp = temp > 0 and temp >= s["critique_temp"]
+    if crit_ram or crit_temp:
+        raison = []
+        if crit_ram:  raison.append(f"RAM {ram_pct:.1f}% ≥ {s['critique_ram']}%")
+        if crit_temp: raison.append(f"GPU {temp}°C ≥ {s['critique_temp']}°C")
+        raison_str = " + ".join(raison)
+        print(f"\n🔴 CRITIQUE : {raison_str}")
+        print("   Arrêt propre — reprise automatique dès que les conditions s'améliorent")
+        _ecrire_log("arret_critique")
+        _ecrire_control("arret_critique", raison=raison_str)
+        return False  # go.py attend le signal "reprendre" de monitor.py
+
+    # ── Phase 2 : pause — reste en vie, attend reprise ───────────
+    pause_ram  = ram_pct >= s["pause_ram"]
+    if pause_ram:
+        raison = f"RAM {ram_pct:.1f}% ≥ {s['pause_ram']}%"
+        print(f"\n⏸️  PAUSE : {raison}")
+        print("   En attente de libération mémoire (monitor.py surveille)...")
+        _ecrire_log("pause")
+        _ecrire_control("pause", raison=raison)
+
+        # Boucle d'attente — monitor.py écrira "resume" quand c'est OK
+        while True:
+            time.sleep(4)
+            ctrl = _lire_control()
+            if ctrl.get("commande") == "resume":
+                print(f"   ▶️  Reprise — RAM {psutil.virtual_memory().percent:.1f}%  GPU {lire_temp_gpu()}°C")
+                _ecrire_log("entrainement")
+                _ralentir = False
+                break
+
+    # ── Phase 1 : alerte — ralentit via _ralentir ────────────────
+    if ram_pct >= s["alerte_ram"]:
+        if not _ralentir:
+            print(f"\n🟡 ALERTE : RAM {ram_pct:.1f}% ≥ {s['alerte_ram']}% "
+                  f"— ralentissement activé (ferme des apps !)")
+        _ralentir = True
+    else:
+        if _ralentir:
+            print(f"\n🟢 RAM revenue à {ram_pct:.1f}% — vitesse normale")
+        _ralentir = False
+
+    # ── VRAM ─────────────────────────────────────────────────────
+    if mem["vram_go"] > LIMITE_VRAM_GO:
+        print(f"\n🚨 VRAM {mem['vram_go']:.2f} Go > {LIMITE_VRAM_GO} Go — arrêt propre")
+        return False
+    elif mem["vram_go"] > LIMITE_VRAM_GO - 0.5:
+        torch.cuda.empty_cache()
+        time.sleep(3)
+    elif mem["vram_go"] > LIMITE_VRAM_GO - 1.0:
+        torch.cuda.empty_cache()
+        time.sleep(1)
+
+    return True

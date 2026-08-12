@@ -1,0 +1,17 @@
+# Dépendances principales
+torch>=2.0.0
+numpy
+safetensors
+psutil
+requests
+datasets
+huggingface_hub
+
+# Exportation
+gguf
+onnx
+onnxscript
+
+# Options (surveillance GPU)
+gputil
+pynvml
