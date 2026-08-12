@@ -22,17 +22,6 @@
     "curated": true
   },
   {
-    "id": "fr_culturax",
-    "nom": "CulturaX FR",
-    "desc": "Dataset français récent de très haute qualité. Le meilleur pour le français.",
-    "lang": "Français",
-    "hf_lang": "fr",
-    "flag": "🇫🇷",
-    "domain": "Web",
-    "sval": 500,
-    "curated": true
-  },
-  {
     "id": "fr_gutenberg",
     "nom": "Project Gutenberg FR",
     "desc": "Livres classiques français (Hugo, Zola, Verne...) en domaine public.",
@@ -44,18 +33,6 @@
     "curated": true
   },
   {
-    "id": "fr_oscar",
-    "nom": "OSCAR FR",
-    "desc": "Grand corpus web en français. Compte HuggingFace requis.",
-    "lang": "Français",
-    "hf_lang": "fr",
-    "flag": "🇫🇷",
-    "domain": "Web",
-    "sval": 500,
-    "gated": true,
-    "curated": true
-  },
-  {
     "id": "fr_cc",
     "nom": "Common Crawl FR",
     "desc": "Web brut extrait directement depuis Common Crawl. Quantité massive.",
@@ -64,19 +41,6 @@
     "flag": "🇫🇷",
     "domain": "Web",
     "sval": 1000,
-    "curated": true
-  },
-  {
-    "id": "fr_wikisource",
-    "nom": "Wikisource Français",
-    "desc": "Textes littéraires libres de droits hébergés sur Wikisource : poèmes, essais, discours.",
-    "lang": "Français",
-    "hf_lang": "fr",
-    "flag": "🇫🇷",
-    "domain": "Littérature",
-    "sval": 100,
-    "raw": true,
-    "raw_id": "Scholarpedia/wikisource",
     "curated": true
   },
   {
@@ -179,19 +143,6 @@
     "curated": true
   },
   {
-    "id": "en_gutenberg",
-    "nom": "Project Gutenberg Anglais",
-    "desc": "50 000+ livres classiques libres de droits : Shakespeare, Dickens, Austen...",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Littérature",
-    "sval": 500,
-    "raw": true,
-    "raw_id": "pgcorpus/gutenberg",
-    "curated": true
-  },
-  {
     "id": "en_books3",
     "nom": "Books3 (The Pile)",
     "desc": "200 000+ livres complets numérisés. La plus grande bibliothèque numérique ouverte.",
@@ -202,28 +153,6 @@
     "sval": 500,
     "raw": true,
     "raw_id": "the_pile_books3",
-    "curated": true
-  },
-  {
-    "id": "code_stack",
-    "nom": "The Stack — Python",
-    "desc": "Immense corpus de code Python propre issu de GitHub. Pour un Copilot.",
-    "lang": "Code",
-    "hf_lang": "en",
-    "flag": "💻",
-    "domain": "Programmation",
-    "sval": 500,
-    "curated": true
-  },
-  {
-    "id": "code_stack_js",
-    "nom": "The Stack — JS/HTML/CSS",
-    "desc": "Code JavaScript, HTML et CSS propre issu de GitHub.",
-    "lang": "Code",
-    "hf_lang": "en",
-    "flag": "💻",
-    "domain": "Programmation",
-    "sval": 500,
     "curated": true
   },
   {
@@ -246,18 +175,6 @@
     "flag": "💻",
     "domain": "Programmation",
     "sval": 300,
-    "curated": true
-  },
-  {
-    "id": "code_starcoder",
-    "nom": "StarCoder Data",
-    "desc": "Données de code multi-langage de haute qualité. Compte HF requis.",
-    "lang": "Code",
-    "hf_lang": "en",
-    "flag": "💻",
-    "domain": "Programmation",
-    "sval": 500,
-    "gated": true,
     "curated": true
   },
   {
@@ -386,19 +303,6 @@
     "curated": true
   },
   {
-    "id": "inst_lmsys",
-    "nom": "LMSYS-Chat-1M",
-    "desc": "1 million de vraies conversations avec des LLMs. Le dataset de chat le plus réaliste.",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Instructions",
-    "sval": 300,
-    "raw": true,
-    "raw_id": "lmsys/lmsys-chat-1m",
-    "curated": true
-  },
-  {
     "id": "inst_oasst",
     "nom": "OpenAssistant OASST1",
     "desc": "Conversations humaines annotées pour l'alignement. Qualité exceptionnelle.",
@@ -493,19 +397,6 @@
     "curated": true
   },
   {
-    "id": "news_wikinews",
-    "nom": "Wikinews",
-    "desc": "Actualités open-source de Wikimedia. Multilingue et bien structuré.",
-    "lang": "Multilingue",
-    "hf_lang": "multi",
-    "flag": "🌍",
-    "domain": "Actualités",
-    "sval": 100,
-    "raw": true,
-    "raw_id": "rceborg/wikinews-multilingual",
-    "curated": true
-  },
-  {
     "id": "multi_cc",
     "nom": "Common Crawl Multilingue",
     "desc": "Web brut dans toutes les langues. Extrêmement massif.",
@@ -594,19 +485,6 @@
     "curated": true
   },
   {
-    "id": "fr_legal",
-    "nom": "Textes Juridiques FR",
-    "desc": "Lois, décrets, jurisprudence et codes français. Corpus juridique complet issu de Légifrance et du Journal Officiel.",
-    "lang": "Français",
-    "hf_lang": "fr",
-    "flag": "🇫🇷",
-    "domain": "Droit",
-    "sval": 200,
-    "raw": true,
-    "raw_id": "joelito/french_legal_corpus",
-    "curated": true
-  },
-  {
     "id": "fr_europarl",
     "nom": "Europarl Français",
     "desc": "Débats du Parlement Européen en français. Langue formelle et politique, parfait pour la traduction et le style institutionnel.",
@@ -617,45 +495,6 @@
     "sval": 200,
     "raw": true,
     "raw_id": "Helsinki-NLP/europarl",
-    "curated": true
-  },
-  {
-    "id": "fr_openhermes",
-    "nom": "OpenHermes Français",
-    "desc": "Dataset d'instructions et de dialogues synthétiques traduit en français. Basé sur OpenHermes 2.5, très utilisé pour les LLM français.",
-    "lang": "Français",
-    "hf_lang": "fr",
-    "flag": "🇫🇷",
-    "domain": "Instructions",
-    "sval": 150,
-    "raw": true,
-    "raw_id": "jpacifico/french-instruct",
-    "curated": true
-  },
-  {
-    "id": "fr_cabernet",
-    "nom": "CaBeRNet FR",
-    "desc": "Corpus de français écrit natif : littérature contemporaine, blogs, forums. Naturel et diversifié pour capturer la langue française actuelle.",
-    "lang": "Français",
-    "hf_lang": "fr",
-    "flag": "🇫🇷",
-    "domain": "Web",
-    "sval": 200,
-    "raw": true,
-    "raw_id": "Nicolas-BZRD/Collected_French_texts_Web",
-    "curated": true
-  },
-  {
-    "id": "fr_storiesdev",
-    "nom": "Histoires Françaises",
-    "desc": "Collection de nouvelles et histoires courtes en français. Parfait pour entraîner la créativité et la narration.",
-    "lang": "Français",
-    "hf_lang": "fr",
-    "flag": "🇫🇷",
-    "domain": "Littérature",
-    "sval": 100,
-    "raw": true,
-    "raw_id": "Nicolas-BZRD/Collected_French_texts_Web",
     "curated": true
   },
   {
@@ -828,19 +667,6 @@
     "curated": true
   },
   {
-    "id": "code_stack_v2",
-    "nom": "The Stack v2",
-    "desc": "Version améliorée de The Stack : 67TB de code provenant de GitHub dans plus de 600 langages. Le plus grand dataset de code open-source.",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Programmation",
-    "sval": 500,
-    "raw": true,
-    "raw_id": "bigcode/the-stack-v2",
-    "curated": true
-  },
-  {
     "id": "code_python_inst",
     "nom": "Python Code Instructions",
     "desc": "18k instructions Python avec code commenté, généré à partir de questions StackOverflow et GitHub Copilot prompts.",
@@ -919,19 +745,6 @@
     "curated": true
   },
   {
-    "id": "code_rust",
-    "nom": "Rust Code",
-    "desc": "Codebase Rust extrait de GitHub et crates.io. Excellent pour apprendre les patterns de code systèmes et Rust idiomatique.",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Programmation",
-    "sval": 200,
-    "raw": true,
-    "raw_id": "the-stack-smol",
-    "curated": true
-  },
-  {
     "id": "math_gsm8k",
     "nom": "GSM8K — Maths Primaire",
     "desc": "8.5k problèmes de maths niveau primaire/collège avec solutions en langage naturel. Référence absolue pour le raisonnement mathématique.",
@@ -997,58 +810,6 @@
     "curated": true
   },
   {
-    "id": "sci_s2orc",
-    "nom": "Semantic Scholar ORC",
-    "desc": "81M papiers académiques full-text de Semantic Scholar. Le plus grand corpus de littérature scientifique ouverte.",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Science",
-    "sval": 500,
-    "raw": true,
-    "raw_id": "allenai/s2orc",
-    "curated": true
-  },
-  {
-    "id": "sci_openreview",
-    "nom": "OpenReview Papers",
-    "desc": "Papiers soumis à NeurIPS, ICLR, ICML avec reviews. Permet d'apprendre la structure des papiers ML et les critiques scientifiques.",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Science",
-    "sval": 100,
-    "raw": true,
-    "raw_id": "openreview-archive/openreview",
-    "curated": true
-  },
-  {
-    "id": "sci_biology",
-    "nom": "Biology Literature",
-    "desc": "Articles biologiques de PubMed Central couvrant génomique, protéomique, biochimie et biologie moléculaire.",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Science",
-    "sval": 200,
-    "raw": true,
-    "raw_id": "bigbio/pubmed",
-    "curated": true
-  },
-  {
-    "id": "sci_chemistry",
-    "nom": "ChemRxiv Preprints",
-    "desc": "Préprints de chimie : synthèse, réactions, matériaux, chimie computationnelle. Base de données de ChemRxiv.",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Science",
-    "sval": 100,
-    "raw": true,
-    "raw_id": "chemrxiv",
-    "curated": true
-  },
-  {
     "id": "sci_medical_qa",
     "nom": "MedQA",
     "desc": "Questions d'examens médicaux USMLE avec explications. 12k QCM de niveau médecin généraliste / spécialiste.",
@@ -1059,19 +820,6 @@
     "sval": 30,
     "raw": true,
     "raw_id": "GBaker/MedQA-USMLE-4-options",
-    "curated": true
-  },
-  {
-    "id": "sci_clinical_notes",
-    "nom": "Clinical Notes",
-    "desc": "Notes cliniques anonymisées de MIMIC-III. Rapports de médecins, diagnostics, prescriptions. Langue médicale spécialisée.",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Médecine",
-    "sval": 200,
-    "raw": true,
-    "raw_id": "physionet/mimic-iv-note",
     "curated": true
   },
   {
@@ -1413,19 +1161,6 @@
     "curated": true
   },
   {
-    "id": "multi_flores",
-    "nom": "FLORES-200",
-    "desc": "Benchmark de traduction dans 200 langues dont des langues rares. 1k phrases de Wikipedia traduit par des humains. Meta AI.",
-    "lang": "Multilingue",
-    "hf_lang": "multi",
-    "flag": "🌍",
-    "domain": "Traduction",
-    "sval": 10,
-    "raw": true,
-    "raw_id": "facebook/flores",
-    "curated": true
-  },
-  {
     "id": "multi_tatoeba",
     "nom": "Tatoeba — Phrases Parallèles",
     "desc": "10M+ paires de phrases dans 400 langues. Créées par la communauté, idéales pour la traduction et l'apprentissage multilingue.",
@@ -1491,32 +1226,6 @@
     "curated": true
   },
   {
-    "id": "hist_wiki_events",
-    "nom": "WikiEvents — Histoire",
-    "desc": "Chronologie d'événements historiques extraite de Wikipedia. Dates, lieux, personnages. Parfait pour l'histoire mondiale.",
-    "lang": "Multilingue",
-    "hf_lang": "multi",
-    "flag": "🌍",
-    "domain": "Histoire",
-    "sval": 50,
-    "raw": true,
-    "raw_id": "wikidata",
-    "curated": true
-  },
-  {
-    "id": "phil_texts",
-    "nom": "Textes Philosophiques",
-    "desc": "Œuvres philosophiques numérisées : Platon, Kant, Nietzsche, Descartes, Spinoza. Sources Project Gutenberg et Wikisource.",
-    "lang": "Multilingue",
-    "hf_lang": "multi",
-    "flag": "🌍",
-    "domain": "Philosophie",
-    "sval": 100,
-    "raw": true,
-    "raw_id": "philosopherq/philosopher",
-    "curated": true
-  },
-  {
     "id": "edu_textbooks",
     "nom": "Open Textbooks",
     "desc": "Manuels scolaires open-source : mathématiques, physique, chimie, biologie, économie. Niveau lycée à universitaire.",
@@ -1569,32 +1278,6 @@
     "curated": true
   },
   {
-    "id": "lit_gutenberg_multi",
-    "nom": "Project Gutenberg Multi",
-    "desc": "70k livres du domaine public en 50+ langues. Classiques de la littérature mondiale : Dickens, Hugo, Cervantes, Tolstoï.",
-    "lang": "Multilingue",
-    "hf_lang": "multi",
-    "flag": "🌍",
-    "domain": "Littérature",
-    "sval": 300,
-    "raw": true,
-    "raw_id": "gutenberg",
-    "curated": true
-  },
-  {
-    "id": "lit_fanfiction",
-    "nom": "FanFiction Stories",
-    "desc": "Histoires de fans en anglais : fantasy, romance, sci-fi, crossovers. Créativité libre, style narratif varié.",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Littérature",
-    "sval": 200,
-    "raw": true,
-    "raw_id": "thefountainhead/fanfic",
-    "curated": true
-  },
-  {
     "id": "lit_poetry",
     "nom": "Poetry Foundation",
     "desc": "Poèmes en anglais de la Poetry Foundation : 10k poèmes classiques et contemporains avec métadonnées auteur/époque.",
@@ -1605,19 +1288,6 @@
     "sval": 30,
     "raw": true,
     "raw_id": "merve/poetry",
-    "curated": true
-  },
-  {
-    "id": "lit_screenplays",
-    "nom": "Movie Scripts",
-    "desc": "Scénarios de films et séries : dialogues naturels, descriptions de scènes. Parfait pour apprendre le style conversationnel cinématographique.",
-    "lang": "Anglais",
-    "hf_lang": "en",
-    "flag": "🇬🇧",
-    "domain": "Dialogues",
-    "sval": 100,
-    "raw": true,
-    "raw_id": "mattismegevand/cornell-movie-dialogs",
     "curated": true
   },
   {

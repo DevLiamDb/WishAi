@@ -6,12 +6,12 @@
 
 # 📚 Dataset Library — WishAI
 
-**135 curated datasets**, tested and organized by domain. Accessible directly from `library.html`.
+**109 curated datasets**, tested and organized by domain. Accessible directly from `library.html`.
 In addition to this selection: **150,000+ datasets** via live HuggingFace search, and thousands of GitHub repositories via the GitHub tab.
 
 ---
 
-## 🌐 Web & General Corpora (16)
+## 🌐 Web & General Corpora (13)
 
 | Dataset | Language | Description |
 |---------|----------|-------------|
@@ -24,10 +24,7 @@ In addition to this selection: **150,000+ datasets** via live HuggingFace search
 | **C4 (Google)** | 🇬🇧 | Clean web corpus used to train T5 and Flan. |
 | **Common Crawl English** | 🇬🇧 | Raw English web, extremely large. |
 | **mC4 French** | 🇫🇷 | Massive cleaned web text by Google. Ideal for lexical variety. |
-| **CulturaX FR** | 🇫🇷 | Recent very high quality French dataset. |
-| **OSCAR FR** | 🇫🇷 | Large French web corpus. *(HuggingFace account required)* |
 | **Common Crawl FR** | 🇫🇷 | Raw web extracted directly from Common Crawl. |
-| **CaBeRNet FR** | 🇫🇷 | Native corpus: contemporary literature, blogs, forums. |
 | **Common Crawl Multilingual** | 🌍 | Raw web in all languages. Extremely large. |
 | **mC4 Multilingual** | 🌍 | Multilingual version of C4: 101 languages, 26TB of clean text. |
 | **CC-100** | 🌍 | 100-language web crawl filtered from CommonCrawl. Base of XLM-R. |
@@ -70,24 +67,19 @@ In addition to this selection: **150,000+ datasets** via live HuggingFace search
 
 ---
 
-## 📚 Literature & Fiction (10)
+## 📚 Literature & Fiction (5)
 
 | Dataset | Language | Description |
 |---------|----------|-------------|
 | **Project Gutenberg FR** | 🇫🇷 | Hugo, Zola, Verne, Maupassant — public domain. |
-| **Project Gutenberg EN** | 🇬🇧 | Shakespeare, Dickens, Austen — 50,000+ books. |
-| **Project Gutenberg Multi** | 🌍 | 70k books in 50+ languages, world classics. |
-| **Wikisource French** | 🇫🇷 | Poems, essays, speeches, copyright-free. |
 | **Books3 (The Pile)** | 🇬🇧 | 200,000+ digitized books. |
 | **BookCorpus** | 🇬🇧 | 11k indie books. Base training data for BERT and GPT-2. |
 | **TinyStories** | 🇬🇧 | Simple stories. Ideal for small models. |
-| **French Stories** | 🇫🇷 | Short stories and novellas in French. |
-| **FanFiction Stories** | 🇬🇧 | Fantasy, romance, sci-fi — free narrative style. |
 | **Poetry Foundation** | 🇬🇧 | 10k classic and contemporary poems. |
 
 ---
 
-## 🤖 Instructions & Alignment (15)
+## 🤖 Instructions & Alignment (13)
 
 These datasets transform a raw model into an **assistant** capable of following instructions.
 
@@ -99,26 +91,20 @@ These datasets transform a raw model into an **assistant** capable of following 
 | **Evol-Instruct** | 🇬🇧 | 250k | Instructions evolved automatically by WizardLM. |
 | **UltraChat 200k** | 🇬🇧 | 200k | High quality synthetic conversations. |
 | **Helpful & Harmless RLHF** | 🇬🇧 | 170k | Anthropic: human comparisons for alignment. |
-| **LMSYS-Chat-1M** | 🇬🇧 | 1M | Real conversations with LLMs. |
 | **Capybara** | 🇬🇧 | — | 16 academic domains, multi-turn. |
 | **Airoboros** | 🇬🇧 | — | Self-generated: reasoning, code, creativity, math. |
 | **Dolly 15k** | 🇬🇧 | 15k | Written by real humans. Natural tone. |
 | **Alpaca Clean** | 🇬🇧 | 52k | Stanford. The original instruction tuning data. |
 | **OpenAssistant OASST1** | 🌍 | — | Annotated conversations. Exceptional quality. |
-| **OpenHermes French** | 🇫🇷 | — | OpenHermes translated into French. |
 | **SQuAD French** | 🇫🇷 | — | Reading comprehension in French. |
 | **SQuAD 2.0** | 🇬🇧 | 150k | Includes 50k unanswerable questions. |
 
 ---
 
-## 💻 Programming & Code (14)
+## 💻 Programming & Code (9)
 
 | Dataset | Specialty | Description |
 |---------|-----------|-------------|
-| **The Stack v2** | All languages | 67TB of GitHub code in 600+ languages. |
-| **The Stack — Python** | Python | Clean Python code from GitHub. |
-| **The Stack — JS/HTML/CSS** | Frontend | JavaScript, HTML, CSS from GitHub. |
-| **StarCoder Data** | Multi-lang | High quality multi-language code data. |
 | **CodeSearchNet** | Python | Code paired with its docstrings. |
 | **StackOverflow Q&A** | Debugging | Developer questions and answers. |
 | **CodeContests** | Competitive | Codeforces, AtCoder, HackerEarth — DeepMind. |
@@ -128,7 +114,6 @@ These datasets transform a raw model into an **assistant** capable of following 
 | **LeetCode Problems** | Algorithms | Algorithms and data structures. |
 | **Python Code Instructions** | Instructions | 18k commented Python instructions. |
 | **Jupyter Notebooks** | Data Science | Public Python notebooks from GitHub. |
-| **Rust Code** | Systems | Rust codebase from GitHub and crates.io. |
 
 ---
 
@@ -147,37 +132,31 @@ These datasets transform a raw model into an **assistant** capable of following 
 
 ---
 
-## 🔬 Science & Research (8)
+## 🔬 Science & Research (4)
 
 | Dataset | Domain | Description |
 |---------|--------|-------------|
-| **Semantic Scholar ORC** | All | 81M academic papers full-text. |
 | **peS2o** | All | 60M papers from Semantic Scholar. |
 | **ArXiv ML Papers** | ML/AI | Machine Learning research abstracts. |
-| **OpenReview Papers** | ML/AI | NeurIPS, ICLR, ICML with reviews. |
-| **Biology Literature** | Bio | PubMed Central — genomics, proteomics. |
-| **ChemRxiv Preprints** | Chemistry | Synthesis, reactions, materials. |
 | **OpenWebMath** | Math | High-level web mathematics. |
 | **Proof-Pile** | Math | Formal proofs and demonstrations. |
 
 ---
 
-## ⚕️ Medicine & Health (3)
+## ⚕️ Medicine & Health (2)
 
 | Dataset | Description |
 |---------|-------------|
 | **PubMed** | Reference medical and biological literature. |
 | **MedQA (USMLE)** | 12k medical exam MCQs with explanations. |
-| **Clinical Notes (MIMIC-III)** | Anonymized clinical notes from doctors. |
 
 ---
 
-## 💬 Dialogues & Conversations (8)
+## 💬 Dialogues & Conversations (7)
 
 | Dataset | Description |
 |---------|-------------|
 | **ShareGPT Conversations** | 90k real conversations with ChatGPT. |
-| **Movie Scripts** | Film and TV series screenplays. |
 | **DailyDialog** | High quality everyday conversations. |
 | **OpenSubtitles** | Millions of movie and series lines. |
 | **PersonaChat** | AI characters with personality traits. |
@@ -197,26 +176,24 @@ These datasets transform a raw model into an **assistant** capable of following 
 
 ---
 
-## 🔄 Multilingual Translation (5)
+## 🔄 Multilingual Translation (4)
 
 | Dataset | Languages | Description |
 |---------|-----------|-------------|
 | **OPUS-100** | 100 | Massive parallel translation corpus. |
 | **Tatoeba** | 400 | 10M+ sentence pairs created by the community. |
 | **ParaCrawl** | 23 → EN | Parallel corpus extracted from the web. |
-| **FLORES-200** | 200 | Translation benchmark by Meta AI. |
 | **Europarl French** | FR/EU | European Parliament debates. |
 
 ---
 
-## 📰 News & Press (4)
+## 📰 News & Press (3)
 
 | Dataset | Description |
 |---------|-------------|
 | **CC-News** | World news from Common Crawl. |
 | **CC-News Corpus** | 200k articles/day, 60+ languages. |
 | **French News** | Le Monde, Figaro, Libération, AFP. |
-| **Wikinews** | Open-source news from Wikimedia. |
 
 ---
 
@@ -231,24 +208,21 @@ These datasets transform a raw model into an **assistant** capable of following 
 
 ---
 
-## ⚖️ Law & Finance (4)
+## ⚖️ Law & Finance (3)
 
 | Dataset | Domain | Description |
 |---------|--------|-------------|
 | **The Pile of Law** | Law | 250GB of US, EU, UK case law. |
-| **French Legal Texts** | Law | Légifrance, Official Journal, French codes. |
 | **Financial News** | Finance | Bloomberg, Reuters, CNBC. |
 | **Finance Instruct** | Finance | Financial Q&A: annual reports, stock analysis. |
 
 ---
 
-## 🧠 Philosophy, History & Culture (4)
+## 🧠 Philosophy, History & Culture (2)
 
 | Dataset | Description |
 |---------|-------------|
 | **PhilPapers** | Academic philosophy papers. |
-| **Philosophical Texts** | Plato, Kant, Nietzsche, Descartes, Spinoza. |
-| **WikiEvents** | Timeline of global historical events. |
 | **HackerNews (The Pile)** | High-level tech discussions. |
 
 ---
@@ -257,11 +231,11 @@ These datasets transform a raw model into an **assistant** capable of following 
 
 | Goal | Recommended datasets |
 |------|---------------------|
-| **General French model** | Wikipedia FR + mC4 + CulturaX + Gutenberg FR |
+| **General French model** | Wikipedia FR + mC4 + Gutenberg FR |
 | **Smart assistant** | OpenHermes 2.5 + UltraChat + SlimOrca |
-| **Code copilot** | The Stack v2 + CodeContests + APPS + HumanEval |
+| **Code copilot** | CodeSearchNet + CodeContests + APPS + HumanEval |
 | **Math model** | NuminaMath + MetaMath + GSM8K + MATH |
-| **Medical** | PubMed + MedQA + Clinical Notes |
+| **Medical** | PubMed + MedQA |
 | **Multilingual** | mC4 Multi + CC-100 + OPUS-100 + Wikipedia (all languages) |
 | **Legal** | Pile of Law + French Legal Texts |
 | **All-in-one** | RedPajama or Dolmino (complete pretraining corpora) |
@@ -269,4 +243,4 @@ These datasets transform a raw model into an **assistant** capable of following 
 ---
 
 *Access via the **📚 Library** button in the dashboard, or `python src/telecharger.py`.*
-*In addition to the 135 curated datasets: **150,000+** via live HuggingFace · **GitHub** · **Papers with Code**.*
+*In addition to the 109 curated datasets: **150,000+** via live HuggingFace · **GitHub** · **Papers with Code**.*

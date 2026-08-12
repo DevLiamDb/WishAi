@@ -113,8 +113,6 @@ SOURCES = {
     # 🇫🇷 FRANÇAIS
     "fr_wiki":    {"nom": "Wikipedia Français",                               "cat": "fr",      "type": "hf", "hf_path": "wikimedia/wikipedia",                         "hf_config": "20231101.fr",             "hf_split": "train", "champ": "text",              "taille_max_mo": 4_000,   "taille_typique_mo": 800},
     "fr_mc4":     {"nom": "C4 Français (Texte web de Google)",                "cat": "fr",      "type": "hf", "hf_path": "allenai/c4",                                  "hf_config": "fr",                      "hf_split": "train", "champ": "text",  "slow": True, "taille_max_mo": 500_000, "taille_typique_mo": 2_000},
-    "fr_culturax":{"nom": "CulturaX (Haute qualité fr)",                      "cat": "fr",      "type": "hf", "hf_path": "uonlp/CulturaX",                              "hf_config": "fr",                      "hf_split": "train", "champ": "text",  "gated": True,"taille_max_mo": 100_000, "taille_typique_mo": 5_000},
-    "fr_oscar":   {"nom": "OSCAR FR (Nécessite compte HF)",                   "cat": "fr",      "type": "hf", "hf_path": "oscar-corpus/oscar",                          "hf_config": "unshuffled_deduplicated_fr","hf_split": "train", "champ": "text",  "gated": True,"taille_max_mo": 50_000,  "taille_typique_mo": 2_000},
     "fr_gutenberg":{"nom": "Project Gutenberg (Livres classiques domaine public)","cat": "fr",  "type": "hf", "hf_path": "manu/project_gutenberg",                       "hf_config": None,                      "hf_split": "fr",    "champ": "TEXT",              "taille_max_mo": 200,     "taille_typique_mo": 100},
     "fr_cc":      {"nom": "Common Crawl Français (Web brut, énorme)",         "cat": "fr",      "type": "cc", "filtre": ["fr"],                                                                                                                                          "taille_max_mo": None,    "taille_typique_mo": 2_000},
 
@@ -130,11 +128,8 @@ SOURCES = {
     "en_cc":      {"nom": "Common Crawl Anglais (Web brut, énorme)",          "cat": "en",      "type": "cc", "filtre": ["en"],                                                                                                                                          "taille_max_mo": None,    "taille_typique_mo": 2_000},
 
     # 💻 CODE
-    "code_stack":   {"nom": "The Stack (Python) - Code propre (Compte HF requis)",    "cat": "code", "type": "hf", "hf_path": "bigcode/the-stack-smol",                  "hf_config": "data/python",             "hf_split": "train", "champ": "content","gated": True, "taille_max_mo": 30_000,  "taille_typique_mo": 1_000},
-    "code_stack_js":{"nom": "The Stack (JavaScript/HTML/CSS) (Compte HF requis)",     "cat": "code", "type": "hf", "hf_path": "bigcode/the-stack-smol",                  "hf_config": "data/javascript",         "hf_split": "train", "champ": "content","gated": True, "taille_max_mo": 30_000,  "taille_typique_mo": 1_000},
     "code_search":  {"nom": "CodeSearchNet Python (Code + Docstrings)",                "cat": "code", "type": "hf", "hf_path": "code-search-net/code_search_net",         "hf_config": "python",                  "hf_split": "train", "champ": "whole_func_string",  "taille_max_mo": 500,     "taille_typique_mo": 200},
     "code_stackoverflow":{"nom": "StackExchange / StackOverflow Q&A",                 "cat": "code", "type": "hf", "hf_path": "flax-sentence-embeddings/stackexchange_title_body_jsonl","hf_config": None,     "hf_split": "train", "champ": "body",  "slow": True,  "taille_max_mo": 10_000,  "taille_typique_mo": 500},
-    "code_starcoder":{"nom": "StarCoder Data (Nécessite compte HF)",                  "cat": "code", "type": "hf", "hf_path": "bigcode/starcoderdata",                   "hf_config": "python",                  "hf_split": "train", "champ": "content","gated": True, "taille_max_mo": 100_000, "taille_typique_mo": 2_000},
 
     # 🔬 SCIENCES & MATHS
     "sci_openwebmath": {"nom": "OpenWebMath (Haut niveau mathématique)",      "cat": "science", "type": "hf", "hf_path": "open-web-math/open-web-math",                 "hf_config": None,                      "hf_split": "train", "champ": "text",              "taille_max_mo": 20_000,  "taille_typique_mo": 500},
@@ -1416,6 +1411,99 @@ def main():
         _creer_flag_reload(langue)
 
 
+# ================================================================
+# SOURCES "RAW" (datasets.json) — on ne connait que le raw_id,
+# donc on doit deviner la config et le champ texte avant de pouvoir
+# reutiliser telecharger_hf() comme pour les sources SOURCES directes.
+# ================================================================
+
+def _trouver_entree_datasets_json(dataset_id):
+    """Cherche une entree par 'id' dans src/datasets.json. None si absente."""
+    chemin = os.path.join(_SRC_DIR, "datasets.json")
+    try:
+        with open(chemin, "r", encoding="utf-8") as f:
+            entrees = json.load(f)
+    except Exception:
+        return None
+    for e in entrees:
+        if e.get("id") == dataset_id:
+            return e
+    return None
+
+
+def _deviner_config_hf(raw_id, hf_lang):
+    """Retourne la config HF a utiliser, ou None si le dataset n'en a pas besoin."""
+    try:
+        from datasets import get_dataset_config_names
+        configs = get_dataset_config_names(raw_id)
+    except Exception:
+        return None
+    if not configs or configs == ["default"]:
+        return None
+    if hf_lang:
+        candidats = sorted(c for c in configs if c == hf_lang or c.endswith("." + hf_lang))
+        if candidats:
+            return candidats[-1]  # tri lexicographique -> la date la plus recente en dernier
+    return configs[0]
+
+
+def _deviner_split_hf(raw_id, hf_config):
+    """Retourne 'train' si disponible, sinon le premier split existant."""
+    try:
+        from datasets import get_dataset_split_names
+        splits = get_dataset_split_names(raw_id, hf_config)
+    except Exception:
+        return "train"
+    if not splits:
+        return "train"
+    return "train" if "train" in splits else splits[0]
+
+
+def _deviner_champs_texte(raw_id, hf_config, hf_split):
+    """
+    Devine quel(s) champ(s) contiennent du texte en inspectant un exemple.
+    Retourne (champ, champ2) — champ2 peut etre None.
+    """
+    try:
+        from datasets import load_dataset
+        ds      = load_dataset(raw_id, hf_config, split=hf_split, streaming=True)
+        exemple = next(iter(ds))
+    except Exception:
+        return "text", None  # dernier recours : nom de champ le plus courant
+
+    for candidat in ("text", "content", "texte", "article", "body"):
+        if isinstance(exemple.get(candidat), str):
+            return candidat, None
+
+    # Fallback : les 1-2 champs texte (str) les plus longs de l'exemple
+    champs_str = sorted(
+        ((k, v) for k, v in exemple.items() if isinstance(v, str)),
+        key=lambda kv: len(kv[1]), reverse=True
+    )
+    if not champs_str:
+        return None, None
+    champ  = champs_str[0][0]
+    champ2 = champs_str[1][0] if len(champs_str) > 1 else None
+    return champ, champ2
+
+
+def construire_src_depuis_raw(entry):
+    """Construit un dict 'src' compatible avec telecharger_hf() a partir
+    d'une entree 'raw' de datasets.json (id, nom, raw_id, hf_lang, ...)."""
+    raw_id    = entry["raw_id"]
+    hf_lang   = entry.get("hf_lang")
+    hf_config = _deviner_config_hf(raw_id, hf_lang)
+    hf_split  = _deviner_split_hf(raw_id, hf_config)
+    champ, champ2 = _deviner_champs_texte(raw_id, hf_config, hf_split)
+    return {
+        "nom": entry["nom"], "cat": hf_lang or "multi", "type": "hf",
+        "hf_path": raw_id, "hf_config": hf_config, "hf_split": hf_split,
+        "champ": champ, "champ2": champ2,
+        "gated": entry.get("gated", False),
+        "taille_max_mo": None, "taille_typique_mo": entry.get("sval", 200),
+    }
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Telecharger des donnees pour WishAI")
@@ -1423,14 +1511,30 @@ if __name__ == "__main__":
     parser.add_argument("--mo",        type=int, default=200, help="Mo a telecharger")
     parser.add_argument("--combine",   action="store_true",   help="Combiner les sources apres dl")
     parser.add_argument("--lang",      default="multi")
+    parser.add_argument("--is_raw_hf", action="store_true",
+                         help="La source vient de datasets.json (raw_id) plutot que du dict SOURCES")
     args = parser.parse_args()
 
     if args.download:
-        if args.download not in SOURCES:
+        if args.is_raw_hf:
+            entree = _trouver_entree_datasets_json(args.download)
+            if not entree or not entree.get("raw_id"):
+                print("Source raw inconnue : " + args.download)
+                sys.exit(1)
+            print(f"  Analyse de la source HuggingFace '{entree['raw_id']}'...")
+            src    = construire_src_depuis_raw(entree)
+            langue = args.lang
+        elif args.download in SOURCES:
+            src    = SOURCES[args.download]
+            langue = get_langue_by_cat(src["cat"])
+        else:
             print("Source inconnue : " + args.download)
             sys.exit(1)
-        src    = SOURCES[args.download]
-        langue = get_langue_by_cat(src["cat"])
+
+        if src.get("champ") is None:
+            print("Impossible de deviner un champ texte pour cette source.")
+            sys.exit(1)
+
         sources_dir  = os.path.join(DATA_ROOT, langue, "sources")
         os.makedirs(sources_dir, exist_ok=True)
         slug         = slug_source(src["nom"])

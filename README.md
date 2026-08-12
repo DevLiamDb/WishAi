@@ -17,7 +17,7 @@
 <br>
 
 [![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-API_Ready-FFD21E)](https://huggingface.co/)
-[![Datasets](https://img.shields.io/badge/Datasets-135_curated_%2B_100k%2B-blue)](DATASETS.md)
+[![Datasets](https://img.shields.io/badge/Datasets-109_curated_%2B_100k%2B-blue)](DATASETS.md)
 [![Safetensors](https://img.shields.io/badge/Save-Safetensors-green)](https://huggingface.co/docs/safetensors/index)
 ![Dashboard](https://img.shields.io/badge/UI-HTML5_%7C_Vanilla_JS-E34F26?logo=html5&logoColor=white)
 
@@ -70,7 +70,7 @@ never crashes
 <td align="center" width="16%">
 
 **📚 Dataset Library**<br>
-135 curated +<br>
+109 curated +<br>
 100k+ accessible
 
 </td>
@@ -135,7 +135,7 @@ Zero-config mode: downloads TinyStories, trains the tokenizer, opens the dashboa
 
 Or click **📚 Open Library** in the dashboard. The **Dataset Library** opens in your browser. Unified interface with 4 filterable sources:
 
-- **📌 Our Selection** — **135 tested datasets** organized in 19 domains: Encyclopedias (29 languages), Web, Literature, Instructions, Code, Math, Science, Medicine, Dialogues, Translation, Law, Finance, Education, and more.
+- **📌 Our Selection** — **109 tested datasets** organized in 19 domains: Encyclopedias (29 languages), Web, Literature, Instructions, Code, Math, Science, Medicine, Dialogues, Translation, Law, Finance, Education, and more.
 - **🤗 HuggingFace** — direct access to **150,000+ datasets** from the Hub. Real-time search with debounce.
 - **🐙 GitHub** — search dataset repositories on GitHub (sorted by stars).
 - **📄 Papers with Code** — academic datasets referenced in scientific publications (server proxy, no CORS).
@@ -336,7 +336,7 @@ The **📚 Open Library** button in the dashboard opens `library.html` — the f
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Goal** | Learning + UI | Educational | Edu / Full-stack | Engineering | Industrial scale | LoRA fine-tuning | Distributed Multi-GPU |
 | **Real-time dashboard** | ✅ Local | ❌ Terminal | ⚠️ Basic UI | ⚠️ Paid cloud | ❌ | ❌ External W&B | ❌ External W&B |
-| **Dataset library** | ✅ 135 curated + 100k+ (HF/GitHub/PwC) | ❌ | ❌ | ❌ | ❌ | ⚠️ Manual | ❌ |
+| **Dataset library** | ✅ 109 curated + 100k+ (HF/GitHub/PwC) | ❌ | ❌ | ❌ | ❌ | ⚠️ Manual | ❌ |
 | **VRAM & OOM protection** | ✅ Auto + Accumulation | ❌ Crash | ❌ Crash | ✅ CLI | ❌ | ⚠️ Manual | ⚠️ Manual |
 | **Background downloads** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Early stopping** | ✅ Auto | ❌ Fixed time | ❌ Fixed time | ❌ Manual | ❌ | ⚠️ YAML config | ❌ |

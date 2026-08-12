@@ -6,6 +6,28 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 
 ---
 
+## [1.5.3] — 2026-08-11
+
+Refactor interne et durcissement sécurité — aucun changement de comportement côté utilisateur.
+
+### ♻️ Modifié
+
+- **`nanogpt_bpe.py` découpé dans `src/core/`** : le script d'entraînement (1758 lignes) est désormais un orchestrateur d'environ 640 lignes qui délègue à cinq modules dédiés — `presets.py` (presets matériels + détection du PC), `protection_runtime.py` (surveillance RAM/VRAM/température), `config_wizard.py` (assistant de configuration interactif), `data_pipeline.py` (tokenizer + encodage BPE + cache) et `checkpoints.py` (reprise, fine-tuning, sauvegarde).
+- **Documentation** : `README.md` / `CONTRIBUTING.md` (et versions françaises) mis à jour pour refléter la nouvelle structure `src/core/`.
+
+### 🔒 Sécurité
+
+- **`torch.load()` durci** : chaque chargement de checkpoint/modèle (7 emplacements) tente désormais `weights_only=True` avant de retomber sur `weights_only=False` uniquement en cas d'échec — réduit le risque d'exécution de code arbitraire via un fichier `.pt` malveillant, sans casser les checkpoints existants.
+- **Suppression de `shell=True`** dans `require.py` et de **`os.system()`** dans `monitor.py`, remplacés par des appels `subprocess` directs.
+
+### 🧹 Nettoyé
+
+- Suppression du dossier `tests/` vide.
+- Dédoublonnage de lignes répétées dans `.gitignore`.
+- Le projet est désormais suivi par git (premier commit).
+
+---
+
 ## [1.5.2] — 2026-06-25 12h10.pm
 
 Mise à jour majeure améliorant la fiabilité de l'entraînement, les logs, et la structure interne.

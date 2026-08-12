@@ -16,7 +16,7 @@
 <br>
 
 [![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-API_Ready-FFD21E)](https://huggingface.co/)
-[![Datasets](https://img.shields.io/badge/Datasets-135_curated_%2B_100k%2B-blue)](DATASETS.md)
+[![Datasets](https://img.shields.io/badge/Datasets-109_curated_%2B_100k%2B-blue)](DATASETS.md)
 [![Safetensors](https://img.shields.io/badge/Save-Safetensors-green)](https://huggingface.co/docs/safetensors/index)
 ![Dashboard](https://img.shields.io/badge/UI-HTML5_%7C_Vanilla_JS-E34F26?logo=html5&logoColor=white)
 
@@ -69,7 +69,7 @@ jamais de crash
 <td align="center" width="16%">
 
 **📚 Bibliothèque**<br>
-135 curatés +<br>
+109 curatés +<br>
 100k+ accessibles
 
 </td>
@@ -134,7 +134,7 @@ Mode zéro-config : télécharge TinyStories, entraîne le tokenizer, ouvre le d
 
 Ou clique sur **📚 Ouvrir la Bibliothèque** dans le dashboard. La **Bibliothèque de Datasets** s'ouvre dans ton navigateur. Interface unifiée avec 4 sources filtrables :
 
-- **📌 Notre Sélection** — **135 datasets** testés et organisés en 19 domaines : Encyclopédies (29 langues), Web, Littérature, Instructions, Code, Maths, Science, Médecine, Dialogues, Traduction, Droit, Finance, Éducation, et plus.
+- **📌 Notre Sélection** — **109 datasets** testés et organisés en 19 domaines : Encyclopédies (29 langues), Web, Littérature, Instructions, Code, Maths, Science, Médecine, Dialogues, Traduction, Droit, Finance, Éducation, et plus.
 - **🤗 HuggingFace** — accès direct aux **150 000+ datasets** du Hub. Recherche en temps réel avec debounce.
 - **🐙 GitHub** — recherche de dépôts datasets sur GitHub (triés par étoiles).
 - **📄 Papers with Code** — datasets académiques référencés dans des publications scientifiques (proxy serveur, pas de CORS).
@@ -335,7 +335,7 @@ Le bouton **📚 Ouvrir la Bibliothèque** du dashboard ouvre `library.html` —
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Objectif** | Apprentissage + UI | Éducatif | Édu / Full-stack | Ingénierie | Échelle industrielle | Fine-tuning LoRA | Distribué multi-GPU |
 | **Dashboard temps réel** | ✅ Local | ❌ Terminal | ⚠️ Basic UI | ⚠️ Cloud payant | ❌ | ❌ W&B externe | ❌ W&B externe |
-| **Bibliothèque de datasets** | ✅ 135 curatés + 100k+ (HF/GitHub/PwC) | ❌ | ❌ | ❌ | ❌ | ⚠️ Manuel | ❌ |
+| **Bibliothèque de datasets** | ✅ 109 curatés + 100k+ (HF/GitHub/PwC) | ❌ | ❌ | ❌ | ❌ | ⚠️ Manuel | ❌ |
 | **Protection VRAM & OOM** | ✅ Auto + Accumulation | ❌ Crash | ❌ Crash | ✅ CLI | ❌ | ⚠️ Manuel | ⚠️ Manuel |
 | **Téléchargements en arrière-plan** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Early stopping** | ✅ Auto | ❌ Temps fixe | ❌ Temps fixe | ❌ Manuel | ❌ | ⚠️ Config YAML | ❌ |

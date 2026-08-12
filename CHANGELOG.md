@@ -8,6 +8,28 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 ---
 
+## [1.5.3] — 2026-08-11
+
+Internal refactor and security hardening — no user-facing behavior change.
+
+### ♻️ Changed
+
+- **`nanogpt_bpe.py` split into `src/core/`**: the 1758-line training script is now a ~640-line orchestrator that delegates to five focused modules — `presets.py` (hardware presets + PC detection), `protection_runtime.py` (RAM/VRAM/temperature monitoring), `config_wizard.py` (interactive configuration wizard), `data_pipeline.py` (tokenizer + BPE encoding + cache), and `checkpoints.py` (resume, fine-tuning, model saving).
+- **Documentation**: `README.md` / `CONTRIBUTING.md` (and French versions) updated to reflect the new `src/core/` structure.
+
+### 🔒 Security
+
+- **`torch.load()` hardened**: every checkpoint/model load (7 call sites) now tries `weights_only=True` first, falling back to `weights_only=False` only if that fails — reduces the risk of arbitrary code execution from a malicious `.pt` file, without breaking existing checkpoints.
+- **Removed `shell=True`** in `require.py` and **`os.system()`** in `monitor.py`, replaced with direct `subprocess` calls.
+
+### 🧹 Cleaned
+
+- Removed the empty `tests/` folder.
+- Deduplicated repeated lines in `.gitignore`.
+- Project is now tracked in git (first commit).
+
+---
+
 ## [1.5.2] — 2026-06-25
 
 Major update improving training reliability, logging, and internal architecture.
