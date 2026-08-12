@@ -10,12 +10,17 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 ## [1.5.3] — 2026-08-11
 
-Internal refactor and security hardening — no user-facing behavior change.
+Internal refactor, security hardening, and dataset library fixes.
+
+### 📚 Dataset library
+
+- **Fixed raw HuggingFace downloads**: `--is_raw_hf` was never a recognized argument in `telecharger.py`, silently breaking 99 of the 135 curated sources (73% of the library) regardless of whether the underlying HuggingFace dataset was valid. `telecharger.py` now auto-detects the HF config, split, and text field from the `raw_id`, so these sources work again.
+- **Removed 26 non-working sources**: 18 dead HuggingFace identifiers (confirmed via search — renamed, removed, or never valid) and 8 gated datasets (require an HF account + license acceptance) removed from `datasets.json`, `library.html`, and `DATASETS.md` (EN+FR). Library goes from 135 to 109 sources — all verified as existing and accessible without extra manual steps.
 
 ### ♻️ Changed
 
 - **`nanogpt_bpe.py` split into `src/core/`**: the 1758-line training script is now a ~640-line orchestrator that delegates to five focused modules — `presets.py` (hardware presets + PC detection), `protection_runtime.py` (RAM/VRAM/temperature monitoring), `config_wizard.py` (interactive configuration wizard), `data_pipeline.py` (tokenizer + BPE encoding + cache), and `checkpoints.py` (resume, fine-tuning, model saving).
-- **Documentation**: `README.md` / `CONTRIBUTING.md` (and French versions) updated to reflect the new `src/core/` structure.
+- **Documentation**: `README.md` / `CONTRIBUTING.md` / `DATASETS.md` (and French versions) updated to reflect the new `src/core/` structure and the 109-source library.
 
 ### 🔒 Security
 
