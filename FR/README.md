@@ -22,7 +22,7 @@
 
 <br>
 
-![Version](https://img.shields.io/badge/Version-1.5.2-success)
+![Version](https://img.shields.io/badge/Version-1.5.3-success)
 [![License](https://img.shields.io/badge/License-Non--Commercial-red)](LICENSE)
 
 <br>
@@ -31,7 +31,7 @@
 
 **WishAI règle ça.**
 
-**🎉 Version 1.5.2 — Système de reprise d'entraînement, logs `TEMP/` avancés, architecture modulaire de config, et corrections d'export.**
+**🎉 Version 1.5.3 — Refactor, sécurité renforcée, fix de la bibliothèque de datasets (109 sources vérifiées).**
 
 *Construit par Liam — avec l'aide de l'IA.*
 

@@ -147,21 +147,26 @@ def configurer(vocab_size):
     print("  Choisis une configuration adaptée à ton matériel.")
     print()
 
-    noms_presets = list(_presets.PRESETS.keys())
-    for i, (nom_p, p) in enumerate(_presets.PRESETS.items(), 1):
+    # MINI is not offered here: it's the dedicated preset for `./wish quick`
+    # (zero-config, quick testing) — excluded from manual selection to keep
+    # 5 clear options aligned with the README.
+    noms_presets = [n for n in _presets.PRESETS.keys() if n != "MINI"]
+    for i, nom_p in enumerate(noms_presets, 1):
+        p = _presets.PRESETS[nom_p]
         recomm = "  ← RECOMMANDÉ POUR TON PC" if nom_p == preset_recommande else ""
         print(f"  [{i}] {p['emoji']} {nom_p:<8} {p['nb_params_approx']:<8} "
               f"{p['description']}{recomm}")
-    print("  [6] 🔧 CUSTOM   Je configure chaque paramètre moi-même")
+    idx_custom = len(noms_presets) + 1
+    print(f"  [{idx_custom}] 🔧 CUSTOM   Je configure chaque paramètre moi-même")
     print()
     print("  Appuie sur Entrée pour utiliser la config recommandée.")
 
     idx_defaut = noms_presets.index(preset_recommande) + 1
-    choix_num = demander_session("Choix", idx_defaut, "choix_preset", type_=int, mini=1, maxi=6)
+    choix_num = demander_session("Choix", idx_defaut, "choix_preset", type_=int, mini=1, maxi=idx_custom)
 
     checkpoint_interval = None  # sera défini dans ÉTAPE 3 ou dans le mode Simple custom
 
-    if 1 <= choix_num <= 5:
+    if 1 <= choix_num <= len(noms_presets):
         # ── Preset sélectionné ───────────────────────────────────
         nom_preset       = noms_presets[choix_num - 1]
         p                = _presets.PRESETS[nom_preset]
