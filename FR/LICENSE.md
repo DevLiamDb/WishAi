@@ -2,7 +2,6 @@ Licence d'Utilisation Personnelle WishAI — Version 1.0
 Copyright (c) 2026 Liam
 
 ================================================================
-EN BREF (version humaine) :
   ✅ Tu peux utiliser ce projet gratuitement
   ✅ Tu peux le modifier et l'adapter à tes besoins
   ✅ Tu peux le partager, le montrer, le forker
