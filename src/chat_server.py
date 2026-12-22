@@ -6,7 +6,9 @@ import torch
 import torch.nn as nn
 from torch.nn import functional as F
 from http.server import HTTPServer, SimpleHTTPRequestHandler
+from socketserver import ThreadingMixIn
 from urllib.parse import urlparse
+import mimetypes
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC  = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +17,28 @@ sys.path.insert(0, SRC)
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 from model import WishAI_BPE, ConfigModele
+from core.safe_load import charger_checkpoint
+from protection import lire_nvidia
+from core.web_security import (
+    requete_locale_ok, chemin_statique_ok, nom_modele_valide, chemin_dans,
+)
+
+_MAX_BODY   = 1_000_000     # 1 Mo
+_MAX_PROMPT = 20_000        # caracteres
+
+# Une seule generation a la fois sur le modele partage ; les autres requetes
+# (status, models, load) restent servies par leur propre thread.
+_gen_lock = threading.Lock()
+
+
+class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ConnectionAbortedError, ConnectionResetError, BrokenPipeError, OSError)):
+            return   # navigateur ferme pendant un streaming : normal
+        super().handle_error(request, client_address)
 
 # ── Etat global ────────────────────────────────────────────────────
 _st = {
@@ -22,6 +46,7 @@ _st = {
     "encoder":      None,
     "decoder":      None,
     "decode_token": None,   # décode 1 token sans strip (pour le streaming)
+    "sft_tokens":   None,   # dict {prompt, response, end, pad} si modèle SFT
     "hp":           None,
     "name":         None,
     "type":         None,
@@ -29,19 +54,30 @@ _st = {
     "error":        None,
 }
 
+_temp = {"valeur": 0, "lue": 0.0}
+
+def _temp_gpu():
+    """Temperature du GPU en degres (0 si inconnue), relue au plus toutes les 5 s :
+    la page demande le statut toutes les 2 s et nvidia-smi est un processus a lancer."""
+    if device == "cuda" and time.time() - _temp["lue"] > 5:
+        _temp["lue"] = time.time()
+        _temp["valeur"] = int(lire_nvidia("temperature.gpu") or 0)
+    return _temp["valeur"]
+
+
 def _charger_modele(nom):
     _st["loading"] = True
     _st["error"]   = None
     try:
-        pt = os.path.join(ROOT, "model", nom, "modele.pt")
-        if not os.path.exists(pt):
+        if not nom_modele_valide(nom):
+            raise ValueError(f"nom de modele invalide : {nom!r}")
+        pt = chemin_dans(os.path.join(ROOT, "model"), nom, "modele.pt")
+        if pt is None or not os.path.exists(pt):
             raise FileNotFoundError(f"modele.pt introuvable pour '{nom}'")
 
-        try:
-            ckpt = torch.load(pt, map_location=device, weights_only=True)
-        except Exception:
-            ckpt = torch.load(pt, map_location=device, weights_only=False)
+        ckpt = charger_checkpoint(pt, map_location=device)
 
+        sft_tokens = None
         if "char_vers_int" in ckpt:
             # Modele char-level
             c2i = ckpt["char_vers_int"]
@@ -58,11 +94,26 @@ def _charger_modele(nom):
                 tok_path = os.path.join(ROOT, "system", "tokenizer.json")
             tok = TokenizerBPE()
             tok.charger(tok_path)
-            enc = tok.encoder
+            # Meme pre-tokenisation qu'a l'entrainement (split() : espaces ET retours
+            # a la ligne). Sinon "a\nb" serait encode comme un seul mot inconnu.
+            enc = lambda t, _e=tok.encoder: _e(" ".join(t.split()))
             dec = tok.decoder
+            # Détection automatique d'un modèle SFT (tokens spéciaux présents dans le vocab)
+            t2i = tok.token_vers_id
+            if all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>")):
+                sft_tokens = {
+                    "prompt":   t2i["<|prompt|>"],
+                    "response": t2i["<|response|>"],
+                    "end":      t2i["<|end|>"],
+                    "pad":      t2i.get("<|pad|>"),
+                    "specials": {t2i[k] for k in ("<|prompt|>", "<|response|>", "<|end|>", "<|pad|>") if k in t2i},
+                }
             # Décodeur de streaming : </w> → espace, SANS strip()
             _i2t = tok.id_vers_token
-            def decode_token(id_tok, _m=_i2t):
+            _sp_ids = sft_tokens["specials"] if sft_tokens else set()
+            def decode_token(id_tok, _m=_i2t, _sp=_sp_ids):
+                if id_tok in _sp:
+                    return ''
                 t = _m.get(id_tok, '')
                 if t.endswith('</w>'):
                     return t[:-4] + ' '
@@ -102,13 +153,15 @@ def _charger_modele(nom):
             "encoder":      enc,
             "decoder":      dec,
             "decode_token": decode_token,
+            "sft_tokens":   sft_tokens,
             "hp":           hp,
             "name":         nom,
             "type":         _type,
             "loading":      False,
             "error":        None,
         })
-        print(f"  Modele charge : {nom}  ({_type})  {sum(p.numel() for p in mdl.parameters()):,} params")
+        sft_tag = " [SFT]" if sft_tokens else ""
+        print(f"  Modele charge : {nom}  ({_type}{sft_tag})  {sum(p.numel() for p in mdl.parameters()):,} params")
 
     except Exception as e:
         _st["loading"] = False
@@ -124,17 +177,41 @@ def _lister_modeles():
     return out
 
 # ── Handler HTTP ───────────────────────────────────────────────────
+# Windows peut ne pas connaître .svg ; avec nosniff, un type absent bloque les icônes.
+mimetypes.add_type("image/svg+xml", ".svg")
+
+def _statique_chat_ok(chemin):
+    """Le chat ne sert que son interface (/chatting/...), rien d'autre."""
+    return chemin_statique_ok(chemin) and urlparse(chemin).path.startswith("/chatting/")
+
+
 class ChatHandler(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
-    def do_OPTIONS(self):
-        self.send_response(200)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.end_headers()
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().end_headers()
+
+    def _garde(self):
+        """Refuse Host/Origin non locaux (CSRF, DNS rebinding). True si OK."""
+        if requete_locale_ok(self.headers):
+            return True
+        self._json({"error": "Requete refusee (origine non locale)"}, 403)
+        return False
+
+    def do_HEAD(self):
+        if not self._garde():
+            return
+        if not _statique_chat_ok(self.path):
+            self._json({"error": "introuvable"}, 404)
+            return
+        super().do_HEAD()
 
     def do_GET(self):
+        if not self._garde():
+            return
         p = urlparse(self.path).path.rstrip("/")
         if p == "/api/models":
             self._json(_lister_modeles())
@@ -145,26 +222,44 @@ class ChatHandler(SimpleHTTPRequestHandler):
                 "loading": _st["loading"],
                 "name":    _st["name"],
                 "type":    _st["type"],
+                "sft":     _st["sft_tokens"] is not None,
                 "error":   _st["error"],
                 "params":  sum(x.numel() for x in mdl.parameters()) if mdl else 0,
                 "device":  device,
+                "temp":    _temp_gpu(),
             })
         elif p in ("", "/"):
             self.send_response(302)
             self.send_header("Location", "/chatting/index.html")
             self.end_headers()
-        else:
+        elif _statique_chat_ok(self.path):
             super().do_GET()
+        else:
+            self._json({"error": "introuvable"}, 404)
 
     def do_POST(self):
-        length  = int(self.headers.get("Content-Length", 0))
-        payload = json.loads(self.rfile.read(length) or b"{}")
-        p       = urlparse(self.path).path.rstrip("/")
+        if not self._garde():
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = -1
+        if length < 0 or length > _MAX_BODY:
+            self._json({"error": "corps de requete invalide ou trop gros"}, 413); return
+        try:
+            payload = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(payload, dict):
+                raise ValueError("objet JSON attendu")
+        except Exception:
+            self._json({"error": "JSON invalide"}, 400); return
+        p = urlparse(self.path).path.rstrip("/")
 
         if p == "/api/load":
-            nom = payload.get("name", "").strip()
+            nom = str(payload.get("name", "")).strip()
             if not nom:
                 self._json({"error": "name manquant"}, 400); return
+            if not nom_modele_valide(nom):
+                self._json({"error": "nom de modele invalide"}, 400); return
             if _st["loading"]:
                 self._json({"status": "already_loading"}); return
             threading.Thread(target=_charger_modele, args=(nom,), daemon=True).start()
@@ -173,9 +268,12 @@ class ChatHandler(SimpleHTTPRequestHandler):
         elif p == "/api/chat":
             if not _st["model"]:
                 self._json({"error": "Aucun modele charge"}, 400); return
-            prompt  = payload.get("prompt", "")
-            temp    = max(0.1, min(2.0, float(payload.get("temperature", 0.8))))
-            max_tok = max(10,  min(500,  int(payload.get("max_tokens", 200))))
+            try:
+                prompt  = str(payload.get("prompt", ""))[:_MAX_PROMPT]
+                temp    = max(0.1, min(2.0, float(payload.get("temperature", 0.8))))
+                max_tok = max(10,  min(500,  int(payload.get("max_tokens", 200))))
+            except (TypeError, ValueError):
+                self._json({"error": "parametres invalides"}, 400); return
             self._stream(prompt, temp, max_tok)
         else:
             self._json({"error": "route inconnue"}, 404)
@@ -184,58 +282,73 @@ class ChatHandler(SimpleHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
 
         def emit(data):
+            """Envoie un evenement SSE. Retourne False si le navigateur est parti."""
             try:
                 self.wfile.write(("data: " + json.dumps(data, ensure_ascii=False) + "\n\n").encode("utf-8"))
                 self.wfile.flush()
-            except Exception: pass
+                return True
+            except Exception:
+                return False
 
-        try:
-            mdl          = _st["model"]
-            enc          = _st["encoder"]
-            decode_token = _st["decode_token"]
-            bs           = _st["hp"]["block_size"]
+        with _gen_lock:
+            try:
+                mdl          = _st["model"]
+                enc          = _st["encoder"]
+                decode_token = _st["decode_token"]
+                sft          = _st["sft_tokens"]
+                bs           = _st["hp"]["block_size"]
+                if mdl is None:
+                    emit({"error": "Aucun modele charge", "done": True})
+                    return
 
-            ids = enc(prompt) if prompt else [0]
-            idx = torch.tensor([ids], dtype=torch.long, device=device)
+                ids = enc(prompt) if prompt.strip() else []
+                if sft is not None:
+                    ids = [sft["prompt"]] + ids + [sft["response"]]
+                elif not ids:
+                    ids = [0]
+                idx = torch.tensor([ids], dtype=torch.long, device=device)
+                end_id = sft["end"] if sft is not None else None
 
-            with torch.no_grad():
-                for _ in range(max_tokens):
-                    ctx       = idx[:, -bs:]
-                    logits, _ = mdl(ctx)
-                    logits    = logits[:, -1, :] / temperature
-                    probs     = F.softmax(logits, dim=-1)
-                    next_t    = torch.multinomial(probs, num_samples=1)
-                    idx       = torch.cat((idx, next_t), dim=1)
-                    tok_text  = decode_token(next_t[0].item())
-                    emit({"token": tok_text, "done": False})
+                with torch.no_grad():
+                    for _ in range(max_tokens):
+                        ctx       = idx[:, -bs:]
+                        logits, _ = mdl(ctx)
+                        logits    = logits[:, -1, :] / temperature
+                        probs     = F.softmax(logits, dim=-1)
+                        next_t    = torch.multinomial(probs, num_samples=1)
+                        next_id   = next_t[0].item()
+                        if end_id is not None and next_id == end_id:
+                            break
+                        idx       = torch.cat((idx, next_t), dim=1)
+                        tok_text  = decode_token(next_id)
+                        if tok_text and not emit({"token": tok_text, "done": False}):
+                            return   # client deconnecte : on arrete de calculer
 
-            emit({"token": "", "done": True})
+                emit({"token": "", "done": True})
 
-        except Exception as e:
-            emit({"error": str(e), "done": True})
+            except Exception as e:
+                emit({"error": str(e), "done": True})
 
     def _json(self, data, code=200):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
 
 def _port_libre():
     with socket.socket() as s:
-        s.bind(("", 0))
+        s.bind(("localhost", 0))
         return s.getsockname()[1]
 
 def main():
     os.chdir(ROOT)
     port = _port_libre()
-    srv  = HTTPServer(("localhost", port), ChatHandler)
+    srv  = ThreadingHTTPServer(("localhost", port), ChatHandler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
     url = "http://localhost:" + str(port) + "/chatting/index.html"
@@ -245,7 +358,8 @@ def main():
     with open(os.path.join(ROOT, "system", "chat_url.json"), "w", encoding="utf-8") as f:
         json.dump({"port": port, "url": url}, f)
 
-    webbrowser.open(url)
+    if not os.environ.get("WISHAI_APP"):
+        webbrowser.open(url)
 
     try:
         while True:

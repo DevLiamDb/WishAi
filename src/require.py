@@ -18,11 +18,17 @@ PAQUETS_BASE = {
     "huggingface_hub": "huggingface_hub",
     "gguf"           : "gguf",
     "onnx"           : "onnx",
+    "onnxscript"     : "onnxscript",
 }
 
-TORCH_PKGS = "torch torchvision torchaudio"
+# WishAI n'utilise que torch (ni torchvision ni torchaudio : plusieurs Go inutiles).
+TORCH_PKGS = "torch"
 TORCH_CPU  = TORCH_PKGS
-TORCH_CUDA = TORCH_PKGS + " --index-url https://download.pytorch.org/whl/cu121"
+# Index CUDA essayés du plus récent au plus ancien : un index qui ne publie plus de
+# roues pour ta version de Python échoue vite, on passe au suivant. Pour forcer :
+#   WISHAI_TORCH_INDEX=cu126  python go.py
+TORCH_INDEX_CUDA = ["cu128", "cu126", "cu124", "cu121"]
+TORCH_URL        = "https://download.pytorch.org/whl/"
 
 PAQUETS_GPU = {
     "GPUtil" : "gputil",
@@ -61,13 +67,62 @@ def torch_status():
         return "corrompu"
 
 
+def cuda_utilisable():
+    """True si torch (deja installe) voit le GPU. Lance dans un sous-processus :
+    un torch tout juste installe ne se recharge pas dans ce processus."""
+    try:
+        return subprocess.run(
+            [sys.executable, "-c",
+             "import sys, torch; sys.exit(0 if torch.cuda.is_available() else 1)"],
+            capture_output=True, timeout=120
+        ).returncode == 0
+    except Exception:
+        return False
+
+
+def installer_torch(gpu):
+    """Installe torch. Avec un GPU NVIDIA : essaie les index CUDA un par un et garde le
+    premier qui donne un CUDA fonctionnel (pilote compatible). Repli : version CPU."""
+    if gpu:
+        print("  GPU NVIDIA detecte (CUDA)")
+        force = os.environ.get("WISHAI_TORCH_INDEX", "").strip()
+        for index in ([force] if force else TORCH_INDEX_CUDA):
+            print("  essai de l'index PyTorch " + index + " ...")
+            if pip_install(TORCH_PKGS + " --index-url " + TORCH_URL + index):
+                if cuda_utilisable():
+                    print("  torch + CUDA (" + index + ") : OK")
+                    return True
+                print("  torch installe mais CUDA inutilisable avec " + index
+                      + " (pilote NVIDIA trop ancien ?) -- essai suivant")
+                pip_run("uninstall torch -y")
+        print("  Aucun index CUDA n'a fonctionne -- installation CPU (plus lent).")
+    else:
+        print("  CPU uniquement")
+    return pip_install(TORCH_CPU)
+
+
+def _confirmer(question):
+    """Question o/N ; toujours « non » si le terminal n'est pas interactif."""
+    if not sys.stdin or not sys.stdin.isatty():
+        return False
+    try:
+        return input("  " + question + " [o/N] > ").strip().lower() == "o"
+    except EOFError:
+        return False
+
+
 def check_and_install_julia():
-    """Verifie si Julia est installe, et l'installe via winget si besoin sur Windows."""
+    """Verifie si Julia est installe ; propose (sur confirmation) de l'installer via
+    winget sur Windows. Julia n'est utile que pour les estimations avancees."""
     try:
         subprocess.run(["julia", "--version"], capture_output=True, check=True)
     except FileNotFoundError:
         if sys.platform == "win32":
-            print("\n  📥 Julia introuvable. Installation en arriere-plan (cela peut prendre quelques minutes)...")
+            print("\n  Julia est introuvable (optionnel : estimations avancees de duree).")
+            if not _confirmer("Installer Julia avec winget maintenant ?"):
+                print("  Ignore. Tu pourras l'installer plus tard depuis julialang.org")
+                return
+            print("\n  📥 Installation de Julia (cela peut prendre quelques minutes)...")
             try:
                 subprocess.run(["winget", "install", "--id", "Julialang.Juliaup", "-e", "--silent", "--accept-package-agreements", "--accept-source-agreements"])
                 print("  ✅ Julia installe avec succes !")
@@ -159,8 +214,7 @@ if not _dans_venv():
     print("    .venv\\Scripts\\activate    (Windows)")
     print("    source .venv/bin/activate   (Linux/Mac)")
     print()
-    rep = input("  Continuer quand meme ? [o/N] > ").strip().lower()
-    if rep != "o":
+    if not _confirmer("Continuer quand meme ?"):
         print("  Annule.")
         sys.exit(0)
     print()
@@ -184,20 +238,10 @@ if _torch == "ok":
 elif _torch == "corrompu":
     print("  torch corrompu (DLL invalide) -- desinstallation + reinstallation...")
     pip_run("uninstall torch torchvision torchaudio -y")
-    if gpu:
-        print("  GPU NVIDIA detecte (CUDA)")
-        pip_install(TORCH_CUDA)
-    else:
-        print("  CPU uniquement")
-        pip_install(TORCH_CPU)
+    installer_torch(gpu)
 else:
     print("  torch absent -- installation...")
-    if gpu:
-        print("  GPU NVIDIA detecte (CUDA)")
-        pip_install(TORCH_CUDA)
-    else:
-        print("  CPU uniquement")
-        pip_install(TORCH_CPU)
+    installer_torch(gpu)
 
 # Paquets de base
 manquants = [pip for nom, pip in PAQUETS_BASE.items() if not importer_ok(nom)]
@@ -223,11 +267,11 @@ if erreurs or _torch_final != "ok":
     print("\n  ATTENTION : paquets toujours manquants : " + str(erreurs))
     if _torch_final != "ok":
         print("  torch inaccessible -- essaie manuellement :")
-        print("    pip uninstall torch torchvision torchaudio -y")
+        print("    pip uninstall torch -y")
         if gpu:
-            print("    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121")
+            print("    pip install torch --index-url " + TORCH_URL + "cu126   (ou cu128, cu124...)")
         else:
-            print("    pip install torch torchvision torchaudio")
+            print("    pip install torch")
     sys.exit(1)
 
 check_and_install_julia()

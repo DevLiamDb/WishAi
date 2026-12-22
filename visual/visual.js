@@ -395,7 +395,7 @@ function showTooltip(sx, sy, idx) {
     const catLabel = { words: 'mot', numbers: 'chiffre', special: 'spécial',
                        endword: 'fin de mot', empty: 'vide' }[cat] ?? cat;
     tooltip.innerHTML =
-        `<b>"${tok.replace(/\n/g, '↵').replace(/</g, '&lt;')}"</b>` +
+        `<b>"${tok.replace(/\n/g, '↵').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')}"</b>` +
         `<span class="tip-id"> id ${idx}</span>` +
         `<span class="tip-cat">${catLabel}</span>`;
     tooltip.style.display = 'flex';

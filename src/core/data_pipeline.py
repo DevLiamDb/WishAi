@@ -76,15 +76,94 @@ def cache_valide(cache_file, root, data_source):
     return True
 
 
+_TAILLE_MORCEAU = 20_000_000   # caracteres encodes d'un coup (borne la RAM)
+
+
+def _morceaux(texte, taille=_TAILLE_MORCEAU):
+    """Découpe le texte en morceaux d'environ `taille` caractères, toujours à une
+    frontière d'espace/retour à la ligne (jamais au milieu d'un mot : l'encodage
+    par morceaux donne exactement les mêmes tokens que l'encodage d'un bloc)."""
+    n, debut = len(texte), 0
+    while debut < n:
+        fin = min(debut + taille, n)
+        if fin < n:
+            # recule/avance jusqu'a un espace pour ne pas couper un mot
+            coupe = texte.find(" ", fin)
+            coupe_nl = texte.find("\n", fin)
+            candidats = [c for c in (coupe, coupe_nl) if c != -1]
+            fin = min(candidats) if candidats else n
+        yield texte[debut:fin]
+        debut = fin
+
+
+def caracteres_inconnus(tok, texte, max_affiches=15, echantillon=50_000_000):
+    """
+    Caractères du texte que le tokenizer ne connaît pas (ils sont encodés par l'id 0
+    et bruitent l'entraînement), mesurés sur les `echantillon` premiers caractères.
+
+    Retourne ([(caractere, occurrences), ...] trié, total inconnu, taille mesurée).
+    """
+    texte = texte[:echantillon]
+    connus = {t for t in tok.token_vers_id if len(t) == 1}
+    inconnus = [c for c in set(texte) if c not in connus and not c.isspace()]
+    comptes = sorted(((c, texte.count(c)) for c in inconnus), key=lambda x: -x[1])
+    return comptes[:max_affiches], sum(n for _, n in comptes), len(texte)
+
+
 def _encoder(tok, data_source):
-    texte     = lire_source_donnees(data_source)
-    ids_liste = tok.encoder_dataset(texte)
+    texte = lire_source_donnees(data_source)
+
+    inconnus, total_inconnu, mesure = caracteres_inconnus(tok, texte)
+    if inconnus:
+        pct = 100 * total_inconnu / max(mesure, 1)
+        exemples = " ".join(repr(c) for c, _ in inconnus[:8])
+        print(f"  ⚠️  {total_inconnu:,} caractères inconnus du tokenizer ({pct:.2f}% du texte) : {exemples}")
+        print("     Ils sont encodés par l'id 0. Si ça dépasse ~1%, réentraîne le tokenizer "
+              "(python src/tokenizer.py) sur ces données.")
+
+    # Encodage par morceaux : la liste Python d'ids (36 octets par token) n'est
+    # jamais construite pour tout le corpus, seulement pour un morceau à la fois.
+    import numpy as np
+    parts = []
+    for morceau in _morceaux(texte):
+        parts.append(np.asarray(tok.encoder_dataset(morceau), dtype=np.int32))
     del texte
     gc.collect()
-    data = torch.tensor(ids_liste, dtype=torch.int32)
-    del ids_liste
+    if not parts:
+        return torch.zeros(0, dtype=torch.int32)
+    data = torch.from_numpy(np.concatenate(parts))
+    del parts
     gc.collect()
     return data
+
+
+def decouper_train_val(data, block_size, ratio_val=0.1, taille_morceau=None):
+    """
+    Sépare `data` en (train, val) par MORCEAUX entrelacés (1 morceau sur 10 -> val).
+
+    Contrairement à data[:90%] / data[90%:], ajouter des données à la fin du corpus
+    (rechargement à chaud) ne déplace pas les morceaux existants : ce qui était en
+    validation y reste, aucune fuite vers l'entraînement.
+
+    Trop petit pour être découpé en morceaux -> découpage contigu 90/10 classique.
+    """
+    n = len(data)
+    if taille_morceau is None:
+        taille_morceau = max(4096, block_size * 8)
+    pas = max(2, round(1 / ratio_val))
+    nb = n // taille_morceau
+    if nb < pas * 2:                       # au moins 2 morceaux de validation
+        coupe = int((1 - ratio_val) * n)
+        return data[:coupe], data[coupe:]
+
+    corps = data[:nb * taille_morceau].view(nb, taille_morceau)
+    masque_val = (torch.arange(nb) % pas) == (pas - 1)
+    val = corps[masque_val].reshape(-1)
+    train = corps[~masque_val].reshape(-1)
+    reste = data[nb * taille_morceau:]
+    if len(reste):
+        train = torch.cat([train, reste])
+    return train, val
 
 
 def recharger_donnees(tok, data_source, cache_file):
@@ -100,9 +179,12 @@ def charger_ou_encoder(tok, data_source, cache_file, root, temp_dir):
     """Charge les tokens depuis le cache, ou encode + met en cache si besoin."""
     if cache_valide(cache_file, root, data_source):
         print("  ✅ Cache BPE trouvé — chargement instantané...")
-        data = torch.load(cache_file, weights_only=True)
-        print(f"     {len(data):,} tokens chargés")
-        return data
+        try:
+            data = torch.load(cache_file, weights_only=True)
+            print(f"     {len(data):,} tokens chargés")
+            return data
+        except Exception as e:
+            print(f"  ⚠️  Cache illisible ({type(e).__name__}) — réencodage...")
 
     if os.path.exists(cache_file):
         print("  ↻ Données mises à jour — réencodage...")

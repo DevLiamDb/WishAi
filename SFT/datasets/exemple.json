@@ -1,0 +1,34 @@
+[
+  {
+    "prompt": "Explique la photosynthèse en une phrase.",
+    "response": "La photosynthèse transforme la lumière, l'eau et le CO2 en sucre et en oxygène grâce à la chlorophylle des plantes."
+  },
+  {
+    "prompt": "Donne-moi trois idées de titres pour un article sur l'intelligence artificielle.",
+    "response": "1. L'IA au quotidien : ce qui change vraiment. 2. Comprendre les modèles de langage en 5 minutes. 3. IA locale : entraîner son propre modèle chez soi."
+  },
+  {
+    "prompt": "Traduis \"Bonjour, comment vas-tu ?\" en anglais.",
+    "response": "Hello, how are you?"
+  },
+  {
+    "prompt": "Quelle est la capitale de la France ?",
+    "response": "La capitale de la France est Paris."
+  },
+  {
+    "prompt": "Résume en une phrase ce qu'est un réseau de neurones.",
+    "response": "Un réseau de neurones est un modèle mathématique inspiré du cerveau, composé de couches de calculs connectées qui apprennent à reconnaître des motifs à partir d'exemples."
+  },
+  {
+    "prompt": "Écris une courte réponse polie pour décliner une invitation.",
+    "response": "Merci beaucoup pour l'invitation, mais je ne pourrai malheureusement pas être présent cette fois-ci. J'espère qu'on pourra se voir une prochaine fois !"
+  },
+  {
+    "prompt": "Qu'est-ce que le machine learning ?",
+    "response": "Le machine learning est une branche de l'intelligence artificielle où un modèle apprend à partir de données au lieu d'être programmé avec des règles explicites."
+  },
+  {
+    "prompt": "Donne un synonyme du mot \"rapide\".",
+    "response": "Un synonyme de \"rapide\" est \"véloce\"."
+  }
+]

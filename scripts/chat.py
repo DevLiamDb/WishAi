@@ -128,11 +128,14 @@ def mode_terminal():
     # ── Chargement ───────────────────────────────────────────────
     from model import WishAI_BPE, ConfigModele
 
+    from core.safe_load import charger_checkpoint
     try:
-        ckpt = torch.load(modele_info["fichier"], map_location=device, weights_only=True)
-    except Exception:
-        ckpt = torch.load(modele_info["fichier"], map_location=device, weights_only=False)
+        ckpt = charger_checkpoint(modele_info["fichier"], map_location=device)
+    except Exception as e:
+        print(f"\n  ❌ {e}\n")
+        sys.exit(1)
 
+    sft_tokens = None
     if "char_vers_int" in ckpt:
         # Char-level (legacy)
         c2i = ckpt["char_vers_int"]
@@ -149,8 +152,17 @@ def mode_terminal():
             tok_path = os.path.join(ROOT, "system", "tokenizer.json")
         tok = TokenizerBPE()
         tok.charger(tok_path)
-        encoder = tok.encoder
+        # Meme pre-tokenisation qu'a l'entrainement (split() : espaces ET retours a la ligne)
+        encoder = lambda t, _e=tok.encoder: _e(" ".join(t.split()))
         decoder = tok.decoder
+        t2i = tok.token_vers_id
+        if all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>")):
+            sft_tokens = {
+                "prompt":   t2i["<|prompt|>"],
+                "response": t2i["<|response|>"],
+                "end":      t2i["<|end|>"],
+                "specials": {t2i[k] for k in ("<|prompt|>", "<|response|>", "<|end|>", "<|pad|>") if k in t2i},
+            }
         hp = ckpt.get("architecture") or ckpt["hyperparams"]
         taille_vocab = hp.get("vocab_size") or ckpt.get("taille_vocab") or hp.get("taille_vocab")
 
@@ -167,7 +179,8 @@ def mode_terminal():
     modele.eval()
 
     nb_params = sum(p.numel() for p in modele.parameters())
-    print(f"  ✅ {nom}  —  {nb_params / 1e6:.1f}M params  —  {device.upper()}\n")
+    sft_tag = "  —  mode SFT" if sft_tokens else ""
+    print(f"  ✅ {nom}  —  {nb_params / 1e6:.1f}M params  —  {device.upper()}{sft_tag}\n")
 
     # ── Boucle interactive ───────────────────────────────────────
     print("  ─────────────────────────────────────────────────")
@@ -208,13 +221,30 @@ def mode_terminal():
 
         with torch.no_grad():
             ids = encoder(entree) if entree else []
-            idx_t = (
-                torch.tensor([ids], dtype=torch.long, device=device)
-                if ids
-                else torch.zeros((1, 1), dtype=torch.long, device=device)
-            )
-            sortie = modele.generer(idx_t, max_nouveaux_tokens=nb_tokens, temperature=temperature)
-            texte  = decoder(sortie[0].tolist())
+            if sft_tokens is not None:
+                ids = [sft_tokens["prompt"]] + ids + [sft_tokens["response"]]
+                idx_t = torch.tensor([ids], dtype=torch.long, device=device)
+                gen_ids = []
+                for _ in range(nb_tokens):
+                    ctx = idx_t[:, -cfg.block_size:]
+                    logits, _ = modele(ctx)
+                    probs = torch.softmax(logits[:, -1, :] / temperature, dim=-1)
+                    next_t = torch.multinomial(probs, num_samples=1)
+                    next_id = next_t[0].item()
+                    if next_id == sft_tokens["end"]:
+                        break
+                    idx_t = torch.cat((idx_t, next_t), dim=1)
+                    if next_id not in sft_tokens["specials"]:
+                        gen_ids.append(next_id)
+                texte = decoder(gen_ids)
+            else:
+                idx_t = (
+                    torch.tensor([ids], dtype=torch.long, device=device)
+                    if ids
+                    else torch.zeros((1, 1), dtype=torch.long, device=device)
+                )
+                sortie = modele.generer(idx_t, max_nouveaux_tokens=nb_tokens, temperature=temperature)
+                texte  = decoder(sortie[0].tolist())
 
         # Coupe à la dernière phrase complète
         for sep in [". ", "! ", "? ", ".\n", "!\n", "?\n"]:

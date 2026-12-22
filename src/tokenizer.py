@@ -384,6 +384,44 @@ class TokenizerBPE:
     def taille_vocab(self):
         return len(self.token_vers_id)
 
+    # ─────────────────────────────────────────────────────────────
+    # TOKENS SPECIAUX (SFT)
+    # Ajoutés APRES le vocab BPE, sans toucher aux merges existantes
+    # — un tokenizer déjà entraîné pour le pretraining reste valide.
+    # ─────────────────────────────────────────────────────────────
+
+    def ajouter_tokens_speciaux(self, tokens):
+        """Réserve un ID pour chaque token spécial pas encore présent.
+        Retourne le nombre de tokens réellement ajoutés."""
+        ajoutes = 0
+        for t in tokens:
+            if t not in self.token_vers_id:
+                nouvel_id = len(self.token_vers_id)
+                self.token_vers_id[t] = nouvel_id
+                self.id_vers_token[nouvel_id] = t
+                ajoutes += 1
+        return ajoutes
+
+    def encoder_avec_speciaux(self, texte, tokens_speciaux):
+        """Encode un texte qui contient des marqueurs spéciaux (ex: '<|prompt|>').
+
+        Les marqueurs sont traités comme des unités atomiques (jamais
+        découpés par le BPE) — le reste du texte passe par l'encodage
+        BPE normal via self.encoder()."""
+        import re
+        motif   = "(" + "|".join(re.escape(t) for t in tokens_speciaux) + ")"
+        morceaux = re.split(motif, texte)
+        ids = []
+        for morceau in morceaux:
+            if not morceau:
+                continue
+            if morceau in tokens_speciaux:
+                ids.append(self.token_vers_id[morceau])
+            else:
+                ids.extend(self.encoder(morceau))
+        return ids
+
+
 def trouver_sources_donnees():
     """Recherche tous les manifests et tous les dossiers contenant des .txt dans data/"""
     import glob

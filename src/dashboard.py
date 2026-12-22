@@ -6,6 +6,18 @@ import os, sys, socket, threading, time, webbrowser, json, subprocess, glob, url
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC  = os.path.dirname(os.path.abspath(__file__))
+if SRC not in sys.path:
+    sys.path.insert(0, SRC)
+
+import re
+import app_api
+from core.web_security import (
+    requete_locale_ok, chemin_statique_ok, nom_modele_valide,
+)
+
+_ID_DATASET = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:/\-]{0,199}$")
+_LANGUES    = {"fr", "en", "multi"}
+_MAX_BODY   = 1_000_000   # 1 Mo : largement assez pour les commandes JSON
 
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn
@@ -32,54 +44,120 @@ class WishAIHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass  # Silencieux
 
+    def end_headers(self):
+        # Durcissement : pas de sniffing, pas d'affichage dans une iframe tierce
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().end_headers()
+
+    def _garde(self, lecture_libre=False):
+        """Refuse Host/Origin non locaux (CSRF, DNS rebinding). True si OK."""
+        if requete_locale_ok(self.headers, lecture_libre=lecture_libre):
+            return True
+        self._error(403, "Requete refusee (origine non locale)")
+        return False
+
     # -- Routing GET ---------------------------------------------------------
+    def do_HEAD(self):
+        if not self._garde():
+            return
+        if not chemin_statique_ok(self.path):
+            self._error(404, "Introuvable")
+            return
+        super().do_HEAD()
+
     def do_GET(self):
         parsed = urlparse(self.path)
         path   = parsed.path.rstrip("/")
 
-        if path == "/api/ping":
+        # /api/ping est appele en no-cors par les pages file:// -> pas d'Origin exige
+        if not self._garde(lecture_libre=(path == "/api/ping")):
+            return
+
+        if path == "":
+            self.send_response(302)
+            self.send_header("Location", "/dashboard.html")
+            self.end_headers()
+        elif path == "/api/ping":
             self._json({"ok": True, "version": "wishai-2"})
         elif path == "/api/downloads":
             self._json(_downloads_en_cours)
         elif path == "/api/catalogue/status":
             self._json(_catalogue_status)
-        elif path == "/api/pwc":
-            self._handle_pwc(parsed.query)
         elif path == "/api/events":
             self._handle_sse()
         elif path == "/api/models":
             self._handle_models()
-        else:
+        elif path in app_api.GET:
+            self._app(app_api.GET[path], {})
+        elif chemin_statique_ok(self.path):
             super().do_GET()
+        else:
+            self._error(404, "Introuvable")
 
     # -- Routing POST --------------------------------------------------------
     def do_POST(self):
+        if not self._garde():
+            return
         parsed = urlparse(self.path)
         path   = parsed.path.rstrip("/")
 
-        length  = int(self.headers.get("Content-Length", 0))
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = -1
+        if length < 0 or length > _MAX_BODY:
+            self._error(413, "Corps de requete invalide ou trop gros")
+            return
         body    = self.rfile.read(length) if length else b"{}"
         try:
             payload = json.loads(body)
+            if not isinstance(payload, dict):
+                payload = {}
         except Exception:
             payload = {}
 
-        if path == "/api/download":
+        if path in app_api.POST:
+            # JSON obligatoire : un formulaire d'un autre site ne peut pas l'envoyer
+            if self.headers.get("Content-Type", "").startswith("application/json"):
+                self._app(app_api.POST[path], payload)
+            else:
+                self._error(415, "JSON attendu")
+        elif path == "/api/download":
             self._handle_download(payload)
         elif path == "/api/catalogue":
             self._handle_catalogue(payload)
         else:
             self._error(404, "Route inconnue")
 
+    def _app(self, action, payload):
+        try:
+            self._json(action(payload))
+        except ValueError as e:
+            self._error(400, str(e))
+        except Exception as e:
+            self._error(500, f"Erreur : {e}")
+
     # -- Handler telechargement ----------------------------------------------
     def _handle_download(self, payload):
-        dataset_id = payload.get("dataset_id", "").strip()
-        mo         = int(payload.get("mo", 200))
-        is_raw_hf  = payload.get("is_raw_hf", False)
+        dataset_id = str(payload.get("dataset_id", "")).strip()
+        try:
+            mo = max(1, min(int(payload.get("mo", 200)), 200_000))
+        except (TypeError, ValueError):
+            self._error(400, "mo invalide")
+            return
+        is_raw_hf  = bool(payload.get("is_raw_hf", False))
         lang       = payload.get("lang", "multi")
 
         if not dataset_id:
             self._error(400, "dataset_id manquant")
+            return
+        if not _ID_DATASET.match(dataset_id):
+            self._error(400, "dataset_id invalide")
+            return
+        if lang not in _LANGUES:
+            self._error(400, "lang invalide")
             return
 
         if dataset_id in _downloads_en_cours and _downloads_en_cours[dataset_id] == "running":
@@ -93,7 +171,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
                 cmd = [
                     sys.executable,
                     os.path.join(SRC, "telecharger.py"),
-                    "--download", dataset_id,
+                    "--download=" + dataset_id,
                     "--mo", str(mo),
                     "--combine",
                 ]
@@ -107,26 +185,6 @@ class WishAIHandler(SimpleHTTPRequestHandler):
 
         threading.Thread(target=run_dl, daemon=True).start()
         self._json({"status": "started", "dataset_id": dataset_id, "mo": mo})
-
-    # -- Proxy Papers with Code (contourne le blocage CORS) ------------------
-    def _handle_pwc(self, query_string):
-        import urllib.request as _ur, urllib.parse as _up
-        params = dict(p.split("=", 1) for p in query_string.split("&") if "=" in p)
-        q      = _up.unquote_plus(params.get("q", ""))
-        page   = params.get("page_size", "24")
-        url    = "https://paperswithcode.com/api/v1/datasets/?q=" + _up.quote(q) + "&page_size=" + page
-        try:
-            req  = _ur.Request(url, headers={"User-Agent": "wishai/1.0"})
-            with _ur.urlopen(req, timeout=10) as r:
-                data = r.read()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-        except Exception as e:
-            self._json({"results": [], "error": str(e)})
 
     # -- Handler catalogue automatique ---------------------------------------
     def _handle_catalogue(self, payload=None):
@@ -184,7 +242,6 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
 
         last_log_steps   = -1
@@ -218,7 +275,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
                         with open(active_file, encoding="utf-8") as f:
                             active = json.load(f)
                         nom = active.get("model")
-                        if nom:
+                        if nom and nom_modele_valide(nom):
                             log_file = os.path.join(ROOT, "model", nom, "log_active.json")
                             if os.path.exists(log_file):
                                 with open(log_file, encoding="utf-8") as f:
@@ -278,7 +335,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
                     data = json.load(f)
                 modeles[nom] = {
                     "nom":    nom,
-                    "steps":  [s.get("iter", i) for i, s in enumerate(data.get("steps", []))],
+                    "steps":  [s.get("step", s.get("iter", i)) for i, s in enumerate(data.get("steps", []))],
                     "train":  [s.get("train_loss") for s in data.get("steps", [])],
                     "val":    [s.get("val_loss")   for s in data.get("steps", [])],
                     "params": data.get("hyperparams", {}).get("nb_params"),
@@ -293,7 +350,6 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
 
@@ -303,13 +359,14 @@ class WishAIHandler(SimpleHTTPRequestHandler):
 
 def _port_libre():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("", 0))
+        s.bind(("localhost", 0))
         return s.getsockname()[1]
 
 def main():
     os.chdir(ROOT)
 
-    port = _port_libre()
+    # Port fixe pour l'application : les brouillons du navigateur survivent au redemarrage
+    port = int(os.environ.get("WISHAI_PORT") or 0) or _port_libre()
     srv  = ThreadingHTTPServer(("localhost", port), WishAIHandler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
@@ -324,7 +381,8 @@ def main():
 
     open_page = os.environ.get("_WISHAI_OPEN_PAGE", "dashboard.html")
     open_url  = "http://localhost:" + str(port) + "/" + open_page
-    webbrowser.open(open_url)
+    if not os.environ.get("WISHAI_APP"):
+        webbrowser.open(open_url)
 
     try:
         while True:

@@ -89,6 +89,7 @@ from core import protection_runtime as _prot
 from core import config_wizard as _wizard
 from core import data_pipeline as _data
 from core import checkpoints as _ckpt
+from core.reprise import CODE_ARRET_CRITIQUE as _CODE_ARRET_CRITIQUE
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -97,7 +98,31 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # ================================================================
 
 _QUICK_MODE = "--quick" in sys.argv
-cfg = _wizard.configurer_quick() if _QUICK_MODE else _wizard.configurer(_VOCAB_SIZE)
+
+# --resume : relance automatique par go.py après un arrêt critique (RAM/VRAM/température).
+# On réutilise la configuration exacte de l'entraînement interrompu, sans poser de questions.
+_RESUME_FILE  = os.path.join(_ROOT, "system", "resume_state.json")
+_RESUME       = ("--resume" in sys.argv) and not _QUICK_MODE
+_etat_reprise = None
+if _RESUME:
+    try:
+        with open(_RESUME_FILE, encoding="utf-8") as _f:
+            _etat_reprise = json.load(_f)
+        _etat_reprise["cfg"]; _etat_reprise["data_source"]; _etat_reprise["max_iters"]
+    except Exception:
+        _etat_reprise = None
+    if _etat_reprise is None:
+        print("  ⚠️  Pas d'état de reprise exploitable — configuration interactive.")
+        _RESUME = False
+
+if _RESUME:
+    cfg = _etat_reprise["cfg"]
+    _prot.configurer_limites_memoire(cfg["vram_total_go"], cfg["ram_total_go"])
+    print("\n" + "="*62)
+    print(f"  🔁  REPRISE AUTOMATIQUE — modèle « {cfg['nom_modele']} »")
+    print("="*62)
+else:
+    cfg = _wizard.configurer_quick() if _QUICK_MODE else _wizard.configurer(_VOCAB_SIZE)
 
 # Extraction des variables
 nom_modele          = cfg["nom_modele"]
@@ -121,7 +146,11 @@ max_iters           = 999_999_999   # sera ajusté par choisir_duree()
 
 tok, taille_vocab = _data.charger_tokenizer()
 
-DATA_SOURCE, DATA_LANG = _data.choisir_donnees(_QUICK_MODE)
+if _RESUME:
+    DATA_SOURCE, DATA_LANG = _etat_reprise["data_source"], _etat_reprise["data_lang"]
+    print(f"  → Données : {DATA_SOURCE['chemin']}")
+else:
+    DATA_SOURCE, DATA_LANG = _data.choisir_donnees(_QUICK_MODE)
 
 _data_dir   = os.path.dirname(DATA_SOURCE["chemin"])
 CACHE_FILE  = os.path.join(_data_dir, "bpe_cache.pt")
@@ -134,9 +163,9 @@ data = _data.charger_ou_encoder(tok, DATA_SOURCE, CACHE_FILE, _ROOT, _TEMP_DIR)
 # Division train/validation (90% / 10%)
 #   Train : données sur lesquelles l'IA apprend
 #   Val   : données JAMAIS vues pendant l'entraînement → mesure la vraie performance
-n          = int(0.9 * len(data))
-train_data = data[:n]
-val_data   = data[n:]
+# Découpage par morceaux entrelacés : ajouter des données plus tard (rechargement
+# à chaud) ne fait jamais passer un morceau de validation dans l'entraînement.
+train_data, val_data = _data.decouper_train_val(data, block_size)
 
 print(f"\n  Train : {len(train_data):,} tokens (90%)")
 print(f"  Val   : {len(val_data):,}   tokens (10%) — jamais vus pendant l'entraînement")
@@ -232,6 +261,8 @@ def estimer_perte():
     return out
 
 optimiseur = torch.optim.AdamW(modele.parameters(), lr=learning_rate)
+
+GRAD_CLIP = 1.0     # norme maximale du gradient (évite les pics de loss qui ruinent le modèle)
 #
 #  AdamW = Adam + weight decay
 #  C'est l'optimiseur standard pour les Transformers.
@@ -252,12 +283,46 @@ def get_lr(iteration):
     coeff = 0.5 * (1.0 + math.cos(math.pi * progress))
     return LR_MIN + coeff * (learning_rate - LR_MIN)
 
+def _pas_entrainement():
+    """
+    UN pas d'entraînement complet : grad_accum_steps micro-batches, clipping du
+    gradient, mise à jour des poids. Utilisé par la boucle principale ET par les
+    mesures de vitesse (sinon la durée estimée serait fausse avec grad_accum > 1).
+
+    Retourne True si le pas est valide, False si le gradient était NaN/inf
+    (le pas est alors ignoré et les poids restent intacts).
+    """
+    optimiseur.zero_grad(set_to_none=True)
+    for _ in range(grad_accum_steps):
+        xb, yb = get_batch('train')
+        with _amp_ctx:
+            _, perte = modele(xb, yb)
+            perte = perte / grad_accum_steps
+        scaler.scale(perte).backward()
+    scaler.unscale_(optimiseur)          # sans effet si le GradScaler est désactivé
+    norme = torch.nn.utils.clip_grad_norm_(modele.parameters(), GRAD_CLIP)
+    if not scaler.is_enabled() and not torch.isfinite(norme):
+        optimiseur.zero_grad(set_to_none=True)
+        return False
+    scaler.step(optimiseur)              # (fp16) saute tout seul le pas si inf/NaN
+    scaler.update()
+    return True
+
+
+def _appliquer_lr(iteration):
+    lr = get_lr(iteration)
+    for g in optimiseur.param_groups:
+        g['lr'] = lr
+    return lr
+
+
 # tout va dans model/<nom>/ — propre et rangé (chemins absolus pour eviter
 # tout bug de CWD entre la creation du dossier et l'ecriture du log)
 MODEL_DIR = os.path.join(_ROOT, "model", nom_modele)
 os.makedirs(MODEL_DIR, exist_ok=True)
 
 CHECKPOINT_FILE = os.path.join(MODEL_DIR, "checkpoint.pt")
+BEST_FILE       = os.path.join(MODEL_DIR, "best_model.pt")
 LOG_FILE        = os.path.join(MODEL_DIR, "log_active.json")
 
 # le dashboard lit ce fichier pour savoir quel modèle surveiller
@@ -295,12 +360,23 @@ log_data = {
 
 # ── Reprise depuis checkpoint / fine-tuning ──────────────────────
 start_iter, log_data = _ckpt.gerer_reprise_ou_finetune(
-    _QUICK_MODE, CHECKPOINT_FILE, _ROOT, device, modele, optimiseur, log_data
+    _QUICK_MODE, CHECKPOINT_FILE, _ROOT, device, modele, optimiseur, log_data,
+    auto_reprise=_RESUME,
 )
+
+# Nouveau départ (pas de reprise) : un best_model.pt laissé par un ancien entraînement du
+# même nom ne doit pas être « restauré » à la fin à la place du modèle actuel.
+if start_iter == 0 and os.path.exists(BEST_FILE):
+    try:
+        os.remove(BEST_FILE)
+    except OSError:
+        pass
 
 # ================================================================
 #  SÉLECTEUR DE DURÉE D'ENTRAÎNEMENT
 # ================================================================
+
+_DEADLINE = None    # fixé par choisir_duree() en mode minuté
 
 def choisir_duree():
     """
@@ -316,7 +392,14 @@ def choisir_duree():
       puis calcule exactement combien d'étapes rentrent
       dans le temps imparti.
     """
-    global max_iters
+    global max_iters, _DEADLINE
+    if _RESUME:
+        # Reprise automatique : on garde le plan de l'entraînement interrompu.
+        max_iters = _etat_reprise["max_iters"]
+        log_data["hyperparams"]["max_iters"] = max_iters
+        log_data["mode"] = _etat_reprise.get("mode", "auto")
+        print(f"  → Reprise du plan initial : étape {start_iter:,} → {max_iters:,} ({log_data['mode']})")
+        return start_iter
     print("\n" + "="*62)
     print("  ⏱️   DURÉE D'ENTRAÎNEMENT")
     print("="*62)
@@ -348,18 +431,16 @@ def choisir_duree():
     print("  Calcul de la vitesse sur 100 étapes de warmup...")
 
     debut_w = time.time()
-    for _ in range(100):
-        xb, yb    = get_batch('train')
-        optimiseur.zero_grad(set_to_none=True)
-        with _amp_ctx:
-            _, loss_w = modele(xb, yb)
-        scaler.scale(loss_w).backward()
-        scaler.step(optimiseur)
-        scaler.update()
+    for _w in range(100):
+        _appliquer_lr(start_iter + _w)
+        _pas_entrainement()      # même pas complet que l'entraînement (grad_accum inclus)
+    if device == "cuda":
+        torch.cuda.synchronize()
     vitesse = 100 / max(time.time() - debut_w, 1e-6)
 
     new_start      = start_iter + 100
-    iters_restants = int(vitesse * duree_s)
+    # 90 % du temps : le reste absorbe les évaluations, checkpoints et ralentissements
+    iters_restants = int(vitesse * duree_s * 0.9)
     new_max        = new_start + iters_restants
     heure_fin      = time.strftime("%H:%M", time.localtime(time.time() + duree_s))
 
@@ -372,7 +453,8 @@ def choisir_duree():
         max_iters = new_max
         log_data["hyperparams"]["max_iters"] = max_iters
         log_data["mode"] = f"minuté {int(minutes)}min"
-        print(f"  ✅ Entraînement jusqu'à l'étape {max_iters:,}")
+        _DEADLINE = time.time() + duree_s     # plafond dur : jamais plus long que demandé
+        print(f"  ✅ Entraînement jusqu'à l'étape {max_iters:,} (au plus {hm})")
     return new_start
 
 if _QUICK_MODE:
@@ -382,14 +464,10 @@ if _QUICK_MODE:
     print(f"\n  ⚡ Mode rapide — mesure de la vitesse (50 étapes)...")
     _t0_warmup = time.time()
     for _wi in range(50):
-        _xw, _yw = get_batch('train')
-        optimiseur.zero_grad(set_to_none=True)
-        with _amp_ctx:
-            _, _lw = modele(_xw, _yw)
-            _lw = _lw / grad_accum_steps
-        scaler.scale(_lw).backward()
-        scaler.step(optimiseur)
-        scaler.update()
+        _appliquer_lr(start_iter + _wi)
+        _pas_entrainement()
+    if device == "cuda":
+        torch.cuda.synchronize()
     _vitesse_quick = 50 / max(time.time() - _t0_warmup, 1e-6)
     _iters_30min   = int(_vitesse_quick * _QUICK_MAX_SEC)
     max_iters      = start_iter + 50 + _iters_30min
@@ -403,6 +481,22 @@ if _QUICK_MODE:
 else:
     _QUICK_DEADLINE = None
     new_start_iter = choisir_duree()
+
+# Plafond de durée (mode minuté) — voir choisir_duree()
+if _DEADLINE is not None:
+    _QUICK_DEADLINE = _DEADLINE
+
+# Etat de reprise : tout ce qu'il faut pour relancer SANS question après un arrêt critique
+if not _QUICK_MODE and not _RESUME:
+    try:
+        _tmp_r = _RESUME_FILE + ".tmp"
+        with open(_tmp_r, "w", encoding="utf-8") as _f:
+            json.dump({"cfg": cfg, "data_source": DATA_SOURCE, "data_lang": DATA_LANG,
+                       "max_iters": max_iters, "mode": log_data.get("mode", "auto")},
+                      _f, ensure_ascii=False)
+        os.replace(_tmp_r, _RESUME_FILE)
+    except Exception as _e:
+        print(f"  ⚠️  Etat de reprise non sauvegardé ({_e}) : pas de reprise automatique possible.")
 
 print("\n" + "="*62)
 print("  🚀  ENTRAÎNEMENT EN COURS")
@@ -451,6 +545,14 @@ _meilleur_val = float('inf')
 _patience     = 5       # nb d'évaluations sans amélioration avant d'arrêter
 _sans_progres = 0
 _mode_auto    = (max_iters == 999_999_999)
+# Meilleure val_loss déjà sauvegardée dans best_model.pt (persistée dans log_data,
+# donc retrouvée après une reprise)
+_meilleure_val_sauvee = log_data.get("meilleure_val", float('inf'))
+
+_arret_critique = False    # protection RAM/VRAM/température déclenchée
+_divergence     = False    # trop de pas consécutifs avec gradient NaN/inf
+_pas_invalides  = 0
+_PAS_INVALIDES_MAX = 20
 
 # ── Arrêt propre au Ctrl+C ───────────────────────────────────────
 _stop_demande = False
@@ -459,6 +561,11 @@ def _stop_handler(sig, frame):
     _stop_demande = True
     print("\n⚠️  Ctrl+C détecté — arrêt propre en cours...")
 _sig.signal(_sig.SIGINT, _stop_handler)
+try:
+    _sig.signal(_sig.SIGTERM, _stop_handler)   # go.py peut demander un arrêt propre
+except (ValueError, OSError, AttributeError):
+    pass
+_prot.set_stop_check(lambda: _stop_demande)    # Ctrl+C interrompt aussi une pause protection
 
 # ================================================================
 #  BOUCLE D'ENTRAÎNEMENT PRINCIPALE
@@ -467,9 +574,7 @@ _sig.signal(_sig.SIGINT, _stop_handler)
 for iteration in range(new_start_iter, max_iters):
 
     # ── Application du Learning Rate ─────────────────────────────
-    lr_actuel = get_lr(iteration)
-    for param_group in optimiseur.param_groups:
-        param_group['lr'] = lr_actuel
+    lr_actuel = _appliquer_lr(iteration)
 
     # ── Mise à jour du log toutes les LOG_INTERVAL étapes ────────
     #    (pour que le dashboard se rafraîchisse en temps réel)
@@ -563,30 +668,37 @@ for iteration in range(new_start_iter, max_iters):
         except Exception:
             pass  # silencieux — la visualisation est un bonus
 
-        # Vérification sécurité mémoire/température
+        # Vérification sécurité mémoire/température (aussi faite à chaque itération,
+        # voir plus bas : ici on force une vérification juste après l'évaluation)
         if not _prot.check_securite(log_data, LOG_FILE):
+            _arret_critique = True
             print("\n🛑 Limite mémoire ou température atteinte — sauvegarde et arrêt")
             break
 
+        val_actuel = pertes['val'].item()
+
+        # 🏆 Meilleur modèle : sauvegardé dans TOUS les modes (auto et minuté), pour pouvoir
+        # exporter le meilleur état et non le dernier si la val_loss a re-monté ensuite.
+        if math.isfinite(val_actuel) and val_actuel < _meilleure_val_sauvee:
+            try:
+                best_tmp = BEST_FILE + ".tmp"
+                torch.save({
+                    "modele_state": _ckpt.modele_brut(modele).state_dict(),
+                    "iteration": iteration,
+                    "val_loss": val_actuel,
+                }, best_tmp)
+                os.replace(best_tmp, BEST_FILE)
+                _meilleure_val_sauvee = val_actuel
+                log_data["meilleure_val"] = val_actuel
+                print(f"  🏆 Nouveau meilleur modele sauvegarde (val_loss: {val_actuel:.4f})")
+            except Exception as _e:
+                print(f"  ⚠️  best_model.pt non sauvegardé : {_e}")
+
         # Early stopping (mode automatique uniquement)
         if _mode_auto:
-            val_actuel = pertes['val'].item()
             if val_actuel < _meilleur_val - 0.005:
                 _meilleur_val = val_actuel
                 _sans_progres = 0
-
-                # 🏆 Sauvegarde du meilleur modele
-                try:
-                    best_ckpt = {
-                        "modele_state": _ckpt.modele_brut(modele).state_dict(),
-                        "optimiseur_state": optimiseur.state_dict(),
-                        "iteration": iteration,
-                        "val_loss": val_actuel
-                    }
-                    torch.save(best_ckpt, os.path.join(MODEL_DIR, "best_model.pt"))
-                    print(f"  🏆 Nouveau meilleur modele sauvegarde (val_loss: {val_actuel:.4f})")
-                except Exception:
-                    pass
             else:
                 _sans_progres += 1
                 print(f"  ⏳ Pas d'amélioration {_sans_progres}/{_patience} "
@@ -606,39 +718,86 @@ for iteration in range(new_start_iter, max_iters):
                   "ré-tokenisation en cours...")
             os.remove(RELOAD_FLAG)
             data = _data.recharger_donnees(tok, DATA_SOURCE, CACHE_FILE)
-            n          = int(0.9 * len(data))
-            train_data = data[:n]
-            val_data   = data[n:]
+            train_data, val_data = _data.decouper_train_val(data, block_size)
             print(f"  ✅ {len(data):,} tokens disponibles — reprise de l'entraînement\n")
 
     # ── Etape d'entrainement ──────────────────────────────────────
-    optimiseur.zero_grad(set_to_none=True)
-    for micro_step in range(grad_accum_steps):
-        xb, yb        = get_batch('train')
-        with _amp_ctx:
-            logits, perte = modele(xb, yb)
-            perte = perte / grad_accum_steps
-        scaler.scale(perte).backward()
-    scaler.step(optimiseur)
-    scaler.update()
+    if _pas_entrainement():
+        _pas_invalides = 0
+    else:
+        _pas_invalides += 1
+        if _pas_invalides == 1 or _pas_invalides % 5 == 0:
+            print(f"  ⚠️  Gradient NaN/inf à l'étape {iteration} — pas ignoré "
+                  f"({_pas_invalides}/{_PAS_INVALIDES_MAX})")
+        if _pas_invalides >= _PAS_INVALIDES_MAX:
+            _divergence = True
+            print("\n  ❌ Entraînement divergé (gradients NaN répétés) — arrêt. "
+                  "Baisse le learning rate ou vérifie les données.")
+            break
 
     # Phase 1 protection : ralentit si RAM en alerte
     if _prot.ralentir_actif():
         time.sleep(_prot.ralentir_ms() / 1000)
+
+    # Protection RAM / VRAM / température à CHAQUE itération (au plus une mesure
+    # toutes les 5 s) : ne dépend plus de eval_interval.
+    if not _prot.verifier_periodiquement(log_data, LOG_FILE):
+        _arret_critique = True
+        print("\n🛑 Limite mémoire ou température atteinte — sauvegarde et arrêt")
+        break
 
     if _stop_demande:
         print("\n  Arrêt propre en cours — sauvegarde du modèle...")
         break
 
     if _QUICK_DEADLINE and time.time() >= _QUICK_DEADLINE:
-        print(f"\n  ⏱️  30 minutes écoulées — arrêt du mode rapide.")
+        if _QUICK_MODE:
+            print(f"\n  ⏱️  30 minutes écoulées — arrêt du mode rapide.")
+        else:
+            print(f"\n  ⏱️  Durée demandée écoulée — arrêt.")
         break
+
+# ================================================================
+#  ARRÊT CRITIQUE : checkpoint + sortie pour reprise automatique
+# ================================================================
+if _arret_critique:
+    print("\n  💾 Sauvegarde du checkpoint pour la reprise automatique...")
+    _ok = _ckpt.sauvegarder_checkpoint_periodique(
+        CHECKPOINT_FILE, iteration, modele, optimiseur, log_data)
+    if not _ok:
+        print("  ❌ Checkpoint impossible — la reprise repartira du dernier checkpoint périodique.")
+    # Le modèle final n'est PAS écrit : l'entraînement n'est pas fini, et le
+    # checkpoint doit rester en place pour que go.py relance avec --resume.
+    sys.exit(_CODE_ARRET_CRITIQUE)
 
 # ================================================================
 #  SAUVEGARDE FINALE DU MODÈLE
 # ================================================================
+_val_finale = log_data["steps"][-1]["val_loss"] if log_data.get("steps") else None
+_val_best = _ckpt.restaurer_meilleur_modele(modele, BEST_FILE, _val_finale, device)
+if _val_best is not None:
+    print(f"\n  🏆 Le meilleur état (val_loss {_val_best:.4f}) est meilleur que le dernier "
+          f"({_val_finale:.4f}) — c'est lui qui est sauvegardé.")
+
 _ckpt.sauvegarder_modele_final(
     MODEL_DIR, CHECKPOINT_FILE, nom_modele, cfg, modele, device,
     n_embd, n_head, n_layer, block_size, dropout,
-    taille_vocab, nb_params, log_data
+    taille_vocab, nb_params, log_data,
+    val_loss_finale=_val_best if _val_best is not None else _val_finale,
 )
+
+# Le journal doit dire que c'est fini (arrêt au temps imparti ou demandé)
+if log_data.get("status") == "en cours" and not _divergence:
+    log_data["status"] = "arrete" if _stop_demande else "termine"
+    if not _stop_demande:
+        log_data["progression"] = 100.0
+    log_data["last_update"] = time.time()
+    with open(LOG_FILE, "w", encoding="utf-8") as f:
+        json.dump(log_data, f, ensure_ascii=False)
+# Entraînement terminé : plus rien à reprendre
+try:
+    os.remove(_RESUME_FILE)
+except OSError:
+    pass
+if _divergence:
+    sys.exit(2)

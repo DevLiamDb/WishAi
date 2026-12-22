@@ -1,0 +1,23 @@
+/* Lueur de niveau (dashboard et effets.html) : le même dégradé fondu que couleurs.html, dans la couleur de la gravité */
+@property --lvl { syntax: '<color>'; inherits: false; initial-value: transparent; }
+
+#hero, .card, .lvl { position: relative; isolation: isolate; transition: --lvl 600ms ease-out, border-color 600ms ease-out;
+  border-color: color-mix(in srgb, var(--lvl) 40%, #2a2a2e); }
+#hero::before, .card::before, .lvl::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  --lvl: inherit;   /* la couleur n'est pas héritée d'office : sans cette ligne la lueur reste invisible */
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 114%, color-mix(in srgb, var(--lvl) 42%, transparent), transparent 72%),
+    linear-gradient(0deg, color-mix(in srgb, var(--lvl) 14%, transparent), transparent 75%);
+}
+
+/* Tuile du haut : toujours éclairée. Les autres : seulement pour un problème, sinon une alerte ne ressort plus.
+   L'ordre compte : quand une tuile a plusieurs niveaux, le plus grave l'emporte */
+#hero:has(#verdict.cg) { --lvl: var(--green); }
+#hero:has(#verdict.cb) { --lvl: #3d8bff; }
+.card:has(.ty, .cy, .gauge-fill.gw), #hero:has(#verdict.cy) { --lvl: var(--yellow); }
+.card:has(.to, .co, .gauge-fill.go), #hero:has(#verdict.co) { --lvl: var(--orange); }
+.card:has(.tr, .cr, .gauge-fill.gd), #hero:has(#verdict.cr) { --lvl: var(--red); }
+
+/* Sur la lueur, le petit texte gris doit rester lisible */
+#hero, .card { --dim: #c9ccd6; }

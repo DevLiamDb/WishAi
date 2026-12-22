@@ -1,0 +1,118 @@
+"""
+Sécurité des serveurs HTTP locaux de WishAI (dashboard, monitor, chat).
+
+Les serveurs n'écoutent que sur localhost, mais un navigateur peut quand même
+leur envoyer des requêtes depuis n'importe quel site (CSRF, DNS rebinding, CORS
+ouvert). Ce module fournit trois protections, sans dépendance :
+
+  1. requete_locale_ok()   → refuse un Host ou un Origin qui n'est pas local
+  2. chemin_statique_ok()  → liste blanche de fichiers servis (jamais system/,
+                             config, tokens, code source, checkpoints...)
+  3. nom_modele_valide()   → un nom de modèle ne peut pas sortir de model/
+
+Aucune réponse n'envoie plus « Access-Control-Allow-Origin: * » : les pages de
+WishAI sont servies par le même serveur que leur API (même origine), le CORS
+n'est donc pas nécessaire.
+"""
+
+import os
+import re
+import posixpath
+from urllib.parse import unquote, urlparse
+
+HOTES_LOCAUX = ("localhost", "127.0.0.1", "[::1]", "::1")
+
+# Fichiers exacts servis par le dashboard (chemins URL, sans paramètres)
+_STATIQUE_EXACT = {
+    "/dashboard.html",
+    "/src/datasets.json",        # catalogue affiché par la bibliothèque
+    "/system/session.json",      # détecté par le dashboard (nouvelle session)
+    "/model/active.json",
+}
+# Préfixes autorisés (interfaces web)
+_STATIQUE_PREFIXES = ("/web/", "/visual/", "/chatting/")
+# Fichiers de données par modèle lus par les interfaces
+_MODELE_FICHIERS = re.compile(
+    r"^/model/[\w\-][\w.\- ]{0,63}/"
+    r"(log_active|insights|embeddings)\.json$"
+)
+_EXT_STATIQUES = {
+    ".html", ".css", ".js", ".json", ".png", ".jpg", ".jpeg", ".svg",
+    ".ico", ".gif", ".webp", ".woff", ".woff2", ".map",
+}
+
+_NOM_MODELE = re.compile(r"^[\w\-][\w.\- ]{0,63}$")
+
+
+def _host_sans_port(host):
+    host = (host or "").strip().lower()
+    if host.startswith("["):                 # IPv6 : [::1]:8000
+        fin = host.find("]")
+        return host[:fin + 1] if fin != -1 else host
+    return host.rsplit(":", 1)[0] if ":" in host else host
+
+
+def origine_locale(origin):
+    """True si l'en-tête Origin désigne une page servie par localhost."""
+    if not origin:
+        return True                          # requête sans Origin (même origine, curl...)
+    try:
+        u = urlparse(origin)
+    except Exception:
+        return False
+    return u.scheme in ("http", "https") and _host_sans_port(u.netloc) in HOTES_LOCAUX
+
+
+def requete_locale_ok(headers, lecture_libre=False):
+    """
+    Vérifie les en-têtes d'une requête entrante.
+
+    - Host doit être localhost/127.0.0.1 (bloque le DNS rebinding).
+    - Origin, s'il est présent, doit être local (bloque le CSRF depuis un site tiers).
+      lecture_libre=True dispense de la vérification d'Origin (ex. /api/ping,
+      appelé en no-cors depuis une page file://).
+    """
+    if _host_sans_port(headers.get("Host", "")) not in HOTES_LOCAUX:
+        return False
+    if lecture_libre:
+        return True
+    origin = headers.get("Origin")
+    return origine_locale(origin) if origin != "null" else False
+
+
+def chemin_statique_ok(chemin_url):
+    """
+    True si ce chemin URL peut être servi comme fichier statique.
+
+    Le chemin est décodé et normalisé avant comparaison : « /web/../system/x »
+    ne passe pas.
+    """
+    chemin = unquote(urlparse(chemin_url).path)
+    if "\x00" in chemin or "\\" in chemin:
+        return False
+    norm = posixpath.normpath(chemin)
+    if not norm.startswith("/"):
+        return False
+    if norm in _STATIQUE_EXACT or _MODELE_FICHIERS.match(norm):
+        return True
+    if any(norm.startswith(p) for p in _STATIQUE_PREFIXES):
+        segments = [s for s in norm.split("/") if s]
+        if any(s.startswith(".") for s in segments):
+            return False
+        return os.path.splitext(norm)[1].lower() in _EXT_STATIQUES
+    return False
+
+
+def nom_modele_valide(nom):
+    """True si nom est un nom de dossier simple (pas de séparateur, pas de « .. »)."""
+    return (isinstance(nom, str) and bool(_NOM_MODELE.match(nom))
+            and ".." not in nom and nom != "." and not nom.endswith((" ", ".")))
+
+
+def chemin_dans(base, *parties):
+    """Joint base + parties et vérifie que le résultat reste dans base. None sinon."""
+    base_abs = os.path.realpath(base)
+    cible = os.path.realpath(os.path.join(base_abs, *parties))
+    if cible == base_abs or cible.startswith(base_abs + os.sep):
+        return cible
+    return None

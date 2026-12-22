@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WishAI — Tous les effets</title>
+<link rel="stylesheet" href="states.css">
+<link rel="stylesheet" href="fades.css">
+<link rel="stylesheet" href="niveaux.css">
+<style>
+:root { --blue: #4c8dff; --soft: #8db4ff; --fill: linear-gradient(135deg, #1f5cff, #4c8dff 55%, #8db4ff); --ease-out: cubic-bezier(0.23,1,0.32,1); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #000; color: #ececf1; font: 15px/1.55 "Roboto Flex", Roboto, "Segoe UI", system-ui, sans-serif; padding: 24px 20px 64px; }
+main { max-width: 980px; margin: 0 auto; }
+h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
+h2 { font-size: 1.1rem; margin: 32px 0 12px; }
+.help { color: #b4b7c3; font-size: .85rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.card { background: #121214; border: 1px solid #2a2a2e; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { font-size: .95rem; }
+.stage { flex: 1; min-height: 120px; border-radius: 16px; background: #000; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; padding: 14px; isolation: isolate; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+.pill { min-height: 36px; padding: 0 16px; border-radius: 999px; background: #19191c; border: 1px solid #2a2a2e; font-size: .85rem; font-weight: 600; align-self: flex-start; transition: transform 160ms var(--ease-out); }
+.pill:active { transform: scale(.97); }
+:focus-visible { outline: 3px solid #c2c6d6; outline-offset: 2px; }
+a { color: var(--soft); }
+.box { background: #19191c; border: 1px solid #2a2a2e; border-radius: 16px; padding: 12px 18px; }
+.word { font-size: 2.2rem; font-weight: 800; color: var(--soft); }
+.rows { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.rows > * { padding: 6px 12px; border-radius: 10px; background: #19191c; font-size: .85rem; }
+.orb { width: 22px; height: 22px; border-radius: 50%; background: var(--fill); position: relative; }
+.orb i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #d7e3ff; opacity: 0; }
+.ring { width: 44px; height: 44px; border-radius: 50%; background: #0f1117; position: relative; box-shadow: inset 10px 0 10px -8px var(--blue), inset -10px 0 10px -8px var(--soft); }
+.ring::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--blue); opacity: 0; }
+.shine { font-weight: 700; background: linear-gradient(100deg, #7a8199 30%, #fff 50%, #7a8199 70%) 100% 0 / 250% 100% no-repeat; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.bar { width: 180px; height: 8px; border-radius: 8px; background: #19191c; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 8px; background: var(--fill); }
+.cloud::before, .cloud::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.cloud::before { background: radial-gradient(ellipse 85% 70% at 50% 110%, rgba(141,180,255,.7), transparent 72%); }
+.cloud::after { background: radial-gradient(ellipse 60% 60% at 10% 100%, rgba(31,92,255,.7), transparent 70%); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #eef3ff 0 25%, var(--blue) 60%, transparent 72%); box-shadow: 0 0 12px 3px rgba(76,141,255,.55); }
+.tok { animation-duration: 450ms; }
+@media (prefers-reduced-motion: reduce) { .stage * { animation: none !important; } .pill { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tous les effets</h1>
+  <p class="help">Un essai par effet, avec l’endroit où il sert. <a href="../dashboard.html">Retour au dashboard</a></p>
+  <h2>Couleurs du dashboard</h2>
+  <div class="grid" id="colors"></div>
+  <section class="lvl" id="cycle" style="margin-top:12px;border:1px solid #2a2a2e;border-radius:24px;background:#121214;padding:32px 20px;text-align:center">
+    <strong id="cycle-txt" style="font-size:1.8rem">Tout va bien</strong>
+    <p class="help">La lueur passe d’une couleur à l’autre quand le niveau change.</p>
+    <button type="button" class="pill" id="cycle-btn" style="margin-top:12px">Niveau suivant</button>
+  </section>
+  <div id="sections"></div>
+</main>
+
+<script src="vaporize.js"></script>
+<script src="states.js"></script>
+<script>
+const EASE = 'cubic-bezier(0.23,1,0.32,1)';
+const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+// Relance une animation CSS : on la retire, on force le calcul, on la remet
+const anim = (el, value) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = value; };
+const restore = el => { el.style.transition = el.style.opacity = el.style.visibility = ''; };
+const later = ms => new Promise(r => setTimeout(r, ms));
+
+// [nom, où il sert, contenu, comment le jouer]
+const one = (name, where, html, value) => [name, where, html, s => anim(s.firstElementChild, value)];
+const vapor = (name, where, opts, appear) => [name, where, '<div class="word">WishAI</div>', async s => {
+  const el = s.firstElementChild;
+  if (el.dataset.busy) return;
+  el.dataset.busy = '1';
+  if (appear) await Vaporize.appear(el, opts);
+  else { await Vaporize.run(el, opts); await later(300); }
+  restore(el); delete el.dataset.busy;
+  if (!appear) anim(el, 'wf-in 600ms ease-out');
+}];
+const stagger = where => ['Arrivée en cascade', where,
+  '<div class="rows"><div>Premier bloc</div><div>Deuxième bloc</div><div>Troisième bloc</div></div>',
+  s => { const r = s.firstElementChild; r.classList.remove('wf-stagger'); void r.offsetWidth; r.classList.add('wf-stagger'); }];
+
+const chosen = name => (g, t) => { g.scale(1.25, 1.25); WishState.draw(name, g, t); };
+// Grand aperçu, puis taille réelle avec son texte
+const idea = (name, where, label, draw) => [name, where, `<div style="display:flex;flex-direction:column;align-items:center;gap:14px"><canvas width="240" height="240" style="width:120px;height:120px" aria-hidden="true"></canvas><div class="ws"><canvas width="80" height="80" style="width:36px;height:36px" aria-hidden="true"></canvas><span class="ws-label">${label}</span></div></div>`, s => {
+  const views = [...s.querySelectorAll('canvas')].map(c => [c.getContext('2d'), c.width / 40]), t0 = performance.now(), run = s.run = (s.run || 0) + 1;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const frame = now => {
+    if (s.run !== run) return;
+    for (const [g, k] of views) { g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, 40, 40); draw(g, still ? 2.6 : Math.max(0, now - t0) / 1000); }
+    if (!still) requestAnimationFrame(frame);
+  };
+  frame(t0);
+}];
+
+const COLORS = [
+  ['Vert', '#22e67a', 'Tout va bien', 'Bon résultat, progrès, entraînement terminé'],
+  ['Jaune', '#ffd60a', 'À surveiller', 'Résultat moyen, l’erreur remonte, mémoire qui se remplit'],
+  ['Orange', '#ff7a00', 'Agir bientôt', 'Apprend par cœur, carte chaude'],
+  ['Rouge', '#ff3b4a', 'Arrêt ou pause', 'Mémoire presque pleine, surchauffe, entraînement sans réponse'],
+  ['Bleu', '#4c8dff', 'Information', 'Boutons, avancement, courbe « texte appris », modèle en apprentissage'],
+  ['Violet', '#a970ff', 'Deuxième courbe', 'Courbe « texte nouveau » et comparaison de modèles'],
+  ['Gris', '#8a8d99', 'Inactif', 'Aucun entraînement, texte secondaire'],
+];
+
+const SECTIONS = {
+  'Fondus': [
+    stagger('Dashboard : accueil, ouverture, changement d’onglet'),
+    one('Fondu simple', 'Alertes, bandeau de fin, détails dépliés, phrase de résumé', '<div class="box">Alerte ou message</div>', 'wf-in 600ms ease-out'),
+    one('Montée en fondu', 'Un bloc qui arrive', '<div class="box">Nouveau bloc</div>', `wf-up 600ms ${EASE}`),
+    ['Disparition en fondu', 'Suppression sans vaporisation', '<div class="box">Discussion à supprimer</div>',
+      async s => { const el = s.firstElementChild; await Vaporize.fade(el); await later(400); restore(el); anim(el, 'wf-in 600ms ease-out'); }],
+  ],
+  'Vaporisation (1,5 s)': [
+    vapor('Brume', 'Suppression, régénération d’une réponse, changement de modèle', { ms: 1500 }),
+    vapor('Recomposition', 'Meilleur résultat, fin d’entraînement, nouveau nom', { ms: 1500 }, true),
+  ],
+  'Texte': [
+    ['Condensation mot par mot', 'Réponse en cours d’écriture, texte d’essai du modèle', '<p></p>', async s => {
+      const box = s.firstElementChild, run = box.run = (box.run || 0) + 1;
+      const condense = WishState.condenser(box, () => 450);
+      let out = '';
+      for (const w of 'Le modèle devine la suite du texte, un mot après l’autre.'.match(/\S+\s*/g)) {
+        out += w; box.textContent = out; condense();
+        await later(90);
+        if (box.run !== run) return;
+      }
+    }],
+    one('Nom qui se précise', 'Chat : changement de modèle', '<strong>wish-demo</strong>', `name-in 200ms ${EASE} both`),
+    one('Reflet sur le titre', 'Chat : survol d’une discussion', '<span class="shine">Ma dernière discussion</span>', 'fx-text-sweep 1.5s ease-out'),
+    one('Reflet en boucle', 'Chat : chargement d’un modèle', '<span class="shine">Chargement du modèle</span>', 'ml-text 1.3s linear infinite'),
+  ],
+  'États de l’IA': [
+    idea('Réflexion', 'Pendant que l’IA prépare sa réponse', 'Réflexion…', chosen('think')),
+    idea('Recherche web', 'Le globe tourne, une lumière le balaie', 'Recherche sur le web…', chosen('web')),
+    idea('Refroidissement', 'Le liquide descend et passe de l’orange au bleu', 'Pause : le PC refroidit…', chosen('cool')),
+    idea('Mémoire', 'Des souvenirs reliés s’allument tour à tour', 'Recherche dans la mémoire…', chosen('memory')),
+  ],
+  'Chat': [
+    one('Message qui apparaît', 'Nouveau message', '<div class="box">Bonjour !</div>', `fx-condense 300ms ${EASE} both`),
+    one('Changement de discussion', 'Colonne des messages', '<div class="box">Autre discussion</div>', `col-in 340ms ${EASE} both`),
+    one('Ouverture d’un menu', 'Menus', '<div class="box">Menu</div>', `menu-pop 200ms ${EASE} both`),
+    one('Fermeture d’un menu', 'Menus', '<div class="box">Menu</div>', `menu-out 150ms ${EASE}`),
+    one('Pièce jointe ajoutée', 'Zone de saisie', '<div class="box">document.txt</div>', `att-in 240ms ${EASE} both`),
+    one('Pièce jointe retirée', 'Zone de saisie', '<div class="box">document.txt</div>', `att-out 170ms ${EASE}`),
+    one('Résultat de recherche', 'Recherche de discussions', '<div class="box">Résultat trouvé</div>', `sr-in 380ms ${EASE} both`),
+    one('Onde à l’envoi', 'Bouton envoyer', '<div class="ring ripple"></div>', ''),
+    one('Point d’écriture', 'Bout du texte en cours', '<div class="dot"></div>', 'fx-pulse 1.8s ease-in-out infinite'),
+    ['Nuage de lumière', 'Fond de l’accueil', '<div></div>', s => {
+      s.classList.add('cloud');
+      document.getElementById('cloud-css').textContent = '.cloud::before { animation: g-drift-a 7s ease-in-out infinite alternate, g-rise 700ms ease-out; } .cloud::after { animation: g-drift-b 7s ease-in-out infinite alternate; }';
+    }],
+  ],
+  'Dashboard': [
+    one('Ouverture', 'Passage de l’accueil au dashboard', '<div class="box">Dashboard</div>', `condense 600ms ${EASE}`),
+    one('Barre en attente', 'Démarrage de l’entraînement', '<div class="bar"><i style="width:30%"></i></div>', ''),
+    ['Barre et jauges', 'Avancement, mémoire, température', '<div class="bar"><i style="width:15%;transition:width 1.5s ' + EASE + '"></i></div>',
+      s => { const i = s.querySelector('i'); i.style.width = i.style.width === '80%' ? '15%' : '80%'; }],
+  ],
+};
+
+// Les deux démos qui animent un enfant ou un pseudo-élément
+document.head.append(h('<style id="ring-css">.ripple.go::after { animation: fx-ring 930ms ' + EASE + '; } .bar.ind i { animation: ind 1.8s linear infinite; }</style>'), h('<style id="cloud-css"></style>'));
+const special = {
+  'Onde à l’envoi': s => { const r = s.firstElementChild; r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); },
+  'Barre en attente': s => s.firstElementChild.classList.add('ind'),
+};
+
+for (const [name, hex, meaning, where] of COLORS) {
+  document.getElementById('colors').append(h(`<section class="card" style="--lvl:${hex};animation:wf-in 600ms ease-out backwards">
+    <div><h3>${name} : ${meaning}</h3><p class="help">${where}</p></div>
+    <div class="bar" style="width:100%"><i style="width:70%;background:${hex}"></i></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><strong style="color:${hex};font-size:1.6rem">${meaning}</strong><code class="help">${hex}</code></div>
+  </section>`));
+}
+
+// Fondu d'un niveau à l'autre : gris, puis les quatre gravités
+let level = 0;
+const showLevel = () => {
+  const [, hex, meaning] = COLORS[level];
+  document.getElementById('cycle').style.setProperty('--lvl', hex);
+  const txt = document.getElementById('cycle-txt');
+  txt.textContent = meaning; txt.style.color = hex;
+  txt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out' });
+};
+document.getElementById('cycle-btn').addEventListener('click', () => { level = (level + 1) % 4; showLevel(); });
+showLevel();
+
+const all = [];
+for (const [title, cards] of Object.entries(SECTIONS)) {
+  const grid = h('<div class="grid"></div>');
+  document.getElementById('sections').append(h(`<h2>${title}</h2>`), grid);
+  for (const [name, where, html, play] of cards) {
+    const card = h(`<section class="card"><div><h3>${name}</h3><p class="help">${where}</p></div><div class="stage">${html}</div><button type="button" class="pill">Rejouer</button></section>`);
+    const stage = card.querySelector('.stage'), go = () => (special[name] || play)(stage);
+    card.querySelector('button').addEventListener('click', go);
+    grid.append(card);
+    all.push([card, go]);
+  }
+}
+
+// Les mouvements viennent des vraies feuilles de style : une seule source
+Promise.all(['gemini.css', '../dashboard.html'].map(u => fetch(u).then(r => r.text()).catch(() => '')))
+  .then(files => {
+    const frames = files.join('\n').match(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g) || [];
+    document.head.append(h(`<style>${frames.join('\n')}</style>`));
+    // Chaque effet se joue une première fois quand sa carte arrive à l'écran
+    const seen = new IntersectionObserver(entries => entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      seen.unobserve(e.target);
+      all.find(a => a[0] === e.target)[1]();
+    }), { threshold: 0.6 });
+    all.forEach(([card]) => seen.observe(card));
+  });
+</script>
+</body>
+</html>

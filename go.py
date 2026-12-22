@@ -1,7 +1,7 @@
 # go.py -- lance tout WishAI en une commande
 # python go.py
 
-import os, sys, subprocess, time, json, webbrowser
+import os, sys, subprocess, time, json, webbrowser, atexit
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC  = os.path.join(ROOT, "src")
@@ -22,14 +22,38 @@ def run_args(script, args):
     except KeyboardInterrupt:
         return 1
 
+_PROCESSUS_FOND = []     # processus lancés en arrière-plan (dashboard, moniteur, Julia)
+
 def bg(script):
-    return subprocess.Popen([sys.executable, os.path.join(SRC, script)], cwd=ROOT)
+    p = subprocess.Popen([sys.executable, os.path.join(SRC, script)], cwd=ROOT)
+    _PROCESSUS_FOND.append(p)
+    return p
 
 def bg_julia(script):
     try:
-        return subprocess.Popen(["julia", os.path.join(SRC, script)], cwd=ROOT)
+        p = subprocess.Popen(["julia", os.path.join(SRC, script)], cwd=ROOT)
+        _PROCESSUS_FOND.append(p)
+        return p
     except Exception:
         return None
+
+def _nettoyer():
+    """Arrête dashboard, moniteur et Julia à la sortie (sinon ils restent orphelins
+    et gardent leurs ports ouverts jusqu'au prochain lancement)."""
+    for p in _PROCESSUS_FOND:
+        try:
+            if p.poll() is None:
+                p.terminate()
+        except Exception:
+            pass
+    for p in _PROCESSUS_FOND:
+        try:
+            p.wait(timeout=3)
+        except Exception:
+            try: p.kill()
+            except Exception: pass
+
+atexit.register(_nettoyer)
 
 def donnees_existent():
     import glob
@@ -143,7 +167,7 @@ print()
 run("tokenizer.py")
 
 # monitor -- en arriere-plan (dashboard deja lance plus haut)
-bg("monitor.py")
+_mon_proc = bg("monitor.py")
 
 # estimations avancees en Julia -- en arriere-plan
 bg_julia("estimations.jl")
@@ -156,20 +180,49 @@ with open(os.path.join(SYS_DIR, "session.json"), "w", encoding="utf-8") as _sf:
     json.dump({"id": str(int(time.time())), "status": "starting", "ts": time.time()}, _sf)
 
 # -- Boucle d'entrainement (reprise auto phase 3) ----------------------
+# Si nanogpt_bpe.py s'arrete sur un seuil critique (RAM / VRAM / temperature) :
+#   1. il sauvegarde un checkpoint et sort avec le code CODE_ARRET_CRITIQUE ;
+#   2. on ATTEND ici que le moniteur signale « reprendre » (conditions sures) ;
+#   3. on relance avec --resume : meme configuration, aucune question.
+sys.path.insert(0, SRC)
+from core.reprise import CODE_ARRET_CRITIQUE, MAX_REPRISES, attendre_reprise
+from protection import charger_seuils, FICHIER_NIVEAU
+
+_seuils, _niveau = charger_seuils(FICHIER_NIVEAU)
+reprises = 0
+args_train = []
+
 while True:
     ecrire_control("run")
-    run("nanogpt_bpe.py")
+    code = run_args("nanogpt_bpe.py", args_train)
 
-    ctrl     = lire_control()
-    commande = ctrl.get("commande", "run")
+    ctrl = lire_control()
+    # Arret critique = code de sortie dedie ; un autre code d'erreur avec control.json en
+    # « arret_critique » (crash pendant l'arret) compte aussi. Un entrainement termine
+    # normalement (code 0) n'est jamais relance.
+    arret_critique = (code == CODE_ARRET_CRITIQUE
+                      or (code != 0 and ctrl.get("commande") == "arret_critique"))
+    if not arret_critique:
+        break
 
-    if commande == "reprendre":
-        print("\n" + "="*56)
-        print("  CONDITIONS OK -- REPRISE DE L'ENTRAINEMENT")
-        print("="*56 + "\n")
-        time.sleep(2)
-        continue
+    reprises += 1
+    if reprises > MAX_REPRISES:
+        print(f"\n  Trop d'arrets critiques ({MAX_REPRISES}) -- abandon. "
+              "Ferme des applications ou choisis un modele plus petit.")
+        break
 
-    break
+    print("\n" + "="*56)
+    print(f"  ARRET CRITIQUE ({ctrl.get('raison', 'seuil depasse')}) -- checkpoint sauvegarde")
+    print(f"  Reprise automatique des que les conditions sont sures ({reprises}/{MAX_REPRISES})")
+    print("="*56)
+    if not attendre_reprise(CONTROL_FILE, _seuils, moniteur=_mon_proc):
+        print("\n  Reprise abandonnee. Relance python go.py pour continuer depuis le checkpoint.")
+        break
+
+    print("\n" + "="*56)
+    print("  CONDITIONS OK -- REPRISE DE L'ENTRAINEMENT")
+    print("="*56 + "\n")
+    args_train = ["--resume"]
+    time.sleep(2)
 
 print("\n  Termine. Pour discuter avec ton IA : ./wish chat --terminal\n")

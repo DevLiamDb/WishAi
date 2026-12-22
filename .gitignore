@@ -69,3 +69,13 @@ tmp/
 *.tmp
 
 system/hf_token.txt
+
+# Application Tauri
+app/target/
+app/gen/
+
+# Fichiers locaux : caches, sauvegardes de design, réglages personnels
+bpe_cache.pt
+chatting/_backup_*/
+model/**/embeddings.json
+.claude/

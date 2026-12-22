@@ -1,10 +1,19 @@
 # protection.py — niveaux de sécurité pour l'entraînement WishAI
 # Utilisé par nanogpt_bpe.py, monitor.py et go.py
 #
+# Choix du niveau (dans cet ordre) :
+#   1. variable d'environnement WISHAI_PROTECTION=minim|standard|protection|max
+#   2. fichier system/protection.json  →  {"niveau": "max"}
+#   3. automatique selon la RAM totale de la machine (voir niveau_auto)
+#
 # 3 phases par niveau :
 #   Phase 1 — alerte_ram       → alerte console + ralentit l'entraînement
 #   Phase 2 — pause_ram        → pause (nanogpt_bpe attend en boucle)
 #   Phase 3 — critique_ram/temp → arrêt propre + reprise automatique via monitor
+
+import os
+import json
+import subprocess
 
 NIVEAUX = {
     "minim": {
@@ -54,11 +63,78 @@ NIVEAUX = {
 }
 
 DEFAUT = "standard"
+ENV_NIVEAU = "WISHAI_PROTECTION"
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FICHIER_NIVEAU = os.path.join(_ROOT, "system", "protection.json")
 
 
-def charger_seuils(config_path=""):
+def niveau_auto(ram_go):
+    """Niveau adapté à la RAM totale (tolérance : 32 Go annoncés ≈ 31,8 Go visibles)."""
+    if ram_go >= 30:
+        return "minim"
+    if ram_go >= 15:
+        return "standard"
+    if ram_go >= 7.5:
+        return "protection"
+    return "max"
+
+
+def _ram_totale_go():
+    try:
+        import psutil
+        return psutil.virtual_memory().total / 1e9
+    except Exception:
+        return None
+
+
+def choisir_niveau(config_path="", ram_go=None):
+    """Retourne le nom du niveau de protection à appliquer (voir l'ordre en tête de fichier)."""
+    env = os.environ.get(ENV_NIVEAU, "").strip().lower()
+    if env in NIVEAUX:
+        return env
+
+    chemin = config_path or FICHIER_NIVEAU
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            niveau = str(json.load(f).get("niveau", "")).strip().lower()
+        if niveau in NIVEAUX:
+            return niveau
+    except Exception:
+        pass
+
+    if ram_go is None:
+        ram_go = _ram_totale_go()
+    return niveau_auto(ram_go) if ram_go else DEFAUT
+
+
+def charger_seuils(config_path="", ram_go=None):
+    """Retourne (dict de seuils, nom du niveau) pour le niveau choisi."""
+    nom = choisir_niveau(config_path, ram_go)
+    return NIVEAUX[nom], nom
+
+
+# ── Lecture nvidia-smi (partagée par monitor.py et protection_runtime.py) ──
+_avertis = set()
+
+
+def lire_nvidia(champ, gpu=0, timeout=2, avertir=False):
     """
-    Retourne le dict de seuils du niveau Standard par défaut.
-    Le système config.json a été supprimé pour simplifier l'utilisation.
+    Lit un champ nvidia-smi pour le GPU `gpu` (ex: "temperature.gpu", "memory.used").
+    Retourne un float, ou None si la lecture échoue. Avec avertir=True, le premier
+    échec est signalé (une seule fois) au lieu d'être silencieux.
     """
-    return NIVEAUX[DEFAUT], DEFAUT
+    try:
+        r = subprocess.run(
+            ["nvidia-smi", "--id=" + str(gpu), "--query-gpu=" + champ,
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=timeout,
+        )
+        ligne = r.stdout.strip().splitlines()[0]
+        return float(ligne.split(",")[0])
+    except Exception as e:
+        if avertir and champ not in _avertis:
+            _avertis.add(champ)
+            print(f"  ⚠️  nvidia-smi illisible ({champ}) : {type(e).__name__} — "
+                  "la protection GPU (température/VRAM) est désactivée pour ce champ.")
+        return None

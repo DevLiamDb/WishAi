@@ -1,933 +1,536 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WishAI Dashboard</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<meta name="color-scheme" content="dark">
+<title>WishAI — Entraînement</title>
+<link rel="stylesheet" href="chatting/icons.css">
+<link rel="stylesheet" href="chatting/states.css">
 <style>
-/* ══════════════════════════════════════════════
-   VARIABLES
-══════════════════════════════════════════════ */
+/* Mêmes jetons que le chat (chatting/gemini.css) */
 :root {
-  --bg0: #0d1117;
-  --bg1: #161b22;
-  --bg2: #21262d;
-  --bg3: #30363d;
-  --text: #e6edf3;
-  --muted: #8b949e;
-  --dim: #484f58;
-  --blue: #58a6ff;
-  --purple: #bc8cff;
-  --green: #3fb950;
-  --yellow: #e3b341;
-  --orange: #f0883e;
-  --red: #f85149;
+  color-scheme: dark;
+  --g-blue: #4c8dff; --g-blue-soft: #8db4ff; --g-pale: #d7e3ff;
+  --g-fill: linear-gradient(135deg, #1f5cff 0%, #4c8dff 55%, #8db4ff 100%);
+  --g-lead: linear-gradient(90deg, rgba(76,141,255,.08) 0%, #4c8dff 70%, #d7e3ff 100%);
+  --g-tile: #121214; --g-tile-2: #19191c; --g-line: #2a2a2e;
+  --text: #ececf1; --muted: #b4b7c3; --dim: #8a8d99;
+  --green: #22e67a; --yellow: #ffd60a; --orange: #ff7a00; --red: #ff3b4a; --violet: #a970ff;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --font: "Roboto Flex", Roboto, "Segoe UI", system-ui, sans-serif;
+  --cloud-a:
+    radial-gradient(ellipse 85% 62% at 50% 108%, rgba(168,198,255,.62), transparent 72%),
+    radial-gradient(ellipse 60% 58% at 10% 102%, rgba(47,107,255,.55), transparent 70%),
+    radial-gradient(ellipse 58% 56% at 92% 104%, rgba(76,141,255,.5), transparent 70%),
+    linear-gradient(0deg, rgba(31,92,255,.22), transparent 70%);
+  --cloud-b:
+    radial-gradient(ellipse 62% 60% at 30% 108%, rgba(141,180,255,.5), transparent 72%),
+    radial-gradient(ellipse 62% 60% at 72% 106%, rgba(47,107,255,.5), transparent 72%),
+    radial-gradient(ellipse 100% 45% at 50% 112%, rgba(205,222,255,.42), transparent 70%);
 }
-
-/* ══════════════════════════════════════════════
-   BASE
-══════════════════════════════════════════════ */
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  background: var(--bg0);
-  color: var(--text);
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  min-height: 100vh;
-}
+[hidden] { display: none !important; }
+body { background: #000; color: var(--text); min-height: 100vh; font: 400 15px/1.55 var(--font);
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+button, a { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 3px solid #c2c6d6; outline-offset: 2px; }
+.ico { width: 18px; height: 18px; vertical-align: -3px; }
+.helper { font-size: .82rem; color: var(--muted); }
+.tech { font-size: .75rem; color: var(--dim); }
 
-/* ══════════════════════════════════════════════
-   ÉCRAN IDLE
-══════════════════════════════════════════════ */
-#idle-screen {
-  position: fixed; inset: 0; z-index: 200;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  background: var(--bg0);
-  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  overflow: hidden;
-}
-#idle-screen.hidden {
-  opacity: 0;
-  transform: scale(0.97);
-  pointer-events: none;
-}
+/* ── Boutons en pastille, comme le chat ── */
+.pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px;
+  font-size: .85rem; font-weight: 500; text-decoration: none; white-space: nowrap;
+  transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .pill:hover { background: rgba(255,255,255,.08); } }
+.pill:active { transform: scale(.97); }
+.pill.primary { background: var(--g-fill); color: #fff; font-weight: 700; }
+@media (hover: hover) and (pointer: fine) { .pill.primary:hover { background: var(--g-fill); filter: brightness(1.12); } }
+.state-plain.off i { background: var(--dim); }
+.pill.tonal { background: var(--g-tile-2); border: 1px solid var(--g-line); }
 
-/* Ambient glow background */
-#idle-screen .idle-glow {
-  position: absolute; inset: 0; pointer-events: none;
-  background:
-    radial-gradient(ellipse 60% 50% at 20% 30%, rgba(88,166,255,0.07) 0%, transparent 60%),
-    radial-gradient(ellipse 50% 60% at 80% 70%, rgba(188,140,255,0.07) 0%, transparent 60%),
-    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(63,185,80,0.04) 0%, transparent 60%);
-  animation: idleBgPulse 6s ease-in-out infinite alternate;
-}
-@keyframes idleBgPulse {
-  0%   { opacity: 0.5; }
-  100% { opacity: 1; }
-}
+.switch { -webkit-appearance: none; appearance: none; position: relative; width: 44px; height: 26px; border-radius: 13px; flex: none;
+  cursor: pointer; background: var(--g-tile); border: 2px solid var(--dim); transition: background-color 160ms var(--ease-out); }
+.switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--dim);
+  transition: transform 200ms var(--ease-out), background-color 160ms var(--ease-out); }
+.switch:checked { background: var(--g-blue); border-color: var(--g-blue); }
+.switch:checked::after { transform: translateX(18px); background: #00174a; }
 
-/* Moving grid */
-#idle-screen .idle-grid {
-  position: absolute; inset: -40px; pointer-events: none;
-  background-image:
-    linear-gradient(rgba(88,166,255,0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(88,166,255,0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
-  animation: gridDrift 18s linear infinite;
-}
-@keyframes gridDrift { 0%{transform:translateY(0)} 100%{transform:translateY(40px)} }
+/* ── Accueil : le dégradé du chat ── */
+#idle-screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: #000; overflow: hidden; isolation: isolate;
+  transition: opacity 300ms var(--ease-out), visibility 300ms; }
+#idle-screen.hidden { opacity: 0; visibility: hidden; }
+#idle-screen::before, #idle-screen::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(0deg, #000 25%, transparent 100%); mask-image: linear-gradient(0deg, #000 25%, transparent 100%); }
+#idle-screen::before { background: var(--cloud-a); animation: drift-a 15s var(--ease-in-out) infinite alternate; }
+#idle-screen::after { background: var(--cloud-b); animation: drift-b 15s var(--ease-in-out) infinite alternate; }
+@keyframes drift-a { from { opacity: .6; } to { opacity: 1; } }
+@keyframes drift-b { from { opacity: .95; } to { opacity: .2; } }
+#idle-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; padding: 20px; }
+.wordmark { font-size: 3rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: var(--g-blue-soft); }
+.idle-cmd { font: 500 1rem/1 "Cascadia Code", Consolas, monospace; color: var(--g-pale); background: var(--g-tile); border: 1px solid var(--g-line);
+  border-radius: 999px; padding: 14px 24px; }
+.idle-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
-/* Floating particles container */
-.idle-dots { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.idle-dot {
-  position: absolute; border-radius: 50%; opacity: 0;
-  animation: floatDot linear infinite;
-}
-@keyframes floatDot {
-  0%   { opacity: 0; transform: translateY(105vh) scale(0); }
-  8%   { opacity: 0.5; }
-  92%  { opacity: 0.15; }
-  100% { opacity: 0; transform: translateY(-50px) scale(1.2); }
-}
+/* ── Barre du haut ── */
+#dashboard { display: none; max-width: 920px; margin: 0 auto; padding: 0 20px 56px; }
+#dashboard.show { display: block; animation: condense 600ms var(--ease-out); }
+@keyframes condense { from { opacity: 0; filter: blur(4px); transform: translateY(6px); } to { opacity: 1; filter: blur(0); transform: none; } }
+.appbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 60px; padding: 8px 0; }
+.brand { font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; color: var(--g-blue-soft); margin-right: auto; }
+.fx-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); padding-left: 8px; cursor: pointer; }
 
-/* Brain */
-.idle-brain {
-  font-size: 5rem; position: relative; z-index: 1;
-  animation: brainFloat 3.2s ease-in-out infinite;
-  filter: drop-shadow(0 0 24px rgba(88,166,255,0.35));
-}
-@keyframes brainFloat {
-  0%,100% { transform: translateY(0) rotate(-1deg);  filter: drop-shadow(0 0 18px rgba(88,166,255,0.3)); }
-  50%      { transform: translateY(-14px) rotate(2deg); filter: drop-shadow(0 0 36px rgba(188,140,255,0.5)); }
-}
+#done-banner { display: none; max-width: 880px; width: calc(100% - 40px); margin: 16px auto 0; padding: 16px 22px; border-radius: 24px;
+  background: var(--g-tile); border: 1px solid var(--g-line); }
+#done-banner.show { display: block; }
+.done-label { font-weight: 700; color: var(--green); }
+.done-stats { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 6px; font-size: .82rem; color: var(--dim); }
+.done-stats b { color: var(--text); }
 
-.idle-title {
-  font-size: 2.2rem; font-weight: 800; letter-spacing: -0.02em;
-  background: linear-gradient(90deg, var(--blue), var(--purple), var(--blue));
-  background-size: 200% auto;
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  animation: titleShine 3s linear infinite;
-  position: relative; z-index: 1;
-}
-@keyframes titleShine {
-  0%   { background-position: 0% center; }
-  100% { background-position: 200% center; }
-}
+/* ── Tuiles ── */
+.tile { background: var(--g-tile); border: 1px solid var(--g-line); border-radius: 28px; padding: 22px 24px; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.sec-title { font-size: 1.05rem; font-weight: 700; color: #dcdce2; }
+.sec-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.sec-intro { margin: 2px 0 14px; }
 
-.idle-subtitle { color: var(--muted); font-size: 1.05rem; position: relative; z-index: 1; }
+/* ── Résumé ── */
+.run-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; align-items: flex-start; }
+#b-model { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; word-break: break-word; }
+.meta { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: .78rem; color: var(--dim); }
+#state { min-height: 36px; display: flex; align-items: center; }
+.state-plain { display: inline-flex; align-items: center; gap: 10px; font-size: .9rem; font-weight: 600; }
+.state-plain i { width: 10px; height: 10px; border-radius: 50%; }
+.state-plain.bad i { background: var(--red); }
+.verdict { margin: 16px 0 4px; font-size: 1.15rem; font-weight: 600; color: var(--g-pale); }
+#hero-alert { color: var(--red); font-size: .85rem; font-weight: 600; }
+.big-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px 24px; margin: 14px 0 12px; }
+#prog-pct { font-size: 3.4rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+#eta-val { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.right { text-align: right; }
+.prog-track { height: 10px; border-radius: 999px; background: var(--g-tile-2); overflow: hidden; }
+.prog-fill { height: 100%; width: 0; border-radius: 999px; background: var(--g-lead); transition: width 1.5s var(--ease-out); }
+.prog-fill.ind { width: 30% !important; animation: ind 1.8s linear infinite; }
+@keyframes ind { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.prog-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: .78rem; color: var(--dim); }
 
-.idle-cmd {
-  font-family: 'Consolas', monospace; font-size: 1rem;
-  background: var(--bg1); border: 1px solid var(--bg3); border-radius: 8px;
-  padding: 10px 22px; color: var(--green); letter-spacing: 0.04em;
-  position: relative; z-index: 1;
-  box-shadow: 0 0 24px rgba(63,185,80,0.1), inset 0 0 0 1px rgba(63,185,80,0.05);
-  transition: box-shadow 0.3s;
-}
-.idle-cmd:hover { box-shadow: 0 0 32px rgba(63,185,80,0.2), inset 0 0 0 1px rgba(63,185,80,0.1); }
-.idle-cmd::before { content: '$ '; color: var(--dim); }
+/* ── Bilan : une question, une réponse, une explication ── */
+#report { margin-top: 14px; }
+.qa { display: grid; gap: 18px 28px; margin-top: 14px; }
+@media (min-width: 640px) { .qa { grid-template-columns: 1fr 1fr; } }
+.qa dt { font-size: .85rem; color: var(--muted); }
+.qa .answer { font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; }
+.qa .why { font-size: .85rem; color: var(--muted); }
+#todo { margin-top: 18px; padding: 12px 18px; border-radius: 18px; background: var(--g-tile-2); font-size: .92rem; }
 
-.idle-pulse {
-  display: flex; align-items: center; gap: 10px;
-  color: var(--dim); font-size: 0.85rem;
-  position: relative; z-index: 1;
-}
-.idle-pulse-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--blue);
-  animation: idleDot 2.2s ease-in-out infinite;
-}
-@keyframes idleDot {
-  0%,100% { opacity: 0.15; transform: scale(0.9); box-shadow: 0 0 4px var(--blue); }
-  50%      { opacity: 1;    transform: scale(1.4); box-shadow: 0 0 16px var(--blue); }
-}
+/* ── Onglets (ceux des réglages du chat) ── */
+.tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; padding: 10px 0; margin: 6px 0; background: #000; }
+.tab { flex: 1; height: 42px; border-radius: 999px; color: #9a9da9; font-weight: 500; font-size: .9rem;
+  transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.tab:active { transform: scale(.97); }
+.tab[aria-selected="true"] { background: #1a1b20; color: #fff; }
+.tab.warn::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 7px; background: var(--red); }
+.pane { animation: fade 600ms var(--ease-out); }
+@keyframes fade { from { opacity: 0; } }
 
-/* ══════════════════════════════════════════════
-   BANNIÈRE TERMINÉ
-══════════════════════════════════════════════ */
-#done-banner {
-  display: none;
-  background: linear-gradient(90deg, #0f1e11, #0d1631);
-  border-bottom: 2px solid var(--green);
-  padding: 14px 24px;
-  align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-}
-#done-banner.show {
-  display: flex;
-  animation: bannerSlide 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes bannerSlide {
-  from { transform: translateY(-100%); opacity: 0; }
-  to   { transform: translateY(0);     opacity: 1; }
-}
-.done-icon  { font-size: 1.4rem; }
-.done-label { font-size: 1rem; font-weight: 700; color: var(--green); }
-.done-stats { display: flex; gap: 24px; flex-wrap: wrap; }
-.done-stat  { font-size: 0.8rem; color: var(--muted); }
-.done-stat b { color: var(--text); }
+/* ── Chiffres expliqués ── */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.card { background: var(--g-tile); border: 1px solid var(--g-line); border-radius: 24px; padding: 18px 20px; }
+@media (min-width: 560px) { .cards { grid-template-columns: repeat(2, 1fr); } .cards.quality > .card:first-child { grid-column: 1 / -1; } }
+.card h3, .label { font-size: .92rem; font-weight: 600; color: var(--text); }
+.mval { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; margin-top: 6px; }
+.mtag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 1px 10px; border-radius: 999px; background: var(--g-tile-2); margin-bottom: 8px; }
+.tg { color: var(--green); } .ty { color: var(--yellow); } .to { color: var(--orange); } .tr { color: var(--red); } .tb { color: var(--g-blue-soft); }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px 24px; }
+.info-val { font-size: 1.2rem; font-weight: 700; line-height: 1.4; }
+.cg, .trend-good { color: var(--green); } .cy, .trend-warn { color: var(--yellow); } .co { color: var(--orange); }
+.cr, .trend-bad { color: var(--red); } .cb { color: var(--g-blue-soft); } .cw, .trend-neutral { color: var(--text); }
+/* Règle : vert = va bien, jaune = à surveiller, orange = agir bientôt, rouge = arrêt ou pause, bleu = information */
+.verdict.cg { color: var(--green); } .verdict.cy { color: var(--yellow); } .verdict.co { color: var(--orange); } .verdict.cr { color: var(--red); } .verdict.cb { color: var(--g-pale); }
+#hero-alert.warn { color: var(--orange); } .tab.warn.soft::after { background: var(--orange); }
 
-/* ══════════════════════════════════════════════
-   DASHBOARD PRINCIPAL
-══════════════════════════════════════════════ */
-#dashboard { padding: 20px; display: none; }
-#dashboard.show {
-  display: block;
-  animation: dashIn 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes dashIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ── Header ── */
-.db-header {
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 12px;
-  padding-bottom: 16px; margin-bottom: 18px;
-  border-bottom: 1px solid var(--bg2);
-  position: relative;
-}
-/* Animated gradient line under header */
-.db-header::after {
-  content: '';
-  position: absolute; bottom: -1px; left: 0; right: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--blue), var(--purple), transparent);
-  background-size: 200% auto;
-  animation: headerLine 4s linear infinite;
-}
-@keyframes headerLine {
-  0%   { background-position: 0% center; }
-  100% { background-position: 200% center; }
-}
-
-.db-header-left  { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.db-header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-/* ── Badges ── */
-.badge {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 12px; border-radius: 20px;
-  font-size: 0.78rem; font-weight: 600; border: 1px solid;
-  white-space: nowrap;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
-}
-.badge:hover { transform: translateY(-2px); }
-.b-model   { background:#161f2e; border-color:#58a6ff44; color:var(--blue); }
-.b-model:hover   { box-shadow: 0 4px 14px rgba(88,166,255,0.2); }
-.b-preset  { background:#1d1633; border-color:#bc8cff44; color:var(--purple); }
-.b-preset:hover  { box-shadow: 0 4px 14px rgba(188,140,255,0.2); }
-.b-mode-auto     { background:#122110; border-color:#3fb95044; color:var(--green); }
-.b-mode-time     { background:#201900; border-color:#e3b34144; color:var(--yellow); }
-.b-gpu    { background:#1a1a1a; border-color:var(--bg3); color:var(--muted); font-size:0.73rem; }
-.b-clock  { background:#1a1a1a; border-color:var(--bg3); color:var(--muted); font-size:0.73rem; }
-
-/* ── Statut pill ── */
-.status-pill {
-  display: flex; align-items: center; gap: 8px;
-  padding: 6px 16px; border-radius: 20px;
-  background: var(--bg1); border: 1px solid var(--bg3);
-  transition: box-shadow 0.4s ease;
-}
-.status-pill:has(.s-running) {
-  border-color: rgba(63,185,80,0.3);
-  box-shadow: 0 0 14px rgba(63,185,80,0.12);
-}
-.s-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; position: relative; }
-
-/* Running dot with concentric ring pulse */
-.s-running { background: var(--green); }
-.s-running::before {
-  content: '';
-  position: absolute; inset: -4px; border-radius: 50%;
-  border: 1.5px solid var(--green);
-  opacity: 0;
-  animation: ring1 1.8s ease-out infinite;
-}
-.s-running::after {
-  content: '';
-  position: absolute; inset: -8px; border-radius: 50%;
-  border: 1px solid var(--green);
-  opacity: 0;
-  animation: ring1 1.8s ease-out 0.4s infinite;
-}
-@keyframes ring1 {
-  0%   { opacity: 0.7; transform: scale(0.4); }
-  100% { opacity: 0;   transform: scale(1.8); }
-}
-
-.s-done     { background: var(--green); }
-.s-converge { background: var(--blue); }
-.s-paused   { background: var(--yellow); animation: srun 0.7s infinite; }
-@keyframes srun { 0%,100%{opacity:1} 50%{opacity:0.3} }
-.s-label { font-size: 0.82rem; font-weight: 600; }
-
-/* ── Grilles ── */
-.g4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px; }
-.g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:14px; }
-.g2 { display:grid; grid-template-columns:1fr 1fr;       gap:14px; margin-bottom:14px; }
-@media(max-width:1100px){ .g4{grid-template-columns:1fr 1fr} }
-@media(max-width:800px) { .g3,.g2{grid-template-columns:1fr} }
-@media(max-width:600px) { .g4{grid-template-columns:1fr} }
-
-/* ── Carte ── */
-.card {
-  background: var(--bg1); border: 1px solid var(--bg3); border-radius: 12px; padding: 18px;
-  position: relative; overflow: hidden;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s;
-  animation: cardIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes cardIn {
-  from { opacity: 0; transform: translateY(18px) scale(0.98); }
-  to   { opacity: 1; transform: translateY(0)    scale(1); }
-}
-.card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(0,0,0,0.45);
-}
-/* Shine sweep on hover */
-.card::before {
-  content: '';
-  position: absolute; top: 0; left: -120%; width: 70%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.035), transparent);
-  transition: left 0.55s ease;
-  pointer-events: none; z-index: 0;
-}
-.card:hover::before { left: 160%; }
-
-/* Staggered delays for metric rows */
-.g4 > .card:nth-child(1) { animation-delay: 0.04s; }
-.g4 > .card:nth-child(2) { animation-delay: 0.09s; }
-.g4 > .card:nth-child(3) { animation-delay: 0.14s; }
-.g4 > .card:nth-child(4) { animation-delay: 0.19s; }
-.g2 > .card:nth-child(1) { animation-delay: 0.09s; }
-.g2 > .card:nth-child(2) { animation-delay: 0.14s; }
-
-/* Accent left-border avec inner glow */
-.card.al-purple { border-left: 3px solid #bc8cff; }
-.card.al-blue   { border-left: 3px solid #58a6ff; }
-.card.al-green  { border-left: 3px solid #3fb950; }
-.card.al-yellow { border-left: 3px solid #e3b341; }
-.card.al-orange { border-left: 3px solid #f0883e; }
-.card.al-red    { border-left: 3px solid #f85149; }
-
-/* Glow renforcé sur hover selon couleur */
-.card.al-purple:hover { box-shadow: 0 8px 28px rgba(0,0,0,0.4), -3px 0 20px rgba(188,140,255,0.15) inset; border-left-color: #d2a8ff; }
-.card.al-blue:hover   { box-shadow: 0 8px 28px rgba(0,0,0,0.4), -3px 0 20px rgba(88,166,255,0.15) inset;  border-left-color: #79c0ff; }
-.card.al-green:hover  { box-shadow: 0 8px 28px rgba(0,0,0,0.4), -3px 0 20px rgba(63,185,80,0.15) inset;   border-left-color: #56d364; }
-.card.al-yellow:hover { box-shadow: 0 8px 28px rgba(0,0,0,0.4), -3px 0 20px rgba(227,179,65,0.12) inset;  }
-.card.al-orange:hover { box-shadow: 0 8px 28px rgba(0,0,0,0.4), -3px 0 20px rgba(240,136,62,0.12) inset;  }
-.card.al-red:hover    { box-shadow: 0 8px 28px rgba(0,0,0,0.4), -3px 0 20px rgba(248,81,73,0.12) inset;    }
-
-.card-title { font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; position: relative; z-index: 1; }
-
-/* ── Valeur métrique ── */
-.mval {
-  font-size: 2rem; font-weight: 700; line-height: 1;
-  transition: color 0.35s ease;
-  position: relative; z-index: 1;
-}
-.mval.bump { animation: valBump 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
-@keyframes valBump {
-  0%,100% { transform: scale(1); }
-  45%     { transform: scale(1.07); }
-}
-.msub { font-size: 0.74rem; color: var(--muted); margin-top: 5px; position: relative; z-index: 1; }
-.mtag {
-  display: inline-block; margin-top: 6px; padding: 2px 9px;
-  border-radius: 10px; font-size: 0.68rem; font-weight: 600; border: 1px solid;
-  position: relative; z-index: 1;
-}
-
-/* Couleurs */
-.cg { color:var(--green); }  .cy { color:var(--yellow); } .co { color:var(--orange); }
-.cr { color:var(--red); }    .cb { color:var(--blue); }   .cw { color:var(--text); }
-.tg { background:#0f1e11; border-color:#3fb95044; color:var(--green); }
-.ty { background:#201900; border-color:#e3b34144; color:var(--yellow); }
-.to { background:#1e1200; border-color:#f0883e44; color:var(--orange); }
-.tr { background:#1e0f0f; border-color:#f8514944; color:var(--red); }
-.tb { background:#0d1631; border-color:#58a6ff44; color:var(--blue); }
-
-/* ── Barre de progression ── */
-.prog-card { margin-bottom: 14px; }
-.prog-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-.prog-head .left  { font-size:0.82rem; font-weight:600; }
-.prog-head .right { font-size:0.75rem; color:var(--muted); }
-.prog-track { background:var(--bg2); border-radius:8px; height:14px; overflow:hidden; position:relative; }
-.prog-fill {
-  height:100%; border-radius:8px;
-  background: linear-gradient(90deg, #1f6feb, var(--blue), var(--purple));
-  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  width: 0%; position: relative; overflow: hidden;
-}
-/* Shimmer sweep */
-.prog-fill::after {
-  content: '';
-  position: absolute; top: 0; left: -100%; width: 80%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
-  animation: progShimmer 2.2s ease-in-out infinite;
-}
-@keyframes progShimmer {
-  0%   { left: -100%; }
-  100% { left: 200%; }
-}
-.prog-fill.ind { width:22% !important; animation: indAnim 1.8s linear infinite; }
-.prog-fill.ind::after { display:none; }
-@keyframes indAnim { 0%{transform:translateX(-100%)} 100%{transform:translateX(500%)} }
-.prog-foot { display:flex; justify-content:space-between; margin-top:5px; font-size:0.71rem; color:var(--dim); }
-
-/* ── Jauges mémoire ── */
-.gauge-wrap { margin-top: 9px; }
-.gauge-lbl  { display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted); margin-bottom:4px; }
-.gauge-track { background:var(--bg2); border-radius:6px; height:8px; overflow:hidden; position:relative; }
-.gauge-fill  {
-  height:100%; border-radius:6px;
-  transition: width 0.75s cubic-bezier(0.34, 1.15, 0.64, 1), background 0.4s ease;
-  background: var(--green);
-}
-.gauge-fill.gw { background:var(--yellow); }
-.gauge-fill.gd { background:var(--red); }
-.gauge-lim   { position:absolute; top:0; bottom:0; width:2px; background:rgba(248,81,73,0.6); }
-.gauge-hint  { font-size:0.63rem; color:var(--dim); margin-top:4px; }
-.alertbox { display:none; margin-top:8px; padding:6px 10px; border-radius:6px; font-size:0.74rem; font-weight:600; }
-.alertbox.on {
-  display:block;
-  animation: alertPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@keyframes alertPop {
-  from { transform: scale(0.88); opacity: 0; }
-  to   { transform: scale(1);    opacity: 1; }
-}
-.ab-danger { background:#1e0f0f; border:1px solid var(--red);    color:var(--red); }
-.ab-warn   { background:#201900; border:1px solid var(--yellow); color:var(--yellow); }
-
-/* ── Échelle perplexité ── */
-.perp-scale { display:flex; gap:5px; margin-top:10px; }
-.ps {
-  flex:1; padding:4px 4px; border-radius:5px; text-align:center;
-  font-size:0.6rem; font-weight:600; line-height:1.4;
-  opacity:0.2; border:1px solid transparent;
-  transition: opacity 0.45s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.ps.on { opacity:1; transform: scale(1.07); }
-.ps1 { background:#1e0f0f; border-color:var(--red);    color:var(--red); }
-.ps2 { background:#201900; border-color:var(--yellow); color:var(--yellow); }
-.ps3 { background:#151a00; border-color:#8ac926; color:#8ac926; }
-.ps4 { background:#0f1e11; border-color:var(--green);  color:var(--green); }
-
-/* ── Graphique ── */
-.chart-wrap { position:relative; height:260px; }
-
-/* ── Grille hyperparamètres ── */
-.param-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(115px,1fr)); gap:8px; }
-.param-item {
-  background: var(--bg0); border: 1px solid var(--bg2); border-radius: 8px; padding: 10px 12px;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.2s;
-  animation: cardIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.param-item:hover {
-  transform: translateY(-2px) scale(1.02);
-  border-color: var(--bg3);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.35);
-}
-.pi-label { font-size:0.67rem; color:var(--muted); margin-bottom:3px; }
-.pi-val   { font-size:1rem; font-weight:700; color:var(--purple); }
-.pi-desc  { font-size:0.61rem; color:var(--dim); margin-top:2px; }
-
-/* ── Architecture ── */
-.arch { display:flex; flex-direction:column; gap:5px; align-items:center; }
-.ab {
-  width:100%; max-width:310px; padding:7px 12px; border-radius:7px;
-  text-align:center; font-size:0.76rem; font-weight:600; border:1px solid;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
-}
-.ab:hover { transform: scale(1.025); }
-.ab-in  { background:#0f1e11; border-color:var(--green);  color:var(--green); }
-.ab-em  { background:#0d1631; border-color:var(--blue);   color:var(--blue); }
-.ab-at  { background:#180f2b; border-color:var(--purple); color:var(--purple); }
-.ab-ff  { background:#180f2b; border-color:#d2a8ff; color:#d2a8ff; }
-.ab-nm  { background:var(--bg1); border-color:var(--dim); color:var(--muted); }
-.ab-out { background:#1e0f0f; border-color:var(--red); color:var(--red); }
-.arch-arr  { color:var(--dim); text-align:center; font-size:1rem; }
-.arch-loop { font-size:0.62rem; color:var(--muted); border:1px dashed var(--bg3); border-radius:5px; padding:2px 10px; }
+/* ── Courbe ── */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: var(--muted); }
+.legend i { display: inline-block; width: 18px; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
+.legend i.dash { border-top-style: dashed; }
+canvas.chart { display: block; width: 100%; height: 260px; margin-top: 10px; touch-action: pan-y; }
+.readout { min-height: 1.6em; font-size: .78rem; color: var(--g-pale); }
 
 /* ── Texte généré ── */
-#gen-text {
-  font-family:'Consolas',monospace; font-size:0.79rem; color:#79c0ff;
-  background:var(--bg0); border:1px solid var(--bg2); border-radius:8px;
-  padding:12px; min-height:46px; max-height:80px; overflow:hidden;
-  white-space:pre-wrap; word-break:break-word; line-height:1.6;
-  transition: max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-#gen-text.exp { max-height:none; }
+#gen-text { padding: 16px 20px; margin-top: 4px; background: var(--g-tile-2); border: 1px solid var(--g-line); border-radius: 24px 24px 24px 6px;
+  white-space: pre-wrap; word-break: break-word; max-height: 7.5em; overflow: hidden; }
+#gen-text.exp { max-height: none; }
 
-/* ── Flash nouveau record ── */
-@keyframes flashRecord {
-  0%   { border-color:var(--bg3);   box-shadow: 0 0 0 0 rgba(63,185,80,0); }
-  20%  { border-color:var(--green); box-shadow: 0 0 0 4px rgba(63,185,80,0.25), -3px 0 18px rgba(63,185,80,0.25) inset; }
-  50%  { border-color:var(--blue);  box-shadow: 0 0 0 6px rgba(88,166,255,0.18), -3px 0 18px rgba(88,166,255,0.18) inset; }
-  80%  { border-color:var(--green); box-shadow: 0 0 0 4px rgba(63,185,80,0.2),  -3px 0 16px rgba(63,185,80,0.2) inset; }
-  100% { border-color:var(--bg3);   box-shadow: 0 0 0 0 rgba(63,185,80,0); }
-}
-.flashing { animation: flashRecord 0.9s ease 3; }
+/* ── Repliables ── */
+summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--dim); border-bottom: 2px solid var(--dim);
+  transform: rotate(45deg); transition: transform 200ms var(--ease-out); }
+details[open] summary::after { transform: rotate(225deg); }
+.det-body { padding-top: 16px; }
 
-/* ── Footer ── */
-.refresh-info { text-align:right; font-size:0.69rem; color:var(--dim); margin-top:12px; }
+/* ── Machine ── */
+.mval .unit { font-size: .9rem; font-weight: 400; color: var(--dim); }
+.gauge-track { position: relative; height: 6px; border-radius: 999px; background: #232328; margin: 8px 0 10px; }
+.gauge-fill { height: 100%; border-radius: 999px; background: var(--g-fill); transition: width 1.5s var(--ease-out); }
+.gauge-fill.gw { background: var(--yellow); }
+.gauge-fill.go { background: var(--orange); }
+.gauge-fill.gd { background: var(--red); }
+.gauge-lim { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--red); }
+.alertbox { display: none; margin-top: 8px; font-size: .8rem; font-weight: 700; }
+.alertbox.on { display: block; }
+.ab-danger { color: var(--red); } .ab-warn { color: var(--orange); }
 
-/* ══════════════════════════════════════════════
-   SECTIONS COLLAPSIBLES
-══════════════════════════════════════════════ */
-.coll-section { margin-bottom: 14px; }
-.coll-hdr {
-  display: flex; align-items: center; justify-content: space-between;
-  cursor: pointer; user-select: none; padding: 10px 16px;
-  background: var(--bg1); border-radius: 10px; border: 1px solid var(--bg3);
-  transition: background 0.15s;
-}
-.coll-hdr:hover { background: var(--bg2); }
-.coll-title { font-size: 0.85rem; font-weight: 600; color: var(--text); }
-.coll-subtitle { font-size: 0.72rem; color: var(--muted); margin-left: 8px; }
-.coll-toggle { color: var(--muted); font-size: 0.8rem; transition: transform 0.25s; }
-.coll-toggle.closed { transform: rotate(-90deg); }
-.coll-body {
-  overflow: hidden; max-height: 2000px;
-  transition: max-height 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.25s;
-  opacity: 1; padding-top: 6px;
-}
-.coll-body.closed { max-height: 0; opacity: 0; pointer-events: none; }
-.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
-.info-cell {
-  background: var(--bg1); border-radius: 8px; padding: 11px 13px;
-  border: 1px solid var(--bg3);
-}
-.info-label { font-size: 0.67rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
-.info-val { font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.2; }
-.info-sub  { font-size: 0.68rem; color: var(--dim); margin-top: 3px; }
-.trend-good    { color: var(--green) !important; }
-.trend-warn    { color: var(--yellow) !important; }
-.trend-bad     { color: var(--red) !important; }
-.trend-neutral { color: var(--muted) !important; }
-.event-log { padding: 4px 0; }
-.event-item {
-  display: flex; gap: 12px; align-items: baseline;
-  padding: 6px 2px; border-bottom: 1px solid var(--bg3); font-size: 0.77rem;
-}
-.event-item:last-child { border-bottom: none; }
-.event-step { color: var(--dim); min-width: 80px; flex-shrink: 0; }
-.event-ico  { flex-shrink: 0; }
-.event-text { color: var(--text); }
+/* ── Architecture, journal ── */
+.flow { list-style: none; counter-reset: f; display: flex; flex-direction: column; gap: 10px; }
+.flow li { counter-increment: f; position: relative; padding-left: 36px; }
+.flow li::before { content: counter(f); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font: 600 12px/1 var(--font); color: #fff; background: var(--g-fill); }
+.event-item { display: flex; gap: 14px; padding: 10px 14px; border-radius: 14px; background: var(--g-tile-2); margin-bottom: 6px; font-size: .85rem; }
+.event-item.new { animation: condense 600ms var(--ease-out); }
+.event-step { color: var(--dim); min-width: 100px; flex: none; }
+.refresh-info { font-size: .75rem; color: var(--dim); text-align: right; margin-top: 20px; }
 
+@media (max-width: 600px) {
+  #dashboard { padding: 0 14px 40px; }
+  .tile { padding: 18px 16px; border-radius: 24px; }
+  .right { text-align: left; }
+  .brand { flex-basis: 100%; }
+  .appbar .pill { padding: 0 10px; }
+  .fx-toggle { margin-left: auto; }
+}
+/* Mouvement réduit : des fondus, pas de déplacement */
+@media (prefers-reduced-motion: reduce) {
+  #idle-screen::before, #idle-screen::after, .prog-fill.ind { animation: none; }
+  #dashboard.show, .event-item.new { animation-name: fade; }
+  .pill, .tab, .switch::after, .prog-fill, .gauge-fill { transition: none; }
+}
+/* ── Mes modèles ── */
+#idle-screen { place-items: safe center; overflow: auto; }
+#models { width: min(560px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+#models > .pill { align-self: center; }
+#models-msg { max-width: min(560px, 100%); margin: 0; overflow-wrap: anywhere; }
+#models-msg:empty { display: none; }
+#models-msg.bad { color: var(--red); }
+.model { background: var(--g-tile); border: 1px solid var(--g-line); border-radius: 20px; padding: 14px 16px; text-align: left; }
+.model-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.model-actions, .model-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.model-form.column { flex-direction: column; align-items: stretch; }
+.model-panel:not(:empty) { margin-top: 12px; }
+.model-form label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
+.model-form input, .model-form select { font: inherit; color: var(--text); background: var(--g-tile-2); border: 1px solid var(--g-line); border-radius: 12px; padding: 8px 12px; min-width: 0; }
+.model-form a { color: var(--g-blue-soft); }
+.pill.danger { background: color-mix(in srgb, var(--red) 22%, transparent); border: 1px solid var(--red); }
 </style>
+<link rel="stylesheet" href="chatting/fades.css">
+<link rel="stylesheet" href="chatting/niveaux.css">
 </head>
 <body>
 
-<!-- ══════════════════════════════════════════════════════════════
-     ÉCRAN D'ATTENTE
-══════════════════════════════════════════════════════════════ -->
 <div id="idle-screen">
-  <div class="idle-glow"></div>
-  <div class="idle-grid"></div>
-  <div class="idle-dots" id="idle-dots"></div>
-
-  <div class="idle-brain">🧠</div>
-  <div class="idle-title">WishAI Dashboard</div>
-  <div class="idle-subtitle">Aucun entraînement en cours</div>
-  <div class="idle-cmd">python go.py</div>
-  <div class="idle-pulse">
-    <div class="idle-pulse-dot"></div>
-    En attente du démarrage de l'entraînement...
+  <div id="idle-inner">
+    <div class="wordmark">WishAI</div>
+    <p id="models-msg" class="helper" role="status"></p>
+    <div id="models"></div>
+    <div class="idle-actions">
+      <button type="button" class="pill primary" id="open-dash">Ouvrir le dashboard</button>
+      <a class="pill tonal" href="web/library.html">Bibliothèque de données</a>
+      <a class="pill tonal" href="chatting/sft.html">Créer des exemples SFT</a>
+      <a class="pill tonal" href="chatting/effets.html">Voir les effets</a>
+    </div>
   </div>
-  <a href="library.html" style="margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:rgba(88,166,255,0.12);border:1px solid rgba(88,166,255,0.3);border-radius:10px;color:#58a6ff;font-size:0.9rem;font-weight:600;text-decoration:none;transition:all .2s;" onmouseover="this.style.background='rgba(88,166,255,0.22)'" onmouseout="this.style.background='rgba(88,166,255,0.12)'">
-    📚 Ouvrir la Bibliothèque de Données
-  </a>
 </div>
 
-<!-- ══════════════════════════════════════════════════════════════
-     BANNIÈRE : TERMINÉ / CONVERGENCE
-══════════════════════════════════════════════════════════════ -->
 <div id="done-banner">
-  <div style="display:flex;align-items:center;gap:10px">
-    <span class="done-icon" id="done-icon">✅</span>
-    <span class="done-label" id="done-label">Entraînement terminé !</span>
-  </div>
+  <div class="done-label" id="done-label">Entraînement terminé</div>
   <div class="done-stats">
-    <div class="done-stat">Modèle : <b id="dn-model">—</b></div>
-    <div class="done-stat">Val Loss finale : <b id="dn-val">—</b></div>
-    <div class="done-stat">Étapes : <b id="dn-steps">—</b></div>
-    <div class="done-stat">Durée : <b id="dn-duree">—</b></div>
-    <div class="done-stat">Preset : <b id="dn-preset">—</b></div>
+    <span>Modèle <b id="dn-model">—</b></span><span>Erreur finale <b id="dn-val">—</b></span>
+    <span>Étapes <b id="dn-steps">—</b></span><span>Durée <b id="dn-duree">—</b></span><span>Taille <b id="dn-preset">—</b></span>
   </div>
 </div>
 
-<!-- ══════════════════════════════════════════════════════════════
-     DASHBOARD
-══════════════════════════════════════════════════════════════ -->
-<div id="dashboard">
+<main id="dashboard">
+  <nav class="appbar" aria-label="WishAI">
+    <span class="brand">WishAI</span>
+    <button type="button" class="pill" id="go-home" hidden>Accueil</button>
+    <a class="pill" href="web/library.html"><span class="ico ico-file" aria-hidden="true"></span>Données</a>
+    <button type="button" class="pill danger" id="stop-run" hidden>Arrêter l’entraînement</button>
+    <label class="fx-toggle"><span>Effets</span><input type="checkbox" role="switch" class="switch" id="fx-sw" aria-label="Effets lumineux"></label>
+  </nav>
 
-  <!-- ── HEADER ── -->
-  <div class="db-header">
-    <div class="db-header-left">
-      <div class="badge b-model"    id="b-model">🤖 —</div>
-      <div class="badge b-preset"   id="b-preset">— —</div>
-      <div class="badge b-mode-auto" id="b-mode">⚙️ —</div>
+  <section class="tile" id="hero" aria-label="Résumé">
+    <div class="run-head">
+      <div>
+        <h1 id="b-model">—</h1>
+        <div class="meta"><span>Taille <span id="b-preset">—</span></span><span id="b-mode">—</span><span id="b-gpu">—</span><span id="b-clock">—</span></div>
+      </div>
+      <div id="state" role="status"></div>
     </div>
-    <div class="status-pill">
-      <div class="s-dot s-running" id="s-dot"></div>
-      <div class="s-label" id="s-label">En cours...</div>
+    <p class="verdict" id="verdict">En attente du premier test.</p>
+    <p id="hero-alert" hidden></p>
+    <div class="big-row">
+      <div>
+        <div id="prog-pct">0%</div>
+        <div class="helper">Étape <span id="iter-cur">0</span> <span id="iter-max">/ —</span></div>
+      </div>
+      <div class="right">
+        <div class="helper">Temps restant</div>
+        <div id="eta-val">—</div>
+        <div class="tech" id="eta-sub">Fin prévue : —</div>
+      </div>
     </div>
-    <div class="db-header-right">
-      <div class="badge b-gpu"   id="b-gpu">🎮 —</div>
-      <div class="badge b-clock" id="b-clock">🕐 —</div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    <div class="prog-foot"><span id="elapsed">—</span><span id="prog-eta">—</span></div>
+  </section>
+
+  <section class="tile">
+    <div class="sec-head">
+      <h2 class="sec-title">Ce qu’il écrit en ce moment</h2>
+      <button type="button" class="pill tonal" id="gen-btn" onclick="toggleGen()">Voir tout</button>
+    </div>
+    <p class="helper sec-intro">Un essai écrit à chaque test. Il devient plus lisible avec le temps.</p>
+    <div id="gen-text">Le modèle n’a pas encore généré de texte.</div>
+  </section>
+
+  <section class="tile" id="report" aria-labelledby="report-title" hidden>
+    <h2 class="sec-title" id="report-title">Bilan</h2>
+    <dl class="qa" id="qa"></dl>
+    <p id="todo"></p>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" class="tab" role="tab" id="tab-suivi" aria-controls="pane-suivi" aria-selected="true">Qualité</button>
+    <button type="button" class="tab" role="tab" id="tab-machine" aria-controls="pane-machine" aria-selected="false" tabindex="-1">Machine</button>
+    <button type="button" class="tab" role="tab" id="tab-modele" aria-controls="pane-modele" aria-selected="false" tabindex="-1">Modèle</button>
+    <button type="button" class="tab" role="tab" id="tab-journal" aria-controls="pane-journal" aria-selected="false" tabindex="-1">Journal</button>
+  </div>
+
+  <div class="pane stack" role="tabpanel" id="pane-suivi" aria-labelledby="tab-suivi">
+    <section>
+      <h2 class="sec-title">Les chiffres en détail</h2>
+      <p class="helper sec-intro">Une « erreur » mesure à quel point il se trompe en devinant la suite d’un texte. Plus bas, c’est mieux.</p>
+      <div class="cards quality">
+        <div class="card">
+          <h3>Erreur sur du texte nouveau</h3>
+          <div class="tech">Val Loss</div>
+          <div class="mval" id="val-loss">—</div>
+          <div class="mtag" id="val-tag" style="display:none"></div>
+          <p class="helper">Le chiffre le plus important. Plus il baisse, mieux le modèle écrit.</p>
+        </div>
+        <div class="card">
+          <h3>Erreur sur le texte appris</h3>
+          <div class="tech">Train Loss</div>
+          <div class="mval" id="train-loss">—</div>
+          <div class="mtag" id="train-tag" style="display:none"></div>
+          <p class="helper">Sa note sur les textes qu’il étudie. Normalement un peu plus basse.</p>
+        </div>
+        <div class="card" id="best-card">
+          <h3>Meilleur résultat</h3>
+          <div class="tech">Meilleure Val Loss</div>
+          <div class="mval" id="best-val">—</div>
+          <div class="tech" id="best-step">à l’étape —</div>
+          <div class="mtag tg" id="record-tag" style="display:none">Nouveau record</div>
+          <p class="helper">La plus basse erreur atteinte depuis le début.</p>
+        </div>
+        <div class="card">
+          <h3>Hésitation</h3>
+          <div class="tech">Perplexité</div>
+          <div class="mval" id="perp-val">—</div>
+          <div class="mtag" id="perp-tag" style="display:none"></div>
+          <p class="helper">Entre combien de morceaux de mots il hésite à chaque fois. Plus c’est bas, plus il est sûr de lui.</p>
+        </div>
+        <div class="card">
+          <h3>Apprend-il par cœur ?</h3>
+          <div class="tech">Écart entre les deux erreurs : <span id="gap-num">—</span> (overfitting)</div>
+          <div class="mval" id="gap-val">—</div>
+          <p class="helper">Un petit écart est normal. S’il grandit, le modèle récite ses textes au lieu de comprendre.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="tile">
+      <div class="sec-head">
+        <h2 class="sec-title">Évolution de l’erreur</h2>
+        <div class="legend"><span><i style="color:#4c8dff"></i>Texte appris</span><span><i class="dash" style="color:#a970ff"></i>Texte nouveau</span></div>
+        <button type="button" class="pill tonal" id="btn-compare" aria-expanded="false" onclick="toggleCompare()">Comparer les modèles</button>
+      </div>
+      <p class="helper">Les deux courbes doivent descendre ensemble. Survole la courbe pour lire une étape.</p>
+      <canvas class="chart" id="loss-chart" role="img" aria-label="Évolution des erreurs sur texte appris et texte nouveau"></canvas>
+      <div class="readout" id="loss-readout"></div>
+      <div id="compare-panel" style="display:none">
+        <div class="sec-head"><h3 class="sec-title">Comparaison</h3><div class="legend" id="compare-legend"></div></div>
+        <div class="helper" id="compare-status"></div>
+        <canvas class="chart" id="compare-chart" role="img" aria-label="Comparaison des erreurs entre modèles"></canvas>
+        <div class="readout" id="compare-readout"></div>
+      </div>
+    </section>
+
+      <details class="tile" id="sec-trend">
+        <summary><span class="sec-title">Tendance détaillée</span></summary>
+        <div class="det-body"><p class="helper sec-intro">Pour savoir s’il vaut la peine de continuer.</p>
+        <div class="stats">
+          <div>
+            <div class="label">Évolution récente</div>
+            <div class="info-val" id="delta-val">—</div>
+            <p class="helper">Changement de l’erreur sur les 10 derniers tests.</p><div class="tech" id="delta-sub">—</div>
+          </div>
+          <div>
+            <div class="label">Tendance</div>
+            <div class="info-val" id="trend-txt">—</div>
+            <p class="helper">Est-ce qu’il progresse encore ?</p><div class="tech" id="trend-sub">—</div>
+          </div>
+          <div>
+            <div class="label">Vitesse de progrès</div>
+            <div class="info-val" id="descent-rate">—</div>
+            <p class="helper">Baisse de l’erreur toutes les 100 étapes.</p>
+          </div>
+          <div>
+            <div class="label">Limite probable</div>
+            <div class="info-val" id="plateau-est">—</div>
+            <p class="helper">Le niveau où il devrait se stabiliser.</p><div class="tech" id="plateau-sub">—</div>
+          </div>
+          <div>
+            <div class="label">Risque de par cœur</div>
+            <div class="info-val" id="chinchilla-risque">—</div>
+            <p class="helper">Selon la taille du modèle et des données.</p><div class="tech" id="chinchilla-sub">—</div>
+          </div>
+        </div></div>
+      </details>
+  </div>
+
+  <div class="pane" role="tabpanel" id="pane-machine" aria-labelledby="tab-machine" hidden>
+    <h2 class="sec-title">Est-ce que ton PC tient le coup ?</h2>
+    <p class="helper sec-intro">Ces jauges se surveillent toutes seules. Tu n’as rien à faire tant qu’aucune alerte ne s’affiche.</p>
+    <div class="cards">
+        <div class="card">
+          <h3>Mémoire de la carte graphique</h3>
+          <div class="mval"><span id="vram-val">—</span> <span class="unit" id="vram-total">/ — Go</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="vram-bar" style="width:0%"></div><div class="gauge-lim" id="vram-lim" style="left:80%"></div></div>
+          <div class="tech"><span id="vram-pct">—</span> utilisés, <span id="vram-hint">arrêt auto à — Go</span></div>
+          <div class="alertbox ab-danger" id="vram-alert">Mémoire graphique presque pleine</div>
+          <p class="helper">L’entraînement s’arrête seul au repère rouge pour protéger le PC.</p>
+        </div>
+        <div class="card">
+          <h3>Mémoire de l’ordinateur</h3>
+          <div class="mval"><span id="ram-val">—</span> <span class="unit" id="ram-total">/ — Go</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="ram-bar" style="width:0%"></div><div class="gauge-lim" id="ram-lim" style="left:80%"></div></div>
+          <div class="tech"><span id="ram-pct">—</span> utilisés, <span id="ram-hint">arrêt auto à — Go</span></div>
+          <div class="alertbox ab-danger" id="ram-alert">RAM presque pleine, ferme d’autres applications</div>
+          <p class="helper">La RAM. Si elle se remplit, ferme d’autres applications.</p>
+        </div>
+        <div class="card">
+          <h3>Processeur</h3>
+          <div class="mval"><span id="cpu-val">—</span> <span class="unit">%</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="cpu-bar" style="width:0%"></div></div>
+          <div class="tech" id="cpu-pct">—</div>
+          <p class="helper">Il prépare les données pour la carte graphique.</p>
+        </div>
+        <div class="card">
+          <h3>Température de la carte</h3>
+          <div class="mval"><span id="temp-val">—</span> <span class="unit">°C</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="temp-bar" style="width:0%"></div></div>
+          <div class="tech"><span id="temp-status">—</span><span id="temp-pct" hidden></span></div>
+          <div class="alertbox ab-warn" id="temp-warn">Carte chaude, ralentissement actif</div>
+          <div class="alertbox ab-danger" id="temp-crit">Surchauffe, pause en cours</div>
+          <p class="helper">À 80 °C il ralentit, à 87 °C il fait une pause.</p>
+        </div>
     </div>
   </div>
 
-  <!-- ── MÉTRIQUES PRINCIPALES ── -->
-  <div class="g4">
-    <div class="card al-purple">
-      <div class="card-title">Val Loss</div>
-      <div class="mval cw" id="val-loss">—</div>
-      <div class="msub">Données jamais vues · le + important</div>
-      <div class="mtag tb" id="val-tag" style="display:none"></div>
-    </div>
-    <div class="card al-blue">
-      <div class="card-title">Train Loss</div>
-      <div class="mval cw" id="train-loss">—</div>
-      <div class="msub">Données d'entraînement</div>
-      <div class="mtag tb" id="train-tag" style="display:none"></div>
-    </div>
-    <div class="card al-green">
-      <div class="card-title">Vitesse</div>
-      <div class="mval cg" id="speed-val">—</div>
-      <div class="msub">itérations / seconde</div>
-      <div class="mtag tb" id="device-tag">—</div>
-    </div>
-    <div class="card al-yellow">
-      <div class="card-title">Learning Rate</div>
-      <div class="mval cw" id="lr-val">—</div>
-      <div class="msub" id="lr-sub">Taux d'apprentissage actuel</div>
-    </div>
+  <div class="pane stack" role="tabpanel" id="pane-modele" aria-labelledby="tab-modele" hidden>
+    <section class="tile">
+      <h2 class="sec-title">Réglages de ce modèle</h2>
+      <p class="helper sec-intro">Choisis au lancement. Ils ne changent pas pendant l’entraînement.</p>
+      <div class="stats" id="param-grid"><div class="helper">En attente…</div></div>
+    </section>
+    <section class="tile">
+      <h2 class="sec-title">Comment il devine le mot suivant</h2>
+      <ol class="flow" style="margin-top:14px">
+        <li>Le texte est découpé en <b>tokens</b>, des morceaux de mots.</li>
+        <li>Chaque token devient une liste de nombres.</li>
+        <li><span id="arch-loop">× N blocs Transformer</span> : chacun relit le contexte (attention) puis le transforme.</li>
+        <li>Le modèle note tous les tokens possibles et choisit le suivant.</li>
+      </ol>
+      <div class="stats" style="margin-top:20px">
+          <div>
+            <div class="label">Poids par couche</div>
+            <div class="info-val" id="params-per-layer">—</div>
+            <p class="helper">Paramètres dans chaque bloc.</p>
+          </div>
+          <div>
+            <div class="label">Mémoire théorique</div>
+            <div class="info-val" id="vram-theory">—</div>
+            <p class="helper">Place occupée par le modèle seul.</p>
+          </div>
+          <div>
+            <div class="label">Taille d’une tête</div>
+            <div class="info-val" id="head-size">—</div>
+            <p class="helper">Largeur de chaque tête d’attention.</p>
+          </div>
+          <div>
+            <div class="label">Niveau actuel</div>
+            <div class="info-val" id="learn-state">—</div>
+            <p class="helper">D’après l’erreur sur texte nouveau.</p><div class="tech" id="learn-sub">—</div>
+          </div>
+      </div>
+    </section>
+      <details class="tile" id="sec-perf">
+        <summary><span class="sec-title">Vitesse et données</span></summary>
+        <div class="det-body"><p class="helper sec-intro">Les chiffres techniques de cet entraînement.</p>
+        <div class="stats">
+          <div>
+            <div class="label">Vitesse</div>
+            <div class="info-val" id="speed-val">—</div>
+            <p class="helper">Étapes d’apprentissage par seconde.</p><div class="tech" id="device-tag">—</div>
+          </div>
+          <div>
+            <div class="label">Taille des pas</div>
+            <div class="info-val" id="lr-val">—</div>
+            <p class="helper">Learning rate : de combien il se corrige.</p><div class="tech" id="lr-sub">—</div>
+          </div>
+          <div>
+            <div class="label">Tokens lus</div>
+            <div class="info-val" id="tok-val">—</div>
+            <p class="helper">Morceaux de mots étudiés depuis le début.</p><div class="tech" id="tok-sub">—</div>
+          </div>
+          <div>
+            <div class="label">Tokens par seconde</div>
+            <div class="info-val" id="toks-s">—</div>
+            <p class="helper">Le débit de lecture.</p>
+          </div>
+          <div>
+            <div class="label">Texte étudié</div>
+            <div class="info-val" id="data-mo">—</div>
+            <p class="helper">Volume de texte déjà vu.</p>
+          </div>
+          <div>
+            <div class="label">Exemples par correction</div>
+            <div class="info-val" id="eff-batch">—</div>
+            <p class="helper">Batch × accumulation.</p>
+          </div>
+          <div>
+            <div class="label">Sauvegardes</div>
+            <div class="info-val" id="ckpt-count">—</div>
+            <p class="helper">Points de reprise (checkpoints).</p><div class="tech" id="ckpt-sub">—</div>
+          </div>
+        </div></div>
+      </details>
   </div>
 
-  <!-- ── MÉTRIQUES SECONDAIRES ── -->
-  <div class="g4">
-    <div class="card al-yellow">
-      <div class="card-title">Temps restant</div>
-      <div class="mval cy" id="eta-val">—</div>
-      <div class="msub" id="eta-sub">Fin prévue : —</div>
-    </div>
-    <div class="card al-orange">
-      <div class="card-title">Perplexité</div>
-      <div class="mval cw" id="perp-val">—</div>
-      <div class="msub">e^(val_loss) · plus bas = meilleur</div>
-      <div class="perp-scale">
-        <div class="ps ps1" id="ps1">&gt;100<br>Début</div>
-        <div class="ps ps2" id="ps2">20–100<br>Moyen</div>
-        <div class="ps ps3" id="ps3">5–20<br>Bon</div>
-        <div class="ps ps4" id="ps4">&lt;5<br>Top</div>
-      </div>
-    </div>
-    <div class="card al-green" id="best-card">
-      <div class="card-title">🏆 Meilleure Val Loss</div>
-      <div class="mval cg" id="best-val">—</div>
-      <div class="msub" id="best-step">à l'étape —</div>
-      <div class="mtag tg" id="record-tag" style="display:none">🎉 Nouveau record !</div>
-    </div>
-    <div class="card al-purple">
-      <div class="card-title">Overfitting Gap</div>
-      <div class="mval cw" id="gap-val">—</div>
-      <div class="msub">Val − Train · idéal ≈ 0</div>
-      <div class="mtag" id="gap-tag" style="display:none"></div>
-    </div>
-    <div class="card al-blue">
-      <div class="card-title">Tokens traités</div>
-      <div class="mval cb" id="tok-val">—</div>
-      <div class="msub" id="tok-sub">—</div>
-    </div>
+  <div class="pane" role="tabpanel" id="pane-journal" aria-labelledby="tab-journal" hidden>
+    <h2 class="sec-title">Ce qui s’est passé</h2>
+    <p class="helper sec-intro">Records, pauses et alertes, du plus récent au plus ancien.</p>
+    <div id="event-log"><div class="event-item"><span class="event-step">—</span><span>Aucun événement pour l’instant</span></div></div>
   </div>
 
-  <!-- ── PROGRESSION ── -->
-  <div class="card prog-card">
-    <div class="prog-head">
-      <div class="left">
-        Étape&nbsp;<span id="iter-cur">0</span>
-        <span id="iter-max" style="color:var(--muted)">&nbsp;/ —</span>
-      </div>
-      <div class="right" id="elapsed">—</div>
-    </div>
-    <div class="prog-track">
-      <div class="prog-fill" id="prog-fill"></div>
-    </div>
-    <div class="prog-foot">
-      <span id="prog-pct">0%</span>
-      <span id="prog-eta">—</span>
-    </div>
-  </div>
+  <div class="refresh-info">Dernière actualisation : <span id="last-ref">—</span></div>
+</main>
 
-  <!-- ── MÉMOIRE & SYSTÈME ── -->
-  <div class="g4">
-
-    <!-- VRAM -->
-    <div class="card">
-      <div class="card-title">🎮 VRAM GPU</div>
-      <div style="display:flex;align-items:baseline;gap:6px">
-        <div class="mval cw" id="vram-val">—</div>
-        <div class="msub" id="vram-total" style="margin:0">/ — Go</div>
-      </div>
-      <div class="gauge-wrap">
-        <div class="gauge-lbl"><span>Utilisation</span><span id="vram-pct">—</span></div>
-        <div class="gauge-track">
-          <div class="gauge-fill" id="vram-bar" style="width:0%"></div>
-          <div class="gauge-lim"  id="vram-lim"  style="left:83%"></div>
-        </div>
-      </div>
-      <div class="gauge-hint" id="vram-hint">🔴 Arrêt auto à — Go</div>
-      <div class="alertbox ab-danger" id="vram-alert">🚨 VRAM critique — arrêt automatique !</div>
-    </div>
-
-    <!-- RAM -->
-    <div class="card">
-      <div class="card-title">💾 RAM Système</div>
-      <div style="display:flex;align-items:baseline;gap:6px">
-        <div class="mval cw" id="ram-val">—</div>
-        <div class="msub" id="ram-total" style="margin:0">/ — Go</div>
-      </div>
-      <div class="gauge-wrap">
-        <div class="gauge-lbl"><span>Utilisation</span><span id="ram-pct">—</span></div>
-        <div class="gauge-track">
-          <div class="gauge-fill" id="ram-bar" style="width:0%"></div>
-          <div class="gauge-lim"  id="ram-lim"  style="left:80%"></div>
-        </div>
-      </div>
-      <div class="gauge-hint" id="ram-hint">🔴 Arrêt auto à — Go</div>
-      <div class="alertbox ab-danger" id="ram-alert">⚠️ RAM critique — ferme d'autres apps !</div>
-    </div>
-
-    <!-- CPU -->
-    <div class="card">
-      <div class="card-title">🔲 CPU</div>
-      <div style="display:flex;align-items:baseline;gap:6px">
-        <div class="mval cw" id="cpu-val">—</div>
-        <div class="msub" style="margin:0">%</div>
-      </div>
-      <div class="gauge-wrap">
-        <div class="gauge-lbl"><span>Charge</span><span id="cpu-pct">—</span></div>
-        <div class="gauge-track">
-          <div class="gauge-fill" id="cpu-bar" style="width:0%"></div>
-        </div>
-      </div>
-      <div class="gauge-hint">Processeur principal</div>
-    </div>
-
-    <!-- Température GPU -->
-    <div class="card al-red">
-      <div class="card-title">🌡️ Température GPU</div>
-      <div style="display:flex;align-items:baseline;gap:6px">
-        <div class="mval cw" id="temp-val">—</div>
-        <div class="msub" style="margin:0">°C</div>
-      </div>
-      <div class="gauge-wrap">
-        <div class="gauge-lbl"><span id="temp-status">—</span><span id="temp-pct">—</span></div>
-        <div class="gauge-track">
-          <div class="gauge-fill" id="temp-bar" style="width:0%"></div>
-          <div class="gauge-lim" style="left:87%"></div>
-        </div>
-      </div>
-      <div class="gauge-hint">Ralenti ≥ 80°C · Pause ≥ 87°C</div>
-      <div class="alertbox ab-warn"   id="temp-warn">🟠 GPU chaud — ralentissement actif</div>
-      <div class="alertbox ab-danger" id="temp-crit">🌡️ Surchauffe — pause thermique !</div>
-    </div>
-
-  </div>
-
-  <!-- ── GRAPHIQUE PERTES ── -->
-  <div class="card" style="margin-bottom:14px">
-    <div class="card-title" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
-      <span>Courbes de perte &nbsp;·&nbsp; Train <span style="color:#58a6ff">━━</span> &nbsp;Val <span style="color:#bc8cff">╌╌</span></span>
-      <button onclick="toggleCompare()" id="btn-compare"
-        style="background:#21262d;border:1px solid #30363d;color:#8b949e;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px">
-        Comparer les modèles
-      </button>
-    </div>
-    <div class="chart-wrap"><canvas id="loss-chart"></canvas></div>
-  </div>
-
-  <!-- ── PANNEAU COMPARAISON ── -->
-  <div id="compare-panel" style="display:none" class="card" style="margin-bottom:14px">
-    <div class="card-title" style="margin-bottom:10px;display:flex;justify-content:space-between">
-      <span>Comparaison multi-modèles</span>
-      <button onclick="toggleCompare()" style="background:none;border:none;color:#8b949e;cursor:pointer;font-size:16px">✕</button>
-    </div>
-    <div id="compare-status" style="color:#8b949e;font-size:13px;margin-bottom:8px"></div>
-    <div class="chart-wrap"><canvas id="compare-chart"></canvas></div>
-  </div>
-
-
-  <!-- ── SECTIONS DÉTAILS (COLLAPSIBLES) ── -->
-
-  <!-- Tendances & Convergence -->
-  <div class="coll-section">
-    <div class="coll-hdr" onclick="toggleSection('trend')">
-      <span><span class="coll-title">📈 Tendances &amp; Convergence</span><span class="coll-subtitle">Vitesse de descente, plateau estimé</span></span>
-      <span class="coll-toggle" id="toggle-trend">▾</span>
-    </div>
-    <div class="coll-body" id="body-trend">
-      <div class="info-grid">
-        <div class="info-cell">
-          <div class="info-label">Δ Val Loss (10 évals)</div>
-          <div class="info-val" id="delta-val">—</div>
-          <div class="info-sub" id="delta-sub">—</div>
-        </div>
-        <div class="info-cell">
-          <div class="info-label">Tendance</div>
-          <div class="info-val" id="trend-txt">—</div>
-          <div class="info-sub" id="trend-sub">—</div>
-        </div>
-        <div class="info-cell">
-          <div class="info-label">Δ loss / 100 étapes</div>
-          <div class="info-val" id="descent-rate">—</div>
-          <div class="info-sub">vitesse de descente</div>
-        </div>
-        <div class="info-cell">
-          <div class="info-label">Plateau (Julia AI)</div>
-          <div class="info-val" id="plateau-est">—</div>
-          <div class="info-sub" id="plateau-sub">étapes</div>
-        </div>
-        <div class="info-cell">
-          <div class="info-label">Overfitting (Chinchilla)</div>
-          <div class="info-val" id="chinchilla-risque">—</div>
-          <div class="info-sub" id="chinchilla-sub">Ratio params/tokens</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Performance réelle -->
-  <div class="coll-section">
-    <div class="coll-hdr" onclick="toggleSection('perf')">
-      <span><span class="coll-title">⚡ Performance réelle</span><span class="coll-subtitle">Tokens/s, données traitées, checkpoints</span></span>
-      <span class="coll-toggle" id="toggle-perf">▾</span>
-    </div>
-    <div class="coll-body" id="body-perf">
-      <div class="info-grid">
-        <div class="info-cell">
-          <div class="info-label">Tokens / seconde</div>
-          <div class="info-val" id="toks-s">—</div>
-          <div class="info-sub">batch × block × vitesse</div>
-        </div>
-        <div class="info-cell">
-          <div class="info-label">Données traitées</div>
-          <div class="info-val" id="data-mo">—</div>
-          <div class="info-sub">Mo de texte vus</div>
-        </div>
-        <div class="info-cell">
-          <div class="info-label">Batch effectif</div>
-          <div class="info-val" id="eff-batch">—</div>
-          <div class="info-sub">batch × grad_accum</div>
-        </div>
-        <div class="info-cell">
-          <div class="info-label">Checkpoints</div>
-          <div class="info-val" id="ckpt-count">—</div>
-          <div class="info-sub" id="ckpt-sub">sauvegardes créées</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Analyse du modèle -->
-  <div class="coll-section">
-    <div class="coll-hdr" onclick="toggleSection('modinfo')">
-      <span><span class="coll-title">🧠 Analyse du modèle</span><span class="coll-subtitle">Params par couche, VRAM théorique, état</span></span>
-      <span class="coll-toggle" id="toggle-modinfo">▾</span>
-    </div>
-    <div class="coll-body" id="body-modinfo">
-      <div class="info-grid">
-        <div class="info-cell">
-          <div class="info-label">Params / couche</div>
-          <div class="info-val" id="params-per-layer">—</div>
-          <div class="info-sub">12 × n_embd²</div>
-        </div>
-        <div class="info-cell">
-          <div class="info-label">VRAM théorique</div>
-          <div class="info-val" id="vram-theory">—</div>
-          <div class="info-sub">~4 octets / param</div>
-        </div>
-        <div class="info-cell">
-          <div class="info-label">Head size</div>
-          <div class="info-val" id="head-size">—</div>
-          <div class="info-sub">n_embd ÷ n_head</div>
-        </div>
-        <div class="info-cell">
-          <div class="info-label">État apprentissage</div>
-          <div class="info-val" id="learn-state">—</div>
-          <div class="info-sub" id="learn-sub">—</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Journal des événements -->
-  <div class="coll-section">
-    <div class="coll-hdr" onclick="toggleSection('journal')">
-      <span><span class="coll-title">📋 Journal des événements</span><span class="coll-subtitle">Records, pauses, alertes</span></span>
-      <span class="coll-toggle" id="toggle-journal">▾</span>
-    </div>
-    <div class="coll-body" id="body-journal">
-      <div class="event-log" id="event-log">
-        <div class="event-item"><span class="event-step">—</span><span class="event-text">Aucun événement pour l'instant</span></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── HYPERPARAMÈTRES + ARCHITECTURE ── -->
-  <div class="g2">
-    <div class="card">
-      <div class="card-title">Hyperparamètres</div>
-      <div class="param-grid" id="param-grid">
-        <div style="color:var(--dim);font-size:0.8rem;grid-column:1/-1">En attente...</div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-title">Architecture du modèle</div>
-      <div class="arch">
-        <div class="ab ab-in">Tokens d'entrée (BPE)</div>
-        <div class="arch-arr">↓</div>
-        <div class="ab ab-em">Token Embedding (RoPE dans l'attention)</div>
-        <div class="arch-arr">↓</div>
-        <div class="arch-loop" id="arch-loop">× N blocs Transformer</div>
-        <div class="ab ab-nm">RMSNorm</div>
-        <div class="ab ab-at">Multi-Head Self-Attention + RoPE</div>
-        <div class="ab ab-nm">+ Residual</div>
-        <div class="ab ab-nm">RMSNorm</div>
-        <div class="ab ab-ff">SwiGLU Feed-Forward (8/3 × dim)</div>
-        <div class="ab ab-nm">+ Residual</div>
-        <div class="arch-arr">↓</div>
-        <div class="ab ab-out">RMSNorm → Linear → Softmax → Token prédit</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── TEXTE GÉNÉRÉ ── -->
-  <div class="card" style="margin-bottom:14px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <div class="card-title" style="margin:0">Dernier texte généré par le modèle</div>
-      <button id="gen-btn" onclick="toggleGen()"
-        style="background:var(--bg2);border:1px solid var(--bg3);color:var(--muted);border-radius:6px;padding:3px 10px;font-size:0.72rem;cursor:pointer;transition:background 0.2s,color 0.2s"
-        onmouseover="this.style.background='#2d333b';this.style.color='#e6edf3'"
-        onmouseout="this.style.background='var(--bg2)';this.style.color='var(--muted)'">
-        ↕ Voir tout
-      </button>
-    </div>
-    <div id="gen-text">Le modèle n'a pas encore généré de texte...</div>
-  </div>
-
-  <div class="refresh-info">
-    Actualisation toutes les 3 s &nbsp;·&nbsp; Dernier refresh : <span id="last-ref">—</span>
-  </div>
-
-</div><!-- /dashboard -->
-
-<!-- ══════════════════════════════════════════════════════════════
-     JAVASCRIPT
-══════════════════════════════════════════════════════════════ -->
+<script src="chatting/vaporize.js"></script>
+<script src="chatting/states.js"></script>
+<script src="chatting/modeles.js"></script>
 <script>
 // ─── AUTO-REDIRECT file:// → localhost ─────────────────────────────
 (function() {
@@ -943,78 +546,315 @@ body {
     .catch(function() {});
 })();
 
-// ── Particules idle ────────────────────────────────────────────────
-(function() {
-  const container = document.getElementById('idle-dots');
-  for (let i = 0; i < 22; i++) {
-    const d = document.createElement('div');
-    d.className = 'idle-dot';
-    const size = Math.random() * 4 + 2;
-    const colors = ['#58a6ff', '#bc8cff', '#3fb950'];
-    const color  = colors[Math.floor(Math.random() * colors.length)];
-    d.style.cssText = [
-      `width:${size}px`, `height:${size}px`,
-      `left:${Math.random() * 100}%`,
-      `animation-duration:${Math.random() * 9 + 7}s`,
-      `animation-delay:${Math.random() * 12}s`,
-      `background:${color}`,
-      `filter:blur(${Math.random() > 0.5 ? 1 : 0}px)`,
-    ].join(';');
-    container.appendChild(d);
-  }
-})();
+// ── Effets : vaporisation et états animés du chat ─────────────────
+const VAPOR_MS = 1500;                      // vaporisation : 1,5 s partout
+const fxSwitch = document.getElementById('fx-sw');
+try {
+  const own = localStorage.getItem('wishai.dash.fx');
+  const chat = JSON.parse(localStorage.getItem('wishai.chat.settings') || '{}');
+  fxSwitch.checked = own !== null ? own === '1' : chat.fx?.master !== false;
+} catch { fxSwitch.checked = true; }
+fxSwitch.addEventListener('change', () => { try { localStorage.setItem('wishai.dash.fx', fxSwitch.checked ? '1' : '0'); } catch {} });
 
-// ── Chart ──────────────────────────────────────────────────────────
-const chart = new Chart(
-  document.getElementById('loss-chart').getContext('2d'), {
-  type: 'line',
-  data: {
-    labels: [],
-    datasets: [
-      { label:'Train Loss', data:[], borderColor:'#58a6ff', backgroundColor:'rgba(88,166,255,0.08)',
-        fill:true, tension:0.35, pointRadius:3, pointHoverRadius:5, borderWidth:2 },
-      { label:'Val Loss',   data:[], borderColor:'#bc8cff', backgroundColor:'rgba(188,140,255,0.06)',
-        fill:true, tension:0.35, pointRadius:3, pointHoverRadius:5, borderWidth:2, borderDash:[5,3] }
-    ]
-  },
-  options: {
-    responsive:true, maintainAspectRatio:false,
-    animation:{ duration:400, easing:'easeOutQuart' },
-    plugins: {
-      legend: { labels:{ color:'#8b949e', font:{size:12}, padding:16 } },
-      tooltip:{
-        backgroundColor:'#161b22', borderColor:'#30363d', borderWidth:1,
-        titleColor:'#e6edf3', bodyColor:'#8b949e',
-        padding:10, cornerRadius:8,
-      }
-    },
-    scales: {
-      x:{ ticks:{color:'#8b949e'}, grid:{color:'#1c2128'},
-          title:{display:true,text:'Étape',color:'#8b949e'} },
-      y:{ ticks:{color:'#8b949e'}, grid:{color:'#1c2128'},
-          title:{display:true,text:'Loss',color:'#8b949e'} }
-    }
+let rendered = false;                       // rien ne se vaporise au premier affichage
+const fxOn = () => rendered && fxSwitch.checked && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const restore = el => { el.style.visibility = el.style.opacity = el.style.transition = ''; };
+const visible = el => el && el.getClientRects().length > 0;
+
+// L'élément part en vapeur (copie par-dessus), puis redevient normal
+function vaporOut(el) {
+  if (!fxOn() || !window.Vaporize || !visible(el)) return Promise.resolve();
+  return window.Vaporize.run(el, { ms: VAPOR_MS }).then(() => restore(el));
+}
+function vaporIn(el) {
+  if (!fxOn() || !window.Vaporize || !visible(el)) return Promise.resolve();
+  return window.Vaporize.appear(el, { ms: VAPOR_MS }).then(() => restore(el));
+}
+
+// État de l'entraînement : mêmes animations que dans le chat
+let stateKey = '';
+function setState(kind, label) {
+  const key = kind + '|' + label;
+  if (key === stateKey) return;
+  stateKey = key;
+  const box = document.getElementById('state');
+  if (window.WishState && WishState.kinds.includes(kind)) { box.replaceChildren(WishState.create(kind, { label })); return; }
+  const el = document.createElement('span');
+  el.className = 'state-plain' + (kind === 'bad' || kind === 'off' ? ' ' + kind : '');
+  if (kind === 'bad' || kind === 'off') el.append(document.createElement('i'));   // un point seulement si ça ne tourne pas
+  el.append(label);
+  box.replaceChildren(el);
+}
+
+// Une phrase simple qui résume les chiffres
+function setVerdict(level, text) {
+  const el = document.getElementById('verdict'), changed = el.textContent !== text;
+  set('verdict', text);
+  el.className = 'verdict ' + level;
+  if (changed && fxOn() && el.animate) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out' });
+}
+
+// ── Bilan : traduit les chiffres en réponses simples ──────────────
+const num = v => v.toFixed(2).replace('.', ',');
+
+// Sens de l'erreur sur les textes nouveaux. Elle « remonte » aussi quand le record date d'au moins 3 tests.
+function direction(steps) {
+  const vals = steps.map(s => s.val_loss), last = vals[vals.length - 1];
+  const best = Math.min(...vals), since = vals.length - 1 - vals.lastIndexOf(best);
+  if (trendDelta(steps) > TREND || (since >= 3 && last - best > TREND)) return 'up';
+  return trendDelta(steps) < -TREND ? 'down' : 'flat';
+}
+
+// Un écart seul ne prouve rien : il faut aussi que les textes nouveaux ne progressent plus
+function heart(steps) {
+  const last = steps[steps.length - 1], gap = last.val_loss - last.train_loss, dir = direction(steps);
+  const from = steps[Math.max(0, steps.length - 11)], learning = last.train_loss - from.train_loss < -TREND;
+  if (gap >= 0.3 && (dir === 'up' || (dir === 'flat' && learning)))
+    return ['co', 'Oui', 'Il réussit bien mieux sur les textes qu’il étudie que sur des textes nouveaux : il récite.'];
+  if (gap >= 0.3 && dir === 'down') return ['cy', 'Un peu', 'L’écart est grand, mais il progresse encore sur des textes nouveaux.'];
+  if (gap >= 0.1 && dir === 'up') return ['cy', 'Un peu', 'L’écart se creuse et il ne progresse plus sur des textes nouveaux.'];
+  if (gap >= 0.3) return ['cy', 'Un peu', 'L’écart est grand, mais il ne se creuse plus.'];
+  return ['cg', 'Non', 'Il se débrouille presque aussi bien sur des textes qu’il n’a jamais vus.'];
+}
+
+function progress(steps) {
+  const last = steps[steps.length - 1].val_loss, from = steps[Math.max(0, steps.length - 11)].val_loss;
+  const best = steps.reduce((a, b) => b.val_loss < a.val_loss ? b : a), n = Math.min(10, steps.length - 1);
+  const over = n > 1 ? `Sur les ${n} derniers tests` : 'Depuis le test précédent';
+  const dir = direction(steps);
+  if (dir === 'down') return ['cg', 'Oui', `${over}, son erreur est passée de ${num(from)} à ${num(last)}. Plus bas, c’est mieux.`];
+  if (dir === 'up') return ['cy', 'Non, il recule', `Son erreur est remontée à ${num(last)}. Son record est ${num(best.val_loss)}, à l’étape ${best.step.toLocaleString('fr')}.`];
+  return ['cb', 'Presque plus', `${over}, son erreur ne bouge presque pas (${num(last)}).`];
+}
+
+function writing(steps) {
+  const v = steps[steps.length - 1].val_loss, n = Math.round(Math.exp(v)).toLocaleString('fr');
+  const why = `Pour chaque morceau de mot, il hésite entre environ ${n} choix.`;
+  return v < 2 ? ['cg', 'Oui', why] : v < 3 ? ['cb', 'Moyennement', why] : ['cb', 'Pas encore', why + ' C’est normal au début.'];
+}
+
+function machine() {
+  const on = [...document.querySelectorAll('.alertbox.on')], text = on.map(e => e.textContent).join('. ') + '.';
+  if (on.some(e => e.classList.contains('ab-danger'))) return ['cr', 'Non', text];
+  if (on.length) return ['co', 'Il force un peu', text];
+  return ['cg', 'Oui', 'Mémoire et température sont normales.'];
+}
+
+let run = null;                               // dernier état reçu : { data, stopped, old, done, measured }
+function renderReport() {
+  if (!run) return;
+  const { data, stopped, old, done, measured } = run, steps = data.steps || [];
+  const wait = ['cb', 'Trop tôt', 'Il faut au moins deux tests pour le dire.'], ready = steps.length > 1;
+  const adv = ready ? progress(steps) : wait, mem = ready ? heart(steps) : wait;
+  const wr = steps.length ? writing(steps) : ['cb', 'Trop tôt', 'Il n’a pas encore passé de test.'];
+  const pc = measured ? machine() : ['cb', 'Pas de mesure', 'La mémoire et la température ne sont pas encore connues.'];
+  const live = !stopped && !done, past = done || old;
+  const rows = [
+    [past ? 'Progressait-il encore à la fin ?' : 'Est-ce qu’il avance bien ?', adv],
+    [past ? 'A-t-il appris par cœur ?' : 'Est-ce qu’il apprend par cœur ?', mem],
+    ['Est-ce qu’il écrit bien ?', wr],
+  ];
+  if (live) rows.push(['Est-ce que le PC tient le coup ?', pc]);
+
+  // La phrase du haut et le conseil suivent le problème le plus grave
+  const [level, text, todo] =
+    old ? ['cb', 'Voici les chiffres du dernier entraînement.', 'Pour continuer, reviens à l’accueil.']
+    : stopped ? ['cr', 'L’entraînement ne répond plus.', 'Regarde le terminal, il est peut-être arrêté ou bloqué.']
+    : done ? ['cg', 'C’est fini. Tu peux discuter avec ton modèle dans le chat.', mem[0] === 'co'
+      ? 'Essaie-le dans le chat. Pour l’améliorer, ajoute des textes plus variés.' : 'Essaie-le dans le chat.']
+    : data.status === 'pause_thermique' ? ['cr', 'Ton PC refroidit, l’entraînement est en pause.', 'Rien : il reprendra tout seul.']
+    : pc[0] === 'cr' ? ['cr', 'Problème : ton PC est en difficulté.', 'Ferme les autres applications et laisse le PC refroidir.']
+    : mem[0] === 'co' ? ['co', 'Problème : il apprend par cœur.', 'Continuer ne l’aidera sans doute plus. Ajoute des textes plus variés, puis relance.']
+    : pc[0] === 'co' ? ['co', 'Il apprend, mais ton PC chauffe.', 'Laisse de l’air autour du PC. L’entraînement ralentit tout seul.']
+    : !ready ? ['cb', 'Il vient de commencer.', 'Rien, attends les premiers tests.']
+    : adv[0] === 'cy' ? ['cy', 'À surveiller : son erreur remonte.', 'Attends encore quelques tests. Si ça continue, tu peux arrêter : sa meilleure version est gardée.']
+    : adv[0] === 'cb' ? ['cb', 'Aucun problème, mais il ne progresse presque plus.', 'Tu peux le laisser finir. Pour aller plus loin, ajoute des textes ou prends un modèle plus grand.']
+    : mem[0] === 'cy' ? ['cy', 'Il progresse, mais commence à apprendre par cœur.', 'Laisse-le tourner et surveille les prochains tests.']
+    : ['cg', 'Aucun problème : il progresse bien.', 'Rien, laisse-le tourner.'];
+  setVerdict(level, text);
+
+  const few = live && ready && steps.length < 5 ? ' Il y a encore peu de tests, ce bilan peut changer.' : '';
+  set('todo', 'À faire : ' + todo[0].toLowerCase() + todo.slice(1) + few);
+  const box = document.getElementById('qa'), key = JSON.stringify(rows);
+  if (box.dataset.key !== key) {              // on ne redessine que si une réponse change
+    box.dataset.key = key;
+    box.replaceChildren(...rows.map(([q, [c, a, why]]) => {
+      const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      const an = document.createElement('div'), wy = document.createElement('div');
+      dt.textContent = q; an.textContent = a; wy.textContent = why;
+      an.className = 'answer ' + c; wy.className = 'why';
+      dd.append(an, wy); row.append(dt, dd);
+      return row;
+    }));
   }
+  document.getElementById('report').hidden = false;
+}
+
+// Le texte d'essai se récrit mot par mot, avec la condensation du chat
+let shownSample = null, sampleRun = 0;
+async function showSample(text) {
+  if (text === shownSample) return;
+  shownSample = text;
+  const box = document.getElementById('gen-text'), run = ++sampleRun;
+  if (!fxOn() || !window.WishState || !visible(box)) { box.textContent = text; return; }
+  const condense = WishState.condenser(box, () => 450);
+  const words = text.match(/\S+\s*/g) || [text];
+  const per = Math.min(60, 1500 / words.length);
+  let out = '';
+  box.textContent = '';
+  for (const word of words) {
+    out += word;
+    box.textContent = out;
+    condense();
+    await new Promise(r => setTimeout(r, per));
+    if (run !== sampleRun) return;
+  }
+}
+
+// Accès direct : le dashboard reste affiché même sans entraînement (#dashboard dans l'adresse)
+let manual = location.hash === '#dashboard';
+// « Accueil » demandé : on y reste, même si un entraînement tourne
+let pinned = location.hash === '#accueil';
+window.addEventListener('hashchange', () => { pinned = location.hash === '#accueil'; if (pinned) manual = false; appState = null; update(); });
+function setManual(on) {
+  manual = on; pinned = !on;
+  history.replaceState(null, '', on ? '#dashboard' : '#accueil');
+  appState = null;                          // force le réaffichage
+  update();
+}
+document.getElementById('go-home').hidden = false;
+document.getElementById('open-dash').addEventListener('click', () => setManual(true));
+document.getElementById('go-home').addEventListener('click', () => setManual(false));
+
+function showNoRun() {
+  applyState('running');
+  setState('off', 'Aucun entraînement en cours');
+  run = null; document.getElementById('report').hidden = true;
+  setVerdict('cb', 'Les chiffres apparaîtront dès qu’un entraînement tourne.');
+}
+
+// Onglets (flèches gauche/droite comprises)
+const tabs = [...document.querySelectorAll('.tab')];
+function selectTab(tab) {
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+  }
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => selectTab(t));
+  t.addEventListener('keydown', e => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!d) return;
+    const next = tabs[(i + d + tabs.length) % tabs.length];
+    selectTab(next); next.focus();
+  });
 });
+
+// ── Courbes (canvas, sans dépendance : le dashboard marche hors ligne) ──
+function makeChart(canvas, readout) {
+  const ctx = canvas.getContext('2d');
+  const PAD = { l: 40, r: 8, t: 8, b: 24 };
+  let series = [], hover = null;
+  const fr = n => Math.round(n).toLocaleString('fr');
+
+  function draw() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = '11px system-ui, sans-serif';
+    const pts = series.flatMap(s => s.points);
+    readout.textContent = '';
+    if (!pts.length) return;
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 1);
+    let y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const margin = (y1 - y0) * 0.08 || 0.1; y0 -= margin; y1 += margin;
+    const X = v => PAD.l + (v - x0) / (x1 - x0) * (w - PAD.l - PAD.r);
+    const Y = v => PAD.t + (1 - (v - y0) / (y1 - y0)) * (h - PAD.t - PAD.b);
+
+    ctx.fillStyle = '#8a8d99'; ctx.strokeStyle = '#1d1d21'; ctx.lineWidth = 1;
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+    for (let i = 0; i <= 4; i++) {
+      const v = y0 + (y1 - y0) * i / 4;
+      ctx.beginPath(); ctx.moveTo(PAD.l, Y(v)); ctx.lineTo(w - PAD.r, Y(v)); ctx.stroke();
+      ctx.fillText(v.toFixed(1), PAD.l - 8, Y(v));
+    }
+    ctx.textBaseline = 'bottom';
+    const ticks = w < 500 ? 2 : 5;
+    for (let i = 0; i <= ticks; i++) {
+      const v = x0 + (x1 - x0) * i / ticks;
+      ctx.textAlign = i === 0 ? 'left' : i === ticks ? 'right' : 'center';
+      ctx.fillText(fr(v), X(v), h - 4);
+    }
+
+    ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    for (const s of series) {
+      ctx.strokeStyle = s.color; ctx.setLineDash(s.dash ? [5, 4] : []);
+      ctx.beginPath();
+      s.points.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])));
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    if (hover === null) return;
+    const target = x0 + (hover - PAD.l) / (w - PAD.l - PAD.r) * (x1 - x0);
+    const step = xs.reduce((a, b) => Math.abs(b - target) < Math.abs(a - target) ? b : a);
+    ctx.strokeStyle = '#4a4d57'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X(step), PAD.t); ctx.lineTo(X(step), h - PAD.b); ctx.stroke();
+    const parts = [];
+    for (const s of series) {
+      const p = s.points.find(q => q[0] === step);
+      if (!p) continue;
+      ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.arc(X(step), Y(p[1]), 3.5, 0, 7); ctx.fill();
+      parts.push(s.name + ' ' + p[1].toFixed(4));
+    }
+    readout.textContent = 'Étape ' + fr(step) + ' · ' + parts.join(' · ');
+  }
+
+  canvas.addEventListener('pointermove', e => { hover = e.offsetX; draw(); });
+  canvas.addEventListener('pointerleave', () => { hover = null; draw(); });
+  new ResizeObserver(draw).observe(canvas);
+
+  return {
+    set(next) {
+      series = next.map(s => ({ ...s, points: s.points.filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1])) }));
+      draw();
+    }
+  };
+}
+const chart = makeChart(document.getElementById('loss-chart'), document.getElementById('loss-readout'));
 
 // ── Métadonnées hyperparamètres ────────────────────────────────────
 const PARAM_META = {
-  nb_params:     { label:'Paramètres',  desc:'Poids du modèle' },
-  n_layer:       { label:'Couches',     desc:'Blocs Transformer' },
-  n_head:        { label:'Têtes',       desc:'Têtes d\'attention' },
-  n_embd:        { label:'Embedding',   desc:'Dimension vecteurs' },
-  block_size:    { label:'Contexte',    desc:'Tokens en entrée' },
-  batch_size:    { label:'Batch',       desc:'Exemples / étape' },
-  dropout:       { label:'Dropout',     desc:'Régularisation' },
-  learning_rate: { label:'LR',          desc:'Vitesse apprentissage' },
-  taille_vocab:  { label:'Vocab BPE',   desc:'Tokens distincts' },
-  max_iters:     { label:'Max étapes',  desc:'Durée totale' },
+  nb_params:     { label:'Paramètres',          desc:'La taille du cerveau du modèle.' },
+  n_layer:       { label:'Couches',             desc:'Blocs de réflexion empilés.' },
+  n_head:        { label:'Têtes d’attention',   desc:'Regards différents sur le texte.' },
+  n_embd:        { label:'Largeur',             desc:'Nombres qui décrivent un token.' },
+  block_size:    { label:'Mémoire de lecture',  desc:'Tokens lus d’un coup (contexte).' },
+  batch_size:    { label:'Exemples par étape',  desc:'Appelé « batch ».' },
+  dropout:       { label:'Oubli volontaire',    desc:'Dropout : évite le par cœur.' },
+  learning_rate: { label:'Taille des pas',      desc:'Learning rate de départ.' },
+  taille_vocab:  { label:'Vocabulaire',         desc:'Tokens différents connus.' },
+  max_iters:     { label:'Étapes prévues',      desc:'Durée de l’entraînement.' },
 };
+// Echappe tout texte issu des logs/checkpoints avant de l'insérer en HTML
+function escHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
 function fmtParam(k, v) {
   if (k === 'nb_params')     return (v / 1e6).toFixed(1) + 'M';
   if (k === 'learning_rate') return v.toExponential(0);
   if (k === 'max_iters' && v >= 999_999_000) return '∞';
-  return v;
+  return typeof v === 'number' && v >= 10000 ? v.toLocaleString('fr') : v;
 }
 
 // ── État global ────────────────────────────────────────────────────
@@ -1023,6 +863,8 @@ let bestStep    = 0;
 let lastModel   = null;
 let genExpanded = false;
 let appState    = 'idle';
+let lastCkpt    = Infinity;
+let savingUntil = 0;
 
 const STALE_MS = 20_000;
 const STARTING_GRACE_MS = 300_000;  // garde l ecran Demarrage sans flasher vers idle
@@ -1041,19 +883,24 @@ function fmtToks(n) {
   if (n >= 1e3) return (n/1e3).toFixed(0)+'K';
   return String(n);
 }
-function lossColor(v) {
-  if (v < 1.5) return 'cg';
-  if (v < 2.5) return 'cy';
-  if (v < 4.0) return 'co';
-  return 'cr';
-}
-function lossTag(v) {
-  if (v < 1.5) return ['tg','✅ Très bon'];
-  if (v < 2.0) return ['tg','✅ Bon'];
-  if (v < 3.0) return ['ty','📈 Moyen'];
-  if (v < 5.0) return ['to','🔄 En apprentissage'];
-  return              ['tr','🔴 Début'];
-}
+const LOSS_SCALE = [          // [sous ce seuil, couleur, mot]
+  [1.5, 'g', 'Très bon'],
+  [2.0, 'g', 'Bon'],
+  [3.0, 'b', 'Moyen'],              // étape normale : ce n'est pas un problème
+  [5.0, 'b', 'En apprentissage'],   // normal au démarrage : une information, pas une alerte
+  [Infinity, 'b', 'Début'],
+];
+const lossLevel = v => LOSS_SCALE.find(l => v < l[0]) || LOSS_SCALE[LOSS_SCALE.length - 1];
+function lossColor(v) { return 'c' + lossLevel(v)[1]; }
+function lossTag(v) { const [, c, word] = lossLevel(v); return ['t' + c, word]; }
+
+// Jauges : mêmes seuils pour la barre et pour l'alerte
+const gaugeClass = (v, yellow, orange, red = Infinity) =>
+  'gauge-fill' + (v > red ? ' gd' : v > orange ? ' go' : v > yellow ? ' gw' : '');
+
+// Tendance : une seule fenêtre et un seul seuil, pour le résumé comme pour le détail
+const TREND = 0.02;
+const trendDelta = steps => steps[steps.length - 1].val_loss - steps[Math.max(0, steps.length - 11)].val_loss;
 function setTag(id, cls, txt, show = true) {
   const el = document.getElementById(id);
   el.style.display = show ? 'inline-block' : 'none';
@@ -1083,46 +930,41 @@ function setMetric(id, txt) {
 
 // ── Gestion des états de l'UI ──────────────────────────────────────
 function applyState(newState) {
+  if (pinned) newState = 'idle';
   if (appState === newState) return;
   appState = newState;
   const idle   = document.getElementById('idle-screen');
   const dash   = document.getElementById('dashboard');
   const banner = document.getElementById('done-banner');
-  if (newState === 'idle') {
-    idle.classList.remove('hidden');
-    dash.classList.remove('show');
-    banner.classList.remove('show');
-  } else if (newState === 'running') {
-    idle.classList.add('hidden');
-    dash.classList.add('show');
-    banner.classList.remove('show');
-  } else if (newState === 'starting') {
-    idle.classList.add('hidden');
-    dash.classList.add('show');
-    banner.classList.remove('show');
-    const _sd = document.getElementById('s-dot'), _sl = document.getElementById('s-label');
-    if (_sd) _sd.className = 's-dot s-paused';
-    if (_sl) _sl.textContent = '⏳ Démarrage...';
-  } else { // done | converge
-    idle.classList.add('hidden');
-    dash.classList.add('show');
-    banner.classList.add('show');
-  }
+  const show = newState !== 'idle';
+  const finished = newState === 'done' || newState === 'converge';
+  if (show && !idle.classList.contains('hidden')) vaporOut(document.getElementById('idle-inner'));
+  if (!show) restore(document.getElementById('idle-inner'));
+  idle.classList.toggle('hidden', show);
+  dash.classList.toggle('show', show);
+  const wasDone = banner.classList.contains('show');
+  banner.classList.toggle('show', finished);
+  if (finished && !wasDone) vaporIn(banner);
+  if (newState === 'starting') setState('tokenizer', 'Préparation des données…');
 }
 
 // ── Reset dashboard ────────────────────────────────────────────────
 function resetDash() {
+  Object.keys(_prevVals).forEach(k => delete _prevVals[k]);
   bestVal = Infinity; bestStep = 0;
-  chart.data.labels = [];
-  chart.data.datasets.forEach(d => d.data = []);
-  chart.update('none');
+  chart.set([]);
   ['val-loss','train-loss','speed-val','eta-val','perp-val','best-val','gap-val','tok-val']
     .forEach(id => set(id, '—'));
-  ['val-tag','train-tag','gap-tag','record-tag'].forEach(id => document.getElementById(id).style.display = 'none');
+  ['val-tag','train-tag','record-tag','perp-tag'].forEach(id => document.getElementById(id).style.display = 'none');
   set('best-step', 'à l\'étape —');
-  set('gen-text', 'Le modèle n\'a pas encore généré de texte...');
-  document.getElementById('param-grid').innerHTML = '<div style="color:var(--dim);font-size:0.8rem;grid-column:1/-1">En attente...</div>';
-  ['ps1','ps2','ps3','ps4'].forEach(id => document.getElementById(id).classList.remove('on'));
+  shownSample = null; sampleRun++;
+  set('gen-text', 'Le modèle n’a pas encore généré de texte.');
+  setVerdict('cb', 'En attente du premier test.');
+  run = null; document.getElementById('report').hidden = true;
+  set('gap-num', '—');
+  lastCkpt = Infinity; stateKey = '';
+  _lastBestForEvent = Infinity; _events.length = 0;
+  document.getElementById('param-grid').innerHTML = '<div class="helper">En attente…</div>';
   const pf = document.getElementById('prog-fill');
   pf.style.width = '0%'; pf.classList.remove('ind');
   set('prog-pct', '0%'); set('iter-cur', '0'); set('iter-max', '/ —');
@@ -1145,18 +987,9 @@ function resetDash() {
 
 // ── Perplexité ─────────────────────────────────────────────────────
 function updatePerp(p) {
-  ['ps1','ps2','ps3','ps4'].forEach(id => document.getElementById(id).classList.remove('on'));
-  const el = document.getElementById('perp-val');
-  const txt = p >= 100 ? String(Math.round(p)) : p.toFixed(1);
-  if (_prevVals['perp-val'] !== txt) {
-    _prevVals['perp-val'] = txt;
-    el.textContent = txt;
-    bump('perp-val');
-  }
-  if      (p > 100) { document.getElementById('ps1').classList.add('on'); el.className='mval cr'; }
-  else if (p > 20)  { document.getElementById('ps2').classList.add('on'); el.className='mval co'; }
-  else if (p > 5)   { document.getElementById('ps3').classList.add('on'); el.className='mval cy'; }
-  else              { document.getElementById('ps4').classList.add('on'); el.className='mval cg'; }
+  setMetric('perp-val', p >= 100 ? String(Math.round(p)) : p.toFixed(1));
+  const [c, t] = lossTag(Math.log(p));
+  setTag('perp-tag', c, t);
 }
 
 // ── Hyperparamètres grid ───────────────────────────────────────────
@@ -1166,9 +999,7 @@ function renderParams(hp) {
   let i = 0;
   for (const [k, meta] of Object.entries(PARAM_META)) {
     if (hp[k] === undefined) continue;
-    const el = document.createElement('div'); el.className = 'param-item';
-    el.style.animationDelay = (i * 0.045) + 's';
-    el.innerHTML = `<div class="pi-label">${meta.label}</div><div class="pi-val">${fmtParam(k,hp[k])}</div><div class="pi-desc">${meta.desc}</div>`;
+    const el = document.createElement('div');     el.innerHTML = `<div class="label">${meta.label}</div><div class="info-val">${escHtml(fmtParam(k,hp[k]))}</div><p class="helper">${meta.desc}</p>`;
     grid.appendChild(el);
     i++;
   }
@@ -1184,10 +1015,10 @@ function updateMem(mem, temp, vramLimitGo, ramLimitGo) {
   set('vram-pct',   vp.toFixed(1) + '%');
   const vb = document.getElementById('vram-bar');
   vb.style.width = Math.min(vp, 100) + '%';
-  vb.className   = 'gauge-fill' + (vp > 90 ? ' gd' : vp > 70 ? ' gw' : '');
+  vb.className   = gaugeClass(vp, 70, 80, 85);
   if (vramLimitGo && vt > 0) {
     document.getElementById('vram-lim').style.left = (vramLimitGo/vt*100) + '%';
-    set('vram-hint', '🔴 Arrêt auto à ' + vramLimitGo + ' Go');
+    set('vram-hint', 'arrêt auto à ' + vramLimitGo + ' Go');
   }
   document.getElementById('vram-alert').classList.toggle('on', vp > 85);
   // RAM
@@ -1197,55 +1028,53 @@ function updateMem(mem, temp, vramLimitGo, ramLimitGo) {
   set('ram-pct',   rp.toFixed(1) + '%');
   const rb = document.getElementById('ram-bar');
   rb.style.width = Math.min(rp, 100) + '%';
-  rb.className   = 'gauge-fill' + (rp > 80 ? ' gd' : rp > 60 ? ' gw' : '');
+  rb.className   = gaugeClass(rp, 60, 70, 80);
   if (ramLimitGo && rt > 0) {
     document.getElementById('ram-lim').style.left = (ramLimitGo/rt*100) + '%';
-    set('ram-hint', '🔴 Arrêt auto à ' + ramLimitGo + ' Go');
+    set('ram-hint', 'arrêt auto à ' + ramLimitGo + ' Go');
   }
   document.getElementById('ram-alert').classList.toggle('on', rp > 80);
   // CPU
   const cp = mem.cpu_pct || 0;
-  set('cpu-val', cp.toFixed(0)); set('cpu-pct', cp.toFixed(1) + '%');
+  set('cpu-val', cp.toFixed(0)); set('cpu-pct', 'Charge actuelle');
   const cb = document.getElementById('cpu-bar');
   cb.style.width = Math.min(cp, 100) + '%';
-  cb.className   = 'gauge-fill' + (cp > 90 ? ' gd' : cp > 70 ? ' gw' : '');
+  cb.className   = gaugeClass(cp, 70, 90);
   // Température GPU
   const t = (temp !== undefined && temp !== null) ? temp : 0;
   if (t > 0) {
     set('temp-val', String(t));
     const te = document.getElementById('temp-val');
-    te.className = 'mval ' + (t >= 87 ? 'cr' : t >= 80 ? 'co' : t >= 65 ? 'cy' : 'cg');
+    te.className = t >= 87 ? 'cr' : t >= 80 ? 'co' : t >= 65 ? 'cy' : '';
     set('temp-pct',    t + '°C / 100°C');
-    set('temp-status', t >= 87 ? '🔴 Pause thermique' : t >= 80 ? '🟠 Chaud' : t >= 65 ? '🟡 Tiède' : '🟢 OK');
+    set('temp-status', t >= 87 ? 'Pause thermique' : t >= 80 ? 'Chaud' : t >= 65 ? 'Tiède' : 'Normale');
     const tb = document.getElementById('temp-bar');
     tb.style.width = Math.min(t, 100) + '%';
-    tb.className   = 'gauge-fill' + (t >= 87 ? ' gd' : t >= 80 ? ' gw' : '');
+    tb.className   = gaugeClass(t, 64, 79, 86);
     document.getElementById('temp-warn').classList.toggle('on', t >= 80 && t < 87);
     document.getElementById('temp-crit').classList.toggle('on', t >= 87);
   }
+  const alerts = [...document.querySelectorAll('.alertbox.on')].map(e => e.textContent);
+  document.getElementById('tab-machine').classList.toggle('warn', alerts.length > 0);
+  set('hero-alert', alerts.join('. '));
+  const soft = alerts.length > 0 && !document.querySelector('.ab-danger.on');   // simple avertissement : orange
+  document.getElementById('hero-alert').classList.toggle('warn', soft);
+  document.getElementById('tab-machine').classList.toggle('soft', soft);
+  document.getElementById('hero-alert').hidden = !alerts.length;
 }
 
 
-// ── Sections collapsibles ─────────────────────────────────────────────────
+// ── Sections repliables ───────────────────────────────────────────
 let _sectState = {};
 try { _sectState = JSON.parse(localStorage.getItem('dashSections') || '{}'); } catch {}
-function toggleSection(id) {
-  const body = document.getElementById('body-' + id);
-  const tog  = document.getElementById('toggle-' + id);
-  const closed = body.classList.toggle('closed');
-  tog.classList.toggle('closed', closed);
-  _sectState[id] = closed;
-  try { localStorage.setItem('dashSections', JSON.stringify(_sectState)); } catch {}
-}
-(function restoreSections() {
-  for (const [id, closed] of Object.entries(_sectState)) {
-    if (!closed) continue;
-    const b = document.getElementById('body-' + id);
-    const t = document.getElementById('toggle-' + id);
-    if (b) b.classList.add('closed');
-    if (t) t.classList.add('closed');
-  }
-})();
+document.querySelectorAll('details').forEach(d => {
+  const id = d.id.slice(4);
+  d.open = _sectState[id] === false;        // false = « pas fermée », choisie par l'utilisateur
+  d.addEventListener('toggle', () => {
+    _sectState[id] = !d.open;
+    try { localStorage.setItem('dashSections', JSON.stringify(_sectState)); } catch {}
+  });
+});
 
 // ── Journal des événements ────────────────────────────────────────────────
 const _events = [];
@@ -1257,11 +1086,10 @@ function addEvent(step, icon, text) {
   if (_events.length > 25) _events.pop();
   const log = document.getElementById('event-log');
   if (!log) return;
-  log.innerHTML = _events.map(e =>
-    '<div class="event-item">' +
-    '<span class="event-step">Étape ' + e.step.toLocaleString('fr') + '</span>' +
-    '<span class="event-ico">' + e.icon + '</span>' +
-    '<span class="event-text">' + e.text + '</span>' +
+  log.innerHTML = _events.map((e, i) =>
+    '<div class="event-item' + (i === 0 && rendered ? ' new' : '') + '">' +
+    '<span class="event-step">Étape ' + escHtml(Number(e.step).toLocaleString('fr')) + '</span>' +
+    '<span>' + escHtml(e.text) + '</span>' +
     '</div>'
   ).join('');
 }
@@ -1280,28 +1108,29 @@ function updateDetails(data, hp) {
   if (steps.length >= 2) {
     const last  = steps[steps.length - 1];
     const ref   = steps[Math.max(0, steps.length - 11)];
-    const delta = last.val_loss - ref.val_loss;
+    const delta = trendDelta(steps);
     const dStep = Math.max(last.step - ref.step, 1);
     const rate  = delta / dStep * 100;  // delta pour 100 étapes
 
     const deltaEl = document.getElementById('delta-val');
     deltaEl.textContent = (delta >= 0 ? '+' : '') + delta.toFixed(4);
-    deltaEl.className = 'info-val ' + (delta < -0.005 ? 'trend-good' : delta > 0.005 ? 'trend-bad' : 'trend-neutral');
-    set('delta-sub', delta < -0.005 ? '↓ En amélioration' : delta > 0.005 ? '↑ Détérioration' : '→ Stable');
+    deltaEl.className = 'info-val ' + (delta < -TREND ? 'cg' : delta > TREND ? 'cy' : 'cb');
+    set('delta-sub', delta < -TREND ? '↓ En amélioration' : delta > TREND ? '↑ En hausse' : '→ Stable');
 
     const rateEl = document.getElementById('descent-rate');
     rateEl.textContent = (rate >= 0 ? '+' : '') + rate.toFixed(4);
-    rateEl.className   = 'info-val ' + (rate < -0.001 ? 'trend-good' : rate > 0.001 ? 'trend-bad' : 'trend-neutral');
+    rateEl.className   = 'info-val ' + (delta < -TREND ? 'cg' : delta > TREND ? 'cy' : 'cb');
 
     const trendEl  = document.getElementById('trend-txt');
-    if (delta < -0.005) {
-      trendEl.textContent = '↓ Descend'; trendEl.className = 'info-val trend-good';
+    const dir = direction(steps);
+    if (dir === 'down') {
+      trendEl.textContent = '↓ Descend'; trendEl.className = 'info-val cg';
       set('trend-sub', "L'IA apprend bien");
-    } else if (delta > 0.005) {
-      trendEl.textContent = '↑ Overfitting'; trendEl.className = 'info-val trend-bad';
+    } else if (dir === 'up') {
+      trendEl.textContent = '↑ Remonte'; trendEl.className = 'info-val cy';
       set('trend-sub', 'Val Loss remonte — attention');
     } else {
-      trendEl.textContent = '→ Plateau'; trendEl.className = 'info-val trend-warn';
+      trendEl.textContent = '→ Plateau'; trendEl.className = 'info-val cb';
       set('trend-sub', 'Convergence proche');
     }
 
@@ -1327,9 +1156,7 @@ function updateDetails(data, hp) {
     set('chinchilla-risque', chin.risque.toUpperCase());
     set('chinchilla-sub', 'Ratio: ' + chin.ratio + ' (cible 20)');
     const chEl = document.getElementById('chinchilla-risque');
-    if (chin.risque === "critique" || chin.risque === "élevé") chEl.className = 'info-val trend-bad';
-    else if (chin.risque === "modéré") chEl.className = 'info-val trend-warn';
-    else chEl.className = 'info-val trend-good';
+    chEl.className = 'info-val ' + ({ critique: 'cr', 'élevé': 'co', 'modéré': 'cy' }[chin.risque] || 'cg');
   } else {
     set('chinchilla-risque', '—');
     set('chinchilla-sub', 'calcul...');
@@ -1337,7 +1164,7 @@ function updateDetails(data, hp) {
   
   if (data.lr_actuel) {
     set('lr-val', data.lr_actuel.toExponential(2));
-    set('lr-sub', data.lr_actuel < hp.learning_rate * 0.99 ? "📉 Cosine Decay" : "🔥 Warmup/Stable");
+    set('lr-sub', data.lr_actuel < hp.learning_rate * 0.99 ? "Cosine decay" : "Warmup ou stable");
   } else {
     set('lr-val', hp.learning_rate || '—');
     set('lr-sub', 'Fixe');
@@ -1374,14 +1201,14 @@ function updateDetails(data, hp) {
     const last = steps[steps.length-1];
     if (last.val_loss < _lastBestForEvent - 0.001) {
       _lastBestForEvent = last.val_loss;
-      addEvent(last.step, '🏆', 'Record val_loss : ' + last.val_loss.toFixed(4));
+      addEvent(last.step, '', 'Nouveau meilleur résultat : ' + last.val_loss.toFixed(4));
     }
   }
   const statusMap = {
-    pause_thermique: ['🌡️', 'Pause thermique déclenchée'],
-    pause_ram:       ['⚠️', 'Pause RAM déclenchée'],
-    converge:        ['✅', 'Convergence atteinte !'],
-    termine:         ['🎉', 'Entraînement terminé !'],
+    pause_thermique: ['', 'Pause thermique déclenchée'],
+    pause_ram:       ['', 'Pause RAM déclenchée'],
+    converge:        ['', 'Convergence atteinte !'],
+    termine:         ['', 'Entraînement terminé !'],
   };
   if (statusMap[data.status]) {
     const [ico, txt] = statusMap[data.status];
@@ -1395,7 +1222,7 @@ let sessionStartMs = 0;
 
 async function checkSession() {
   try {
-    const r = await fetch('session.json?t=' + Date.now());
+    const r = await fetch('/system/session.json?t=' + Date.now());
     if (!r.ok) return;
     const s = await r.json();
     const sid = String(s.id || '');
@@ -1441,6 +1268,7 @@ async function fetchLog() {
 // ── Update principal ───────────────────────────────────────────────
 // injectedData : données SSE déjà chargées (évite un fetch inutile)
 async function update(injectedData) {
+  if (pinned) { applyState('idle'); return; }
   const data = (injectedData !== undefined) ? injectedData : await fetchLog();
 
   if (!data) {
@@ -1450,17 +1278,22 @@ async function update(injectedData) {
     const enDemarrage = appState === 'starting' &&
                         sessionStartMs > 0 &&
                         (Date.now() - sessionStartMs) < STARTING_GRACE_MS;
-    if (!enDemarrage) applyState('idle');
+    if (!enDemarrage) { if (manual) showNoRun(); else applyState('idle'); }
     return;
   }
 
   const lastUpdateMs = (data.last_update || 0) * 1000;
   const stale = lastUpdateMs > 0 && (Date.now() - lastUpdateMs) > STALE_MS;
   const isDone = (data.status === 'termine' || data.status === 'converge');
-  if (stale && !isDone) { applyState('idle'); return; }
+  const stopped = stale && !isDone;
+  // Au-delà d'un jour, c'est un vieux log : écran d'attente
+  const old = stopped && Date.now() - lastUpdateMs > 86_400_000;
+  // Un entraînement fini ou arrêté ne masque pas l'accueil
+  if ((old || isDone || stopped) && !manual && appState !== 'running') { applyState('idle'); return; }
 
   const modelKey = data.nom_modele || 'default';
-  if (lastModel !== null && lastModel !== modelKey) resetDash();
+  const changedModel = lastModel !== null && lastModel !== modelKey;
+  if (changedModel) resetDash();
   lastModel = modelKey;
 
   if      (data.status === 'termine')  applyState('done');
@@ -1472,8 +1305,7 @@ async function update(injectedData) {
   // ── Bannière terminé ──────────────────────────────────────────
   if (isDone) {
     const isConverge = data.status === 'converge';
-    set('done-icon',   isConverge ? '⚙️' : '✅');
-    set('done-label',  isConverge ? 'Convergence atteinte !' : 'Entraînement terminé !');
+    set('done-label',  isConverge ? 'Convergence atteinte' : 'Entraînement terminé');
     set('dn-model',    data.nom_modele || '—');
     set('dn-preset',   data.preset    || '—');
     const last = data.steps && data.steps.length > 0 ? data.steps[data.steps.length-1] : null;
@@ -1485,35 +1317,44 @@ async function update(injectedData) {
   }
 
   // ── Badges header ─────────────────────────────────────────────
-  set('b-model', '🤖 ' + (data.nom_modele || '—'));
+  const nameEl = document.getElementById('b-model');
+  if (changedModel && fxOn()) {
+    vaporOut(nameEl).then(() => vaporIn(nameEl));
+    nameEl.textContent = data.nom_modele || '—';
+  } else set('b-model', data.nom_modele || '—');
 
-  const PEMOJI = { NANO:'🐢', SMALL:'🚀', MEDIUM:'⚡', LARGE:'🧠', CUSTOM:'🔧' };
-  const preset = data.preset || '—';
-  set('b-preset', (PEMOJI[preset] || '🔧') + ' ' + preset);
+  set('b-preset', data.preset || '—');
 
   const modeEl  = document.getElementById('b-mode');
   const modeVal = data.mode || 'auto';
-  modeEl.className = 'badge ' + (modeVal === 'auto' ? 'b-mode-auto' : 'b-mode-time');
-  modeEl.textContent = modeVal === 'auto' ? '⚙️ Mode auto' : '⏱️ ' + modeVal;
+  modeEl.textContent = modeVal === 'auto' ? 'Mode auto' : 'Mode ' + modeVal;
 
-  set('b-gpu',   '🎮 ' + (hp.gpu || hp.device || '—'));
-  set('b-clock', '🕐 Démarré ' + (data.debut || '—'));
+  set('b-gpu',   hp.gpu || hp.device || '—');
+  set('b-clock', 'Démarré ' + (data.debut || '—'));
+  // Une info inconnue est masquée plutôt qu'affichée en « — »
+  for (const el of document.querySelectorAll('.meta > span')) el.hidden = /—$/.test(el.textContent.trim());
 
-  // ── Statut pill ───────────────────────────────────────────────
-  const sd = document.getElementById('s-dot'), sl = document.getElementById('s-label');
+  // ── Statut ────────────────────────────────────────────────────
   const inf = hp.max_iters >= 999_999_000;
-  if      (isDone && data.status==='converge') { sd.className='s-dot s-converge'; sl.textContent='✅ Convergence'; }
-  else if (isDone)                              { sd.className='s-dot s-done';     sl.textContent='Terminé'; }
-  else if (data.status==='pause_thermique')     { sd.className='s-dot s-paused';   sl.textContent='⏸️ Pause thermique...'; }
-  else { sd.className='s-dot s-running'; sl.textContent = inf ? '⚙️ Convergence auto' : '▶ En cours...'; }
+  const ckpts = Math.floor((data.iteration_courante || 0) / (hp.checkpoint_interval || 500));
+  if (stopped) setState('bad', 'Sans nouvelles depuis ' + fmtSec((Date.now() - lastUpdateMs) / 1000));
+  else if (isDone) setState('ok', data.status === 'converge' ? 'Convergence atteinte' : 'Terminé');
+  else if (data.status === 'pause_thermique') setState('cool', 'Pause : le PC refroidit…');
+  else {
+    if (rendered && ckpts > lastCkpt) savingUntil = Date.now() + 4000;
+    if (Date.now() < savingUntil) setState('save', 'Sauvegarde du modèle…');
+    else setState('train', inf ? 'Entraînement jusqu’à convergence…' : 'Entraînement en cours…');
+  }
+  lastCkpt = ckpts;
+  if (old) setState('off', 'Aucun entraînement en cours');
 
   // ── Architecture ──────────────────────────────────────────────
-  if (hp.n_layer) set('arch-loop', `× ${hp.n_layer} blocs Transformer`);
+  if (hp.n_layer) set('arch-loop', `${hp.n_layer} blocs Transformer`);
 
   // ── Hyperparams ───────────────────────────────────────────────
   if (Object.keys(hp).length > 2) renderParams(hp);
   updateDetails(data, hp);
-  setTag('device-tag', 'tb', (hp.gpu || hp.device || '—').toUpperCase(), true);
+  set('device-tag', 'Itérations par seconde');
 
   // ── Progression ───────────────────────────────────────────────
   const iter = data.iteration_courante || 0;
@@ -1585,37 +1426,32 @@ async function update(injectedData) {
       set('best-val',  vl.toFixed(4));
       set('best-step', 'à l\'étape ' + step.toLocaleString('fr'));
       if (wasRecord) {
-        setTag('record-tag', 'tg', '🎉 Nouveau record !');
+        setTag('record-tag', 'tg', 'Nouveau record');
+        vaporIn(document.getElementById('best-val'));
         const bc = document.getElementById('best-card');
         bc.classList.add('flashing');
         setTimeout(() => { bc.classList.remove('flashing'); document.getElementById('record-tag').style.display='none'; }, 3000);
       }
     }
 
-    // Overfitting gap
-    const gEl = document.getElementById('gap-val');
-    const gTxt = (gap >= 0 ? '+' : '') + gap.toFixed(4);
-    if (_prevVals['gap-val'] !== gTxt) {
-      _prevVals['gap-val'] = gTxt;
-      gEl.textContent = gTxt;
-      bump('gap-val');
-    }
-    if      (gap < 0.1) { gEl.className='mval cg'; setTag('gap-tag','tg','✅ Pas d\'overfitting'); }
-    else if (gap < 0.3) { gEl.className='mval cy'; setTag('gap-tag','ty','⚡ Léger'); }
-    else                { gEl.className='mval co'; setTag('gap-tag','to','⚠️ Overfitting'); }
+    // Apprend-il par cœur ? La réponse d'abord, le chiffre ensuite
+    set('gap-num', (gap >= 0 ? '+' : '') + num(gap));
+    const [hc, ha] = data.steps.length > 1 ? heart(data.steps) : ['cb', 'Trop tôt'];
+    set('gap-val', ha);
+    cls('gap-val', 'mval ' + hc);
 
     // Tokens
     setMetric('tok-val', fmtToks(toks));
     set('tok-sub', `batch ${hp.batch_size||'?'} × bloc ${hp.block_size||'?'} × ${step.toLocaleString('fr')} étapes`);
 
     // Texte généré
-    if (last.exemple) set('gen-text', last.exemple);
+    if (last.exemple) showSample(last.exemple);
 
     // Graphique
-    chart.data.labels           = data.steps.map(s => s.step);
-    chart.data.datasets[0].data = data.steps.map(s => s.train_loss);
-    chart.data.datasets[1].data = data.steps.map(s => s.val_loss);
-    chart.update('none');
+    chart.set([
+      { name: 'Texte appris', color: '#4c8dff', points: data.steps.map(s => [s.step, s.train_loss]) },
+      { name: 'Texte nouveau', color: '#a970ff', dash: true, points: data.steps.map(s => [s.step, s.val_loss]) },
+    ]);
   }
 
   // ── Mémoire ───────────────────────────────────────────────────
@@ -1625,8 +1461,14 @@ async function update(injectedData) {
     const rl = hp.ram_total_go  ? Math.round(hp.ram_total_go  * 0.80 * 10) / 10 : null;
     updateMem(mem, data.temp_gpu || 0, vl, rl);
   }
+  run = { data, stopped, old, done: isDone, measured: !!mem };
+  renderReport();
 
+  if (isDone) { set('eta-val', 'Fini'); set('eta-sub', ''); }
+  else if (old) { set('eta-val', '—'); set('eta-sub', ''); }
+  else if (document.getElementById('eta-val').textContent === 'Fini') set('eta-val', '—');   // relancé après une fin
   set('last-ref', new Date().toLocaleTimeString('fr'));
+  rendered = true;
 }
 
 // ── monitor.py optionnel (conservé pour compatibilité file://) ─────
@@ -1636,7 +1478,7 @@ function tryMonitor() {}   // remplacé par SSE ci-dessous
 function toggleGen() {
   genExpanded = !genExpanded;
   document.getElementById('gen-text').classList.toggle('exp', genExpanded);
-  document.getElementById('gen-btn').textContent = genExpanded ? '↑ Réduire' : '↕ Voir tout';
+  document.getElementById('gen-btn').textContent = genExpanded ? 'Réduire' : 'Voir tout';
 }
 
 // ── SSE — remplace tous les setInterval ────────────────────────────
@@ -1673,6 +1515,7 @@ function toggleGen() {
           cpu_pct:       m.cpu?.pct         || 0,
         };
         updateMem(mem, m.gpu?.temp_c || 0, null, null);
+        if (run) { run.measured = true; renderReport(); }
       }
     } catch {}
   };
@@ -1711,66 +1554,41 @@ let compareOpen  = false;
 
 function toggleCompare() {
   compareOpen = !compareOpen;
-  document.getElementById('compare-panel').style.display = compareOpen ? 'block' : 'none';
-  document.getElementById('btn-compare').style.color = compareOpen ? 'var(--blue)' : '#8b949e';
+  const panel = document.getElementById('compare-panel');
+  restore(panel);
+  // à la fermeture, la place reste réservée jusqu'à la fin de l'effet
+  if (compareOpen) panel.style.display = 'block';
+  else vaporOut(panel).then(() => { if (!compareOpen) panel.style.display = 'none'; });
+  document.getElementById('btn-compare').setAttribute('aria-expanded', compareOpen);
+  document.getElementById('btn-compare').textContent = compareOpen ? 'Fermer la comparaison' : 'Comparer les modèles';
   if (compareOpen) loadCompare();
 }
 
 async function loadCompare() {
   const status = document.getElementById('compare-status');
-  status.textContent = 'Chargement...';
+  status.textContent = 'Chargement…';
   try {
     const r = await fetch('/api/models');
-    if (!r.ok) { status.textContent = 'Erreur chargement modèles'; return; }
+    if (!r.ok) { status.textContent = 'Impossible de charger les modèles.'; return; }
     const modeles = await r.json();
     const noms = Object.keys(modeles);
-    if (noms.length === 0) { status.textContent = 'Aucun modèle trouvé dans model/'; return; }
-    status.textContent = `${noms.length} modèle(s) — cliquer pour actualiser`;
+    if (noms.length === 0) { status.textContent = 'Aucun modèle trouvé dans model/.'; return; }
+    status.textContent = noms.length + ' modèle(s). Train en trait plein, val en pointillés.';
 
-    const COLORS = ['#58a6ff','#bc8cff','#3fb950','#f0883e','#e3b341','#f85149','#79c0ff','#d2a8ff'];
-    const datasets = [];
+    const COLORS = ['#4c8dff','#a970ff','#62d6e8','#d7e3ff','#7c6cff','#e2c6ff','#2f86a8','#8db4ff'];
+    const series = [];
     noms.forEach((nom, i) => {
-      const m = modeles[nom];
-      const col = COLORS[i % COLORS.length];
-      datasets.push({
-        label: nom + ' train',
-        data: m.steps.map((s, j) => ({ x: s, y: m.train[j] })),
-        borderColor: col, backgroundColor: col + '18',
-        fill: false, tension: 0.35, pointRadius: 2, borderWidth: 2,
-      });
+      const m = modeles[nom], color = COLORS[i % COLORS.length];
+      series.push({ name: nom + ' train', color, points: m.steps.map((s, j) => [s, m.train[j]]) });
       if (m.val.some(v => v != null)) {
-        datasets.push({
-          label: nom + ' val',
-          data: m.steps.map((s, j) => ({ x: s, y: m.val[j] })),
-          borderColor: col, borderDash: [5,3],
-          fill: false, tension: 0.35, pointRadius: 2, borderWidth: 1.5,
-        });
+        series.push({ name: nom + ' val', color, dash: true, points: m.steps.map((s, j) => [s, m.val[j]]) });
       }
     });
-
-    if (compareChart) compareChart.destroy();
-    compareChart = new Chart(
-      document.getElementById('compare-chart').getContext('2d'), {
-      type: 'line',
-      data: { datasets },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        parsing: false,
-        animation: { duration: 300 },
-        plugins: {
-          legend: { labels: { color: '#8b949e', font: { size: 11 }, padding: 12 } },
-          tooltip: { backgroundColor: '#161b22', borderColor: '#30363d', borderWidth: 1,
-                     titleColor: '#e6edf3', bodyColor: '#8b949e', padding: 8, cornerRadius: 6 }
-        },
-        scales: {
-          x: { type: 'linear', ticks: { color: '#8b949e' }, grid: { color: '#1c2128' },
-               title: { display: true, text: 'Étape', color: '#8b949e' } },
-          y: { ticks: { color: '#8b949e' }, grid: { color: '#1c2128' },
-               title: { display: true, text: 'Loss', color: '#8b949e' } }
-        }
-      }
-    });
-  } catch(err) {
+    document.getElementById('compare-legend').innerHTML = noms.map((n, i) =>
+      '<span><i style="color:' + COLORS[i % COLORS.length] + '"></i>' + escHtml(n) + '</span>').join('');
+    compareChart = compareChart || makeChart(document.getElementById('compare-chart'), document.getElementById('compare-readout'));
+    compareChart.set(series);
+  } catch (err) {
     status.textContent = 'Erreur : ' + err.message;
   }
 }

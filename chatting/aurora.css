@@ -1,0 +1,148 @@
+/* ════════════════════════════════════════════════════════════════
+   WishAI Chat — v2 « Aurora UI »
+   Couche posée sur style.css (structure, composants, états, a11y).
+   Source : skill aurora-ui (sickn33/agentic-awesome-skills) :
+   orbes floues et lentes, surfaces de verre, fond sombre profond,
+   typographie fine, texte blanc à fort contraste, UI de premier plan minimale.
+   Thème : sombre uniquement (le fond aurora l'exige).
+   ════════════════════════════════════════════════════════════════ */
+
+:root, :root[data-theme="dark"], :root[data-theme="light"] {
+  color-scheme: dark;
+  --aurora-bg: #0a0a0a;
+  --aurora-cyan: 34, 211, 238;
+  --aurora-magenta: 217, 70, 239;
+  --aurora-lime: 163, 230, 53;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(255, 255, 255, 0.08);
+  --glass-line: rgba(255, 255, 255, 0.10);
+
+  /* Rôles M3 recalés sur le fond aurora (contrastes >= 4,5:1 sur surfaces de verre) */
+  --md-sys-color-primary: #7fe3f2;
+  --md-sys-color-on-primary: #00363d;
+  --md-sys-color-primary-container: #0b5560;
+  --md-sys-color-on-primary-container: #c6f4fb;
+  --md-sys-color-secondary: #e0b4f0;
+  --md-sys-color-on-secondary: #3a1a47;
+  --md-sys-color-secondary-container: rgba(255, 255, 255, 0.10);
+  --md-sys-color-on-secondary-container: #ffffff;
+  --md-sys-color-tertiary-container: rgba(163, 230, 53, 0.18);
+  --md-sys-color-on-tertiary-container: #e4f9b8;
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-error-container: #7a1a15;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-background: var(--aurora-bg);
+  --md-sys-color-surface: var(--aurora-bg);
+  --md-sys-color-on-surface: #ffffff;
+  --md-sys-color-on-surface-variant: #d4d6df;
+  --md-sys-color-outline: #9a9ca8;
+  --md-sys-color-outline-variant: rgba(255, 255, 255, 0.14);
+  --md-sys-color-inverse-surface: #f1f1f6;
+  --md-sys-color-inverse-on-surface: #1b1b1f;
+  --md-sys-color-inverse-primary: #006875;
+  --md-sys-color-surface-container-low: var(--glass);
+  --md-sys-color-surface-container: var(--glass);
+  --md-sys-color-surface-container-high: var(--glass-strong);
+  --md-sys-color-surface-container-highest: rgba(255, 255, 255, 0.12);
+  --md-sys-shape-extra-large: 24px;
+}
+
+/* Typographie fine, texte blanc */
+body { background: var(--aurora-bg); font-weight: 300; }
+.t-display-small  { font-weight: 200; letter-spacing: -0.5px; }
+.t-title-large    { font-weight: 300; }
+.t-body-large, .t-body-medium { font-weight: 300; }
+.t-body-small { font-weight: 400; }
+
+/* ── Orbes : floues, diffuses, dérive lente (10–20 s) ─────────── */
+.aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.orb {
+  position: absolute; border-radius: 50%; filter: blur(90px); will-change: transform;
+  animation: aurora-float 22s ease-in-out infinite alternate;
+}
+.o1 { width: 520px; height: 520px; top: -12%; left: -8%;
+      background: radial-gradient(circle, rgba(var(--aurora-cyan), .55) 0%, rgba(var(--aurora-cyan), 0) 70%); }
+.o2 { width: 480px; height: 480px; top: 30%; right: -10%; animation-delay: -7s; animation-duration: 26s;
+      background: radial-gradient(circle, rgba(var(--aurora-magenta), .50) 0%, rgba(var(--aurora-magenta), 0) 70%); }
+.o3 { width: 420px; height: 420px; bottom: -14%; left: 28%; animation-delay: -13s; animation-duration: 30s;
+      background: radial-gradient(circle, rgba(var(--aurora-lime), .32) 0%, rgba(var(--aurora-lime), 0) 70%); }
+@keyframes aurora-float {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(-50px, 100px) scale(1.2); }
+  100% { transform: translate(100px, -50px) scale(0.9); }
+}
+
+.app { position: relative; z-index: 1; }
+
+/* ── Surfaces de verre ────────────────────────────────────────── */
+.nav, .settings, .menu, .composer, .search, .snackbar-glass {
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+}
+.nav {
+  background: var(--glass); border: 1px solid var(--glass-line); border-left: 0;
+  border-radius: 0 24px 24px 0;
+}
+.composer-dock { background: transparent; }
+.composer {
+  background: var(--glass-strong); border: 1px solid var(--glass-line); border-radius: 24px;
+}
+.composer:focus-within { outline: 0; border-color: rgba(var(--aurora-cyan), .7); box-shadow: 0 0 0 3px rgba(var(--aurora-cyan), .18); }
+.search { background: var(--glass); border: 1px solid var(--glass-line); }
+.search:focus-within { outline: 0; border-color: rgba(var(--aurora-cyan), .7); }
+.menu {
+  background: rgba(20, 20, 24, 0.72); border: 1px solid var(--glass-line); border-radius: 16px; box-shadow: none;
+}
+.settings {
+  background: rgba(14, 14, 18, 0.62); border: 1px solid var(--glass-line); border-right: 0; box-shadow: none;
+  border-radius: 24px 0 0 24px;
+}
+@media (min-width: 1200px) { .settings { background: var(--glass); } }
+
+.fab-ext {
+  background: rgba(var(--aurora-cyan), .16); color: #e6fbff; border: 1px solid rgba(var(--aurora-cyan), .45);
+  box-shadow: 0 0 28px rgba(var(--aurora-cyan), .22); border-radius: 18px;
+}
+.btn-tonal { background: var(--glass-strong); border: 1px solid var(--glass-line); color: #fff; }
+.chip { background: var(--glass); border: 1px solid var(--glass-line); color: #fff; border-radius: 999px; }
+.list-item-wrap.selected { background: var(--glass-strong); border: 1px solid var(--glass-line); color: #fff; }
+.icon-btn-tonal { background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: none; color: #fff; }
+.icon-btn-filled { background: rgba(var(--aurora-cyan), .9); color: #00262b; box-shadow: 0 0 22px rgba(var(--aurora-cyan), .35); }
+.icon-btn-filled.stopping { background: rgba(var(--aurora-magenta), .85); color: #2b0030; box-shadow: 0 0 22px rgba(var(--aurora-magenta), .35); }
+.icon-btn-filled:disabled { background: var(--glass-strong); box-shadow: none; color: rgba(255, 255, 255, .4); }
+.tag { border: 1px solid rgba(var(--aurora-lime), .4); }
+
+/* Lisibilité : le texte ne flotte jamais directement sur une orbe → panneaux de verre */
+.msg-user .msg-body {
+  background: rgba(var(--aurora-cyan), .14); border: 1px solid rgba(var(--aurora-cyan), .30); color: #fff;
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 24px 24px 6px 24px;
+}
+.msg-ai .msg-body {
+  padding: 14px 18px; border-radius: 6px 24px 24px 24px; background: rgba(10, 10, 12, 0.55);
+  border: 1px solid var(--glass-line); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+}
+.empty-text, .supporting, .helper, .status, .nav-foot, .subheader { color: #d4d6df; }
+.empty { text-shadow: 0 1px 18px rgba(0, 0, 0, .55); }
+
+/* Curseurs / interrupteurs aux couleurs aurora */
+.slider::-webkit-slider-runnable-track { background: linear-gradient(to right, rgb(var(--aurora-cyan)) var(--p), rgba(255, 255, 255, .14) var(--p)); }
+.slider::-webkit-slider-thumb { background: #fff; }
+.slider::-moz-range-progress { background: rgb(var(--aurora-cyan)); }
+.slider::-moz-range-track { background: rgba(255, 255, 255, .14); }
+.switch { background: rgba(255, 255, 255, .06); border-color: #9a9ca8; }
+.switch:checked { background: rgb(var(--aurora-cyan)); border-color: rgb(var(--aurora-cyan)); }
+.switch:checked::before { background: #00262b; }
+.switch:checked::after { background: rgb(var(--aurora-cyan)); }
+.progress { background: rgba(255, 255, 255, .10); }
+.progress::before, .thinking .bar::before { background: linear-gradient(90deg, rgb(var(--aurora-cyan)), rgb(var(--aurora-magenta))); }
+.thinking .bar { background: rgba(255, 255, 255, .10); }
+.snackbar { background: rgba(240, 240, 246, .94); }
+
+/* Le thème clair n'a pas de sens sur un fond aurora : réglage masqué */
+.switch-row:has(#theme-sw) { display: none; }
+
+/* Transparence réduite : pas de flou coûteux, surfaces opaques */
+@media (prefers-reduced-transparency: reduce) {
+  .nav, .composer, .menu, .settings, .search, .msg-user .msg-body, .msg-ai .msg-body { -webkit-backdrop-filter: none; backdrop-filter: none; background: #17171c; }
+}
+/* Mouvement réduit : orbes figées */
+@media (prefers-reduced-motion: reduce) { .orb { animation: none !important; } }

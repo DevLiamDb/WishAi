@@ -8,6 +8,62 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 ---
 
+## [Unreleased]
+
+### 📄 License & repository
+
+- **New license: Apache License 2.0**, which replaces the previous WishAI license. WishAI can now be used, modified, shared, and sold under the terms of `LICENSE`. A `NOTICE` file was added.
+- Repository moved to `github.com/DevLiamDb/WishAi` (clone URL updated in both READMEs).
+
+### 🖥️ Desktop app (Tauri 2)
+
+- **New WishAI desktop app** (`app/`, Windows): opens the dashboard in its own window, no browser needed. Build with `cargo build --release` in `app/`; keep the executable inside the WishAI folder. Python and its modules are still required.
+- **Model list** on the home screen: chat, fine-tune (SFT), rename (updates the folder and the model files) and delete (to the Recycle Bin). A button creates your first model.
+- **SFT without commands**: pick or add an example file and start. Question/answer files teach the model to answer; plain text files fine-tune on the text only.
+
+### 🎨 New design
+
+- **Chat interface redesigned** (dark theme only): new message box, model menu, search window, collapsible sidebar and SVG icons. Deleted text dissolves into a mist of particles.
+- **Dashboard rebuilt in the same design**: one main status, the metrics, and a report that explains the state of the model and what to do in plain questions and answers. When no training is running, a home screen gives access to the dashboard, the library, the chat, and the effects page.
+- **One color rule**: green = all good, yellow = watch, orange = act soon, red = stop, blue = information. A soft glow highlights what needs attention.
+- **Animated AI states**: an atom while the model thinks, a network while it loads, and a thermometer when the GPU reaches 80 °C.
+- **Effects page** (`chatting/effets.html`): shows the colors, transitions, and animations in one place.
+- Animations are gentler when the system asks for reduced motion.
+- **Design trailer**: `assets/trailer_design.mp4` (16 s, no sound).
+
+### 🔒 Security
+
+- **Local servers hardened** (dashboard, monitor, chat, visual): they still bind to localhost (`./wish visual` now goes through `dashboard.py` instead of `python -m http.server`) and refuse any request whose `Host` or `Origin` is not local (CSRF / DNS rebinding), no longer send `Access-Control-Allow-Origin: *`, serve only a static whitelist of files (never `system/`, tokens, sources or checkpoints), validate model names / paths / dataset ids (path traversal in `/api/load` fixed, argument injection in the downloader fixed), limit request bodies to 1 MB and add `nosniff` / `X-Frame-Options` / `Referrer-Policy` headers. New module `src/core/web_security.py`.
+- **Safe checkpoint loading**: every `.pt` is now loaded with `weights_only=True` through `src/core/safe_load.py`, so a malicious checkpoint can no longer execute code. Old checkpoints that need the unsafe mode can opt in with `WISHAI_UNSAFE_LOAD=1`.
+- **XSS fixed** in the dataset library, the dashboard event log/params and the visualizer tooltip (all external text is escaped; links validated; `rel="noopener noreferrer"`).
+- Optional Julia install and virtual-env creation now require explicit confirmation (non-interactive runs answer "no").
+
+### 🐛 Fixed
+
+- **Automatic resume after a critical stop never worked**: `go.py` read `control.json` once, before the monitor could write `reprendre`. Training now exits with code 3, the launcher waits (`src/core/reprise.py`), then relaunches with `--resume` (max 8 restarts). Same logic in `quick.py`, which restarts from scratch.
+- The library always showed the "Python server not running" banner, even when the server was running.
+- The chat could stay stuck on "Préparation…". Chat errors now say what happened and what to do.
+- **Protection levels were ignored**: the level is now chosen from total RAM, or forced with `WISHAI_PROTECTION` / `system/protection.json`. VRAM overflow now writes a real critical stop, and protection is re-checked every ≥ 5 s.
+- **Training reliability**: single shared training step (gradient accumulation, `clip_grad_norm_`, NaN/inf guard, divergence exit after 20 invalid steps); timed runs plan 90% of the requested duration with a hard deadline; `best_model.pt` saved in every mode and restored at the end if better; atomic checkpoint writes; corrupt checkpoints renamed `.corrompu` instead of crashing; stable train/validation split when data is appended; chunked BPE encoding with a warning for unknown characters.
+- `go.py` / `quick.py` now stop the dashboard and monitor they started when they exit (no orphan processes).
+- Broken links between `dashboard.html` and the library, wrong `session.json` path, missing `import sys` in `scripts/Config/utils.py`, chat server crash when the client disconnects mid-stream, whitespace mismatch between chat and training tokenization.
+- `require.py`: ONNX export dependency (`onnxscript`) added; PyTorch CUDA build picked automatically (with CPU fallback, `WISHAI_TORCH_INDEX` override); no more `torchvision` / `torchaudio` download.
+
+### ♻️ Changed
+
+- `/api/status` in the chat server now also returns the GPU temperature (`temp`).
+- **Papers with Code removed** from the dataset library (the service was shut down); the `/api/pwc` route is gone.
+
+### ✨ Added
+
+- **Supervised Fine-Tuning (`./wish sft`)**: `SFT/sft_train.py` and `SFT/sft_pipeline.py` to fine-tune any pretrained WishAI model on prompt/response JSON datasets (`SFT/datasets/`), with special tokens (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), prompt-masked next-token loss, cosine LR schedule, gradient clipping, `best_model.pt` restoration, and automatic SFT prompt formatting + stop-token handling in both web and terminal chat.
+- **Improved ONNX/GGUF export (`scripts/export.py`)**: reads model architecture directly from `modele.pt` (fallback to `log_active.json`), embeds BPE tokenizer metadata (`tokenizer.ggml.*`) into GGUF files, and validates model names.
+- **Unit tests**: `tests/test_wishai.py` (26 tests), `tests/test_securite_fiabilite.py` (66 tests), and `tests/test_sft.py` (8 tests) — 100 tests in total, CPU only, no download. Run with `python -m unittest discover -s tests`.
+- **Redesigned `README.md` with custom visuals & real live GIF**: new dark-mode hero banner (`assets/banner.png`), animated terminal workflow GIF (`assets/demo_workflow.gif`), architecture pipeline diagram (`assets/architecture.png`), side-by-side layouts, and a **real live recording of `dashboard.html`** (`assets/dashboard_live.gif`) captured via Playwright while training a real tiny `WishAI_BPE` model on GPU.
+- **GitHub Actions** workflow (`.github/workflows/tests.yml`) running the test suite on every push and pull request.
+
+---
+
 ## [1.5.3] — 2026-08-11
 
 Internal refactor, security hardening, and dataset library fixes.

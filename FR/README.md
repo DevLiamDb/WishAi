@@ -23,7 +23,7 @@
 <br>
 
 ![Version](https://img.shields.io/badge/Version-1.5.3-success)
-[![License](https://img.shields.io/badge/License-Non--Commercial-red)](LICENSE)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](../LICENSE)
 
 <br>
 
@@ -105,7 +105,7 @@ que char-level
 > Prérequis : **Python 3.8+**, **pip**, **git**
 
 ```bash
-git clone https://github.com/LiamLitle/WishAi
+git clone https://github.com/DevLiamDb/WishAi
 cd WishAi
 python go.py
 ```
@@ -120,7 +120,7 @@ python go.py
 
 Mode zéro-config : télécharge TinyStories, entraîne le tokenizer, ouvre le dashboard et démarre un modèle de ~20M paramètres — aucune question posée.
 
-**GPU (optionnel mais recommandé) :** Si tu as une carte NVIDIA, installe PyTorch avec le support CUDA depuis [pytorch.org/get-started/locally](https://pytorch.org/get-started/locally/) — choisis ta version CUDA dans le sélecteur. Sur **Apple Silicon (M1/M2/M3)**, WishAI utilise automatiquement le backend **MPS**. Sans GPU, il tourne quand même sur CPU (preset NANO recommandé).
+**GPU (optionnel mais recommandé) :** Si tu as une carte NVIDIA, `src/require.py` la détecte et installe automatiquement la bonne version de PyTorch CUDA (repli sur CPU si ça ne marche pas ; force un index avec `WISHAI_TORCH_INDEX=cu126`, ou installe à la main depuis [pytorch.org/get-started/locally](https://pytorch.org/get-started/locally/)). Sur **Apple Silicon (M1/M2/M3)**, WishAI utilise automatiquement le backend **MPS**. Sans GPU, il tourne quand même sur CPU (preset NANO recommandé).
 
 ---
 
@@ -137,7 +137,6 @@ Ou clique sur **📚 Ouvrir la Bibliothèque** dans le dashboard. La **Biblioth�
 - **📌 Notre Sélection** — **109 datasets** testés et organisés en 19 domaines : Encyclopédies (29 langues), Web, Littérature, Instructions, Code, Maths, Science, Médecine, Dialogues, Traduction, Droit, Finance, Éducation, et plus.
 - **🤗 HuggingFace** — accès direct aux **150 000+ datasets** du Hub. Recherche en temps réel avec debounce.
 - **🐙 GitHub** — recherche de dépôts datasets sur GitHub (triés par étoiles).
-- **📄 Papers with Code** — datasets académiques référencés dans des publications scientifiques (proxy serveur, pas de CORS).
 
 Filtre par source, langue ou domaine en temps réel. Total accessible : **+100k datasets**.
 
@@ -223,7 +222,7 @@ Un petit filet de sécurité pour vérifier que rien n'est cassé après une mod
 python -m unittest discover -s tests
 ```
 
-`OK` = tout va bien. Couvre le round-trip du tokenizer, la détection de changement de dataset, le modèle (forward / save-load / génération) et un test de compilation sur chaque fichier Python.
+`OK` = tout va bien. Couvre le round-trip du tokenizer, la détection de changement de dataset, le modèle (forward / save-load / génération) et un test de compilation sur chaque fichier Python, plus la sécurité (serveurs locaux, chargement sûr des `.pt`), les niveaux de protection, la reprise automatique et la fiabilité de l'entraînement (92 tests).
 
 ---
 
@@ -335,7 +334,7 @@ Le bouton **📚 Ouvrir la Bibliothèque** du dashboard ouvre `library.html` —
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Objectif** | Apprentissage + UI | Éducatif | Édu / Full-stack | Ingénierie | Échelle industrielle | Fine-tuning LoRA | Distribué multi-GPU |
 | **Dashboard temps réel** | ✅ Local | ❌ Terminal | ⚠️ Basic UI | ⚠️ Cloud payant | ❌ | ❌ W&B externe | ❌ W&B externe |
-| **Bibliothèque de datasets** | ✅ 109 curatés + 100k+ (HF/GitHub/PwC) | ❌ | ❌ | ❌ | ❌ | ⚠️ Manuel | ❌ |
+| **Bibliothèque de datasets** | ✅ 109 curatés + 100k+ (HF/GitHub) | ❌ | ❌ | ❌ | ❌ | ⚠️ Manuel | ❌ |
 | **Protection VRAM & OOM** | ✅ Auto + Accumulation | ❌ Crash | ❌ Crash | ✅ CLI | ❌ | ⚠️ Manuel | ⚠️ Manuel |
 | **Téléchargements en arrière-plan** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Early stopping** | ✅ Auto | ❌ Temps fixe | ❌ Temps fixe | ❌ Manuel | ❌ | ⚠️ Config YAML | ❌ |
@@ -368,7 +367,7 @@ Le bouton **📚 Ouvrir la Bibliothèque** du dashboard ouvre `library.html` —
 <summary><b>🛡️ Protections automatiques — la feature que personne n'a</b></summary>
 <br>
 
-Ton PC ne peut pas mourir pendant l'entraînement. À chaque lancement, tu choisis un niveau de protection parmi quatre — le niveau est sauvegardé dans `config.json` et réutilisé automatiquement.
+Ton PC ne peut pas mourir pendant l'entraînement. Le niveau de protection est choisi **automatiquement selon ta RAM totale** (≥ 30 Go → Minim, ≥ 15 Go → Standard, ≥ 7,5 Go → Protection, sinon Max). Pour le forcer : variable d'environnement `WISHAI_PROTECTION` (`minim`, `standard`, `protection`, `max`) ou fichier `system/protection.json` contenant `{"niveau": "protection"}`.
 
 **4 niveaux disponibles**
 
@@ -385,7 +384,7 @@ Ton PC ne peut pas mourir pendant l'entraînement. À chaque lancement, tu chois
 |-------|------------|-----------------|
 | **1 — Alerte** | RAM dépasse le seuil alerte | Message console + ralentissement automatique entre chaque itération |
 | **2 — Pause** | RAM dépasse le seuil pause | L'entraînement se met en pause et attend en mémoire. `monitor.py` surveille et envoie le signal de reprise dès que la RAM redescend |
-| **3 — Critique** | RAM ou température dépasse le seuil critique | Checkpoint sauvegardé, arrêt propre. `monitor.py` surveille les conditions. `go.py` relance automatiquement depuis le checkpoint dès que c'est bon |
+| **3 — Critique** | RAM ou température dépasse le seuil critique | Checkpoint sauvegardé, arrêt propre (code de sortie 3). `monitor.py` surveille RAM/température et écrit `reprendre` dès que c'est sûr ; `go.py` (ou `quick.py`) l'attend, puis relance avec `--resume` depuis le checkpoint (8 relances automatiques max) |
 
 **Autres protections toujours actives**
 
@@ -395,7 +394,7 @@ Ton PC ne peut pas mourir pendant l'entraînement. À chaque lancement, tu chois
 | Ctrl+C | Arrêt propre + sauvegarde |
 | PC qui s'éteint | Checkpoint toutes les N étapes — reprend au prochain lancement |
 
-Pour changer de niveau : supprime `system/config.json` et relance `go.py`.
+Pour changer de niveau : définis `WISHAI_PROTECTION` ou édite `system/protection.json` (supprime le fichier pour revenir à l'automatique).
 
 </details>
 
@@ -448,7 +447,7 @@ wishai/
 │   └── config.py       ← ./wish config (gestion modèles et données)
 ├── docs/               ← documentation
 │   ├── PARAMETRES.md   ← guide expert des paramètres d'entraînement
-│   └── LAUNCH.md       ← guide de lancement communauté
+├── tests/              ← tests unitaires (python -m unittest discover -s tests)
 ├── web/
 │   └── library.html    ← bibliothèque de datasets (./wish serve library)
 ├── FR/                 ← versions françaises de toute la documentation
@@ -465,7 +464,10 @@ wishai/
 │   │   ├── protection_runtime.py  ← surveillance RAM/VRAM/température
 │   │   ├── config_wizard.py       ← assistant de configuration interactif
 │   │   ├── data_pipeline.py       ← tokenizer + encodage BPE + cache
-│   │   └── checkpoints.py         ← reprise, fine-tuning, sauvegarde
+│   │   ├── checkpoints.py         ← reprise, fine-tuning, sauvegarde
+│   │   ├── safe_load.py           ← chargement sûr des .pt (weights_only)
+│   │   ├── web_security.py        ← contrôle Host/Origin, liste blanche de fichiers
+│   │   └── reprise.py             ← reprise auto après un arrêt critique
 │   ├── tokenizer.py    ← tokenizer BPE from scratch
 │   ├── chat_server.py  ← serveur web + génération terminal
 │   ├── telecharger.py  ← téléchargement de datasets
@@ -473,6 +475,10 @@ wishai/
 │   ├── protection.py   ← seuils VRAM/RAM/temp
 │   ├── dashboard.py    ← serveur HTTP (dashboard + API + SSE)
 │   └── monitor.py      ← serveur métriques système + watchdog
+├── SFT/                ← fine-tuning supervisé sur instructions (./wish sft)
+│   ├── sft_train.py, sft_pipeline.py, README.md
+│   └── datasets/       ← datasets JSON prompt/réponse (exemple.json)
+├── tests/              ← suite de tests unitaires CPU (python -m unittest discover -s tests)
 ├── assets/             ← screenshots / GIFs pour le README
 ├── data/               ← tes données d'entraînement (fichiers .txt)
 ├── visual/             ← visualiseur d'embeddings (./wish visual)
@@ -524,6 +530,18 @@ go.py (chef d'orchestre)
 ---
 
 <details>
+<summary><b>🔒 Sécurité</b></summary>
+<br>
+
+- Le dashboard, le monitor et le serveur de chat n'écoutent que sur **localhost** et refusent toute requête dont le `Host` ou l'`Origin` n'est pas local (protège contre les pages web malveillantes et le DNS rebinding). Ils ne servent qu'une liste blanche de fichiers — jamais `system/`, les tokens, le code source ou les checkpoints — et n'envoient aucun en-tête CORS.
+- Les checkpoints (`.pt`) sont toujours chargés avec `weights_only=True` : un `.pt` malveillant ne peut pas exécuter de code. **N'ouvre jamais un `.pt` en qui tu n'as pas confiance.** Si un ancien checkpoint à toi est refusé, définis `WISHAI_UNSAFE_LOAD=1` pour ce lancement uniquement.
+- Ton token Hugging Face reste dans `system/hf_token.txt` (local, jamais servi, jamais commité).
+
+</details>
+
+---
+
+<details>
 <summary><b>❓ FAQ</b></summary>
 <br>
 
@@ -540,7 +558,7 @@ C'est normal au début. Avec val_loss > 4, l'IA apprend encore les structures de
 Oui. N'importe quel fichier `.txt` UTF-8 dans `data/en/` ou `data/fr/`. Une phrase par ligne c'est bien, pas obligatoire.
 
 **Je veux changer le niveau de protection.**
-Supprime `system/config.json` et relance `go.py`. Le menu s'affiche à nouveau.
+C'est automatique (selon ta RAM). Pour en forcer un : `WISHAI_PROTECTION=max` (ou `minim` / `standard` / `protection`), ou crée `system/protection.json` avec `{"niveau": "max"}`.
 
 **Dois-je réentraîner le tokenizer quand je change mes données ?**
 Non. WishAI détecte le changement automatiquement (via une signature dans `tokenizer.json`) et le réentraîne au prochain lancement de `go.py`.
@@ -549,7 +567,7 @@ Non. WishAI détecte le changement automatiquement (via une signature dans `toke
 Ouvre la bibliothèque (bouton dans le dashboard ou `python src/telecharger.py`), onglet **Recherche HuggingFace**, tape un mot-clé. Tu as accès aux 150 000+ datasets du Hub en direct.
 
 **Est-ce que je peux vendre le modèle que j'ai entraîné ?**
-Oui. Le modèle t'appartient entièrement. La licence ne s'applique qu'au code.
+WishAI ne revendique aucun droit sur tes modèles. Les données d'entraînement gardent leur propre licence : vérifie-la avant de publier ou de vendre un modèle.
 
 </details>
 
@@ -557,15 +575,9 @@ Oui. Le modèle t'appartient entièrement. La licence ne s'applique qu'au code.
 
 ## Licence
 
-**WishAI Personal Use License v1.0**
+WishAI est distribué sous la **licence Apache 2.0**. Tu peux l'utiliser, le modifier, le partager et le vendre, même dans un produit commercial. Si tu le redistribues, garde la licence et les mentions de copyright, joins le fichier [NOTICE](../NOTICE) et signale les fichiers modifiés.
 
-✅ Utilisation gratuite — personnelle, éducative, recherche  
-✅ Modification et partage autorisés (avec attribution)  
-✅ Les modèles que tu entraînes t'appartiennent — fais-en ce que tu veux  
-❌ Tu ne peux pas vendre ce logiciel sans autorisation écrite  
-❌ Tu ne peux pas te prétendre auteur de ce projet  
-
-Voir [LICENSE.md](LICENSE.md) pour les termes complets.
+Voir [LICENSE.md](LICENSE.md) pour le résumé en français, et [LICENSE](../LICENSE) pour le texte officiel.
 
 ---
 
