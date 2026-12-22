@@ -515,11 +515,11 @@ def configurer_quick():
     p = _presets.PRESETS["MINI"]
     print(f"\n  Preset sélectionné : {p['emoji']} MINI — {p['nb_params_approx']} paramètres")
     print(f"  {p['description']}")
-    print("  (nom du modèle : quick)")
+    print(f"  (nom du modèle : {os.environ.get('WISHAI_NOM') or 'quick'})")
     print("  (durée : 30 minutes max)")
     print("="*62)
     return {
-        "nom_modele"         : "quick",
+        "nom_modele"         : os.environ.get("WISHAI_NOM") or "quick",
         "device"             : device,
         "gpu_nom"            : gpu_nom,
         "vram_total_go"      : vram_go,

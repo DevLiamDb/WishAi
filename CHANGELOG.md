@@ -10,6 +10,13 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 ## [Unreleased]
 
+### 🧰 `wishai` command line
+
+- **One command for everything**: `wishai list | check | train | sft | chat | status | stop | rename | delete | bench`. `--json` and fixed exit codes for scripts and AI agents.
+- **Verdict before training** (🟢 🟡 🔴): tells whether it fits your graphics card, in the CLI, `go.py`, SFT and the app.
+- **Faster attention** (PyTorch SDPA): on a 10 M model (RTX 3050 Ti), about 13 % more training steps per second and 14 % less GPU memory.
+- Each model now keeps its own tokenizer.
+
 ### 📄 License & repository
 
 - **New license: Apache License 2.0**, which replaces the previous WishAI license. WishAI can now be used, modified, shared, and sold under the terms of `LICENSE`. A `NOTICE` file was added.

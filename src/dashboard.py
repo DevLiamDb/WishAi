@@ -49,6 +49,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cache-Control", "no-cache")   # pas d'interface périmée après une mise à jour
         super().end_headers()
 
     def _garde(self, lecture_libre=False):

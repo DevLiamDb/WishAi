@@ -1,0 +1,6 @@
+#!/bin/bash
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY=python
+[ -f "$ROOT/.venv/bin/python" ] && PY="$ROOT/.venv/bin/python"
+[ -f "$ROOT/.venv/Scripts/python.exe" ] && PY="$ROOT/.venv/Scripts/python.exe"
+exec "$PY" "$ROOT/scripts/cli.py" "$@"

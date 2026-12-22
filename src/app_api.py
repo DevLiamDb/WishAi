@@ -15,6 +15,7 @@ import urllib.parse
 import urllib.request
 
 import gestion_modeles as gm
+from core import verdict as vd
 
 ROOT = gm.ROOT
 SYS = os.path.join(ROOT, "system")
@@ -68,7 +69,32 @@ def _libre():
 
 
 def modeles(_=None):
-    return {"modeles": gm.lister()}
+    liste = gm.lister()
+    gpu = vd.carte_graphique() or ()          # une seule lecture pour toute la liste
+    for m in liste:
+        m["verdict"] = _verdict_sft(m["nom"], gpu)
+    return {"modeles": liste, "premier": None if liste else _verdict_premier(gpu)}
+
+
+def _verdict_premier(gpu=None):
+    from core.presets import PRESETS
+    p = PRESETS["MINI"]
+    return vd.verdict(p["n_embd"], p["n_layer"], p["block_size"], p["batch_size"], gpu=gpu)
+
+
+def _verdict_sft(nom, gpu=None):
+    """Verdict d'un SFT sur ce modèle (batch de 4), ou None si sa forme est inconnue."""
+    try:
+        with open(os.path.join(gm.MODELES, nom, "log_active.json"), encoding="utf-8") as f:
+            h = json.load(f)["hyperparams"]
+        return vd.verdict(h["n_embd"], h["n_layer"], h["block_size"], 4, h.get("taille_vocab", 4000), gpu=gpu)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _exiger(v):
+    if v and vd.refuser(v):
+        raise ValueError(v["texte"])
 
 
 def _gerer(*args):
@@ -148,6 +174,7 @@ def lancer_sft(d):
         etapes = max(1, min(int(d.get("etapes", 300)), 1_000_000))
     except (TypeError, ValueError):
         raise ValueError("Nombre d'étapes invalide.")
+    _exiger(_verdict_sft(base))
     _demarrer_moniteur()
     _session()
     _genre = "sft"
@@ -163,6 +190,7 @@ def premier_modele(_=None):
     _libre()
     if any(m["nom"] == "quick" for m in gm.lister()):
         raise ValueError("Un modèle « quick » existe déjà. Renomme-le d'abord.")
+    _exiger(_verdict_premier())
     _genre = "premier"
     _lancer("train", [os.path.join(ROOT, "scripts", "quick.py")], "app_train.log")
     return {"ok": True}

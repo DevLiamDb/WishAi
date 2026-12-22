@@ -124,7 +124,8 @@ class AttentionMultiTetes(nn.Module):
         self.dropout_att = nn.Dropout(cfg.dropout)
         self.dropout_res = nn.Dropout(cfg.dropout)
 
-        # Masque causal (triangulaire inférieur)
+        # Masque causal : plus utilisé par le calcul, gardé pour que les modèles
+        # déjà enregistrés (qui le contiennent) se chargent sans erreur.
         self.register_buffer(
             'masque_causal',
             torch.tril(torch.ones(cfg.block_size, cfg.block_size))
@@ -144,15 +145,14 @@ class AttentionMultiTetes(nn.Module):
         q = appliquer_rope(q, cos, sin)
         k = appliquer_rope(k, cos, sin)
 
-        # Scores d'attention (divisés par √D pour stabilité)
-        scores = q @ k.transpose(-2, -1) * (D ** -0.5)
-        # Masque causal : bloque l'accès aux positions futures
-        scores = scores.masked_fill(self.masque_causal[:T, :T] == 0, float('-inf'))
-        scores = F.softmax(scores, dim=-1)
-        scores = self.dropout_att(scores)
+        # Attention causale par le noyau optimisé de PyTorch (SDPA) : mêmes
+        # calculs que (q @ kᵀ / √D) masqué puis softmax, en plus rapide.
+        out = F.scaled_dot_product_attention(
+            q, k, v, is_causal=True,
+            dropout_p=self.dropout_att.p if self.training else 0.0)
 
-        # Combinaison des valeurs puis projection
-        out = (scores @ v).transpose(1, 2).contiguous().view(B, T, C)
+        # Recombinaison des têtes puis projection
+        out = out.transpose(1, 2).contiguous().view(B, T, C)
         return self.dropout_res(self.proj_sortie(out))
 
 

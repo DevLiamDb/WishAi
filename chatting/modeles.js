@@ -65,7 +65,7 @@
         say('Fichier ajouté.');
       } catch (e) { say(e.message, true); }
     };
-    const go = el('button', { className: 'pill primary', textContent: 'Lancer le SFT', disabled: !fichiers.length });
+    const go = el('button', { className: 'pill primary', textContent: 'Lancer le SFT', disabled: !fichiers.length || m.verdict?.niveau === 'rouge' });
     const form = el('form', { className: 'model-form column' },
       el('label', {}, 'Exemples', data),
       el('label', {}, 'Ajouter un fichier', import_),
@@ -73,6 +73,7 @@
       el('label', {}, 'Nom du nouveau modèle', nom),
       el('label', {}, 'Nombre d’étapes', etapes),
       el('p', { className: 'helper', textContent: 'Avec des questions et réponses, le modèle apprend à répondre. Avec du texte seul, il apprend seulement ce style d’écriture.' }),
+      el('p', { className: 'helper', textContent: m.verdict?.texte ?? '' }),
       el('div', { className: 'model-form' }, go, button('Annuler', charger)));
     form.onsubmit = ev => {
       ev.preventDefault();
@@ -92,13 +93,14 @@
   }
 
   async function charger() {
-    let modeles;
-    try { modeles = (await api('/api/app/models')).modeles; }
+    let modeles, avis;
+    try { ({ modeles, premier: avis } = await api('/api/app/models')); }
     catch (e) { return say(e.message, true); }
     if (!modeles.length) {
       if (premier) return;
       zone.replaceChildren(
         el('p', { textContent: 'Tu n’as pas encore de modèle.' }),
+        el('p', { className: 'helper', textContent: avis?.texte ?? '' }),
         button('Créer mon premier modèle', async ev => {
           ev.target.disabled = true;
           try {

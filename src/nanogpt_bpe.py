@@ -78,7 +78,7 @@ STRUCTURE DE CE FICHIER :
 
 import math
 import torch
-import os, sys, time, json, datetime
+import os, sys, time, json, datetime, shutil
 import contextlib as _contextlib
 import signal as _sig
 
@@ -89,6 +89,7 @@ from core import protection_runtime as _prot
 from core import config_wizard as _wizard
 from core import data_pipeline as _data
 from core import checkpoints as _ckpt
+from core import verdict as _verdict
 from core.reprise import CODE_ARRET_CRITIQUE as _CODE_ARRET_CRITIQUE
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -145,6 +146,13 @@ max_iters           = 999_999_999   # sera ajusté par choisir_duree()
 # ================================================================
 
 tok, taille_vocab = _data.charger_tokenizer()
+
+# Verdict avant de charger les données : autant le savoir tout de suite
+_v = _verdict.verdict(n_embd, n_layer, block_size, batch_size, taille_vocab)
+print(f"\n  {_v['texte']}")
+if _verdict.refuser(_v):
+    print("  Choisis une taille plus petite (WISHAI_FORCE=1 pour essayer quand même).")
+    sys.exit(_verdict.CODE_IMPOSSIBLE)
 
 if _RESUME:
     DATA_SOURCE, DATA_LANG = _etat_reprise["data_source"], _etat_reprise["data_lang"]
@@ -320,6 +328,9 @@ def _appliquer_lr(iteration):
 # tout bug de CWD entre la creation du dossier et l'ecriture du log)
 MODEL_DIR = os.path.join(_ROOT, "model", nom_modele)
 os.makedirs(MODEL_DIR, exist_ok=True)
+# chaque modèle garde son tokenizer : un prochain entraînement peut changer celui du système
+if not _RESUME:
+    shutil.copy2(os.path.join(_ROOT, "system", "tokenizer.json"), os.path.join(MODEL_DIR, "tokenizer.json"))
 
 CHECKPOINT_FILE = os.path.join(MODEL_DIR, "checkpoint.pt")
 BEST_FILE       = os.path.join(MODEL_DIR, "best_model.pt")
@@ -556,6 +567,9 @@ _PAS_INVALIDES_MAX = 20
 
 # ── Arrêt propre au Ctrl+C ───────────────────────────────────────
 _stop_demande = False
+_FICHIER_STOP = os.path.join(_ROOT, "system", "stop")
+if os.path.exists(_FICHIER_STOP):
+    os.remove(_FICHIER_STOP)
 def _stop_handler(sig, frame):
     global _stop_demande
     _stop_demande = True
@@ -745,6 +759,10 @@ for iteration in range(new_start_iter, max_iters):
         _arret_critique = True
         print("\n🛑 Limite mémoire ou température atteinte — sauvegarde et arrêt")
         break
+
+    if os.path.exists(_FICHIER_STOP):       # « wishai stop »
+        os.remove(_FICHIER_STOP)
+        _stop_demande = True
 
     if _stop_demande:
         print("\n  Arrêt propre en cours — sauvegarde du modèle...")

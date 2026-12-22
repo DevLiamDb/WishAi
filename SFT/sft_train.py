@@ -49,6 +49,7 @@ from tokenizer import TokenizerBPE
 from core import presets as _presets
 from core import protection_runtime as _prot
 from core import checkpoints as _ckpt
+from core import verdict as _verdict
 from core.safe_load import charger_checkpoint
 from core.web_security import nom_modele_valide
 
@@ -284,6 +285,12 @@ def main():
     batch_size    = max(1, _demander("Batch size", min(d.batch, len(train_inputs)), int))
     learning_rate = _demander("Learning rate", d.lr, float)
     eval_interval = max(1, _demander("Évaluer toutes les N étapes", d.eval, int))
+
+    v = _verdict.verdict(cfg_modele.n_embd, cfg_modele.n_layer, cfg_modele.block_size,
+                         batch_size, tok.taille_vocab)
+    print(f"\n  {v['texte']}")
+    if _verdict.refuser(v):
+        raise SystemExit(_verdict.CODE_IMPOSSIBLE)
 
     # ── PRÉPARATION DE L'ENTRAÎNEMENT ────────────────────────────
     MODEL_DIR       = os.path.join(_ROOT, "model", nom_sortie)

@@ -8,6 +8,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 
 ## [Non publié]
 
+### 🧰 Ligne de commande `wishai`
+
+- **Une seule commande pour tout** : `wishai list | check | train | sft | chat | status | stop | rename | delete | bench`. `--json` et des codes de sortie fixes pour les scripts et les IA.
+- **Verdict avant entraînement** (🟢 🟡 🔴) : dit si ça passe sur ta carte graphique, dans la commande, `go.py`, le SFT et l'application.
+- **Attention plus rapide** (SDPA de PyTorch) : sur un modèle de 10 M (RTX 3050 Ti), environ 13 % d'étapes d'entraînement en plus par seconde et 14 % de mémoire graphique en moins.
+- Chaque modèle garde maintenant son propre tokenizer.
+
 ### 📄 Licence et dépôt
 
 - **Nouvelle licence : Apache 2.0**, qui remplace l'ancienne licence WishAI. WishAI peut maintenant être utilisé, modifié, partagé et vendu selon les termes du fichier `LICENSE`. Un fichier `NOTICE` a été ajouté.
