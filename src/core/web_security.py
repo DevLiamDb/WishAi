@@ -64,12 +64,19 @@ def origine_locale(origin):
     return u.scheme in ("http", "https") and _host_sans_port(u.netloc) in HOTES_LOCAUX
 
 
+def _port(netloc):
+    netloc = (netloc or "").strip()
+    reste = netloc[len(_host_sans_port(netloc)):]
+    return reste[1:] if reste.startswith(":") else "80"
+
+
 def requete_locale_ok(headers, lecture_libre=False):
     """
     Vérifie les en-têtes d'une requête entrante.
 
     - Host doit être localhost/127.0.0.1 (bloque le DNS rebinding).
-    - Origin, s'il est présent, doit être local (bloque le CSRF depuis un site tiers).
+    - Origin, s'il est présent, doit être local et sur le même port que Host
+      (bloque le CSRF depuis un site tiers ou un autre serveur de cette machine).
       lecture_libre=True dispense de la vérification d'Origin (ex. /api/ping,
       appelé en no-cors depuis une page file://).
     """
@@ -78,7 +85,10 @@ def requete_locale_ok(headers, lecture_libre=False):
     if lecture_libre:
         return True
     origin = headers.get("Origin")
-    return origine_locale(origin) if origin != "null" else False
+    if not origin:
+        return True
+    return (origin != "null" and origine_locale(origin)
+            and _port(urlparse(origin).netloc) == _port(headers.get("Host", "")))
 
 
 def chemin_statique_ok(chemin_url):

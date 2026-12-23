@@ -74,6 +74,8 @@ class TestWebSecurity(unittest.TestCase):
         self.assertFalse(ok({"Host": "evil.example:8000"}))           # DNS rebinding
         self.assertFalse(ok({"Host": "localhost:8000", "Origin": "http://evil.example"}))
         self.assertFalse(ok({"Host": "localhost:8000", "Origin": "null"}))
+        self.assertFalse(ok({"Host": "localhost:8000", "Origin": "http://localhost:3000"}))  # autre serveur local
+        self.assertTrue(ok({"Host": "[::1]:8000", "Origin": "http://[::1]:8000"}))
         self.assertTrue(ok({"Host": "localhost:8000", "Origin": "http://evil.example"},
                            lecture_libre=True))                        # /api/ping seulement
 
