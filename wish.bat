@@ -19,7 +19,7 @@ if "%1"=="token"  ( %PYTHON_CMD% "%ROOT%scripts\reset_token.py"    %2 %3 %4 & go
 if "%1"=="repair" ( %PYTHON_CMD% "%ROOT%src\bot_logger.py"   %2 %3 %4 & goto end )
 if "%1"=="logs"   ( %PYTHON_CMD% "%ROOT%scripts\logs.py"     %2 %3 %4 & goto end )
 if "%1"=="export" ( %PYTHON_CMD% "%ROOT%scripts\export.py"   %2 %3 %4 & goto end )
-if "%1"=="sft"    ( %PYTHON_CMD% "%ROOT%SFT\sft_train.py"    %2 %3 %4 & goto end )
+if "%1"=="sft"    ( %PYTHON_CMD% "%ROOT%src\sft_train.py"    %2 %3 %4 & goto end )
 
 echo  Commande inconnue : %1
 goto help

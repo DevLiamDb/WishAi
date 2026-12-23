@@ -308,7 +308,7 @@ if _dash_url:
     print(f"  ✅ Dashboard : {_dash_url}")
     webbrowser.open(_dash_url)
 else:
-    print("  Dashboard : ouvre index.html dans ton navigateur")
+    print("  Dashboard : ouvre ui/index.html dans ton navigateur")
 
 time.sleep(1)
 

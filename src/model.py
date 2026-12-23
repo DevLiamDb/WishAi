@@ -298,7 +298,7 @@ class WishAI_BPE(nn.Module):
             B, T, V = logits.shape
             # ignore_index=-100 : convention PyTorch standard pour exclure des
             # positions du calcul de la loss (utilisé par le SFT pour masquer
-            # le prompt — voir SFT/sft_pipeline.py). Sans impact sur le
+            # le prompt — voir src/sft_pipeline.py). Sans impact sur le
             # pretraining, qui ne fournit jamais -100 comme target.
             perte = F.cross_entropy(logits.view(B * T, V), targets.view(B * T), ignore_index=-100)
         return logits, perte

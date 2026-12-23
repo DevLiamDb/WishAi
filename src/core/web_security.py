@@ -24,14 +24,13 @@ HOTES_LOCAUX = ("localhost", "127.0.0.1", "[::1]", "::1")
 
 # Fichiers exacts servis par le dashboard (chemins URL, sans paramètres)
 _STATIQUE_EXACT = {
-    "/index.html",
     "/src/datasets.json",        # catalogue affiché par la bibliothèque
     "/src/catalogue.json",       # les sources trouvées en plus
     "/system/session.json",      # détecté par le dashboard (nouvelle session)
     "/model/active.json",
 }
 # Préfixes autorisés (interfaces web)
-_STATIQUE_PREFIXES = ("/web/", "/visual/", "/chatting/")
+_STATIQUE_PREFIXES = ("/ui/",)
 # Fichiers de données par modèle lus par les interfaces
 _MODELE_FICHIERS = re.compile(
     r"^/model/[\w\-][\w.\- ]{0,63}/"
@@ -95,7 +94,7 @@ def chemin_statique_ok(chemin_url):
     """
     True si ce chemin URL peut être servi comme fichier statique.
 
-    Le chemin est décodé et normalisé avant comparaison : « /web/../system/x »
+    Le chemin est décodé et normalisé avant comparaison : « /ui/../system/x »
     ne passe pas.
     """
     chemin = unquote(urlparse(chemin_url).path)

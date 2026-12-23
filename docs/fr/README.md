@@ -1,6 +1,6 @@
 <div align="right">
 
-[🇬🇧 English](../README.md) | 🇫🇷 Français
+[🇬🇧 English](../../README.md) | 🇫🇷 Français
 
 </div>
 
@@ -23,7 +23,7 @@
 <br>
 
 ![Version](https://img.shields.io/badge/Version-1.5.3-success)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](../LICENSE)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](../../LICENSE)
 
 <br>
 
@@ -40,7 +40,7 @@
 ---
 
 <!-- 📸 AJOUTE TON GIF ICI — enregistre le dashboard avec ScreenToGif puis décommente : -->
-<!-- ![WishAI Dashboard](assets/dashboard.gif) -->
+<!-- ![WishAI Dashboard](../../assets/dashboard_live.gif) -->
 
 ---
 
@@ -97,6 +97,16 @@ que char-level
 </tr>
 </table>
 </div>
+
+---
+
+## 🚀 Démarrer en 3 étapes (Windows)
+
+1. Installe [Python 3.12](https://www.python.org/downloads/release/python-31210/) en cochant **Add python.exe to PATH**.
+2. Télécharge WishAI : bouton vert **Code**, puis **Download ZIP**, et décompresse le dossier.
+3. Double-clique sur **`Lancer WishAI.bat`**.
+
+Au premier lancement, ce qui manque est installé (quelques minutes). WishAI s'ouvre ensuite : appuie sur **Nouvelle IA** pour créer ton premier modèle.
 
 ---
 
@@ -322,7 +332,7 @@ Le bouton **📚 Ouvrir la Bibliothèque** du dashboard ouvre `library.html` —
 
 > Si `val_loss` monte alors que `train_loss` descend : **overfitting** — l'IA mémorise au lieu de comprendre. Solution : augmente `dropout` ou ajoute des données.
 
-👉 **[Guide complet des paramètres](../docs/PARAMETRES.md)**
+👉 **[Guide complet des paramètres](../PARAMETRES.md)**
 
 ---
 
@@ -433,61 +443,25 @@ Architecture style LLaMA/Mistral (RoPE + RMSNorm + SwiGLU). Tout est commenté l
 <br>
 
 ```
-wishai/
-├── go.py               ← lance tout en une commande ← COMMENCE ICI
-├── wish.bat            ← raccourcis : ./wish go | chat | quick | config | serve | visual
-├── index.html          ← dashboard (métriques temps réel)
-├── requirements.txt
-├── DATASETS.md         ← liste complète des datasets disponibles
-├── CONTRIBUTING.md
-├── scripts/            ← scripts secondaires
-│   ├── chat.py         ← ./wish chat
-│   ├── quick.py        ← ./wish quick  (mode zéro-config)
-│   ├── serve.py        ← ./wish serve  (dashboard/bibliothèque sans entraînement)
-│   └── config.py       ← ./wish config (gestion modèles et données)
-├── docs/               ← documentation
-│   ├── PARAMETRES.md   ← guide expert des paramètres d'entraînement
-├── tests/              ← tests unitaires (python -m unittest discover -s tests)
-├── web/
-│   └── library.html    ← bibliothèque de datasets (./wish serve library)
-├── FR/                 ← versions françaises de toute la documentation
-│   ├── README.md, CHANGELOG.md, CONTRIBUTING.md
-│   ├── DATASETS.md, PARAMETRES.md, LICENSE.md
-├── system/             ← fichiers runtime (générés automatiquement, ne pas modifier)
-│   ├── control.json, session.json, tokenizer.json …
-├── chatting/           ← interface de chat web
-│   ├── index.html (chat), affiner.html
-│   ├── chat/, accueil/, affiner/   ← propres à chaque page
-│   ├── commun/                     ← couleurs, icônes, polices, animations
-├── src/                ← tous les scripts Python core
-│   ├── nanogpt_bpe.py  ← point d'entrée de l'entraînement (orchestre core/)
-│   ├── core/           ← boucle d'entraînement découpée en modules
-│   │   ├── presets.py             ← presets matériels + détection du PC
-│   │   ├── protection_runtime.py  ← surveillance RAM/VRAM/température
-│   │   ├── config_wizard.py       ← assistant de configuration interactif
-│   │   ├── data_pipeline.py       ← tokenizer + encodage BPE + cache
-│   │   ├── checkpoints.py         ← reprise, fine-tuning, sauvegarde
-│   │   ├── safe_load.py           ← chargement sûr des .pt (weights_only)
-│   │   ├── web_security.py        ← contrôle Host/Origin, liste blanche de fichiers
-│   │   └── reprise.py             ← reprise auto après un arrêt critique
-│   ├── tokenizer.py    ← tokenizer BPE from scratch
-│   ├── chat_server.py  ← serveur web + génération terminal
-│   ├── telecharger.py  ← téléchargement de datasets
-│   ├── require.py      ← installation automatique des dépendances
-│   ├── protection.py   ← seuils VRAM/RAM/temp
-│   ├── dashboard.py    ← serveur HTTP (dashboard + API + SSE)
-│   └── monitor.py      ← serveur métriques système + watchdog
-├── SFT/                ← fine-tuning supervisé sur instructions (./wish sft)
-│   ├── sft_train.py, sft_pipeline.py, README.md
-│   └── datasets/       ← datasets JSON prompt/réponse (exemple.json)
-├── tests/              ← suite de tests unitaires CPU (python -m unittest discover -s tests)
-├── assets/             ← screenshots / GIFs pour le README
-├── data/               ← tes données d'entraînement (fichiers .txt)
-├── visual/             ← carte des mots d'une IA (./wish visual)
-└── model/
-    └── <nom>/
-        ├── modele.pt, modele.safetensors, checkpoint.pt
-        ├── log_active.json, tokenizer.json
+WishAi/
+├── Lancer WishAI.bat   ← COMMENCE ICI (Windows : double-clic)
+├── ui/                 ← ce que tu vois : les pages de l'application
+│   ├── index.html      ← accueil et entraînement
+│   ├── affiner/        ← affinage (SFT)
+│   ├── chat/           ← discuter avec ton IA
+│   ├── mots/           ← carte des mots
+│   ├── donnees/        ← bibliothèque de textes
+│   ├── accueil/        ← liste de tes IA
+│   └── commun/         ← couleurs, icônes, polices, animations
+├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
+├── app/                ← la fenêtre de bureau (Tauri)
+├── exemples/           ← exemples de questions/réponses pour l'affinage
+├── data/               ← tes textes d'entraînement (.txt)
+├── model/              ← tes IA
+├── scripts/            ← commandes du terminal
+├── tests/              ← vérifications automatiques
+├── docs/               ← documentation (version française : docs/fr/)
+└── system/             ← fichiers créés pendant l'exécution, ne pas modifier
 ```
 
 </details>
@@ -577,9 +551,9 @@ WishAI ne revendique aucun droit sur tes modèles. Les données d'entraînement 
 
 ## Licence
 
-WishAI est distribué sous la **licence Apache 2.0**. Tu peux l'utiliser, le modifier, le partager et le vendre, même dans un produit commercial. Si tu le redistribues, garde la licence et les mentions de copyright, joins le fichier [NOTICE](../NOTICE) et signale les fichiers modifiés.
+WishAI est distribué sous la **licence Apache 2.0**. Tu peux l'utiliser, le modifier, le partager et le vendre, même dans un produit commercial. Si tu le redistribues, garde la licence et les mentions de copyright, joins le fichier [NOTICE](../../NOTICE) et signale les fichiers modifiés.
 
-Voir [LICENSE.md](LICENSE.md) pour le résumé en français, et [LICENSE](../LICENSE) pour le texte officiel.
+Voir [LICENSE.md](LICENSE.md) pour le résumé en français, et [LICENSE](../../LICENSE) pour le texte officiel.
 
 ---
 

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>WishAI — Entraînement</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="commun/geist.css">
+<link rel="stylesheet" href="commun/icons.css">
+<link rel="stylesheet" href="commun/states.css">
+<link rel="stylesheet" href="commun/couleurs.css">
+<link rel="stylesheet" href="commun/palette.css">
+<link rel="stylesheet" href="accueil/accueil.css">
+<link rel="stylesheet" href="commun/fades.css">
+<link rel="stylesheet" href="commun/niveaux.css">
+</head>
+<body>
+
+<div id="idle-screen" class="teinte">
+  <div id="idle-inner">
+    <header class="home-bar">
+      <a class="wordmark" href="#accueil" title="Retour à l’accueil">WishAI</a>
+      <nav class="home-nav" aria-label="Outils">
+        <a class="home-link" href="donnees/library.html">Données</a>
+        <a class="home-link" href="affiner/index.html">Affiner</a>
+        <button type="button" class="home-link" id="open-dash">Entraînement</button>
+      </nav>
+    </header>
+    <div class="home-head">
+      <div>
+        <h1 id="home-title">Mes IA</h1>
+        <p id="models-sum">Chargement…</p>
+      </div>
+      <button type="button" class="pill primary" id="new-ai" aria-expanded="false" hidden>Nouvelle IA</button>
+    </div>
+    <p id="models-msg" class="helper" role="status"></p>
+    <div id="creation" aria-live="polite"></div>
+    <div id="models"></div>
+  </div>
+</div>
+
+<main id="dashboard" class="teinte" style="--h: 219">
+  <nav class="appbar" aria-label="WishAI">
+    <a class="brand" href="#accueil" title="Retour à l’accueil">WishAI</a>
+    <button type="button" class="pill" id="go-home" hidden>Accueil</button>
+    <a class="pill" href="donnees/library.html"><span class="ico ico-file" aria-hidden="true"></span>Données</a>
+    <button type="button" class="pill tonal" id="pause-run" hidden>Mettre en pause</button>
+    <button type="button" class="pill danger" id="stop-run" hidden>Arrêter l’entraînement</button>
+  </nav>
+
+  <section class="tile" id="no-run">
+    <h1 id="no-run-title">Aucun entraînement pour l’instant</h1>
+    <p class="helper">Dès qu’une IA s’entraîne, tu vois ici ses progrès, ce qu’elle écrit et l’état de ton PC.</p>
+    <button type="button" class="pill primary" id="no-run-btn">Créer ma nouvelle IA</button>
+  </section>
+
+  <section class="tile" id="hero" aria-label="Résumé">
+    <div class="run-head">
+      <div>
+        <h1 id="b-model">—</h1>
+        <div class="meta"><span>Taille <span id="b-preset">—</span></span><span id="b-mode">—</span><span id="b-gpu">—</span><span id="b-clock">—</span></div>
+      </div>
+      <div id="state" role="status"></div>
+    </div>
+    <p class="verdict" id="verdict">En attente du premier test.</p>
+    <p id="hero-alert" hidden></p>
+    <div class="big-row">
+      <div>
+        <div id="prog-pct">0%</div>
+        <div class="helper">Étape <span id="iter-cur">0</span> <span id="iter-max">/ —</span></div>
+      </div>
+      <div class="right">
+        <div class="helper">Temps restant</div>
+        <div id="eta-val">—</div>
+        <div class="tech" id="eta-sub">Fin prévue : —</div>
+      </div>
+    </div>
+    <div id="prog-barre"></div>
+    <div class="prog-foot"><span id="elapsed">—</span><span id="prog-eta">—</span></div>
+    <dl id="vite" hidden>
+      <div><dt data-sft="Exemples lus par seconde">Vitesse</dt><dd><span id="v-its">—</span><small id="v-avis"></small></dd></div>
+      <div><dt data-sft="Passages sur les exemples">Tokens lus par seconde</dt><dd><span id="v-tok">—</span><small id="v-attendu"></small></dd></div>
+      <div><dt>Carte graphique</dt><dd><span id="v-temp">—</span></dd></div>
+      <div><dt>Meilleure erreur</dt><dd><span id="v-err">—</span><small>plus bas, c’est mieux</small></dd></div>
+    </dl>
+    <div id="fin-acts" hidden>
+      <button type="button" class="pill primary" id="fin-chat">Discuter avec lui</button>
+      <a class="pill tonal" id="fin-sft">L’affiner (SFT)</a>
+    </div>
+    <div id="etats" hidden>
+      <p><strong>Quel état garder ?</strong> Pour l’instant, c’est le meilleur moment. La fin a une erreur plus haute, mais elle a vu les exemples plus longtemps.</p>
+      <div>
+        <button type="button" class="pill primary" data-choix="meilleur">Le meilleur moment</button>
+        <button type="button" class="pill tonal" data-choix="fin">La fin</button>
+        <button type="button" class="pill tonal" data-choix="deux">Les deux</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tile" id="sample-tile">
+    <div class="sec-head">
+      <h2 class="sec-title">Ce qu’il écrit en ce moment</h2>
+    </div>
+    <p class="helper sec-intro">Un essai écrit à chaque test. Il devient plus lisible avec le temps.</p>
+    <p id="gen-q" hidden><small>Question</small><span></span></p>
+    <small id="gen-r" hidden>Sa réponse</small>
+    <div id="gen-text">Le modèle n’a pas encore généré de texte.</div>
+  </section>
+
+  <section class="tile" id="report" aria-labelledby="report-title" hidden>
+    <h2 class="sec-title" id="report-title">Bilan</h2>
+    <div id="recit" hidden></div>
+    <dl class="qa" id="qa"></dl>
+    <p id="todo"></p>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" class="tab" role="tab" id="tab-suivi" aria-controls="pane-suivi" aria-selected="true">Qualité</button>
+    <button type="button" class="tab" role="tab" id="tab-machine" aria-controls="pane-machine" aria-selected="false" tabindex="-1">Machine</button>
+    <button type="button" class="tab" role="tab" id="tab-modele" aria-controls="pane-modele" aria-selected="false" tabindex="-1">Modèle</button>
+    <button type="button" class="tab" role="tab" id="tab-journal" aria-controls="pane-journal" aria-selected="false" tabindex="-1">Journal</button>
+  </div>
+
+  <div class="pane stack" role="tabpanel" id="pane-suivi" aria-labelledby="tab-suivi">
+    <section>
+      <h2 class="sec-title">Les chiffres en détail</h2>
+      <p class="helper sec-intro">Une « erreur » mesure à quel point il se trompe en devinant la suite d’un texte. Plus bas, c’est mieux.</p>
+      <div class="cards quality">
+        <div class="card">
+          <h3 data-sft="Erreur sur des exemples nouveaux">Erreur sur du texte nouveau</h3>
+          <div class="tech">Val Loss</div>
+          <div class="mval" id="val-loss">—</div>
+          <div class="mtag" id="val-tag" style="display:none"></div>
+          <p class="helper" data-sft="Le chiffre le plus important : sa façon de répondre à des questions qu’il n’a pas apprises.">Le chiffre le plus important. Plus il baisse, mieux le modèle écrit.</p>
+        </div>
+        <div class="card">
+          <h3 data-sft="Erreur sur les exemples appris">Erreur sur le texte appris</h3>
+          <div class="tech">Train Loss</div>
+          <div class="mval" id="train-loss">—</div>
+          <div class="mtag" id="train-tag" style="display:none"></div>
+          <p class="helper" data-sft="Sa note sur les exemples qu’il étudie. Normalement un peu plus basse.">Sa note sur les textes qu’il étudie. Normalement un peu plus basse.</p>
+        </div>
+        <div class="card" id="best-card">
+          <h3>Meilleur résultat</h3>
+          <div class="tech">Meilleure Val Loss</div>
+          <div class="mval" id="best-val">—</div>
+          <div class="tech" id="best-step">à l’étape —</div>
+          <div class="mtag tg" id="record-tag" style="display:none">Nouveau record</div>
+          <p class="helper">La plus basse erreur atteinte depuis le début.</p>
+        </div>
+        <div class="card">
+          <h3>Hésitation</h3>
+          <div class="tech">Perplexité</div>
+          <div class="mval" id="perp-val">—</div>
+          <div class="mtag" id="perp-tag" style="display:none"></div>
+          <p class="helper">Entre combien de morceaux de mots il hésite à chaque fois. Plus c’est bas, plus il est sûr de lui.</p>
+        </div>
+        <div class="card">
+          <h3>Apprend-il par cœur ?</h3>
+          <div class="tech">Écart entre les deux erreurs : <span id="gap-num">—</span> (overfitting)</div>
+          <div class="mval" id="gap-val">—</div>
+          <p class="helper">Un petit écart est normal. S’il grandit, le modèle récite ses textes au lieu de comprendre.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="tile">
+      <div class="sec-head">
+        <h2 class="sec-title">Évolution de l’erreur</h2>
+        <div class="legend"><span><i style="color:#4c8dff"></i><b data-sft="Exemples appris">Texte appris</b></span><span><i class="dash" style="color:#a970ff"></i><b data-sft="Exemples nouveaux">Texte nouveau</b></span></div>
+        <button type="button" class="pill tonal" id="btn-compare" aria-expanded="false" onclick="toggleCompare()">Comparer les modèles</button>
+      </div>
+      <p class="helper">Les deux courbes doivent descendre ensemble. Survole la courbe pour lire une étape.</p>
+      <canvas class="chart" id="loss-chart" role="img" aria-label="Évolution des erreurs sur texte appris et texte nouveau"></canvas>
+      <div class="readout" id="loss-readout"></div>
+      <div id="compare-panel" style="display:none">
+        <div class="sec-head"><h3 class="sec-title">Comparaison</h3><div class="legend" id="compare-legend"></div></div>
+        <div class="helper" id="compare-status"></div>
+        <canvas class="chart" id="compare-chart" role="img" aria-label="Comparaison des erreurs entre modèles"></canvas>
+        <div class="readout" id="compare-readout"></div>
+      </div>
+    </section>
+
+      <details class="tile" id="sec-trend">
+        <summary><span class="sec-title">Tendance détaillée</span></summary>
+        <div class="det-body"><p class="helper sec-intro">Pour savoir s’il vaut la peine de continuer.</p>
+        <div class="stats">
+          <div>
+            <div class="label">Évolution récente</div>
+            <div class="info-val" id="delta-val">—</div>
+            <p class="helper">Changement de l’erreur sur les 10 derniers tests.</p><div class="tech" id="delta-sub">—</div>
+          </div>
+          <div>
+            <div class="label">Tendance</div>
+            <div class="info-val" id="trend-txt">—</div>
+            <p class="helper">Est-ce qu’il progresse encore ?</p><div class="tech" id="trend-sub">—</div>
+          </div>
+          <div>
+            <div class="label">Vitesse de progrès</div>
+            <div class="info-val" id="descent-rate">—</div>
+            <p class="helper">Baisse de l’erreur toutes les 100 étapes.</p>
+          </div>
+          <div>
+            <div class="label">Limite probable</div>
+            <div class="info-val" id="plateau-est">—</div>
+            <p class="helper">Le niveau où il devrait se stabiliser.</p><div class="tech" id="plateau-sub">—</div>
+          </div>
+          <div class="seul-train">
+            <div class="label">Risque de par cœur</div>
+            <div class="info-val" id="chinchilla-risque">—</div>
+            <p class="helper">Selon la taille du modèle et des données.</p><div class="tech" id="chinchilla-sub">—</div>
+          </div>
+        </div></div>
+      </details>
+  </div>
+
+  <div class="pane" role="tabpanel" id="pane-machine" aria-labelledby="tab-machine" hidden>
+    <h2 class="sec-title">Est-ce que ton PC tient le coup ?</h2>
+    <p class="helper sec-intro">Ces jauges se surveillent toutes seules. Tu n’as rien à faire tant qu’aucune alerte ne s’affiche.</p>
+    <div class="cards">
+        <div class="card">
+          <h3>Mémoire de la carte graphique</h3>
+          <div class="mval"><span id="vram-val">—</span> <span class="unit" id="vram-total">/ — Go</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="vram-bar" style="width:0%"></div><div class="gauge-lim" id="vram-lim" style="left:80%"></div></div>
+          <div class="tech"><span id="vram-pct">—</span> utilisés, <span id="vram-hint">arrêt auto à — Go</span></div>
+          <div class="alertbox ab-danger" id="vram-alert">Mémoire graphique presque pleine</div>
+          <p class="helper">L’entraînement s’arrête seul au repère rouge pour protéger le PC.</p>
+        </div>
+        <div class="card">
+          <h3>Mémoire de l’ordinateur</h3>
+          <div class="mval"><span id="ram-val">—</span> <span class="unit" id="ram-total">/ — Go</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="ram-bar" style="width:0%"></div><div class="gauge-lim" id="ram-lim" style="left:80%"></div></div>
+          <div class="tech"><span id="ram-pct">—</span> utilisés, <span id="ram-hint">arrêt auto à — Go</span></div>
+          <div class="alertbox ab-danger" id="ram-alert">RAM presque pleine, ferme d’autres applications</div>
+          <p class="helper">La RAM. Si elle se remplit, ferme d’autres applications.</p>
+        </div>
+        <div class="card">
+          <h3>Processeur</h3>
+          <div class="mval"><span id="cpu-val">—</span> <span class="unit">%</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="cpu-bar" style="width:0%"></div></div>
+          <div class="tech" id="cpu-pct">—</div>
+          <p class="helper">Il prépare les données pour la carte graphique.</p>
+        </div>
+        <div class="card">
+          <h3>Température de la carte</h3>
+          <div class="mval"><span id="temp-val">—</span> <span class="unit">°C</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="temp-bar" style="width:0%"></div></div>
+          <div class="tech"><span id="temp-status">—</span><span id="temp-pct" hidden></span></div>
+          <div class="alertbox ab-warn" id="temp-warn">Carte chaude, ralentissement actif</div>
+          <div class="alertbox ab-danger" id="temp-crit">Surchauffe, pause en cours</div>
+          <p class="helper">À 80 °C il ralentit, à 87 °C il fait une pause.</p>
+        </div>
+    </div>
+  </div>
+
+  <div class="pane stack" role="tabpanel" id="pane-modele" aria-labelledby="tab-modele" hidden>
+    <section class="tile">
+      <h2 class="sec-title">Réglages de ce modèle</h2>
+      <p class="helper sec-intro">Choisis au lancement. Ils ne changent pas pendant l’entraînement.</p>
+      <div class="stats" id="param-grid"><div class="helper">En attente…</div></div>
+    </section>
+    <section class="tile">
+      <h2 class="sec-title">Comment il devine le mot suivant</h2>
+      <ol class="flow" style="margin-top:14px">
+        <li>Le texte est découpé en <b>tokens</b>, des morceaux de mots.</li>
+        <li>Chaque token devient une liste de nombres.</li>
+        <li><span id="arch-loop">× N blocs Transformer</span> : chacun relit le contexte (attention) puis le transforme.</li>
+        <li>Le modèle note tous les tokens possibles et choisit le suivant.</li>
+      </ol>
+      <div class="stats" style="margin-top:20px">
+          <div>
+            <div class="label">Poids par couche</div>
+            <div class="info-val" id="params-per-layer">—</div>
+            <p class="helper">Paramètres dans chaque bloc.</p>
+          </div>
+          <div>
+            <div class="label">Mémoire théorique</div>
+            <div class="info-val" id="vram-theory">—</div>
+            <p class="helper">Place occupée par le modèle seul.</p>
+          </div>
+          <div>
+            <div class="label">Taille d’une tête</div>
+            <div class="info-val" id="head-size">—</div>
+            <p class="helper">Largeur de chaque tête d’attention.</p>
+          </div>
+          <div>
+            <div class="label">Niveau actuel</div>
+            <div class="info-val" id="learn-state">—</div>
+            <p class="helper">D’après l’erreur sur texte nouveau.</p><div class="tech" id="learn-sub">—</div>
+          </div>
+      </div>
+    </section>
+      <details class="tile" id="sec-perf">
+        <summary><span class="sec-title">Vitesse et données</span></summary>
+        <div class="det-body"><p class="helper sec-intro">Les chiffres techniques de cet entraînement.</p>
+        <div class="stats">
+          <div>
+            <div class="label">Vitesse</div>
+            <div class="info-val" id="speed-val">—</div>
+            <p class="helper">Étapes d’apprentissage par seconde.</p><div class="tech" id="device-tag">—</div>
+          </div>
+          <div>
+            <div class="label">Taille des pas</div>
+            <div class="info-val" id="lr-val">—</div>
+            <p class="helper">Learning rate : de combien il se corrige.</p><div class="tech" id="lr-sub">—</div>
+          </div>
+          <div class="seul-train">
+            <div class="label">Tokens lus</div>
+            <div class="info-val" id="tok-val">—</div>
+            <p class="helper">Morceaux de mots étudiés depuis le début.</p><div class="tech" id="tok-sub">—</div>
+          </div>
+          <div class="seul-train">
+            <div class="label">Tokens par seconde</div>
+            <div class="info-val" id="toks-s">—</div>
+            <p class="helper">Le débit de lecture.</p>
+          </div>
+          <div class="seul-train">
+            <div class="label">Texte étudié</div>
+            <div class="info-val" id="data-mo">—</div>
+            <p class="helper">Volume de texte déjà vu.</p>
+          </div>
+          <div class="seul-sft">
+            <div class="label">Exemples à apprendre</div>
+            <div class="info-val" id="sft-ex">—</div>
+            <p class="helper">Questions et réponses qu’il étudie.</p>
+          </div>
+          <div class="seul-sft">
+            <div class="label">Exemples de contrôle</div>
+            <div class="info-val" id="sft-val">—</div>
+            <p class="helper">Mis de côté : il ne les apprend jamais.</p>
+          </div>
+          <div class="seul-sft">
+            <div class="label">Passages</div>
+            <div class="info-val" id="sft-pass">—</div>
+            <p class="helper">Nombre de fois qu’il a revu tous les exemples.</p>
+          </div>
+          <div>
+            <div class="label">Exemples par correction</div>
+            <div class="info-val" id="eff-batch">—</div>
+            <p class="helper">Batch × accumulation.</p>
+          </div>
+          <div>
+            <div class="label">Sauvegardes</div>
+            <div class="info-val" id="ckpt-count">—</div>
+            <p class="helper">Points de reprise (checkpoints).</p><div class="tech" id="ckpt-sub">—</div>
+          </div>
+        </div></div>
+      </details>
+  </div>
+
+  <div class="pane" role="tabpanel" id="pane-journal" aria-labelledby="tab-journal" hidden>
+    <h2 class="sec-title">Ce qui s’est passé</h2>
+    <p class="helper sec-intro">Records, pauses et alertes, du plus récent au plus ancien.</p>
+    <div id="event-log"><div class="event-item"><span class="event-step">—</span><span>Aucun événement pour l’instant</span></div></div>
+  </div>
+
+  <div class="refresh-info">Dernière actualisation : <span id="last-ref">—</span></div>
+</main>
+
+<script src="commun/vaporize.js"></script>
+<script src="commun/states.js"></script>
+<script src="commun/barre-led.js"></script>
+<script src="commun/commun.js"></script>
+<script src="accueil/modeles.js"></script>
+<script src="accueil/tableau.js"></script>
+</body>
+</html>

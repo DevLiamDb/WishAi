@@ -377,7 +377,7 @@
 
   (async () => {
     try {
-      const tout = await (await fetch('../src/datasets.json', { cache: 'no-store' })).json();
+      const tout = await (await fetch('/src/datasets.json', { cache: 'no-store' })).json();
       selection = tout.filter(d => d.curated !== false).map(d => ({ id: d.raw ? d.raw_id : d.id, cle: d.id, editeur: d.raw ? d.raw_id.split('/')[0] : SOURCE[d.id] || '', nom: d.nom, desc: d.desc || '', langue: d.lang,
         domaine: d.domain, lien: d.raw ? 'https://huggingface.co/datasets/' + d.raw_id : null, mo: d.sval || 200, brut: !!d.raw, code: d.hf_lang, protege: !!d.gated, telechargeable: true }));
     } catch {
@@ -386,7 +386,7 @@
     try { infos = await api('/api/app/sources'); } catch (e) { return dessiner(e.message); }
     try {
       const LANGUES = { fr: 'Français', en: 'Anglais', multi: 'Multilingue' };
-      const trouvees = await (await fetch('../src/catalogue.json', { cache: 'no-store' })).json();
+      const trouvees = await (await fetch('/src/catalogue.json', { cache: 'no-store' })).json();
       selection = selection.concat(trouvees.map(e => {
         const hf = !e.zenodo, classe = e.licence.split('-').includes('nc') ? 'nc' : /(-sa-|gfdl|odbl|sharing)/.test(e.licence) ? 'partage' : 'libre';
         const bloquee = e.zenodo ? 'Sur Zenodo : à récupérer à la main' : e.douteux ? 'Droits douteux : consultation seulement' : '';

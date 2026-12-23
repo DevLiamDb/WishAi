@@ -209,8 +209,8 @@ def _adresse_appli():
 
 
 def _statique_chat_ok(chemin):
-    """Le chat ne sert que son interface (/chatting/...), rien d'autre."""
-    return chemin_statique_ok(chemin) and urlparse(chemin).path.startswith("/chatting/")
+    """Le chat ne sert que son interface (/ui/chat/ et /ui/commun/), rien d'autre."""
+    return chemin_statique_ok(chemin) and urlparse(chemin).path.startswith(("/ui/chat/", "/ui/commun/"))
 
 
 class ChatHandler(SimpleHTTPRequestHandler):
@@ -261,7 +261,7 @@ class ChatHandler(SimpleHTTPRequestHandler):
             })
         elif p in ("", "/"):
             self.send_response(302)
-            self.send_header("Location", "/chatting/index.html")
+            self.send_header("Location", "/ui/chat/index.html")
             self.end_headers()
         elif _statique_chat_ok(self.path):
             super().do_GET()
@@ -370,7 +370,7 @@ def main():
     srv  = ThreadingHTTPServer(("localhost", port), ChatHandler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-    url = "http://localhost:" + str(port) + "/chatting/index.html"
+    url = "http://localhost:" + str(port) + "/ui/chat/index.html"
     print("\n  WishAI Chat -> " + url)
     print("  Ctrl+C pour quitter\n")
 

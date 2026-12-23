@@ -1,6 +1,6 @@
 <div align="right">
 
-🇬🇧 English | [🇫🇷 Français](FR/README.md)
+🇬🇧 English | [🇫🇷 Français](docs/fr/README.md)
 
 </div>
 
@@ -17,9 +17,9 @@
 ![Cross-Platform](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)
 
 [![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-API_Ready-FFD21E)](https://huggingface.co/)
-[![Datasets](https://img.shields.io/badge/Datasets-109_curated_%2B_100k%2B-blue)](DATASETS.md)
+[![Datasets](https://img.shields.io/badge/Datasets-109_curated_%2B_100k%2B-blue)](docs/DATASETS.md)
 [![Safetensors](https://img.shields.io/badge/Save-Safetensors_%7C_ONNX_%7C_GGUF-green)](https://huggingface.co/docs/safetensors/index)
-[![Tests](https://img.shields.io/badge/Tests-100_passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-152_passing-brightgreen)](tests/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-8b5cf6)](LICENSE)
 
 <br>
@@ -58,6 +58,16 @@
 </tr>
 </table>
 </div>
+
+---
+
+## 🚀 Start in 3 steps (Windows)
+
+1. Install [Python 3.12](https://www.python.org/downloads/release/python-31210/) and tick **Add python.exe to PATH**.
+2. Download WishAI: green **Code** button, then **Download ZIP**, and unzip it.
+3. Double-click **`Lancer WishAI.bat`**.
+
+The first launch installs what is missing (it can take a few minutes). Then WishAI opens: press **Nouvelle IA** to create your first model. The interface is in French.
 
 ---
 
@@ -103,7 +113,7 @@ Downloads **TinyStories**, trains the tokenizer, opens the dashboard, and starts
 |---------|--------------|
 | `./wish go` | Full interactive launcher (data, tokenizer, dashboard, monitor, training) |
 | `./wish quick` | Zero-config fast training on TinyStories |
-| `./wish sft` | Supervised Fine-Tuning on prompt/response JSON datasets (`SFT/datasets/`) |
+| `./wish sft` | Supervised Fine-Tuning on prompt/response JSON datasets (`exemples/`) |
 | `./wish chat` | Local web chat UI (`--terminal` for CLI mode) |
 | `./wish export <name>` | Export a trained model to **ONNX** and **GGUF** (with BPE tokenizer) |
 | `./wish serve [library\|visual]` | Start the local server for the dashboard, dataset library, or word map |
@@ -156,7 +166,7 @@ The dashboard opens automatically with `./wish go` and streams metrics in real t
 
 ### 1. Turn a base model into an assistant (`./wish sft`)
 
-Pretrained models complete text. **Supervised Fine-Tuning** teaches them to follow instructions using simple JSON pairs (`SFT/datasets/exemple.json`):
+Pretrained models complete text. **Supervised Fine-Tuning** teaches them to follow instructions using simple JSON pairs (`exemples/exemple.json`):
 
 ```bash
 ./wish sft
@@ -202,7 +212,7 @@ Or click **📚 Open Library** in the dashboard. Filter in real time across **3 
 
 Downloads run **in the background** without blocking training, and you can always drop your own UTF-8 `.txt` files into `data/en/` or `data/fr/`.
 
-👉 **[Browse all 109 curated datasets](DATASETS.md)**
+👉 **[Browse all 109 curated datasets](docs/DATASETS.md)**
 
 ---
 
@@ -251,7 +261,7 @@ Generates `modele.onnx` and `modele.gguf` directly inside `model/<model_name>/` 
 
 ## 🧪 Tests & CI
 
-Run the full CPU-only unit test suite (**100 tests**, no downloads required):
+Run the full CPU-only unit test suite (**152 tests**, no downloads required):
 
 ```bash
 python -m unittest discover -s tests -v
@@ -308,36 +318,25 @@ The protection level is selected **automatically from your total RAM** (≥ 30 G
 <br>
 
 ```
-wishai/
-├── go.py                    ← main launcher (./wish go)
-├── wish / wish.bat          ← CLI shortcuts (Linux/macOS & Windows)
-├── index.html               ← real-time monitoring dashboard
-├── requirements.txt
-├── DATASETS.md              ← full curated dataset catalog
-├── CONTRIBUTING.md
-├── .github/workflows/       ← CI running all 100 unit tests
-├── scripts/                 ← secondary launchers (chat, quick, serve, config, export, logs)
-├── SFT/                     ← supervised fine-tuning (sft_train.py, sft_pipeline.py, datasets/)
-├── src/
-│   ├── nanogpt_bpe.py       ← training orchestrator
-│   ├── core/                ← presets, protection_runtime, config_wizard, data_pipeline,
-│   │                          checkpoints, safe_load, web_security, reprise
-│   ├── model.py             ← Transformer (RoPE + RMSNorm + SwiGLU)
-│   ├── tokenizer.py         ← BPE tokenizer from scratch
-│   ├── chat_server.py       ← local SSE chat server (base + SFT)
-│   ├── dashboard.py         ← hardened local HTTP + SSE server
-│   ├── monitor.py           ← system metrics server + watchdog
-│   ├── telecharger.py       ← background dataset downloader
-│   ├── estimations.jl       ← optional Julia convergence & Chinchilla engine
-│   └── require.py           ← automatic dependency & CUDA installer
-├── chatting/                ← web chat frontend
-├── web/library.html         ← dataset library UI
-├── visual/                  ← word map of an AI
-├── tests/                   ← 100 CPU-only unit tests
-├── assets/                  ← banner, animated GIFs & screenshots
-├── docs/PARAMETRES.md       ← expert parameter guide
-├── FR/                      ← French documentation
-└── model/<name>/            ← modele.pt, modele.safetensors, .onnx, .gguf, tokenizer.json
+WishAi/
+├── Lancer WishAI.bat   ← START HERE (Windows: double-click)
+├── ui/                 ← what you see: the application pages
+│   ├── index.html      ← home and training
+│   ├── affiner/        ← fine-tuning (SFT)
+│   ├── chat/           ← talk to your AI
+│   ├── mots/           ← word map
+│   ├── donnees/        ← text library
+│   ├── accueil/        ← list of your AIs
+│   └── commun/         ← colours, icons, fonts, animations
+├── src/                ← the Python engine (training, fine-tuning, servers)
+├── app/                ← desktop window (Tauri)
+├── exemples/           ← question/answer examples for fine-tuning
+├── data/               ← your training texts (.txt)
+├── model/              ← your AIs
+├── scripts/            ← terminal commands
+├── tests/              ← automated checks
+├── docs/               ← documentation (French: docs/fr/)
+└── system/             ← runtime files, do not edit
 ```
 
 </details>

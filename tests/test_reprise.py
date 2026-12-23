@@ -88,7 +88,7 @@ class TestEtatGarde(unittest.TestCase):
 
 class TestPlanSft(unittest.TestCase):
     def test_reprise_garde_le_plan(self):
-        sys.path.insert(0, os.path.join(ROOT, "SFT"))
+        sys.path.insert(0, os.path.join(ROOT, "src"))
         import sft_train
         log = {"hyperparams": {"max_iters": 4000, "batch_size": 16, "learning_rate": 1e-4}}
         self.assertEqual(sft_train.plan_de_reprise(log, 2000, 8, 5e-5, 50), (4000, 16, 1e-4, 50))

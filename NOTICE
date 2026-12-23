@@ -4,3 +4,6 @@ Copyright 2026 DevLiamDb (https://github.com/DevLiamDb/WishAi)
 Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 Geist font (chatting/polices/), Copyright (c) 2023 Vercel, SIL Open Font License 1.1.
+
+exemples/histoires.json is derived from TinyStories (https://huggingface.co/datasets/roneneldan/TinyStories),
+shared under the CDLA-Sharing-1.0 license (https://cdla.dev/sharing-1-0/), not under Apache 2.0.

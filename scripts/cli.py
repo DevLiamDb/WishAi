@@ -37,7 +37,7 @@ sys.path.insert(0, SRC)
 import gestion_modeles as gm  # noqa: E402
 from core import verdict as vd  # noqa: E402
 
-DATASETS = os.path.join(ROOT, "SFT", "datasets")
+DATASETS = os.path.join(ROOT, "exemples")
 FICHIERS_STOP = [os.path.join(ROOT, "system", n) for n in ("stop", "sft_stop")]
 
 
@@ -150,7 +150,7 @@ def cmd_sft(a):
     donnees = a.data if os.path.isfile(a.data) else os.path.join(DATASETS, a.data)
     if not os.path.isfile(donnees):
         raise ValueError(f"Fichier d'exemples introuvable : {a.data}")
-    return suivre(nom, ["SFT", "sft_train.py"],
+    return suivre(nom, ["src", "sft_train.py"],
                   ["--base", base, "--data", os.path.abspath(donnees), "--name", nom,
                    "--steps", str(a.steps)], a.json)
 

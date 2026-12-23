@@ -25,8 +25,8 @@ from core.presets import PRESETS
 
 ROOT = gm.ROOT
 SYS = os.path.join(ROOT, "system")
-DATASETS = os.path.join(ROOT, "SFT", "datasets")
-MES_EXEMPLES = "my_dataset.json"   # écrit par l'éditeur de chatting/affiner.html
+DATASETS = os.path.join(ROOT, "exemples")
+MES_EXEMPLES = "my_dataset.json"   # écrit par l'éditeur de ui/affiner/index.html
 _SANS_FENETRE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 _taches = {}   # "train" | "chat" | "monitor" -> Popen
@@ -197,7 +197,7 @@ def _infos_dataset(nom):
             return {"nombre": len(textes), "genre": "texte", "apercu": [t[:200] for t in textes[:3]]}
         data = json.loads(brut)
         paires = [x for x in data if isinstance(x, dict) and x.get("prompt") and x.get("response")]
-        # Autres formats de questions/réponses acceptés par SFT/sft_pipeline.py
+        # Autres formats de questions/réponses acceptés par src/sft_pipeline.py
         qa = paires or any(isinstance(x, dict) and {"instruction", "question", "input", "messages"} & x.keys()
                            for x in data)
         infos = {"nombre": len(paires) or len(data), "genre": "qa" if qa else "texte",
@@ -216,7 +216,7 @@ def _nom_fichier(nom):
     return nom
 
 
-# Les noms de champs acceptés par SFT/sft_pipeline.py (qui importe torch : on ne l'importe pas ici)
+# Les noms de champs acceptés par src/sft_pipeline.py (qui importe torch : on ne l'importe pas ici)
 _PAIRES = (("prompt", "response"), ("instruction", "output"), ("question", "answer"), ("input", "output"))
 
 
@@ -334,7 +334,7 @@ def lancer_sft(d):
     _demarrer_moniteur()
     _session(sortie)
     _genre, _nom = "sft", sortie
-    _lancer("train", [os.path.join(ROOT, "SFT", "sft_train.py"), "--base", base,
+    _lancer("train", [os.path.join(ROOT, "src", "sft_train.py"), "--base", base,
                       "--data", os.path.join(DATASETS, donnees), "--name", sortie,
                       "--steps", str(etapes)],
             "app_train.log")

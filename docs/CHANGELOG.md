@@ -4,7 +4,7 @@ All notable changes and improvements to WishAI.
 
 Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Times are US Eastern (ET).
 
-[🇫🇷 Version française](FR/CHANGELOG.md)
+[🇫🇷 Version française](fr/CHANGELOG.md)
 
 ---
 

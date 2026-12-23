@@ -1,4 +1,4 @@
-/* Partagé par l'accueil (index.html), la page d'affinage (affiner.html) et la carte des mots (visual/). */
+/* Partagé par l'accueil (index.html), la page d'affinage (affiner/) et la carte des mots (mots/). */
 const Wish = (() => {
   function el(tag, props, ...children) {
     const e = Object.assign(document.createElement(tag), props);
@@ -11,7 +11,7 @@ const Wish = (() => {
     let options;
     if (body) {
       options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-      if (new Blob([options.body]).size > 1e6) throw new Error('Fichier trop gros : 1 Mo maximum. Copie-le plutôt dans le dossier SFT/datasets.');
+      if (new Blob([options.body]).size > 1e6) throw new Error('Fichier trop gros : 1 Mo maximum. Copie-le plutôt dans le dossier exemples.');
     }
     let r, d;
     try {

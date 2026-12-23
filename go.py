@@ -155,7 +155,7 @@ else:
         if _dash_info and _dash_info.get("lib_url"):
             webbrowser.open(_dash_info["lib_url"])
         else:
-            _lib = os.path.join(ROOT, "web", "library.html")
+            _lib = os.path.join(ROOT, "ui", "donnees", "library.html")
             webbrowser.open("file:///" + _lib.replace("\\", "/"))
         print("\n  Bibliotheque ouverte dans le navigateur.")
         input("  Appuie sur Entree quand tu as fini... ")

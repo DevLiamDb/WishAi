@@ -43,7 +43,7 @@ def _dossier(nom):
     return chemin
 
 
-TEINTES = (158, 174, 190, 212, 234, 256, 267, 278, 300, 318, 336)      # les mêmes que dans chatting/commun/commun.js
+TEINTES = (158, 174, 190, 212, 234, 256, 267, 278, 300, 318, 336)      # les mêmes que dans ui/commun/commun.js
 
 
 def teinte(nom):

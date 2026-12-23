@@ -393,9 +393,9 @@
         stat('Erreur', m.erreur != null ? fr(m.erreur) : '—', jauge)),
       el('div', { className: 'ai-acts' },
         action('Discuter', 'chat', () => discuter(m), 'main'),
-        ...(m.affine ? [] : [action('Affiner (SFT)', 'sft', () => { location.href = 'chatting/affiner.html?base=' + encodeURIComponent(m.nom); })]),
+        ...(m.affine ? [] : [action('Affiner (SFT)', 'sft', () => { location.href = 'affiner/index.html?base=' + encodeURIComponent(m.nom); })]),
         ...(m.erreur != null ? [action('Bilan', 'bilan', () => { location.hash = '#bilan=' + encodeURIComponent(m.nom); })] : []),
-        action('Carte des mots', 'mots', () => { location.href = 'visual/index.html?ia=' + encodeURIComponent(m.nom); }),
+        action('Carte des mots', 'mots', () => { location.href = 'mots/index.html?ia=' + encodeURIComponent(m.nom); }),
         action('Renommer', 'ren', () => renommer(detail, m)),
         action('Supprimer', 'del', () => supprimer(detail, m), 'danger')));
     t.append(initiale([...m.nom][0].toUpperCase()), el('div', { className: 'ai-fog' }),

@@ -4,7 +4,7 @@
 ================================================================
 Transforme un modèle déjà pré-entraîné (qui sait "compléter du texte")
 en modèle qui répond à des instructions — à partir d'un dataset de
-paires prompt/réponse (voir SFT/datasets/exemple.json).
+paires prompt/réponse (voir exemples/exemple.json).
 
 Ce script est volontairement séparé de src/nanogpt_bpe.py : le
 pretraining continue de fonctionner exactement pareil, que ce
@@ -13,11 +13,11 @@ fichier existe ou non.
 Utilisation :
     ./wish sft
 ou directement :
-    python SFT/sft_train.py
+    python src/sft_train.py
 
 Étapes :
   1. Choisir un modèle déjà entraîné (dans model/*/modele.pt)
-  2. Choisir un dataset d'instructions (dans SFT/datasets/*.json)
+  2. Choisir un dataset d'instructions (dans exemples/*.json)
   3. Le tokenizer est agrandi avec 4 tokens spéciaux si besoin
      (<|prompt|> <|response|> <|end|> <|pad|>)
   4. Entraînement (avec les mêmes protections RAM/VRAM/température
@@ -38,11 +38,10 @@ import contextlib as _contextlib
 import psutil
 import torch
 
-_SFT_DIR  = os.path.dirname(os.path.abspath(__file__))
-_ROOT     = os.path.dirname(_SFT_DIR)
+_ICI      = os.path.dirname(os.path.abspath(__file__))
+_ROOT     = os.path.dirname(_ICI)
 _SRC_DIR  = os.path.join(_ROOT, "src")
 sys.path.insert(0, _SRC_DIR)
-sys.path.insert(0, _SFT_DIR)
 
 from model import WishAI_BPE, ConfigModele
 from tokenizer import TokenizerBPE
@@ -265,10 +264,10 @@ def main():
     if _ARGS:
         chemin_dataset = _ARGS.data
     else:
-        datasets_dispo = sorted(glob.glob(os.path.join(_SFT_DIR, "datasets", "*.json"))
-                                + glob.glob(os.path.join(_SFT_DIR, "datasets", "*.txt")))
+        datasets_dispo = sorted(glob.glob(os.path.join(_ROOT, "exemples", "*.json"))
+                                + glob.glob(os.path.join(_ROOT, "exemples", "*.txt")))
         if not datasets_dispo:
-            print("❌ Aucun dataset trouvé dans SFT/datasets/")
+            print("❌ Aucun dataset trouvé dans exemples/")
             print('   Format attendu : [{"prompt": "...", "response": "..."}, ...]')
             raise SystemExit(1)
         for i, d in enumerate(datasets_dispo, 1):

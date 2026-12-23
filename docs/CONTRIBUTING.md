@@ -2,48 +2,32 @@
 
 Thank you for wanting to improve WishAI! This guide explains how to contribute effectively.
 
-[🇫🇷 Version française](FR/CONTRIBUTING.md)
+[🇫🇷 Version française](fr/CONTRIBUTING.md)
 
 ---
 
 ## Project structure
 
 ```
-AI/
-├── go.py               # Main entry point (interactive menu)
-├── quick.py            # Fast mode: 20M params, zero questions
-├── config.py           # Model / data / system management
-├── CONTRIBUTING.md     # This file
-│
-├── src/
-│   ├── model.py        # Model architecture (RoPE + RMSNorm + SwiGLU)
-│   ├── nanogpt_bpe.py  # Training entry point (orchestrates core/)
-│   ├── core/           # Training script split into focused modules
-│   │   ├── presets.py             # Hardware presets + PC detection
-│   │   ├── protection_runtime.py  # RAM/VRAM/temperature monitoring
-│   │   ├── config_wizard.py       # Interactive configuration wizard
-│   │   ├── data_pipeline.py       # Tokenizer + BPE encoding + cache
-│   │   └── checkpoints.py         # Resume, fine-tuning, model saving
-│   ├── tokenizer.py    # BPE tokenizer from scratch
-│   ├── telecharger.py  # Data download and cleaning
-│   ├── dashboard.py    # HTTP server + API + SSE
-│   ├── monitor.py      # Memory / GPU monitoring (dynamic port)
-│   ├── chat_server.py  # Web + terminal generation server
-│   ├── require.py      # Dependency management with lock file
-│   └── protection.py   # Memory / temperature safety thresholds
-│
-├── chatting/           # Web chat interface
-│   ├── index.html      # Chat page (affiner.html: fine-tuning page)
-│   ├── chat/           # Chat only: chat.js and its styles
-│   ├── accueil/        # Home page script
-│   ├── affiner/        # Fine-tuning script
-│   └── commun/         # Shared by all pages: colours, icons, fonts, animations
-│
-├── system/             # Runtime config files (auto-generated)
-├── data/               # Training data (.txt)
-├── model/              # Saved models (modele.pt + .safetensors)
-├── index.html          # Monitoring interface
-└── library.html        # Dataset library
+WishAi/
+├── Lancer WishAI.bat   ← START HERE (Windows: double-click)
+├── ui/                 ← what you see: the application pages
+│   ├── index.html      ← home and training
+│   ├── affiner/        ← fine-tuning (SFT)
+│   ├── chat/           ← talk to your AI
+│   ├── mots/           ← word map
+│   ├── donnees/        ← text library
+│   ├── accueil/        ← list of your AIs
+│   └── commun/         ← colours, icons, fonts, animations
+├── src/                ← the Python engine (training, fine-tuning, servers)
+├── app/                ← desktop window (Tauri)
+├── exemples/           ← question/answer examples for fine-tuning
+├── data/               ← your training texts (.txt)
+├── model/              ← your AIs
+├── scripts/            ← terminal commands
+├── tests/              ← automated checks
+├── docs/               ← documentation (French: docs/fr/)
+└── system/             ← runtime files, do not edit
 ```
 
 ---

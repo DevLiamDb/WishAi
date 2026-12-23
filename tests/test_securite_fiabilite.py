@@ -49,22 +49,22 @@ def _silencieux(fonction, *args, **kwargs):
 # ─────────────────────────────────────────────────────────────────────
 class TestWebSecurity(unittest.TestCase):
     def test_static_whitelist_allows_the_web_interfaces(self):
-        for chemin in ("/index.html", "/web/library.html", "/chatting/chat/chat.js",
-                       "/visual/visual.js", "/model/active.json",
+        for chemin in ("/ui/index.html", "/ui/donnees/library.html", "/ui/chat/chat.js",
+                       "/ui/mots/visual.js", "/model/active.json",
                        "/model/monIA/log_active.json", "/src/datasets.json",
-                       "/chatting/index.html?x=1"):
+                       "/ui/chat/index.html?x=1"):
             self.assertTrue(web_security.chemin_statique_ok(chemin), chemin)
 
     def test_static_whitelist_blocks_secrets_and_code(self):
         for chemin in ("/system/hf_token.txt", "/system/control.json", "/src/model.py",
-                       "/go.py", "/README.md", "/", "/web/.env", "/model/monIA/modele.pt",
+                       "/go.py", "/README.md", "/", "/ui/.env", "/model/monIA/modele.pt",
                        "/model/monIA/checkpoint.pt", "/.git/config"):
             self.assertFalse(web_security.chemin_statique_ok(chemin), chemin)
 
     def test_static_whitelist_blocks_traversal(self):
-        for chemin in ("/web/../system/hf_token.txt", "/%2e%2e/system/hf_token.txt",
-                       "/web/%2e%2e/system/hf_token.txt", "/model/../src/model.py",
-                       "/web/..%2fsystem/hf_token.txt", "/web/x\\..\\y.html"):
+        for chemin in ("/ui/../system/hf_token.txt", "/%2e%2e/system/hf_token.txt",
+                       "/ui/%2e%2e/system/hf_token.txt", "/model/../src/model.py",
+                       "/ui/..%2fsystem/hf_token.txt", "/ui/x\\..\\y.html"):
             self.assertFalse(web_security.chemin_statique_ok(chemin), chemin)
 
     def test_host_and_origin(self):
@@ -206,8 +206,8 @@ class TestDashboardServer(unittest.TestCase):
         import dashboard
         cls.dashboard = dashboard
         cls.s = _ServeurTemp(dashboard.ThreadingHTTPServer, dashboard.WishAIHandler, {
-            "index.html": "<html>dash</html>",
-            "web/library.html": "<html>lib</html>",
+            "ui/index.html": "<html>dash</html>",
+            "ui/donnees/library.html": "<html>lib</html>",
             "system/hf_token.txt": SECRET,
             "system/control.json": '{"commande": "run"}',
             "src/model.py": "SECRET_CODE = 1",
@@ -222,25 +222,30 @@ class TestDashboardServer(unittest.TestCase):
         return _requete(self.s.port, "GET", chemin, **kw)
 
     def test_pages_are_served(self):
-        for chemin in ("/index.html", "/web/library.html", "/src/datasets.json"):
+        for chemin in ("/ui/index.html", "/ui/donnees/library.html", "/src/datasets.json"):
             statut, _, corps = self.get(chemin)
             self.assertEqual(statut, 200, chemin)
 
     def test_token_and_code_are_not_served(self):
         for chemin in ("/system/hf_token.txt", "/system/control.json", "/src/model.py",
-                       "/web/../system/hf_token.txt", "/%2e%2e/system/hf_token.txt"):
+                       "/ui/../system/hf_token.txt", "/%2e%2e/system/hf_token.txt"):
             statut, _, corps = self.get(chemin)
             self.assertEqual(statut, 404, chemin)
             self.assertNotIn(SECRET.encode(), corps)
+
+    def test_ancienne_adresse_redirigee(self):
+        """L'application déjà compilée ouvre /index.html."""
+        statut, entetes, _ = self.get("/index.html")
+        self.assertEqual((statut, entetes["location"]), (302, "/ui/index.html"))
 
     def test_root_redirects_and_has_no_directory_listing(self):
         for chemin in ("/", "/dashboard.html"):   # ancien nom de la page
             statut, entetes, corps = self.get(chemin)
             self.assertEqual(statut, 302, chemin)
-            self.assertEqual(entetes["location"], "/index.html")
+            self.assertEqual(entetes["location"], "/ui/index.html")
 
     def test_no_cors_wildcard_on_any_response(self):
-        for chemin in ("/api/ping", "/api/models", "/api/downloads", "/index.html", "/nope"):
+        for chemin in ("/api/ping", "/api/models", "/api/downloads", "/ui/index.html", "/nope"):
             _, entetes, _ = self.get(chemin)
             self.assertNotIn("access-control-allow-origin", entetes, chemin)
 
@@ -282,7 +287,7 @@ class TestDashboardServer(unittest.TestCase):
         conn.close()
 
     def test_security_headers(self):
-        _, entetes, _ = self.get("/index.html")
+        _, entetes, _ = self.get("/ui/index.html")
         self.assertEqual(entetes.get("x-content-type-options"), "nosniff")
         self.assertEqual(entetes.get("x-frame-options"), "DENY")
 
@@ -313,7 +318,9 @@ class TestChatServer(unittest.TestCase):
         import chat_server
         cls.chat = chat_server
         cls.s = _ServeurTemp(chat_server.ThreadingHTTPServer, chat_server.ChatHandler, {
-            "chatting/index.html": "<html>chat</html>",
+            "ui/chat/index.html": "<html>chat</html>",
+            "ui/index.html": "<html>dash</html>",
+            "ui/donnees/library.html": "<html>lib</html>",
             "system/hf_token.txt": SECRET,
             "src/model.py": "SECRET_CODE = 1",
         })
@@ -342,12 +349,12 @@ class TestChatServer(unittest.TestCase):
         self.fail("chargement trop long")
 
     def test_static_files_limited_to_the_chat_interface(self):
-        self.assertEqual(_requete(self.s.port, "GET", "/chatting/index.html")[0], 200)
-        for chemin in ("/system/hf_token.txt", "/src/model.py", "/index.html", "/dashboard.html"):
+        self.assertEqual(_requete(self.s.port, "GET", "/ui/chat/index.html")[0], 200)
+        for chemin in ("/system/hf_token.txt", "/src/model.py", "/ui/index.html", "/ui/donnees/library.html", "/dashboard.html"):
             self.assertEqual(_requete(self.s.port, "GET", chemin)[0], 404, chemin)
 
     def test_no_cors_wildcard(self):
-        for chemin in ("/api/status", "/api/models", "/chatting/index.html"):
+        for chemin in ("/api/status", "/api/models", "/ui/chat/index.html"):
             _, entetes, _ = _requete(self.s.port, "GET", chemin)
             self.assertNotIn("access-control-allow-origin", entetes, chemin)
 

@@ -11,8 +11,7 @@ import torch
 
 ROOT    = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_DIR = os.path.join(ROOT, "src")
-SFT_DIR = os.path.join(ROOT, "SFT")
-for _p in (SRC_DIR, SFT_DIR):
+for _p in (SRC_DIR,):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
@@ -99,7 +98,7 @@ class TestSFTPipeline(unittest.TestCase):
         self.assertTrue((labels != sft_pipeline.IGNORE_INDEX).any().item())
 
     def test_load_example_dataset(self):
-        chemin = os.path.join(SFT_DIR, "datasets", "exemple.json")
+        chemin = os.path.join(ROOT, "exemples", "exemple.json")
         exemples = sft_pipeline.charger_dataset_instructions(chemin)
         self.assertGreaterEqual(len(exemples), 5)
         for p, r in exemples:

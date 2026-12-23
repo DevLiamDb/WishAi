@@ -14,7 +14,7 @@ Format attendu pour un dataset SFT (fichier JSON) :
     {"prompt": "Question ou instruction", "response": "Réponse attendue"},
     ...
   ]
-Voir SFT/datasets/exemple.json pour un exemple complet.
+Voir exemples/exemple.json pour un exemple complet.
 """
 
 import json

@@ -17,7 +17,7 @@ COMMENT UTILISER CE PROJET (dans l'ordre) :
     python nanogpt_bpe.py
 
   Étape 4 — Surveille l'entraînement en direct
-    Ouvre index.html dans ton navigateur
+    Ouvre ui/index.html dans ton navigateur
     (sous VS Code : clic droit → "Open with Live Server")
 
   Étape 5 — Parle avec ton IA !

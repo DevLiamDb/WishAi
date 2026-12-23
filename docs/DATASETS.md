@@ -1,6 +1,6 @@
 <div align="right">
 
-🇬🇧 English | [🇫🇷 Français](FR/DATASETS.md)
+🇬🇧 English | [🇫🇷 Français](fr/DATASETS.md)
 
 </div>
 

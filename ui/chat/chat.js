@@ -411,7 +411,7 @@ function suivreAppli(s) {
   if (s.appli) {
     for (const a of $('appli').querySelectorAll('a')) a.href = s.appli + a.dataset.page;
     $('appli').hidden = false;
-    $('nav-home').href = s.appli + 'index.html#accueil';
+    $('nav-home').href = s.appli + 'ui/index.html#accueil';
   }
 }
 

@@ -82,7 +82,8 @@ app/gen/
 
 # Fichiers locaux : caches, sauvegardes de design, réglages personnels
 bpe_cache.pt
-chatting/_backup_*/
+ui/_backup_*/
+exemples/my_dataset.json
 model/**/embeddings.json
 .claude/
 data/CREDITS.md

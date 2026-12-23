@@ -83,9 +83,9 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         if not self._garde(lecture_libre=(path == "/api/ping")):
             return
 
-        if path in ("", "/dashboard.html"):       # ancien nom, encore utilisé par l'application déjà compilée
+        if path in ("", "/index.html", "/dashboard.html"):   # anciennes adresses, encore utilisées par l'application déjà compilée
             self.send_response(302)
-            self.send_header("Location", "/index.html")
+            self.send_header("Location", "/ui/index.html")
             self.end_headers()
         elif path == "/api/ping":
             self._json({"ok": True, "version": "wishai-2"})
@@ -338,8 +338,8 @@ def main():
     srv  = ThreadingHTTPServer(("localhost", port), WishAIHandler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-    url     = "http://localhost:" + str(port) + "/index.html"
-    lib_url = "http://localhost:" + str(port) + "/web/library.html"
+    url     = "http://localhost:" + str(port) + "/ui/index.html"
+    lib_url = "http://localhost:" + str(port) + "/ui/donnees/library.html"
     print("\n  dashboard    -> " + url)
     print("  bibliotheque -> " + lib_url)
     print("  Ctrl+C pour quitter\n")
@@ -347,7 +347,7 @@ def main():
     with open(os.path.join(ROOT, "system", "dashboard_url.json"), "w", encoding="utf-8") as _f:
         json.dump({"port": port, "url": url, "lib_url": lib_url}, _f)
 
-    open_page = os.environ.get("_WISHAI_OPEN_PAGE", "index.html")
+    open_page = os.environ.get("_WISHAI_OPEN_PAGE", "ui/index.html")
     open_url  = "http://localhost:" + str(port) + "/" + open_page
     if not os.environ.get("WISHAI_APP"):
         webbrowser.open(open_url)

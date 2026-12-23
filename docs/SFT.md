@@ -14,7 +14,7 @@ Complètement séparé du pretraining : rien ici ne modifie
 
 Le script te demande, dans l'ordre :
 1. Quel modèle déjà entraîné utiliser comme base (`model/*/modele.pt`)
-2. Quel dataset d'instructions utiliser (`SFT/datasets/*.json`)
+2. Quel dataset d'instructions utiliser (`exemples/*.json`)
 3. Le nom du modèle final, le nombre d'étapes, le batch size, le learning rate
 
 Résultat : `model/<nom>-sft/modele.pt` (+ `.safetensors`), utilisable
@@ -31,7 +31,7 @@ Un fichier JSON, liste de paires prompt/réponse :
 ]
 ```
 
-Mets ton propre fichier dans `SFT/datasets/` — `exemple.json` sert de modèle
+Mets ton propre fichier dans `exemples/` — `exemple.json` sert de modèle
 et de test rapide pour vérifier que tout fonctionne.
 
 ## Comment ça marche techniquement

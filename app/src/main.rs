@@ -187,7 +187,7 @@ fn ouvrir(app: &AppHandle, page: Option<&str>) {
 }
 
 fn accueil(port: u16, fragment: &str) -> Url {
-    let mut url: Url = format!("http://localhost:{port}/index.html").parse().expect("adresse valide");
+    let mut url: Url = format!("http://localhost:{port}/ui/index.html").parse().expect("adresse valide");
     url.set_fragment(Some(fragment).filter(|f| !f.is_empty()));
     url
 }
