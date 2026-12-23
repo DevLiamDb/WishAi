@@ -9,6 +9,7 @@
 model/**/*.pt
 model/**/*.safetensors
 model/**/bpe_cache.pt
+bpe_cache_*.pt
 model/**/log_active.json
 model/**/couleur.json
 model/**/carte_mots.json
@@ -84,3 +85,4 @@ bpe_cache.pt
 chatting/_backup_*/
 model/**/embeddings.json
 .claude/
+data/CREDITS.md

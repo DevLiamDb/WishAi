@@ -55,7 +55,16 @@ class TestCreation(unittest.TestCase):
         return lancer.call_args.kwargs
 
     def test_nom_transmis(self):
-        self.assertEqual(self.creer("mon-ia"), {"WISHAI_NOM": "mon-ia"})
+        self.assertEqual(self.creer("mon-ia"), {"WISHAI_NOM": "mon-ia", "WISHAI_TAILLE": "MINI"})
+
+    def test_taille_et_textes(self):
+        with mock.patch.object(app_api.estimation, "sources", return_value=[{"fichier": "data/a.txt", "mo": 1}]):
+            env = self.creer("x", taille="SMALL", donnees="data/a.txt")
+            self.assertEqual(env["WISHAI_TAILLE"], "SMALL")
+            self.assertTrue(env["WISHAI_DONNEES"].endswith("a.txt"))
+            for faux in ({"taille": "ENORME"}, {"donnees": "../secret.txt"}):
+                with self.assertRaises(ValueError):
+                    self.creer("y", **faux)
 
     def test_couleur(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(app_api.gm, "MODELES", d):
@@ -129,6 +138,104 @@ class TestArrierePlan(unittest.TestCase):
                 mock.patch.object(app_api, "_tuer") as tuer:
             app_api.arriere_plan()
         tuer.assert_called_once_with(chat)
+
+
+class TestEstimation(unittest.TestCase):
+    def test_durees(self):
+        from core import estimation as e
+        self.assertEqual(e.etapes("MINI", 0), e.ETAPES_MIN)
+        self.assertEqual(e.etapes("MINI", 4096 * 1000), 3000)
+        self.assertTrue(25 <= e.minutes("MINI", 49) <= 35)          # le réglage qui durait 30 min
+        self.assertLess(e.minutes("MINI", 10), e.minutes("MINI", 100))
+        self.assertLess(e.minutes("MINI", 100, facteur=2), e.minutes("MINI", 100))
+
+    def test_sources_sans_copies(self):
+        from core import estimation as e
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "data", "en"))
+            for chemin, n in (("data/data.txt", 200_000), ("data/en/copie.txt", 200_000),
+                              ("data/en/autre.txt", 300_000), ("data/petit.txt", 10)):
+                with open(os.path.join(d, chemin), "w") as f:
+                    f.write("a" * n)
+            self.assertEqual([s["fichier"] for s in e.sources(d)], ["data/data.txt", "data/en/autre.txt"])
+
+
+class TestAvance(unittest.TestCase):
+    def test_reglages(self):
+        from core import estimation as e
+        bon = {c: e.PRESETS["MINI"][c] for c in e.CHOIX}
+        self.assertEqual(e.valider(dict(bon, secret=1)), bon)
+        for faux in ({"n_layer": 999}, {"n_head": "6"}, {"n_embd": 512, "n_head": 12}, {"dropout": False}):
+            with self.assertRaises(ValueError):
+                e.valider(dict(bon, **faux))
+
+    def test_duree_selon_reglages(self):
+        from core import estimation as e
+        mini = e.PRESETS["MINI"]
+        self.assertEqual(e.minutes(dict(mini), 49), e.minutes("MINI", 49))
+        self.assertGreater(e.minutes(mini, 49, lectures=10), e.minutes(mini, 49, lectures=1))
+        self.assertLess(e.debit(dict(mini, n_layer=16, n_embd=768)), e.debit("MEDIUM"))
+
+    def test_estimer(self):
+        from core import estimation as e
+        bon = {c: e.PRESETS["SMALL"][c] for c in e.CHOIX}
+        with mock.patch.object(app_api.vd, "carte_graphique", return_value=(4000, 4000)):
+            r = app_api.estimer({"reglages": bon, "lectures": 5})
+        self.assertGreater(r["minutes"], 0)
+        self.assertEqual(r["params"], e.parametres("SMALL"))
+        with self.assertRaises(ValueError):
+            app_api.estimer({"reglages": bon, "lectures": 1000})
+
+
+class TestLicences(unittest.TestCase):
+    def test_usage(self):
+        from core import licences as l
+        t = {"a": "mit", "b": "cc-by-sa-4.0", "c": "cc-by-nc-4.0"}
+        self.assertEqual([l.categorie(x) for x in t.values()], ["libre", "partage", "nc"])
+        self.assertTrue(l.autorisee("c", "perso", t))
+        self.assertFalse(l.autorisee("c", "commercial", t))
+        self.assertFalse(l.autorisee("inconnue", "perso", t))
+
+    def test_sources_retirees(self):
+        from core import licences as l
+        for cle in ("en_books3", "fr_cc", "lit_bookcorpus"):
+            self.assertNotIn(cle, l.table())
+
+
+class TestTextes(unittest.TestCase):
+    def test_liste_et_suppression(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "data", "en"))
+            for chemin in ("data/en/a.txt", "secret.txt"):
+                with open(os.path.join(d, chemin), "w") as f:
+                    f.write("x")
+            with mock.patch.object(app_api, "ROOT", d), mock.patch.object(app_api, "_en_cours", return_value=False):
+                self.assertEqual([f["fichier"] for f in app_api.textes()["fichiers"]], ["data/en/a.txt"])
+                for faux in ("secret.txt", "data/../secret.txt", ""):
+                    with self.assertRaises(ValueError):
+                        app_api.supprimer_texte({"fichier": faux})
+                app_api.supprimer_texte({"fichier": "data/en/a.txt"})
+                self.assertEqual(app_api.textes()["fichiers"], [])
+                self.assertTrue(os.path.exists(os.path.join(d, "secret.txt")))
+
+
+class TestCombinaison(unittest.TestCase):
+    def test_sans_questions(self):
+        import io, contextlib, telecharger
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "en", "sources"))
+            for nom, n in (("a", 3000), ("b", 1000)):
+                with open(os.path.join(d, "en", "sources", nom + ".txt"), "w") as f:
+                    f.write(nom * n)
+            with open(os.path.join(d, "data.txt"), "w") as f:
+                f.write("mes textes")
+            with mock.patch.object(telecharger, "DATA_ROOT", d), \
+                 mock.patch("builtins.input", side_effect=EOFError), contextlib.redirect_stdout(io.StringIO()):
+                telecharger.combiner_sources("en", auto=True)
+            with open(os.path.join(d, "en", "data.txt")) as f:
+                self.assertEqual(f.read(), "a" * 3000 + "b" * 1000)
+            with open(os.path.join(d, "data.txt")) as f:
+                self.assertEqual(f.read(), "mes textes")
 
 
 class TestPause(unittest.TestCase):

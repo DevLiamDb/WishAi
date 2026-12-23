@@ -11,6 +11,7 @@ if SRC not in sys.path:
 
 import re
 import app_api
+from core import licences
 from core.web_security import (
     requete_locale_ok, chemin_statique_ok, nom_modele_valide,
 )
@@ -22,6 +23,13 @@ _MAX_BODY   = 1_000_000   # 1 Mo : largement assez pour les commandes JSON
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn
 from urllib.parse import urlparse
+
+def _raison(proc):
+    """La ligne qui explique le mieux pourquoi le téléchargement a échoué."""
+    lignes = [l.strip() for l in (proc.stdout + "\n" + proc.stderr).splitlines() if l.strip()]
+    claires = [l for l in lignes if "❌" in l]
+    return (claires or lignes or [f"code {proc.returncode}"])[-1][:200]
+
 
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
     request_queue_size = 128   # 5 par défaut : une page qui demande 12 fichiers était à moitié refusée
@@ -162,6 +170,10 @@ class WishAIHandler(SimpleHTTPRequestHandler):
             self._error(400, "lang invalide")
             return
 
+        if not licences.autorisee(dataset_id, payload.get("usage", "commercial")):
+            self._error(400, "Source refusée : licence inconnue ou incompatible avec ton usage.")
+            return
+
         if dataset_id in _downloads_en_cours and _downloads_en_cours[dataset_id] == "running":
             self._json({"status": "already_running"}, 200)
             return
@@ -180,8 +192,12 @@ class WishAIHandler(SimpleHTTPRequestHandler):
                 if is_raw_hf:
                     cmd.extend(["--is_raw_hf", "--lang", lang])
 
-                proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
-                _downloads_en_cours[dataset_id] = "done" if proc.returncode == 0 else ("error:" + str(proc.returncode))
+                proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                                      errors="replace", stdin=subprocess.DEVNULL,
+                                      env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                if proc.returncode == 0:
+                    licences.noter_credit(dataset_id)
+                _downloads_en_cours[dataset_id] = "done" if proc.returncode == 0 else ("error:" + _raison(proc))
             except Exception as e:
                 _downloads_en_cours[dataset_id] = "error:" + str(e)
 

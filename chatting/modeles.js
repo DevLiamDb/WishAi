@@ -52,13 +52,87 @@
     const info = el('p', { className: 'helper new-info' });
     info.setAttribute('role', 'status');
     const fait = (t, a) => el('div', { className: 'home-stat' }, el('b', { textContent: t }), el('span', { textContent: a }));
+    // Taille et textes au choix : la durée se calcule toute seule
+    const taille = el('select', {}), textes = el('select', {});
+    const duree = fait('…', 'de préparation et d’entraînement'), params = fait('…', 'de paramètres'), lu = fait('…', 'de textes');
+    const chiffres = el('div', { className: 'home-stats' }, duree, params, lu);
+    const choix = el('div', { className: 'new-form new-choix' }, el('label', {}, 'Sa taille', taille), el('label', {}, 'Ses textes', textes));
+    let etat = avis ? verdict(avis) : el('span');
+    const ecrire = (bloc, t) => { bloc.querySelector('b').textContent = t; };
+    const temps = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+    // Mode avancé : chaque réglage du modèle, avec une phrase pour dire à quoi il sert
+    let avance = false, demande = 0;
+    const REGLAGES = [
+      ['n_layer', 'Couches', 'Plus il y en a, plus elle raisonne en profondeur.'],
+      ['n_embd', 'Largeur', 'La place donnée à chaque mot.'],
+      ['n_head', 'Têtes d’attention', 'Les façons différentes de relire la phrase.'],
+      ['block_size', 'Mémoire de lecture', 'Nombre de morceaux de mots lus d’un coup.'],
+      ['batch_size', 'Exemples à la fois', 'Plus grand : plus stable, plus de mémoire.'],
+      ['grad_accum_steps', 'Paquets par correction', 'Imite un lot plus grand sans mémoire en plus.'],
+      ['dropout', 'Anti par cœur', 'Part des neurones éteints au hasard.'],
+      ['learning_rate', 'Vitesse d’apprentissage', 'Trop haute, elle apprend mal.'],
+      ['lectures', 'Lectures des textes', 'Plus de lectures, plus long.'],
+    ];
+    const champs = Object.fromEntries(REGLAGES.map(([c]) => [c, el('select', {})]));
+    const detail = el('div', { className: 'new-reglages', hidden: true }, ...REGLAGES.map(([c, titre, aide]) =>
+      el('label', {}, titre, champs[c], el('small', { textContent: aide }))));
+    const onglets = ['Simple', 'Avancé'].map((t, i) => el('button', { type: 'button', textContent: t, onclick: () => basculer(i === 1) }));
+    const mode = el('div', { className: 'new-mode' }, ...onglets);
+    let basculer = () => {};
+    const reglages = () => Object.fromEntries(REGLAGES.slice(0, -1).map(([c]) => [c, Number(champs[c].value)]));
+    const demandeAvancee = () => avance ? { reglages: reglages(), lectures: Number(champs.lectures.value) } : {};
+    api('/api/app/options').then(o => {
+      taille.replaceChildren(...o.tailles.map(t => el('option', { value: t.id, textContent: `${t.nom} · ${fr(Math.round(t.params / 1e6))} M`, selected: t.id === 'MINI' })));
+      textes.replaceChildren(...o.donnees.map(d => el('option', { value: d.fichier, textContent: d.fichier ? `${d.fichier.replace('data/', '')} · ${fr(d.mo)} Mo` : `TinyStories, à télécharger · ${fr(d.mo)} Mo` })));
+      const choisie = () => o.tailles.find(x => x.id === taille.value);
+      for (const [c] of REGLAGES) {
+        champs[c].replaceChildren(...(c === 'lectures' ? o.lectures : o.choix[c]).map(v => el('option', { value: v, textContent: c === 'learning_rate' ? v.toLocaleString('fr-FR', { maximumFractionDigits: 4 }) : fr(v) })));
+      }
+      champs.lectures.value = 3;
+      const remplir = () => { for (const [c, v] of Object.entries(choisie().reglages)) champs[c].value = v; };
+      const accorder = () => {          // les têtes doivent diviser la largeur
+        const tetes = champs.n_head, largeur = Number(champs.n_embd.value);
+        for (const op of tetes.options) op.disabled = largeur % (2 * op.value) !== 0;
+        if (tetes.selectedOptions[0]?.disabled) tetes.value = [...tetes.options].find(op => !op.disabled).value;
+      };
+      const afficher = (minutes, nbParams, v, mo) => {
+        ecrire(duree, 'Environ ' + temps(minutes));
+        duree.querySelector('span').textContent = 'préparation comprise';
+        ecrire(params, fr(Math.round(nbParams / 1e6)) + ' M');
+        ecrire(lu, fr(mo) + ' Mo');
+        const neuf = verdict(v);
+        etat.replaceWith(neuf); etat = neuf;
+        go.disabled = v.niveau === 'rouge';
+      };
+      const calculer = async () => {
+        const n = ++demande, t = choisie(), d = o.donnees[textes.selectedIndex];
+        if (!avance) return afficher(d.minutes[t.id], t.params, t.verdict, d.mo);
+        accorder();
+        try {
+          const e = await api('/api/app/estimate', { ...demandeAvancee(), donnees: textes.value });
+          if (n === demande) afficher(e.minutes, e.params, e.verdict, d.mo);
+        } catch (err) { info.textContent = err.message; info.classList.add('bad'); }
+      };
+      basculer = oui => {
+        avance = oui;
+        onglets.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 1) === oui)));
+        detail.hidden = !oui;
+        taille.parentElement.firstChild.textContent = oui ? 'Partir de la taille' : 'Sa taille';
+        calculer();
+      };
+      taille.onchange = () => { remplir(); calculer(); };
+      textes.onchange = calculer;
+      for (const s of Object.values(champs)) s.onchange = calculer;
+      remplir();
+      basculer(false);
+    }).catch(e => { info.textContent = e.message; info.classList.add('bad'); });
     const form = el('form', { className: 'new-form' }, el('label', {}, 'Son nom', nom), go);
     form.onsubmit = async ev => {
       ev.preventDefault();
       go.disabled = true;
       info.classList.remove('bad'); info.textContent = 'Démarrage…';
       try {
-        await api('/api/app/first', { nom: nom.value.trim(), teinte });
+        await api('/api/app/first', { nom: nom.value.trim(), teinte, taille: taille.value, donnees: textes.value, ...demandeAvancee() });
         ouvertCreation = false;
         suivre();
       } catch (e) { info.textContent = e.message; info.classList.add('bad'); go.disabled = false; }
@@ -70,8 +144,7 @@
       el('div', { className: 'new-head' }, plus, el('div', {},
         el('h2', { textContent: vide ? 'Crée ta première IA' : 'Créer une nouvelle IA' }),
         el('p', { className: 'helper', textContent: 'Elle part de zéro et apprend à écrire en lisant des textes, directement sur ton PC.' }))),
-      el('div', { className: 'home-stats' }, fait('30 min', 'd’entraînement environ'), fait('20 M', 'de paramètres'), fait('50 Mo', 'à télécharger si tu n’as pas de textes')),
-      couleur, form, info, ...(avis ? [verdict(avis)] : []));
+      mode, choix, detail, chiffres, couleur, form, info, etat);
     creation.replaceChildren(panneau);
     colorer(panneau, teinte);
     creation.dataset.etat = 'form';

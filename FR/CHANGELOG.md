@@ -16,6 +16,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 - **La lumière de l'accueil suit tes IA** : survole ou ouvre une IA et le fond, le logo, les boutons et leurs lueurs prennent sa couleur. Les écrans d'affinage et d'entraînement font pareil.
 - **L'entraînement continue quand tu fermes l'application** : la fenêtre et le chat sont retirés de la mémoire, il ne reste qu'une icône près de l'horloge. Clique dessus, ou rouvre WishAI, pour retrouver le même entraînement. Une notification te prévient quand l'IA est prête. « Arrêter et quitter », dans le menu de l'icône, enregistre d'abord l'IA.
 - **Un vrai bilan à la fin de l'entraînement** : courbe de progression, meilleur et pire moment, plus grand bond, premiers et derniers textes. Il s'ouvre pour chaque IA depuis sa carte. « Discuter avec lui » et « L'affiner (SFT) » sont juste à côté.
+- **Taille et textes au choix pour une nouvelle IA** : quatre tailles, n'importe quel fichier de `data/`. La durée est estimée pour ton PC et remplace les 30 minutes fixes.
+- **Modes simple et avancé** pour créer une IA : en avancé, tu règles couches, largeur, têtes, contexte, lot, dropout, vitesse d'apprentissage et nombre de lectures.
+- **Téléchargements de la bibliothèque réparés** : une deuxième source ne fait plus planter la combinaison, la page affiche le vrai résultat, et ton `data/data.txt` n'est plus écrasé.
+- **Filtres** : filtre par source et bouton « Tout » qui affiche les 109 jeux sans filtre.
+- **Licences** : seules les sources à licence connue se téléchargent ; le non commercial est réservé à l'usage personnel. Les crédits sont notés dans `data/CREDITS.md`. La plupart des sources de la bibliothèque se téléchargent enfin (elles étaient toutes refusées).
+- **Tout télécharger** : chaque carte affiche la taille et le nombre de mots maximum, avec un bouton pour tout prendre. Les lueurs suivent la couleur du logo.
+- **Logos des éditeurs** sur les cartes de la bibliothèque, redessinées comme le panneau d'une IA.
+- **Cartes qui se retournent** dans la bibliothèque : touche-en une pour savoir ce que c'est et ce que ton IA y apprend.
+- **Bibliothèque refaite** : même design que l'appli, état du téléchargement sur chaque carte, et un onglet « Mes textes » pour voir et supprimer tes fichiers.
 - **Bouton pause**, dans l'application et dans le menu de l'icône. La pause ne compte pas dans les 30 minutes.
 - **Menu de l'icône plus complet** : progression en direct, pause, arrêt, garder le PC éveillé ; puis bilan et chat quand l'IA est prête.
 - **Serveur de l'application plus léger** : environ 35 Mo de RAM au lieu de 480, car il ne charge plus PyTorch.

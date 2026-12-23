@@ -8,6 +8,7 @@ import atexit
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -17,7 +18,10 @@ import urllib.request
 
 import carte_mots
 import gestion_modeles as gm
+from core import estimation
+from core import licences
 from core import verdict as vd
+from core.presets import PRESETS
 
 ROOT = gm.ROOT
 SYS = os.path.join(ROOT, "system")
@@ -82,9 +86,48 @@ def modeles(_=None):
     return {"modeles": liste, "premier": _verdict_premier(gpu)}
 
 
-def _verdict_premier(gpu=None):
-    from core.presets import PRESETS
-    p = PRESETS["MINI"]
+def options(_=None):
+    """Ce qu'on peut choisir pour une nouvelle IA, avec la durée estimée de chaque combinaison."""
+    gpu = vd.carte_graphique() or ()
+    facteur = estimation.facteur_pc(gm.MODELES)
+    textes = estimation.sources() or [{"fichier": "", "mo": estimation.TELECHARGEMENT_MO}]
+    for t in textes:
+        t["minutes"] = {n: estimation.minutes(n, t["mo"], facteur) for n in estimation.TAILLES}
+    tailles = [{"id": n, "nom": nom, "verdict": _verdict_premier(gpu, n),
+                "params": vd.compter_params(PRESETS[n]["n_embd"], PRESETS[n]["n_layer"], 4000)}
+               for n, nom in estimation.TAILLES.items()]
+    for t in tailles:
+        t["reglages"] = {c: PRESETS[t["id"]][c] for c in estimation.CHOIX}
+    return {"tailles": tailles, "donnees": textes, "choix": estimation.CHOIX,
+            "lectures": estimation.LECTURES_CHOIX}
+
+
+def _choisi(d):
+    """(réglages avancés ou None, taille, nombre de lectures) d'une demande de l'application."""
+    d = d or {}
+    lectures = d.get("lectures", estimation.LECTURES)
+    if lectures not in estimation.LECTURES_CHOIX:
+        raise ValueError("Nombre de lectures invalide.")
+    if d.get("reglages") is not None:
+        return estimation.valider(d["reglages"]), "PERSO", lectures
+    taille = str(d.get("taille") or "MINI")
+    if taille not in estimation.TAILLES:
+        raise ValueError("Taille inconnue.")
+    return None, taille, lectures
+
+
+def estimer(d=None):
+    """Durée, taille et verdict mémoire des réglages avancés en cours de saisie."""
+    reglages, taille, lectures = _choisi(d)
+    p = reglages or PRESETS[taille]
+    donnees = str((d or {}).get("donnees") or "")
+    mo = next((s["mo"] for s in estimation.sources() if s["fichier"] == donnees), estimation.TELECHARGEMENT_MO)
+    return {"minutes": estimation.minutes(p, mo, estimation.facteur_pc(gm.MODELES), lectures),
+            "params": estimation.parametres(p), "verdict": _verdict_premier(taille=p)}
+
+
+def _verdict_premier(gpu=None, taille="MINI"):
+    p = PRESETS[taille] if isinstance(taille, str) else taille
     return vd.verdict(p["n_embd"], p["n_layer"], p["block_size"], p["batch_size"], gpu=gpu)
 
 
@@ -179,6 +222,36 @@ def enregistrer_dataset(d):
     return {"fichier": nom}
 
 
+def textes(_=None):
+    """Tous les fichiers de textes de data/, avec leur poids."""
+    fichiers = []
+    for dossier, _d, noms in os.walk(os.path.join(ROOT, "data")):
+        for nom in noms:
+            if nom.lower().endswith(".txt"):
+                chemin = os.path.join(dossier, nom)
+                fichiers.append({"fichier": os.path.relpath(chemin, ROOT).replace(os.sep, "/"),
+                                 "mo": round(os.path.getsize(chemin) / 1e6, 1)})
+    return {"fichiers": sorted(fichiers, key=lambda f: f["fichier"])}
+
+
+def supprimer_texte(d):
+    _libre()
+    fichier = str((d or {}).get("fichier", ""))
+    if fichier not in (f["fichier"] for f in textes()["fichiers"]):   # jamais un chemin venu d'ailleurs
+        raise ValueError("Fichier de textes introuvable.")
+    os.remove(os.path.join(ROOT, *fichier.split("/")))
+    return {"ok": True}
+
+
+def sources_info(_=None):
+    """Pour la bibliothèque : où trouver la taille de chaque jeu, et la place libre."""
+    import telecharger
+    infos = {cle: {"chemin": s.get("hf_path"), "config": s.get("hf_config"), "split": s.get("hf_split"),
+                   "max_mo": s.get("taille_max_mo")} for cle, s in telecharger.SOURCES.items()}
+    return {"sources": infos, "licences": {c: [l, licences.categorie(l)] for c, l in licences.table().items()},
+            "libre_mo": shutil.disk_usage(ROOT).free // 1_000_000}
+
+
 def _demarrer_moniteur():
     with open(os.path.join(SYS, "control.json"), "w", encoding="utf-8") as f:
         json.dump({"commande": "run", "timestamp": time.time()}, f)
@@ -230,7 +303,7 @@ def lancer_sft(d):
 
 
 def premier_modele(d=None):
-    """Crée une IA de zéro avec le réglage MINI."""
+    """Crée une IA de zéro, de la taille et avec les textes choisis."""
     global _genre, _nom, _dossier_neuf
     _libre()
     nom = str((d or {}).get("nom") or "quick").strip()
@@ -238,11 +311,21 @@ def premier_modele(d=None):
         raise ValueError("Nom invalide : lettres, chiffres, espaces, - et _ seulement.")
     if nom.lower() in (m["nom"].lower() for m in gm.lister()):      # Windows ignore la casse
         raise ValueError(f"Une IA « {nom} » existe déjà. Choisis un autre nom.")
-    _exiger(_verdict_premier())
+    reglages, taille, lectures = _choisi(d)
+    env = {"WISHAI_NOM": nom, "WISHAI_TAILLE": taille}
+    if reglages:
+        env["WISHAI_REGLAGES"] = json.dumps(reglages)
+        env["WISHAI_LECTURES"] = str(lectures)
+    donnees = str((d or {}).get("donnees") or "")
+    if donnees:
+        if donnees not in (s["fichier"] for s in estimation.sources()):
+            raise ValueError("Fichier de textes introuvable.")
+        env["WISHAI_DONNEES"] = os.path.join(ROOT, *donnees.split("/"))
+    _exiger(_verdict_premier(taille=reglages or taille))
     _dossier_neuf = not os.path.exists(os.path.join(gm.MODELES, nom))
     gm.choisir_teinte(nom, (d or {}).get("teinte"))
     _genre, _nom = "premier", nom
-    _lancer("train", [os.path.join(ROOT, "scripts", "quick.py")], "app_train.log", WISHAI_NOM=nom)
+    _lancer("train", [os.path.join(ROOT, "scripts", "quick.py")], "app_train.log", **env)
     return {"ok": True}
 
 
@@ -426,8 +509,10 @@ def arriere_plan(_=None):
     return {"ok": True}
 
 
-GET = {"/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/status": statut}
+GET = {"/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/status": statut,
+       "/api/app/options": options, "/api/app/texts": textes,
+       "/api/app/sources": sources_info}
 POST = {"/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
         "/api/app/sft": lancer_sft, "/api/app/first": premier_modele, "/api/app/stop": arreter,
-        "/api/app/pause": pause, "/api/app/resume": reprendre,
+        "/api/app/pause": pause, "/api/app/estimate": estimer, "/api/app/text-delete": supprimer_texte, "/api/app/resume": reprendre,
         "/api/app/chat": chat, "/api/app/background": arriere_plan, "/api/app/words": carte_mots.carte}

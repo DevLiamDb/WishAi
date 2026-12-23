@@ -467,6 +467,10 @@ def trouver_sources_donnees():
 
 def choisir_source_donnees(auto_select=False):
     """Propose à l'utilisateur de choisir parmi les sources trouvées."""
+    voulu = os.environ.get("WISHAI_DONNEES")     # fichier choisi dans l'application
+    if voulu and os.path.isfile(voulu):
+        return {"type": "dossier", "chemin": os.path.dirname(voulu), "fichiers": [voulu],
+                "taille_mo": os.path.getsize(voulu) / 1e6}
     sources = trouver_sources_donnees()
     if not sources:
         return None

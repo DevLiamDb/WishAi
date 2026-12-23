@@ -216,7 +216,7 @@ def afficher_sources_dispo(langue):
         print(f"    [{i+1}] {f:<40} {mo:.1f} Mo")
     return tailles
 
-def combiner_sources(langue=None):
+def combiner_sources(langue=None, auto=False):
     """Combine les sources en data/{langue}/data.txt avec proportions custom."""
     if not langue:
         print("\nLangue à combiner ?")
@@ -241,34 +241,38 @@ def combiner_sources(langue=None):
     print(f"    Total : {total:.1f} Mo")
     print(f"{'='*62}")
 
-    if len(fichiers) > 1:
-        print("\n  Proportions ? (Entrée = égales)")
-        print(f"  Tape {len(fichiers)} nombres séparés par espaces.")
-        print("  Ex: '70 30' → 70% source 1, 30% source 2")
-        prop_str = input("  > ").strip()
-        if not prop_str:
-            poids = [1.0] * len(fichiers)
-        else:
-            try:
-                poids = [float(x) for x in prop_str.split()]
-                if len(poids) != len(fichiers):
-                    print(f"❌ Il faut {len(fichiers)} valeurs.")
-                    return
-            except:
-                print("❌ Format invalide."); return
+    if auto:                       # téléchargement lancé sans personne pour répondre
+        # tout de chaque source (un fichier a toujours moins de caractères que d'octets)
+        chars_par_src = {f: os.path.getsize(os.path.join(sources_dir, f)) for f in fichiers}
     else:
-        poids = [1.0]
+        if len(fichiers) > 1:
+            print("\n  Proportions ? (Entrée = égales)")
+            print(f"  Tape {len(fichiers)} nombres séparés par espaces.")
+            print("  Ex: '70 30' → 70% source 1, 30% source 2")
+            prop_str = input("  > ").strip()
+            if not prop_str:
+                poids = [1.0] * len(fichiers)
+            else:
+                try:
+                    poids = [float(x) for x in prop_str.split()]
+                    if len(poids) != len(fichiers):
+                        print(f"❌ Il faut {len(fichiers)} valeurs.")
+                        return
+                except:
+                    print("❌ Format invalide."); return
+        else:
+            poids = [1.0]
 
-    print("\n  Taille totale du data.txt final (Mo) ? (0 = tout)")
-    try:
-        cible_mo = int(input("  Mo > ").strip() or "0")
-    except:
-        cible_mo = 0
+        print("\n  Taille totale du data.txt final (Mo) ? (0 = tout)")
+        try:
+            cible_mo = int(input("  Mo > ").strip() or "0")
+        except:
+            cible_mo = 0
 
-    cible_chars    = cible_mo * 1_000_000 if cible_mo > 0 else int(total * 1_000_000)
-    total_poids    = sum(poids)
-    chars_par_src  = {fichiers[i]: int(cible_chars * poids[i] / total_poids)
-                      for i in range(len(fichiers))}
+        cible_chars    = cible_mo * 1_000_000 if cible_mo > 0 else int(total * 1_000_000)
+        total_poids    = sum(poids)
+        chars_par_src  = {fichiers[i]: int(cible_chars * poids[i] / total_poids)
+                          for i in range(len(fichiers))}
 
     print(f"\n{'='*62}")
     print(f"  COMBINAISON → {output_file}")
@@ -293,7 +297,9 @@ def combiner_sources(langue=None):
             print(f"  ✅ {f}  ({chars_lus//1_000_000:.1f} Mo)")
 
     taille_finale = os.path.getsize(output_file) / 1_000_000
-    shutil.copy2(output_file, os.path.join(DATA_ROOT, "data.txt"))
+    principal = os.path.join(DATA_ROOT, "data.txt")
+    if not (auto and os.path.exists(principal)):     # ne pas remplacer tes textes sans demander
+        shutil.copy2(output_file, principal)
 
     print(f"\n{'='*62}")
     print(f"  ✅ data.txt combiné : {taille_finale:.1f} Mo")
@@ -1540,7 +1546,9 @@ if __name__ == "__main__":
         slug         = slug_source(src["nom"])
         output_file  = os.path.join(sources_dir, f"{slug}.txt")
         ok = telecharger_hf(src, output_file, args.mo * 1_000_000, "w")
-        if ok and args.combine:
-            combiner_sources(langue)
+        if not ok:
+            sys.exit(1)
+        if args.combine:
+            combiner_sources(langue, auto=True)
     else:
         main()

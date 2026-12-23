@@ -288,9 +288,19 @@ details[open] summary::after { transform: rotate(225deg); }
 .new-mark span { font: 700 3.4rem/1 Geist, sans-serif; color: #fff; translate: 0 -4%; -webkit-mask-image: linear-gradient(#000 40%, transparent 84%); mask-image: linear-gradient(#000 40%, transparent 84%); }
 .new-form { display: flex; align-items: flex-end; gap: 10px; }
 .new-form label { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: .82rem; color: var(--muted); }
-.new-form input { width: 100%; height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid transparent; background: #17181d; color: var(--text); font: 500 .95rem Geist, sans-serif; }
-.new-form input:focus { outline: none; border-color: var(--ia-vif); }
+.new-form input, .new-form select { width: 100%; min-width: 0; height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid transparent; background: #17181d; color: var(--text); font: 500 .95rem Geist, sans-serif; }
+.new-form input:focus, .new-form select:focus { outline: none; border-color: var(--ia-vif); }
 .new-form .pill { min-height: 46px; padding: 0 22px; }
+.new-mode { display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border-radius: 999px; background: #17181d; }
+.new-mode button { min-height: 40px; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 600 .85rem Geist, sans-serif; cursor: pointer; }
+.new-mode button[aria-pressed="true"] { background: var(--g-fill); color: #fff; }
+.new-reglages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+.new-reglages[hidden] { display: none; }
+.new-reglages label { display: grid; gap: 6px; align-content: start; min-width: 0; font-size: .82rem; color: var(--muted); }
+.new-reglages select { width: 100%; min-width: 0; height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid transparent; background: #17181d; color: var(--text); font: 500 .95rem Geist, sans-serif; }
+.new-reglages select:focus { outline: none; border-color: var(--ia-vif); }
+.new-reglages small { font-size: .72rem; line-height: 1.4; color: #8b8f9c; }
+@media (max-width: 640px) { .new-reglages { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pill:disabled { opacity: .45; cursor: default; }
 .new-info:empty { display: none; }
 .new-info.bad { color: #ff8a93; overflow-wrap: anywhere; }

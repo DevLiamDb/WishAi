@@ -90,6 +90,7 @@ from core import config_wizard as _wizard
 from core import data_pipeline as _data
 from core import checkpoints as _ckpt
 from core import verdict as _verdict
+from core import estimation as _estimation
 from core.reprise import CODE_ARRET_CRITIQUE as _CODE_ARRET_CRITIQUE
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -162,6 +163,8 @@ else:
 
 _data_dir   = os.path.dirname(DATA_SOURCE["chemin"])
 CACHE_FILE  = os.path.join(_data_dir, "bpe_cache.pt")
+if os.environ.get("WISHAI_DONNEES"):     # deux fichiers d'un même dossier : deux caches
+    CACHE_FILE = os.path.join(_data_dir, f"bpe_cache_{os.path.basename(DATA_SOURCE['fichiers'][0])}.pt")
 RELOAD_FLAG = os.path.join(_ROOT, "data", DATA_LANG, "reload_requested.flag") if DATA_LANG != "custom" else None
 _TEMP_DIR   = os.path.join(_ROOT, "TEMP")
 os.makedirs(_TEMP_DIR, exist_ok=True)
@@ -468,7 +471,15 @@ def choisir_duree():
         print(f"  ✅ Entraînement jusqu'à l'étape {max_iters:,} (au plus {hm})")
     return new_start
 
-if _QUICK_MODE:
+_TAILLE = os.environ.get("WISHAI_TAILLE")   # posé par l'application : la durée dépend des textes
+
+if _QUICK_MODE and _TAILLE:
+    max_iters = max(start_iter + 1, _estimation.etapes(
+        cfg, len(train_data), int(os.environ.get("WISHAI_LECTURES") or _estimation.LECTURES)))
+    log_data["hyperparams"]["max_iters"] = max_iters
+    log_data["mode"] = "selon les textes"
+    new_start_iter, _QUICK_DEADLINE = start_iter, None
+elif _QUICK_MODE:
     # Mode rapide : 30 minutes max, puis arrêt propre
     _QUICK_MAX_MINUTES = 30
     _QUICK_MAX_SEC     = _QUICK_MAX_MINUTES * 60

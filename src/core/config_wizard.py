@@ -512,11 +512,17 @@ def configurer_quick():
     print("="*62)
     device, gpu_nom, vram_go, ram_go, _ = _presets.verifier_pc()
     _prot.configurer_limites_memoire(vram_go, ram_go)
-    p = _presets.PRESETS["MINI"]
-    print(f"\n  Preset sélectionné : {p['emoji']} MINI — {p['nb_params_approx']} paramètres")
-    print(f"  {p['description']}")
+    taille = os.environ.get("WISHAI_TAILLE") or "MINI"
+    reglages = os.environ.get("WISHAI_REGLAGES")     # mode avancé de l'application
+    if reglages:
+        p = json.loads(reglages)
+        print(f"\n  Réglages personnalisés : {p}")
+    else:
+        p = _presets.PRESETS[taille]
+        print(f"\n  Preset sélectionné : {p['emoji']} {taille} — {p['nb_params_approx']} paramètres")
+        print(f"  {p['description']}")
     print(f"  (nom du modèle : {os.environ.get('WISHAI_NOM') or 'quick'})")
-    print("  (durée : 30 minutes max)")
+    print("  (durée : selon les textes)" if os.environ.get("WISHAI_TAILLE") else "  (durée : 30 minutes max)")
     print("="*62)
     return {
         "nom_modele"         : os.environ.get("WISHAI_NOM") or "quick",
@@ -535,5 +541,5 @@ def configurer_quick():
         "checkpoint_interval": 500,
         "eval_interval"      : 500,
         "eval_iters"         : 100,
-        "preset"             : "MINI",
+        "preset"             : taille,
     }
