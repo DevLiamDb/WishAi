@@ -15,6 +15,8 @@
   --md-sys-color-inverse-primary: var(--g-blue-deep);
 }
 
+a.nav-title { text-decoration: none; }
+
 /* Les mêmes liens qu'en haut de l'application */
 .appli { display: flex; gap: 4px; }
 .appli a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px;

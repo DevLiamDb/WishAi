@@ -68,7 +68,7 @@
       const mini = el('span', { className: 'lettre mini' }, el('b', { textContent: lettreDe(m.nom) }));
       mini.style.setProperty('--h', teintes.get(m.nom));
       return option({ visuel: mini, titre: m.nom, coche: m === base,
-        aide: (m.type === 'assistant' ? 'Assistant' : 'Texte') + (m.params ? ' · ' + fr(Math.round(m.params / 1e5) / 10) + ' M' : ''),
+        aide: (m.type === 'assistant' ? 'Assistant' : 'Remplisseur') + (m.params ? ' · ' + fr(Math.round(m.params / 1e5) / 10) + ' M' : ''),
         onclick: () => choisirBase(m) });
     }));
   }

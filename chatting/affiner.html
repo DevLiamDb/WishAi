@@ -40,7 +40,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .pill.danger { background: color-mix(in srgb, var(--red) 18%, #0f1013); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 55%, transparent); }
 
 .barre { display: flex; align-items: center; justify-content: space-between; margin-left: -12px; }
-.marque { font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; color: var(--ia-doux); }
+.marque { text-decoration: none; font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; color: var(--ia-doux); }
 .entete { display: flex; align-items: center; gap: 20px; margin: 22px 0 26px; }
 .entete h1 { font: 800 1.9rem/1.15 Geist, sans-serif; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .entete p { margin-top: 4px; color: var(--dim); max-width: 56ch; }
@@ -151,7 +151,7 @@ textarea::placeholder, input::placeholder { color: #7d818e; }
 <main class="wf-stagger">
   <nav class="barre" aria-label="WishAI">
     <a class="pill nu" href="../index.html#accueil">← Accueil</a>
-    <span class="marque">WishAI</span>
+    <a class="marque" href="../index.html#accueil" title="Retour à l’accueil">WishAI</a>
   </nav>
 
   <header class="entete">

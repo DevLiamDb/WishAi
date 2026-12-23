@@ -139,6 +139,8 @@
     };
     const plus = el('div', { className: 'new-mark' }, el('span', { textContent: '+' }));
     plus.setAttribute('aria-hidden', 'true');
+    // Le « + » devient l'initiale dès qu'on tape un nom
+    nom.addEventListener('input', () => { plus.firstChild.textContent = [...nom.value.trim()][0]?.toUpperCase() || '+'; });
     const couleur = palette(teinte, t => { teinte = t; colorer(panneau, t); });
     const panneau = el('section', { className: 'new-ai teinte' + (vide ? ' vide' : '') },
       el('div', { className: 'new-head' }, plus, el('div', {},
@@ -324,7 +326,7 @@
     return b;
   }
   function tuile(m, i, teinte, liste, detail) {
-    const type = m.type === 'assistant' ? 'Assistant' : 'Texte';
+    const type = m.type === 'assistant' ? 'Assistant' : 'Remplisseur';
     const taille = m.params ? fr(m.params / 1e6) + ' M' : m.mo + ' Mo';
     const t = el('div', { className: 'ai-tile teinte' });
     t.style.setProperty('--h', teinte);

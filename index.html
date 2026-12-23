@@ -81,6 +81,7 @@ button { border: 0; background: none; cursor: pointer; }
 /* Accueil façon tableau de gestion : barre, en-tête, résumé, puis les IA par section */
 .home-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .home-bar .wordmark { font-size: 1.4rem; }
+a.wordmark, a.brand { text-decoration: none; }
 .home-nav { display: flex; gap: 2px; margin-right: -12px; }
 .home-link { height: 40px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; color: #9a9da9; font-size: .85rem; text-decoration: none; white-space: nowrap;
   transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
@@ -351,7 +352,7 @@ details[open] summary::after { transform: rotate(225deg); }
 .ai-initial { position: absolute; left: 0; top: 0; width: var(--t); height: var(--t); pointer-events: none; }
 .ai-name, .ai-meta { position: relative; z-index: 1; text-shadow: 0 1px 8px #000a; max-width: 100%; transition: opacity 200ms cubic-bezier(.2, 0, 0, 1); pointer-events: none; }
 .ai-name { font-size: .85rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ai-meta { font-size: .66rem; color: rgba(255, 255, 255, .78); }
+.ai-meta { font-size: .6rem; white-space: nowrap; color: rgba(255, 255, 255, .78); }
 .ai-tile.open .ai-name, .ai-tile.open .ai-meta { opacity: 0; }
 /* Le bouton invisible qui couvre la tuile : ouvrir / refermer */
 .ai-hit { position: absolute; inset: 0; z-index: 2; border: 0; padding: 0; background: none; border-radius: inherit; cursor: pointer; }
@@ -440,7 +441,7 @@ details[open] summary::after { transform: rotate(225deg); }
 <div id="idle-screen" class="teinte">
   <div id="idle-inner">
     <header class="home-bar">
-      <div class="wordmark">WishAI</div>
+      <a class="wordmark" href="#accueil" title="Retour à l’accueil">WishAI</a>
       <nav class="home-nav" aria-label="Outils">
         <a class="home-link" href="web/library.html">Données</a>
         <a class="home-link" href="chatting/affiner.html">Affiner</a>
@@ -462,7 +463,7 @@ details[open] summary::after { transform: rotate(225deg); }
 
 <main id="dashboard" class="teinte" style="--h: 219">
   <nav class="appbar" aria-label="WishAI">
-    <span class="brand">WishAI</span>
+    <a class="brand" href="#accueil" title="Retour à l’accueil">WishAI</a>
     <button type="button" class="pill" id="go-home" hidden>Accueil</button>
     <a class="pill" href="web/library.html"><span class="ico ico-file" aria-hidden="true"></span>Données</a>
     <button type="button" class="pill tonal" id="pause-run" hidden>Mettre en pause</button>
