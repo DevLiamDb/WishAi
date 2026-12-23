@@ -19,6 +19,7 @@ device = 'cuda' if torch.cuda.is_available() else 'cpu'
 from model import REGLAGES_CHAT, WishAI_BPE, ConfigModele
 from core.safe_load import charger_checkpoint
 from protection import lire_nvidia
+import gestion_modeles
 from core.web_security import (
     requete_locale_ok, chemin_statique_ok, nom_modele_valide, chemin_dans,
 )
@@ -64,6 +65,23 @@ def _temp_gpu():
         _temp["lue"] = time.time()
         _temp["valeur"] = int(lire_nvidia("temperature.gpu") or 0)
     return _temp["valeur"]
+
+
+_un_chargement = threading.Lock()
+_voulu = []                              # la dernière IA demandée, pas encore chargée
+
+
+def _demander_modele(nom):
+    """Un seul chargement à la fois ; si plusieurs IA sont demandées, la dernière gagne."""
+    _voulu[:] = [nom]
+    _st["loading"] = True
+    threading.Thread(target=_charger_voulu, daemon=True).start()
+
+
+def _charger_voulu():
+    with _un_chargement:
+        if _voulu:
+            _charger_modele(_voulu.pop())
 
 
 def _charger_modele(nom):
@@ -181,6 +199,15 @@ def _lister_modeles():
 # Windows peut ne pas connaître .svg ; avec nosniff, un type absent bloque les icônes.
 mimetypes.add_type("image/svg+xml", ".svg")
 
+def _adresse_appli():
+    """Adresse de l'application (tableau de bord), ou None si elle n'a jamais été lancée."""
+    try:
+        with open(os.path.join(ROOT, "system", "dashboard_url.json"), encoding="utf-8") as f:
+            return f"http://localhost:{int(json.load(f)['port'])}/"
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def _statique_chat_ok(chemin):
     """Le chat ne sert que son interface (/chatting/...), rien d'autre."""
     return chemin_statique_ok(chemin) and urlparse(chemin).path.startswith("/chatting/")
@@ -229,6 +256,8 @@ class ChatHandler(SimpleHTTPRequestHandler):
                 "params":  sum(x.numel() for x in mdl.parameters()) if mdl else 0,
                 "device":  device,
                 "temp":    _temp_gpu(),
+                "couleurs": [{c: m[c] for c in ("nom", "teinte", "date")} for m in gestion_modeles.lister()],
+                "appli":   _adresse_appli(),
             })
         elif p in ("", "/"):
             self.send_response(302)
@@ -262,9 +291,7 @@ class ChatHandler(SimpleHTTPRequestHandler):
                 self._json({"error": "name manquant"}, 400); return
             if not nom_modele_valide(nom):
                 self._json({"error": "nom de modele invalide"}, 400); return
-            if _st["loading"]:
-                self._json({"status": "already_loading"}); return
-            threading.Thread(target=_charger_modele, args=(nom,), daemon=True).start()
+            _demander_modele(nom)
             self._json({"status": "loading", "name": nom})
 
         elif p == "/api/chat":

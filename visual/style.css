@@ -19,7 +19,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .haut::before { content: ""; position: fixed; inset: 0 0 auto; height: 96px; z-index: -1; background: linear-gradient(#000 45%, transparent); }
 .rond { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--tile); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); transition: background-color 200ms; }
 .rond:hover { background: #1e2027; }
-.lettre { flex: none; width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; border: 1px solid hsl(var(--h) 80% 72% / .22);
+.lettre { flex: none; width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center;
   background: radial-gradient(circle at 86% 4%, hsl(calc(var(--h) - 20) 100% 80% / .8), transparent 52%), radial-gradient(circle at 12% 18%, hsl(var(--h) 92% 62%), transparent 62%), radial-gradient(circle at 24% 104%, hsl(calc(var(--h) + 14) 85% 9%), transparent 70%), hsl(var(--h) 76% 34%); }
 .lettre b { font-size: 27px; font-weight: 800; line-height: 1; }
 .qui { min-width: 0; }

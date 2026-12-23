@@ -33,9 +33,11 @@ AI/
 │   └── protection.py   # Memory / temperature safety thresholds
 │
 ├── chatting/           # Web chat interface
-│   ├── index.html
-│   ├── style.css
-│   └── app.js
+│   ├── index.html      # Chat page (affiner.html: fine-tuning page)
+│   ├── chat/           # Chat only: chat.js and its styles
+│   ├── accueil/        # Home page script
+│   ├── affiner/        # Fine-tuning script
+│   └── commun/         # Shared by all pages: colours, icons, fonts, animations
 │
 ├── system/             # Runtime config files (auto-generated)
 ├── data/               # Training data (.txt)

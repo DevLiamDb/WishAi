@@ -1,4 +1,4 @@
-/* Fondus du dashboard (partagés avec effets.html) : opacité et petit déplacement, 600 ms : doux sans traîner */
+/* Fondus du dashboard : opacité et petit déplacement, 600 ms : doux sans traîner */
 @keyframes wf-up { from { opacity: 0; transform: translateY(8px); } }
 @keyframes wf-in { from { opacity: 0; } }
 

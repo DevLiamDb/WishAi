@@ -395,7 +395,7 @@
 
   // Les groupes voisins se réunissent deux par deux (méthode de Ward) jusqu'à une famille par couleur
   const NOMS_COULEURS = { blue: 'Bleu', green: 'Vert', yellow: 'Jaune', orange: 'Orange', red: 'Rouge', violet: 'Violet' };
-  function teinteDe(nom) {                         // teinte d'une couleur de chatting/couleurs.css
+  function teinteDe(nom) {                         // teinte d'une couleur de chatting/commun/couleurs.css
     const [r, v, b] = getComputedStyle(document.documentElement).getPropertyValue('--' + nom).trim().match(/[\da-f]{2}/gi).map(x => parseInt(x, 16) / 255);
     const max = Math.max(r, v, b), e = max - Math.min(r, v, b) || 1;
     return Math.round(60 * (max === r ? ((v - b) / e + 6) % 6 : max === v ? (b - r) / e + 2 : (r - v) / e + 4));

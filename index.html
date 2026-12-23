@@ -6,13 +6,13 @@
 <meta name="color-scheme" content="dark">
 <title>WishAI — Entraînement</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="chatting/geist.css">
-<link rel="stylesheet" href="chatting/icons.css">
-<link rel="stylesheet" href="chatting/states.css">
-<link rel="stylesheet" href="chatting/couleurs.css">
-<link rel="stylesheet" href="chatting/palette.css">
+<link rel="stylesheet" href="chatting/commun/geist.css">
+<link rel="stylesheet" href="chatting/commun/icons.css">
+<link rel="stylesheet" href="chatting/commun/states.css">
+<link rel="stylesheet" href="chatting/commun/couleurs.css">
+<link rel="stylesheet" href="chatting/commun/palette.css">
 <style>
-/* Mêmes jetons que le chat (chatting/gemini.css) */
+/* Mêmes jetons que le chat (chatting/chat/theme.css) */
 :root {
   color-scheme: dark;
   --g-blue: #4c8dff; --g-blue-soft: #8db4ff; --g-pale: #d7e3ff;
@@ -53,7 +53,7 @@ button { border: 0; background: none; cursor: pointer; }
 .switch:checked::after { transform: translateX(18px); background: #0b0c10; }
 
 /* ── Accueil : le dégradé du chat ── */
-/* Lumière de l'accueil : --lueur prend la teinte de l'IA survolée ou ouverte (modeles.js) */
+/* Lumière de l'accueil : --lueur prend la teinte de l'IA survolée ou ouverte (accueil/modeles.js) */
 @property --lueur { syntax: "<number>"; inherits: true; initial-value: 219; }
 #idle-screen {
   --h: var(--lueur);
@@ -282,7 +282,7 @@ details[open] summary::after { transform: rotate(225deg); }
 .new-ai .home-stat span { color: #8b8f9c; white-space: normal; }
 .new-head { display: flex; align-items: center; gap: 18px; }
 .new-head .helper { margin-top: 4px; max-width: 44ch; }
-.new-mark { flex: none; width: 84px; height: 84px; border-radius: 24px; display: grid; place-items: center; border: 1px solid hsl(var(--h) 80% 72% / .22);
+.new-mark { flex: none; width: 84px; height: 84px; border-radius: 24px; display: grid; place-items: center;
   background: radial-gradient(circle at 86% 4%, hsl(calc(var(--h) - 20) 100% 80% / .8), transparent 52%), radial-gradient(circle at 12% 18%, hsl(var(--h) 92% 62%), transparent 62%),
     radial-gradient(circle at 24% 104%, hsl(calc(var(--h) + 14) 85% 9%), transparent 70%), hsl(var(--h) 76% 34%); }
 .new-mark span { font: 700 3.4rem/1 Geist, sans-serif; color: #fff; translate: 0 -4%; -webkit-mask-image: linear-gradient(#000 40%, transparent 84%); mask-image: linear-gradient(#000 40%, transparent 84%); }
@@ -330,9 +330,9 @@ details[open] summary::after { transform: rotate(225deg); }
 @property --fa { syntax: "<length>"; inherits: false; initial-value: 999px; }
 @property --fb { syntax: "<length>"; inherits: false; initial-value: 1000px; }
 .ai-tile { position: relative; flex: none; width: var(--t); height: var(--t); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 12px 14px; text-align: left; color: #fff;
-  border: 1px solid hsl(var(--h) 80% 72% / .22); border-radius: 28px; overflow: hidden; background: #0b0c10; isolation: isolate;
+  border-radius: 28px; overflow: hidden; background: #0b0c10; isolation: isolate;
   animation: tile-in 520ms cubic-bezier(.2, 0, 0, 1) calc(var(--i) * 70ms) backwards;
-  transition: width 480ms cubic-bezier(.2, 0, 0, 1), height 480ms cubic-bezier(.2, 0, 0, 1), transform 220ms cubic-bezier(.2, 0, 0, 1), box-shadow 220ms cubic-bezier(.2, 0, 0, 1), border-color 480ms cubic-bezier(.2, 0, 0, 1); }
+  transition: width 480ms cubic-bezier(.2, 0, 0, 1), height 480ms cubic-bezier(.2, 0, 0, 1), transform 220ms cubic-bezier(.2, 0, 0, 1), box-shadow 220ms cubic-bezier(.2, 0, 0, 1); }
 /* Le dégradé de la tuile : plein quand elle est fermée, il se dissout vers la droite quand elle s'ouvre */
 .ai-tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--t); z-index: -1;
   background:
@@ -344,7 +344,6 @@ details[open] summary::after { transform: rotate(225deg); }
   -webkit-mask-image: linear-gradient(90deg, #000 var(--fa), transparent var(--fb)); mask-image: linear-gradient(90deg, #000 var(--fa), transparent var(--fb));
   transition: --fa 520ms cubic-bezier(.2, 0, 0, 1), --fb 520ms cubic-bezier(.2, 0, 0, 1); }
 .ai-tile.open::before { --fa: 36px; --fb: var(--t); }
-.ai-tile.open { border-color: hsl(var(--h) 60% 62% / .2); }
 .ai-tile:not(.open):hover { transform: translateY(-3px); box-shadow: 0 10px 24px -12px hsl(var(--h) 80% 55% / .75); }
 .ai-tile:not(.open):active { transform: scale(.97); }
 .ai-tile.open { grid-column: 1 / -1; width: 100%; height: 172px; }
@@ -433,8 +432,8 @@ details[open] summary::after { transform: rotate(225deg); }
 .model-form a { color: var(--ia-doux); }
 .pill.danger { background: color-mix(in srgb, var(--red) 22%, transparent); border: 1px solid var(--red); }
 </style>
-<link rel="stylesheet" href="chatting/fades.css">
-<link rel="stylesheet" href="chatting/niveaux.css">
+<link rel="stylesheet" href="chatting/commun/fades.css">
+<link rel="stylesheet" href="chatting/commun/niveaux.css">
 </head>
 <body>
 
@@ -750,10 +749,10 @@ details[open] summary::after { transform: rotate(225deg); }
   <div class="refresh-info">Dernière actualisation : <span id="last-ref">—</span></div>
 </main>
 
-<script src="chatting/vaporize.js"></script>
-<script src="chatting/states.js"></script>
-<script src="chatting/commun.js"></script>
-<script src="chatting/modeles.js"></script>
+<script src="chatting/commun/vaporize.js"></script>
+<script src="chatting/commun/states.js"></script>
+<script src="chatting/commun/commun.js"></script>
+<script src="chatting/accueil/modeles.js"></script>
 <script>
 // ─── AUTO-REDIRECT file:// → localhost ─────────────────────────────
 (function() {

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Affiner une IA — WishAI</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="geist.css">
-<link rel="stylesheet" href="states.css">
-<link rel="stylesheet" href="palette.css">
-<link rel="stylesheet" href="fades.css">
+<link rel="stylesheet" href="commun/geist.css">
+<link rel="stylesheet" href="commun/states.css">
+<link rel="stylesheet" href="commun/palette.css">
+<link rel="stylesheet" href="commun/fades.css">
 <style>
 :root {
   color-scheme: dark;
@@ -46,7 +46,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .entete p { margin-top: 4px; color: var(--dim); max-width: 56ch; }
 
 /* La tuile de l'IA, la même que sur l'accueil */
-.lettre { --t: 96px; position: relative; flex: none; width: var(--t); height: var(--t); border-radius: 24px; overflow: hidden; border: 1px solid hsl(var(--h) 80% 72% / .22);
+.lettre { --t: 96px; position: relative; flex: none; width: var(--t); height: var(--t); border-radius: 24px; overflow: hidden;
   display: grid; place-items: center; transition: background-color 300ms var(--ease);
   background:
     radial-gradient(circle at 86% 4%, hsl(calc(var(--h) - 20) 100% 80% / .8), transparent 52%),
@@ -204,8 +204,8 @@ textarea::placeholder, input::placeholder { color: #7d818e; }
   </form>
 </main>
 
-<script src="states.js"></script>
-<script src="commun.js"></script>
-<script src="affiner.js"></script>
+<script src="commun/states.js"></script>
+<script src="commun/commun.js"></script>
+<script src="affiner/affiner.js"></script>
 </body>
 </html>

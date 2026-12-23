@@ -199,7 +199,7 @@
     };
   }
 
-  // Dessine un état à l'instant t dans un canvas de 32 × 32 (aperçu agrandi d'effets.html)
+  // Dessine un état à l'instant t dans un canvas de 32 × 32
   const draw = (name, g, t) => { const k = 32 / KINDS[name].w; g.scale(k, k); KINDS[name].draw(g, t, KINDS[name].w); };
 
   window.WishState = { create, condenser, draw, kinds: Object.keys(KINDS) };

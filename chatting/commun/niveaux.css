@@ -1,4 +1,4 @@
-/* Lueur de niveau (dashboard et effets.html) : le même dégradé fondu que couleurs.html, dans la couleur de la gravité */
+/* Lueur de niveau (dashboard) : un dégradé fondu dans la couleur de la gravité */
 @property --lvl { syntax: '<color>'; inherits: false; initial-value: transparent; }
 
 #hero, .card, .lvl { position: relative; isolation: isolate; transition: --lvl 600ms ease-out, border-color 600ms ease-out;

@@ -1,4 +1,4 @@
-/* Icônes du dossier asset/, intégrées en data: URI.
+/* Icônes intégrées en data: URI.
    Raison : un masque CSS chargé depuis un fichier est bloqué quand la page est ouverte
    hors serveur (file://) ou si le type MIME est absent. Ici, plus aucune dépendance. */
 .ico { display: inline-block; background: currentColor; flex: none;

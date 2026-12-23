@@ -49,7 +49,7 @@ def _silencieux(fonction, *args, **kwargs):
 # ─────────────────────────────────────────────────────────────────────
 class TestWebSecurity(unittest.TestCase):
     def test_static_whitelist_allows_the_web_interfaces(self):
-        for chemin in ("/index.html", "/web/library.html", "/chatting/app.js",
+        for chemin in ("/index.html", "/web/library.html", "/chatting/chat/chat.js",
                        "/visual/visual.js", "/model/active.json",
                        "/model/monIA/log_active.json", "/src/datasets.json",
                        "/chatting/index.html?x=1"):

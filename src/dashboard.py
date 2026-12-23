@@ -45,8 +45,6 @@ class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
 # --- Garde en memoire les telechargements en cours ---
 _downloads_en_cours = {}
 
-# --- Etat du catalogue automatique ---
-_catalogue_status = {"state": "idle", "count": 0, "ts": 0}
 
 class WishAIHandler(SimpleHTTPRequestHandler):
 
@@ -93,8 +91,6 @@ class WishAIHandler(SimpleHTTPRequestHandler):
             self._json({"ok": True, "version": "wishai-2"})
         elif path == "/api/downloads":
             self._json(_downloads_en_cours)
-        elif path == "/api/catalogue/status":
-            self._json(_catalogue_status)
         elif path == "/api/events":
             self._handle_sse()
         elif path == "/api/models":
@@ -136,8 +132,6 @@ class WishAIHandler(SimpleHTTPRequestHandler):
                 self._error(415, "JSON attendu")
         elif path == "/api/download":
             self._handle_download(payload)
-        elif path == "/api/catalogue":
-            self._handle_catalogue(payload)
         else:
             self._error(404, "Route inconnue")
 
@@ -203,56 +197,6 @@ class WishAIHandler(SimpleHTTPRequestHandler):
 
         threading.Thread(target=run_dl, daemon=True).start()
         self._json({"status": "started", "dataset_id": dataset_id, "mo": mo})
-
-    # -- Handler catalogue automatique ---------------------------------------
-    def _handle_catalogue(self, payload=None):
-        global _catalogue_status
-
-        if _catalogue_status["state"] == "running":
-            self._json({"status": "already_running"})
-            return
-
-        limit = None
-        if payload:
-            try:
-                limit = int(payload.get("limit") or 0) or None
-            except (ValueError, TypeError):
-                limit = None
-
-        _catalogue_status = {"state": "running", "count": 0, "ts": time.time()}
-
-        def run_cat():
-            global _catalogue_status
-            try:
-                cmd = [sys.executable, os.path.join(SRC, "catalogue.py")]
-                if limit:
-                    cmd += ["--limit", str(limit)]
-                proc = subprocess.run(
-                    cmd,
-                    cwd=ROOT, capture_output=True, text=True,
-                    encoding="utf-8", errors="replace"
-                )
-                # Cherche "  OK: N nouveaux datasets ajoutes"
-                count = 0
-                for line in proc.stdout.splitlines():
-                    if "nouveaux datasets" in line:
-                        for token in line.split():
-                            try:
-                                count = int(token)
-                                break
-                            except ValueError:
-                                pass
-                        break
-                _catalogue_status = {
-                    "state": "done" if proc.returncode == 0 else "error",
-                    "count": count,
-                    "ts": time.time()
-                }
-            except Exception as e:
-                _catalogue_status = {"state": "error", "count": 0, "ts": time.time(), "err": str(e)}
-
-        threading.Thread(target=run_cat, daemon=True).start()
-        self._json({"status": "started"})
 
     # -- SSE : flux temps reel (logs + session + monitor) --------------------
     def _handle_sse(self):

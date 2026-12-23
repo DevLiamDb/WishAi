@@ -456,7 +456,9 @@ wishai/
 ├── system/             ← fichiers runtime (générés automatiquement, ne pas modifier)
 │   ├── control.json, session.json, tokenizer.json …
 ├── chatting/           ← interface de chat web
-│   ├── index.html, style.css, app.js
+│   ├── index.html (chat), affiner.html
+│   ├── chat/, accueil/, affiner/   ← propres à chaque page
+│   ├── commun/                     ← couleurs, icônes, polices, animations
 ├── src/                ← tous les scripts Python core
 │   ├── nanogpt_bpe.py  ← point d'entrée de l'entraînement (orchestre core/)
 │   ├── core/           ← boucle d'entraînement découpée en modules

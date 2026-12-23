@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
    WishAI Chat — boutons (une seule source)
-   Remplace les anciennes règles éparpillées dans style.css et gemini.css.
+   Remplace les anciennes règles éparpillées dans base.css et theme.css.
    Principe : les boutons sont mats. La lumière (lueur bleue sur les côtés)
    est réservée à ce qui est actif : envoi prêt, arrêt, onglet ou choix sélectionné.
    Mouvement : 140 à 260 ms, courbe cubic-bezier(.2,0,0,1), appui à 96 %.
@@ -16,8 +16,8 @@
   --b-tile-hover: #1b1c21;
   --b-rim: inset 0 0 0 1px rgba(255, 255, 255, .07);
   /* lumière d'activité : bleu à gauche, bleu pâle à droite */
-  --b-glow: inset 10px 0 10px -8px rgba(76, 141, 255, .95), inset -10px 0 10px -8px rgba(141, 180, 255, .85), inset 0 0 0 1px rgba(111, 160, 255, .26);
-  --b-glow-strong: inset 12px 0 12px -8px rgba(76, 141, 255, 1), inset -12px 0 12px -8px rgba(141, 180, 255, .95), inset 0 0 0 1px rgba(141, 180, 255, .4);
+  --b-glow: inset 10px 0 10px -8px color-mix(in srgb, var(--g-blue) 95%, transparent), inset -10px 0 10px -8px color-mix(in srgb, var(--g-blue-soft) 85%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--g-blue-soft) 26%, transparent);
+  --b-glow-strong: inset 12px 0 12px -8px color-mix(in srgb, var(--g-blue) 100%, transparent), inset -12px 0 12px -8px color-mix(in srgb, var(--g-blue-soft) 95%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--g-blue-soft) 40%, transparent);
 }
 
 /* ── Socle commun ─────────────────────────────────────────────── */
@@ -52,7 +52,7 @@
 /* Focus clavier : anneau bleu fin, décalé */
 .icon-btn:focus-visible, .icon-btn-tonal:focus-visible, .icon-btn-filled:focus-visible, .btn-text:focus-visible,
 .btn-text-inverse:focus-visible, .fab-ext:focus-visible, .btn-model:focus-visible, .tab:focus-visible,
-.seg-btn:focus-visible, .md-copy:focus-visible, .att-rm:focus-visible { outline: 2px solid #4c8dff; outline-offset: 2px; }
+.seg-btn:focus-visible, .md-copy:focus-visible, .att-rm:focus-visible { outline: 2px solid var(--g-blue); outline-offset: 2px; }
 .menu-item:focus-visible, .menu [role="option"]:focus-visible { outline: 0; }
 
 /* Zone cliquable élargie à 40 px pour les petits boutons (le visuel ne change pas) */
@@ -110,7 +110,7 @@
 /* Onde : une fois à l'envoi, en boucle lente pendant la génération */
 .icon-btn-filled::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-  border: 1.5px solid rgba(76, 141, 255, calc(.7 * var(--fx-i, 1)));
+  border: 1.5px solid color-mix(in srgb, var(--g-blue) calc(calc(.7 * var(--fx-i, 1)) * 100%), transparent);
 }
 .icon-btn-filled.ripple::after { animation: fx-ring calc(560ms / var(--fx-speed, 1)) var(--ease-out); }
 .icon-btn-filled.stopping::after { animation: fx-ring 1.8s var(--ease-out) infinite; }
@@ -124,7 +124,7 @@
 .app .fab-ext .ico { width: 18px; height: 18px; transition: color var(--b-med) var(--b-ease), transform 320ms var(--b-ease); }
 @media (hover: hover) and (pointer: fine) {
   .fab-ext:hover { background: var(--b-tile-hover); }
-  .fab-ext:hover .ico { color: #8db4ff; transform: rotate(-12deg); }
+  .fab-ext:hover .ico { color: var(--g-blue-soft); transform: rotate(-12deg); }
 }
 /* Menu réduit : un cercle parfait */
 .app.nav-collapsed .fab-ext { align-self: center; width: 44px; height: 44px; margin: 6px 0 10px; padding: 0; }
@@ -158,7 +158,7 @@
 }
 .btn-model.loading::after {
   inset: auto 14px 4px; height: 2px; border-radius: 2px;
-  background: linear-gradient(90deg, transparent, #8db4ff, transparent) -100% 0 / 50% 100% no-repeat; animation: ml-sweep 1.1s var(--ease-in-out) infinite;
+  background: linear-gradient(90deg, transparent, var(--g-blue-soft), transparent) -100% 0 / 50% 100% no-repeat; animation: ml-sweep 1.1s var(--ease-in-out) infinite;
 }
 @keyframes ml-sweep { to { background-position: 200% 0; } }
 @keyframes ml-text { to { background-position: 0 0; } }
@@ -167,12 +167,12 @@
 /* ── Boutons texte ────────────────────────────────────────────── */
 .btn-text {
   min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px;
-  border-radius: 999px; color: #8db4ff;
+  border-radius: 999px; color: var(--g-blue-soft);
 }
-@media (hover: hover) and (pointer: fine) { .btn-text:hover { color: #d7e3ff; } }
+@media (hover: hover) and (pointer: fine) { .btn-text:hover { color: var(--g-pale); } }
 .btn-text-inverse {
   height: 36px; min-width: 0; padding: 0 12px; display: inline-flex; align-items: center;
-  border-radius: 12px; color: #8db4ff;
+  border-radius: 12px; color: var(--g-blue-soft);
 }
 
 /* ── Menus (pièce jointe, modèles) ────────────────────────────── */
@@ -182,7 +182,7 @@
   border-radius: 14px; text-align: left; color: var(--b-text); cursor: pointer;
 }
 .menu-item .ico { color: var(--b-mute); transition: color var(--b-fast) var(--b-ease); }
-@media (hover: hover) and (pointer: fine) { .menu-item:hover .ico { color: #8db4ff; } }
+@media (hover: hover) and (pointer: fine) { .menu-item:hover .ico { color: var(--g-blue-soft); } }
 .menu [role="option"][aria-selected="true"] { background: #1d1f26; color: #fff; }
 .menu [role="option"][aria-selected="true"] .opt-sub { color: #b4b7c3; }
 
@@ -249,4 +249,4 @@
 @media (max-width: 839.98px) { .icon-btn.menu-btn { display: grid; } }
 .icon-btn-tonal.scroll-down { position: absolute; }
 .fx-cap .icon-btn.list-del { opacity: 1; }
-.menu [role="option"].opt-top[aria-selected="true"] { background: linear-gradient(100deg, rgba(31, 92, 255, .30), rgba(141, 180, 255, .10) 70%, transparent); }
+.menu [role="option"].opt-top[aria-selected="true"] { background: linear-gradient(100deg, rgba(31, 92, 255, .30), color-mix(in srgb, var(--g-blue-soft) 10%, transparent) 70%, transparent); }

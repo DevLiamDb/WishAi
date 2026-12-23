@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-//  WishAI Chat — app.js
+//  WishAI Chat — chat.js
 //  IndexedDB + streaming SSE (arrêt possible) + interface Material 3
 // ════════════════════════════════════════════════════════════════
 
@@ -52,7 +52,6 @@ function applySettingsToUI() {
   $('temp-s').value = settings.temp; $('tv').textContent = fmt1(settings.temp);
   $('len-s').value  = settings.len;  $('lv').textContent = settings.len;
   $('tech-sw').checked  = settings.tech;
-  $('theme-sw').checked = settings.light;
   paintSlider($('temp-s')); paintSlider($('len-s'));
   document.documentElement.dataset.theme = 'dark';   // le thème clair est retiré : un ancien réglage ne doit plus assombrir les animations
   $('app').classList.toggle('hide-tech', !settings.tech);
@@ -405,9 +404,20 @@ async function loadModel(name) {
   }
 }
 
+// La couleur de l'IA chargée et les liens vers l'application (mêmes règles que l'accueil)
+function suivreAppli(s) {
+  const h = s.couleurs && s.name ? Wish.couleurs(s.couleurs).get(s.name) : null;
+  document.documentElement.style.setProperty('--h', h || 219);
+  if (s.appli) {
+    for (const a of $('appli').querySelectorAll('a')) a.href = s.appli + a.dataset.page;
+    $('appli').hidden = false;
+  }
+}
+
 async function checkStatus() {
   try {
     const s = await apiFetch('/api/status');
+    suivreAppli(s);
     if (s.device) $('device-label').textContent = '100 % local · ' + String(s.device).toUpperCase();
 
     _gpuTemp = s.temp || 0;
@@ -1215,7 +1225,6 @@ function bindEvents() {
     paintSlider(e.target); saveSettings();
   });
   $('tech-sw').addEventListener('change', e => { settings.tech = e.target.checked; applySettingsToUI(); saveSettings(); });
-  $('theme-sw').addEventListener('change', e => { settings.light = e.target.checked; applySettingsToUI(); saveSettings(); });
   $('reset-settings').addEventListener('click', () => {
     settings = { ...DEFAULTS, fx: settings.fx };
     applySettingsToUI(); saveSettings();
