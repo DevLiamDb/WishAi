@@ -21,6 +21,9 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 - **Choose size and texts for a new AI**: four sizes, any text file in `data/`. The training time is estimated for your PC and replaces the fixed 30 minutes.
 - **Simple and advanced modes** to create an AI: advanced lets you set layers, width, heads, context, batch, dropout, learning rate and number of reads.
 - **Library downloads fixed**: a second source no longer crashes the merge, the page shows the real result, and your `data/data.txt` is no longer overwritten.
+- **CLI**: `download`, `train --size/--data`, `help`, clearer errors and status. Downloading non fr/en library sources no longer fails with "lang invalide".
+- **CLI**: `wishai` alone (everything, important first) and `wishai data` (list and search sources).
+- **Catalogue**: the library also lists the text sources found by `src/chercher_sources.py` (declared licences, unverified).
 - **Filters**: filter by publisher, and an "All" button showing every entry unfiltered.
 - **Licences**: only sources with a known licence can be downloaded; non-commercial ones are offered for personal use only. Credits are written to `data/CREDITS.md`. Downloading most library entries now works (they were all rejected).
 - **Download everything**: each card shows the maximum size and word count, with a "download all" button. Card glows follow the logo colour.

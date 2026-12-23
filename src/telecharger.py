@@ -12,6 +12,7 @@ import shutil
 import threading
 import unicodedata
 import requests
+from core import licences
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # langdetect (optionnel — améliore la détection de langue, ~2 Mo)
@@ -1434,6 +1435,10 @@ def _trouver_entree_datasets_json(dataset_id):
     for e in entrees:
         if e.get("id") == dataset_id:
             return e
+    for e in licences.catalogue():
+        if e.get("id") == dataset_id and not e.get("zenodo"):
+            return {"id": dataset_id, "nom": e["nom"], "raw_id": dataset_id,
+                    "hf_lang": e["lang"], "gated": e.get("compte", False)}
     return None
 
 

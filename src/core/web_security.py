@@ -26,6 +26,7 @@ HOTES_LOCAUX = ("localhost", "127.0.0.1", "[::1]", "::1")
 _STATIQUE_EXACT = {
     "/index.html",
     "/src/datasets.json",        # catalogue affiché par la bibliothèque
+    "/src/catalogue.json",       # les sources trouvées en plus
     "/system/session.json",      # détecté par le dashboard (nouvelle session)
     "/model/active.json",
 }

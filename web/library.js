@@ -222,7 +222,7 @@
   }
 
   // Une source sans licence connue n'est pas proposée
-  const licenceDe = d => infos.licences[d.cle];
+  const licenceDe = d => d.lic || infos.licences[d.cle];
   const CONDITIONS = { libre: 'Libre, en citant la source', partage: 'En citant la source, partage à l’identique', nc: 'Usage personnel seulement' };
 
   let tout = false;
@@ -233,7 +233,7 @@
     const q = $('recherche').value.trim().toLowerCase(), langue = $('langue').value, domaine = $('domaine').value, editeur = $('editeur').value;
     const permise = d => licenceDe(d) && (usage === 'perso' || licenceDe(d)[1] !== 'nc');
     // « Tout » : sans aucun filtre ; les sources non permises restent consultables, sans téléchargement
-    if (tout) return selection.map(d => permise(d) ? d : { ...d, telechargeable: false, bloquee: licenceDe(d) ? 'Usage personnel seulement : pas de téléchargement' : 'Licence non vérifiée : consultation seulement' });
+    if (tout) return selection.map(d => permise(d) ? d : d.bloquee ? { ...d, telechargeable: false } : { ...d, telechargeable: false, bloquee: licenceDe(d) ? 'Usage personnel seulement : pas de téléchargement' : 'Licence non vérifiée : consultation seulement' });
     return selection.filter(d => permise(d) && (!editeur || nomEditeur(d) === editeur) && (!q || `${d.nom} ${d.desc}`.toLowerCase().includes(q)) && (!langue || d.langue === langue) && (!domaine || d.domaine === domaine));
   }
 
@@ -289,7 +289,7 @@
     const noter = (etat, texte) => { etats.set(d.id, { etat, texte }); redessiner(d.id); };
     noter('cours', 'Téléchargement et préparation des textes…');
     try {
-      await api('/api/download', { usage, dataset_id: d.cle, mo: voulu || Math.max(1, parseInt(d.mo, 10) || 200), is_raw_hf: d.brut, lang: d.code });
+      await api('/api/download', { usage, dataset_id: d.cle, mo: voulu || Math.max(1, parseInt(d.mo, 10) || 200), is_raw_hf: d.brut, lang: ['fr', 'en'].includes(d.code) ? d.code : 'multi' });
       await attendreFin(d.cle);
       noter('ok', 'Téléchargé. Tu le retrouves dans « Mes textes ».');
       mesTextes();
@@ -359,7 +359,7 @@
     $('message').textContent = '';
     if (vue === 'textes') mesTextes();
   });
-  segment($('sources'), [['sel', 'Notre sélection'], ['hf', 'HuggingFace'], ['gh', 'GitHub']], 'sel', s => {
+  segment($('sources'), [['sel', 'Catalogue'], ['hf', 'HuggingFace'], ['gh', 'GitHub']], 'sel', s => {
     source = s;
     $('langue').hidden = $('domaine').hidden = $('editeur').hidden = $('tout').hidden = $('usage').hidden = s !== 'sel';
     chercher();
@@ -384,9 +384,23 @@
       return dessiner('Ouvre WishAI pour voir la bibliothèque.');
     }
     try { infos = await api('/api/app/sources'); } catch (e) { return dessiner(e.message); }
+    try {
+      const LANGUES = { fr: 'Français', en: 'Anglais', multi: 'Multilingue' };
+      const trouvees = await (await fetch('../src/catalogue.json', { cache: 'no-store' })).json();
+      selection = selection.concat(trouvees.map(e => {
+        const hf = !e.zenodo, classe = e.licence.split('-').includes('nc') ? 'nc' : /(-sa-|gfdl|odbl|sharing)/.test(e.licence) ? 'partage' : 'libre';
+        const bloquee = e.zenodo ? 'Sur Zenodo : à récupérer à la main' : e.douteux ? 'Droits douteux : consultation seulement' : '';
+        return { id: e.id, cle: e.id, editeur: hf ? e.id.split('/')[0] : 'Zenodo', nom: e.nom, desc: '', langue: LANGUES[e.lang], domaine: 'Non classé',
+          lien: hf ? 'https://huggingface.co/datasets/' + e.id : 'https://zenodo.org/records/' + e.id.split(':')[1],
+          mo: 200, brut: hf, code: e.lang, protege: !!e.compte, telechargeable: !bloquee, bloquee, lic: [e.licence, classe] };
+      }));
+    } catch { /* pas de catalogue : la sélection seule */ }
     options($('langue'), 'Toutes les langues', selection.map(d => d.langue));
     options($('domaine'), 'Tous les domaines', selection.map(d => d.domaine));
-    options($('editeur'), 'Toutes les sources', selection.map(nomEditeur));
+    // des milliers d'auteurs : on ne propose que la sélection et les plus présents
+    const combien = new Map();
+    for (const d of selection) combien.set(nomEditeur(d), (combien.get(nomEditeur(d)) || 0) + 1);
+    options($('editeur'), 'Toutes les sources', selection.filter(d => !d.lic || combien.get(nomEditeur(d)) >= 25).map(nomEditeur));
     dessiner();
     // Des téléchargements lancés avant d'arriver ici continuent : on les suit
     try {

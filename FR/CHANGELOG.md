@@ -19,6 +19,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 - **Taille et textes au choix pour une nouvelle IA** : quatre tailles, n'importe quel fichier de `data/`. La durée est estimée pour ton PC et remplace les 30 minutes fixes.
 - **Modes simple et avancé** pour créer une IA : en avancé, tu règles couches, largeur, têtes, contexte, lot, dropout, vitesse d'apprentissage et nombre de lectures.
 - **Téléchargements de la bibliothèque réparés** : une deuxième source ne fait plus planter la combinaison, la page affiche le vrai résultat, et ton `data/data.txt` n'est plus écrasé.
+- **CLI** : `download`, `train --size/--data`, `help`, erreurs et statut plus clairs. Les sources ni françaises ni anglaises ne sont plus refusées au téléchargement.
+- **CLI** : `wishai` seul (tout voir, l'essentiel d'abord) et `wishai data` (liste et recherche des sources).
+- **Catalogue** : la bibliothèque affiche aussi les sources de texte trouvées par `src/chercher_sources.py` (licences déclarées, non vérifiées).
 - **Filtres** : filtre par source et bouton « Tout » qui affiche les 109 jeux sans filtre.
 - **Licences** : seules les sources à licence connue se téléchargent ; le non commercial est réservé à l'usage personnel. Les crédits sont notés dans `data/CREDITS.md`. La plupart des sources de la bibliothèque se téléchargent enfin (elles étaient toutes refusées).
 - **Tout télécharger** : chaque carte affiche la taille et le nombre de mots maximum, avec un bouton pour tout prendre. Les lueurs suivent la couleur du logo.

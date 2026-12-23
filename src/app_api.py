@@ -248,7 +248,7 @@ def sources_info(_=None):
     import telecharger
     infos = {cle: {"chemin": s.get("hf_path"), "config": s.get("hf_config"), "split": s.get("hf_split"),
                    "max_mo": s.get("taille_max_mo")} for cle, s in telecharger.SOURCES.items()}
-    return {"sources": infos, "licences": {c: [l, licences.categorie(l)] for c, l in licences.table().items()},
+    return {"sources": infos, "licences": {c: [l, licences.categorie(l)] for c, l in licences.table(avec_catalogue=False).items()},
             "libre_mo": shutil.disk_usage(ROOT).free // 1_000_000}
 
 

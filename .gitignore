@@ -86,3 +86,4 @@ chatting/_backup_*/
 model/**/embeddings.json
 .claude/
 data/CREDITS.md
+data/recherche/
