@@ -1,65 +1,61 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WishAI — Visualisation des Embeddings</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte des mots — WishAI</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../chatting/geist.css">
+<link rel="stylesheet" href="../chatting/states.css">
+<link rel="stylesheet" href="../chatting/couleurs.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<canvas id="aurore" aria-hidden="true"></canvas>
+<canvas id="ciel" tabindex="0" role="application" aria-label="Carte des mots. Flèches pour se déplacer, plus et moins pour zoomer. Les groupes et la recherche donnent les mêmes informations en texte."></canvas>
 
-<div id="ui">
-  <div id="topbar">
-    <span id="title">WishAI · Embeddings</span>
-    <span class="sep">|</span>
-    <span id="info-step">Étape : —</span>
-    <span class="sep">·</span>
-    <span id="info-loss">val_loss : —</span>
-    <span class="sep">·</span>
-    <span id="info-count">— tokens</span>
+<header class="haut">
+  <a class="rond" href="../index.html#accueil" aria-label="Retour à l’accueil"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="lettre" aria-hidden="true"><b id="lettre"></b></div>
+  <div class="qui"><h1>Carte des mots</h1><label><span class="cache-visuel">IA affichée</span><select id="ia"></select></label></div>
+  <form id="chercher" role="search" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <input id="q" type="text" placeholder="Chercher un mot" aria-label="Chercher un mot" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="propositions">
+    <ul id="propositions" role="listbox" hidden></ul>
+  </form>
+  <dl id="infos" hidden></dl>
+</header>
 
-    <div id="filters">
-      <button class="filter-btn active" data-filter="all">Tous</button>
-      <button class="filter-btn" data-filter="words">🔤 Mots</button>
-      <button class="filter-btn" data-filter="numbers">🔢 Chiffres</button>
-      <button class="filter-btn" data-filter="special">⚡ Spéciaux</button>
-      <button class="filter-btn" data-filter="endword">&lt;/w&gt; Fins</button>
-      <button class="filter-btn" data-lines="toggle">🔗 Fils</button>
-      <button class="filter-btn active" data-action="separate">⛶ Séparer</button>
-    </div>
+<aside id="groupes" class="panneau" aria-label="Filtres et groupes de mots" hidden>
+  <div class="titre"><h2>Filtres</h2><button type="button" id="tout" hidden>Tout afficher</button></div>
+  <div id="familles" role="group" aria-label="Familles de mots"></div>
+  <div id="frequence" role="group" aria-label="Fréquence des mots">
+    <button type="button" data-f="0" aria-pressed="true">Tous</button><button type="button" data-f="1" aria-pressed="false">Courants</button><button type="button" data-f="2" aria-pressed="false">Moyens</button><button type="button" data-f="3" aria-pressed="false">Rares</button>
+  </div>
+  <p id="bilan" role="status"></p>
+  <div class="titre"><h2>Groupes</h2><span id="nb-groupes"></span></div>
+  <ul id="liste-groupes"></ul>
+</aside>
 
-    <input id="search" type="text" placeholder="🔍 Chercher…" autocomplete="off" spellcheck="false">
-    <button id="btn-reset-drag">↺ Reset</button>
-    <button id="btn-reload">↺</button>
-    <label id="file-label" for="file-input">📂</label>
-    <input id="file-input" type="file" accept=".json">
+<aside id="fiche" class="panneau" aria-label="Détail" hidden></aside>
+
+<div class="bas" id="bas" hidden>
+  <div class="barre-outils">
+    <button type="button" class="outil" id="b-groupes" aria-pressed="true">Filtres</button>
+    <button type="button" class="outil" id="b-liens" aria-pressed="true">Liens</button>
+    <button type="button" class="outil" id="b-noms" aria-pressed="true">Noms</button>
+    <button type="button" class="outil" id="b-hasard">Au hasard</button>
+  </div>
+  <div class="barre-outils">
+    <button type="button" class="outil carre" id="moins" aria-label="Réduire">−</button>
+    <button type="button" class="outil taux" id="recentrer" aria-label="Voir toute la carte">100 %</button>
+    <button type="button" class="outil carre" id="plus" aria-label="Agrandir">+</button>
   </div>
 </div>
 
-<div id="canvas-container" style="position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: auto;"></div>
-
-<div id="tooltip"></div>
-
-<div id="legend">
-  <div><span class="dot" style="background:#4db8cc;"></span>Mots</div>
-  <div><span class="dot" style="background:#c8a830;"></span>Chiffres</div>
-  <div><span class="dot" style="background:#c04060;"></span>Spéciaux</div>
-  <div><span class="dot" style="background:#e07820;"></span>Recherche</div>
-</div>
-
-<div id="hint">
-  Molette → zoom · Glisser → déplacer<br>
-  Survol → nom · Double-clic → recentrer
-</div>
-
-<div id="nodata">
-  <p>Aucun embedding chargé.<br>
-     Lance <b>python go.py</b> puis clique sur <b>↺</b>,<br>
-     ou ouvre un fichier <b>embeddings.json</b>.</p>
-</div>
-
+<div id="avis"></div>
+<script src="../chatting/states.js"></script>
+<script src="../chatting/commun.js"></script>
 <script src="visual.js"></script>
 </body>
 </html>

@@ -4,13 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WishAI — Tous les effets</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="geist.css">
 <link rel="stylesheet" href="states.css">
 <link rel="stylesheet" href="fades.css">
 <link rel="stylesheet" href="niveaux.css">
+<link rel="stylesheet" href="couleurs.css">
 <style>
-:root { --blue: #4c8dff; --soft: #8db4ff; --fill: linear-gradient(135deg, #1f5cff, #4c8dff 55%, #8db4ff); --ease-out: cubic-bezier(0.23,1,0.32,1); }
+:root { --soft: #8db4ff; --fill: linear-gradient(135deg, #1f5cff, #4c8dff 55%, #8db4ff); --ease-out: cubic-bezier(0.23,1,0.32,1); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #000; color: #ececf1; font: 15px/1.55 "Roboto Flex", Roboto, "Segoe UI", system-ui, sans-serif; padding: 24px 20px 64px; }
+body { background: #000; color: #ececf1; font: 15px/1.55 Geist, "Segoe UI", system-ui, sans-serif; padding: 24px 20px 64px; }
 main { max-width: 980px; margin: 0 auto; }
 h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
 h2 { font-size: 1.1rem; margin: 32px 0 12px; }
@@ -46,7 +49,7 @@ a { color: var(--soft); }
 <body>
 <main>
   <h1>Tous les effets</h1>
-  <p class="help">Un essai par effet, avec l’endroit où il sert. <a href="../dashboard.html">Retour au dashboard</a></p>
+  <p class="help">Un essai par effet, avec l’endroit où il sert. <a href="../index.html#accueil">Retour à l’accueil</a></p>
   <h2>Couleurs du dashboard</h2>
   <div class="grid" id="colors"></div>
   <section class="lvl" id="cycle" style="margin-top:12px;border:1px solid #2a2a2e;border-radius:24px;background:#121214;padding:32px 20px;text-align:center">
@@ -95,14 +98,15 @@ const idea = (name, where, label, draw) => [name, where, `<div style="display:fl
   frame(t0);
 }];
 
+const couleur = nom => getComputedStyle(document.documentElement).getPropertyValue('--' + nom).trim();   // couleurs.css
 const COLORS = [
-  ['Vert', '#22e67a', 'Tout va bien', 'Bon résultat, progrès, entraînement terminé'],
-  ['Jaune', '#ffd60a', 'À surveiller', 'Résultat moyen, l’erreur remonte, mémoire qui se remplit'],
-  ['Orange', '#ff7a00', 'Agir bientôt', 'Apprend par cœur, carte chaude'],
-  ['Rouge', '#ff3b4a', 'Arrêt ou pause', 'Mémoire presque pleine, surchauffe, entraînement sans réponse'],
-  ['Bleu', '#4c8dff', 'Information', 'Boutons, avancement, courbe « texte appris », modèle en apprentissage'],
-  ['Violet', '#a970ff', 'Deuxième courbe', 'Courbe « texte nouveau » et comparaison de modèles'],
-  ['Gris', '#8a8d99', 'Inactif', 'Aucun entraînement, texte secondaire'],
+  ['Vert', couleur('green'), 'Tout va bien', 'Bon résultat, progrès, entraînement terminé'],
+  ['Jaune', couleur('yellow'), 'À surveiller', 'Résultat moyen, l’erreur remonte, mémoire qui se remplit'],
+  ['Orange', couleur('orange'), 'Agir bientôt', 'Apprend par cœur, carte chaude'],
+  ['Rouge', couleur('red'), 'Arrêt ou pause', 'Mémoire presque pleine, surchauffe, entraînement sans réponse'],
+  ['Bleu', couleur('blue'), 'Information', 'Boutons, avancement, courbe « texte appris », modèle en apprentissage'],
+  ['Violet', couleur('violet'), 'Deuxième courbe', 'Courbe « texte nouveau » et comparaison de modèles'],
+  ['Gris', couleur('grey'), 'Inactif', 'Aucun entraînement, texte secondaire'],
 ];
 
 const SECTIONS = {
@@ -202,7 +206,7 @@ for (const [title, cards] of Object.entries(SECTIONS)) {
 }
 
 // Les mouvements viennent des vraies feuilles de style : une seule source
-Promise.all(['gemini.css', '../dashboard.html'].map(u => fetch(u).then(r => r.text()).catch(() => '')))
+Promise.all(['gemini.css', '../index.html'].map(u => fetch(u).then(r => r.text()).catch(() => '')))
   .then(files => {
     const frames = files.join('\n').match(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g) || [];
     document.head.append(h(`<style>${frames.join('\n')}</style>`));

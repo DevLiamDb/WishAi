@@ -304,8 +304,7 @@ if _dash_url:
     print(f"  ✅ Dashboard : {_dash_url}")
     webbrowser.open(_dash_url)
 else:
-    _html = os.path.join(ROOT, "dashboard.html")
-    print(f"  Dashboard : ouvre dashboard.html dans ton navigateur")
+    print("  Dashboard : ouvre index.html dans ton navigateur")
 
 time.sleep(1)
 

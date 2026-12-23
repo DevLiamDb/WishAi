@@ -10,6 +10,38 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 ## [Unreleased]
 
+### 🪟 Fine-tuning page and first AI
+
+- **Fine-tuning has its own page** (`chatting/affiner.html`): starting AI, examples (existing file, import or built-in editor), name, steps, live progress, stop and result. It replaces the small form on the home screen and the old `sft.html` page.
+- **Create an AI from the home screen**, with the name you want, even when you already have some. A welcome screen appears when there is none yet.
+- **Pick its colour** when you create or fine-tune an AI (six choices). The colour is kept when you rename it.
+- **The home light follows your AIs**: hover or open one and the background, the logo, the buttons and their glow take its colour. The fine-tuning and training screens do the same.
+- **Training goes on when you close the app**: the window and the chat are removed from memory, only an icon near the clock stays. Click it, or open WishAI again, to come back to the same training. A notification tells you when the AI is ready. "Arrêter et quitter" in the icon menu saves the AI first.
+- **A real report when training ends**: progress curve, best and worst moment, biggest leap, first and last texts. Open it for any AI from its card. "Discuter avec lui" and "L'affiner (SFT)" are right there.
+- **Pause button**, in the app and in the icon menu. The pause does not count in the 30 minutes.
+- **Fuller icon menu**: live progress, pause, stop, keep the PC awake; then report and chat once the AI is ready.
+- **Lighter app server**: about 35 MB of RAM instead of 480, because it no longer loads PyTorch.
+- **Word map** (`visual/`) rebuilt as a full-screen page: every whole word your AI knows is a point of light, close to the words the AI finds similar. Zoom, drag, search, groups in six colours, filters by family and by how common a word is, links between words, and a card for each word. Opens from each AI, works for fine-tuned models and needs no Internet. It replaces the old point cloud; training no longer writes `embeddings.json`.
+- Home page is now `index.html` (`/dashboard.html` still redirects to it).
+- When WishAI is not running, the pages say so and reconnect on their own, instead of showing "Failed to fetch".
+- **Fixed**: the training dashboard stayed at 0 % for fine-tuned models; a memory pause was shown as a frozen training.
+- **Fixed**: in the app, "Stop" lost the AI being created and left up to 250 MB of hidden files. It now saves the AI first; if there is nothing to save yet, the leftovers go to the Recycle Bin.
+- **Fixed**: the training screen only moved at each test. Progress, speed and pauses now update live, a safety stop is shown as a pause with what to do, and the remaining time no longer starts at "1s".
+- **Fixed**: after closing the app during a start, the next launch showed "Preparing data" although nothing was running.
+- **Fixed**: a stop asked while a fine-tuning was still loading was ignored.
+- **Fixed**: the chat could open half loaded ("No model loaded", broken layout) while the AI was loading.
+
+### 🟪 Models as tiles
+
+- Home screen: one colored square per model, with appearance animations.
+- **SFT settings**: batch up to 16 depending on the graphics card, learning rate 1e-4, number of steps chosen from the number of examples; shuffled and complete validation.
+- New example file `english_basics.json` (250 simple questions and answers).
+
+### 💬 Chat answers
+
+- **Fewer repetitions**: the chat now uses top-p (0.9) and a light repetition penalty (1.1).
+- **KV cache** during generation: about 3x faster on CPU, no measurable gain on GPU for current model sizes.
+
 ### 🧰 `wishai` command line
 
 - **One command for everything**: `wishai list | check | train | sft | chat | status | stop | rename | delete | bench`. `--json` and fixed exit codes for scripts and AI agents.
@@ -30,6 +62,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 ### 🎨 New design
 
+- **New font: Geist** (SIL OFL), bundled, works offline.
 - **Chat interface redesigned** (dark theme only): new message box, model menu, search window, collapsible sidebar and SVG icons. Deleted text dissolves into a mist of particles.
 - **Dashboard rebuilt in the same design**: one main status, the metrics, and a report that explains the state of the model and what to do in plain questions and answers. When no training is running, a home screen gives access to the dashboard, the library, the chat, and the effects page.
 - **One color rule**: green = all good, yellow = watch, orange = act soon, red = stop, blue = information. A soft glow highlights what needs attention.

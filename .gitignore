@@ -10,6 +10,8 @@ model/**/*.pt
 model/**/*.safetensors
 model/**/bpe_cache.pt
 model/**/log_active.json
+model/**/couleur.json
+model/**/carte_mots.json
 model/active.json
 
 # ── Tokenizer (généré par tokenizer.py) ─────────────────────────
@@ -69,6 +71,9 @@ tmp/
 *.tmp
 
 system/hf_token.txt
+system/pause
+system/stop
+system/sft_stop
 
 # Application Tauri
 app/target/

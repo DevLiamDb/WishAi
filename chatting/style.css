@@ -113,7 +113,7 @@
   --settings-w: 360px;
   --read-w: 760px;
 
-  --font: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font: Geist, "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 /* ── Échelle typographique ───────────────────────────────────── */
@@ -153,94 +153,6 @@ ul { margin: 0; padding: 0; list-style: none; }
   outline-offset: 2px;
 }
 
-/* Couche d'état (survol 8 %, focus/appui 10 %) */
-.icon-btn, .icon-btn-tonal, .icon-btn-filled, .btn-tonal, .btn-text, .btn-text-inverse,
-.fab-ext, .chip, .menu-item, .list-item, .meta-btn { position: relative; isolation: isolate; }
-.icon-btn::before, .icon-btn-tonal::before, .icon-btn-filled::before, .btn-tonal::before,
-.btn-text::before, .btn-text-inverse::before, .fab-ext::before, .chip::before,
-.menu-item::before, .list-item::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit;
-  background: currentColor; opacity: 0; z-index: -1;
-  transition: opacity var(--dur-short) var(--md-sys-motion-standard);
-}
-.icon-btn:hover::before, .icon-btn-tonal:hover::before, .icon-btn-filled:hover::before, .btn-tonal:hover::before,
-.btn-text:hover::before, .btn-text-inverse:hover::before, .fab-ext:hover::before, .chip:hover::before,
-.menu-item:hover::before, .list-item:hover::before { opacity: .08; }
-.icon-btn:focus-visible::before, .icon-btn-tonal:focus-visible::before, .icon-btn-filled:focus-visible::before,
-.btn-tonal:focus-visible::before, .btn-text:focus-visible::before, .btn-text-inverse:focus-visible::before,
-.fab-ext:focus-visible::before, .chip:focus-visible::before, .menu-item:focus-visible::before,
-.list-item:focus-visible::before,
-.icon-btn:active::before, .icon-btn-tonal:active::before, .icon-btn-filled:active::before, .btn-tonal:active::before,
-.btn-text:active::before, .btn-text-inverse:active::before, .fab-ext:active::before, .chip:active::before,
-.menu-item:active::before, .list-item:active::before { opacity: .10; }
-
-/* ── Boutons ──────────────────────────────────────────────────── */
-/* Bouton icône : cible 48 px, couche d'état de 40 px */
-.icon-btn {
-  width: 48px; height: 48px; display: grid; place-items: center; flex: none;
-  color: var(--md-sys-color-on-surface-variant); border-radius: var(--md-sys-shape-full);
-  background: transparent;
-}
-.icon-btn::before { inset: 4px; }
-.icon-btn:disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); cursor: default; }
-.icon-btn:disabled::before { opacity: 0; }
-
-.icon-btn-tonal {
-  width: 48px; height: 48px; display: grid; place-items: center; flex: none;
-  border-radius: var(--md-sys-shape-full);
-  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
-  box-shadow: var(--md-sys-elevation-2);
-}
-
-/* Bouton d'envoi : rempli ; devient un carré arrondi quand il sert à arrêter (moment expressif) */
-.icon-btn-filled {
-  width: 48px; height: 48px; display: grid; place-items: center; flex: none;
-  border-radius: var(--md-sys-shape-full);
-  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
-  transition: border-radius var(--dur-medium) var(--md-sys-motion-emphasized-decelerate),
-              background-color var(--dur-short) var(--md-sys-motion-standard);
-}
-.icon-btn-filled.stopping { border-radius: var(--md-sys-shape-medium); background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
-.icon-btn-filled:disabled {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); cursor: default;
-}
-.icon-btn-filled:disabled::before { opacity: 0; }
-
-.btn-tonal {
-  height: 40px; padding: 0 16px 0 20px; display: inline-flex; align-items: center; gap: 8px;
-  border-radius: var(--md-sys-shape-full);
-  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
-  max-width: 280px;
-}
-.btn-tonal span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.btn-text {
-  min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px;
-  border-radius: var(--md-sys-shape-full); color: var(--md-sys-color-primary);
-}
-.btn-text-inverse {
-  min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center;
-  border-radius: var(--md-sys-shape-full); color: var(--md-sys-color-inverse-primary);
-}
-
-/* Bouton d'action flottant étendu : une seule action dominante (nouvelle discussion) */
-.fab-ext {
-  height: 56px; margin: 8px 12px 16px; padding: 0 20px 0 16px;
-  display: flex; align-items: center; gap: 12px; align-self: flex-start;
-  border-radius: var(--md-sys-shape-large);
-  background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);
-  box-shadow: var(--md-sys-elevation-3);
-  transition: padding var(--dur-medium) var(--md-sys-motion-standard);
-}
-
-/* Puce : suggestion (jamais un bouton d'action principal) */
-.chip {
-  min-height: 32px; padding: 6px 16px; text-align: left;
-  border-radius: var(--md-sys-shape-small);
-  border: 1px solid var(--md-sys-color-outline); color: var(--md-sys-color-on-surface-variant);
-  font: 500 14px/20px var(--font); letter-spacing: .1px;
-}
 
 /* ── Structure : grille adaptative ────────────────────────────── */
 .app {
@@ -287,8 +199,6 @@ ul { margin: 0; padding: 0; list-style: none; }
   border-radius: var(--md-sys-shape-full); color: inherit;
 }
 .list-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.list-del { opacity: 0; margin-right: 4px; }
-.list-item-wrap:hover .list-del, .list-item-wrap:focus-within .list-del { opacity: 1; }
 .conv-empty { padding: 16px; color: var(--md-sys-color-on-surface-variant); }
 
 .nav-foot {
@@ -301,8 +211,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .app.nav-collapsed .conv-list,
 .app.nav-collapsed .nav-foot span { display: none; }
 .app.nav-collapsed .nav-head { justify-content: center; padding: 8px 0 0; }
-.app.nav-collapsed .fab-ext { align-self: center; margin: 8px 0 16px; padding: 0 16px; }
-.app.nav-collapsed .fab-ext span { display: none; }
 .app.nav-collapsed .nav-foot { justify-content: center; padding: 12px 0 16px; margin-top: auto; }
 
 /* ── Zone principale ──────────────────────────────────────────── */
@@ -343,16 +251,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .menu-up { top: auto; bottom: calc(100% + 4px); }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-.menu-item, .menu [role="option"] {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 16px; text-align: left;
-  color: var(--md-sys-color-on-surface); cursor: pointer; position: relative; isolation: isolate;
-}
-.menu [role="option"]::before {
-  content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; z-index: -1;
-}
-.menu [role="option"]:hover::before { opacity: .08; }
-.menu [role="option"]:focus-visible::before { opacity: .10; }
-.menu [role="option"][aria-selected="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .menu [role="option"] .opt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .menu [role="option"] .opt-sub { color: var(--md-sys-color-on-surface-variant); }
 .menu [role="option"][aria-selected="true"] .opt-sub { color: inherit; }
@@ -522,8 +420,6 @@ ul { margin: 0; padding: 0; list-style: none; }
   .app.nav-modal-open .nav { transform: none; visibility: visible; transition-delay: 0s; }
   .app.nav-collapsed .nav-title, .app.nav-collapsed .search, .app.nav-collapsed .conv-list { display: revert; }
   .app.nav-collapsed .nav-foot span { display: revert; }
-  .app.nav-collapsed .fab-ext { align-self: flex-start; margin: 8px 12px 16px; padding: 0 20px 0 16px; }
-  .app.nav-collapsed .fab-ext span { display: revert; }
   .app.nav-collapsed .nav-head { justify-content: flex-start; padding: 8px 8px 0; }
   .app.nav-collapsed .nav-foot { justify-content: flex-start; padding: 12px 24px 16px; margin-top: 0; }
   #nav-toggle { display: none; }

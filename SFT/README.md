@@ -56,5 +56,5 @@ et de test rapide pour vérifier que tout fonctionne.
 - Pas de wizard interactif avancé (reprise de session, presets) —
   juste les questions essentielles.
 - Pas de DPO / RLHF — uniquement du SFT pour l'instant.
-- Pas encore branché sur le dashboard temps réel (`dashboard.html`) —
-  la progression s'affiche dans le terminal et dans `log_active.json`.
+- Pas d'exemple de texte pendant l'affinage : le tableau de bord (`index.html`)
+  montre la progression et les courbes, mais pas ce que le modèle écrit.

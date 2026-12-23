@@ -16,7 +16,7 @@ sys.path.insert(0, SRC)
 
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
 
-from model import WishAI_BPE, ConfigModele
+from model import REGLAGES_CHAT, WishAI_BPE, ConfigModele
 from core.safe_load import charger_checkpoint
 from protection import lire_nvidia
 from core.web_security import (
@@ -32,6 +32,7 @@ _gen_lock = threading.Lock()
 
 
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
+    request_queue_size = 128   # 5 par défaut : une page qui demande 12 fichiers était à moitié refusée
     daemon_threads = True
 
     def handle_error(self, request, client_address):
@@ -300,7 +301,6 @@ class ChatHandler(SimpleHTTPRequestHandler):
                 enc          = _st["encoder"]
                 decode_token = _st["decode_token"]
                 sft          = _st["sft_tokens"]
-                bs           = _st["hp"]["block_size"]
                 if mdl is None:
                     emit({"error": "Aucun modele charge", "done": True})
                     return
@@ -314,17 +314,8 @@ class ChatHandler(SimpleHTTPRequestHandler):
                 end_id = sft["end"] if sft is not None else None
 
                 with torch.no_grad():
-                    for _ in range(max_tokens):
-                        ctx       = idx[:, -bs:]
-                        logits, _ = mdl(ctx)
-                        logits    = logits[:, -1, :] / temperature
-                        probs     = F.softmax(logits, dim=-1)
-                        next_t    = torch.multinomial(probs, num_samples=1)
-                        next_id   = next_t[0].item()
-                        if end_id is not None and next_id == end_id:
-                            break
-                        idx       = torch.cat((idx, next_t), dim=1)
-                        tok_text  = decode_token(next_id)
+                    for next_t in mdl.flux(idx, max_tokens, temperature, fin=end_id, **REGLAGES_CHAT):
+                        tok_text = decode_token(next_t[0].item())
                         if tok_text and not emit({"token": tok_text, "done": False}):
                             return   # client deconnecte : on arrete de calculer
 

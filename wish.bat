@@ -34,7 +34,7 @@ echo   ./wish quick     Entrainement rapide (zero config)
 echo   ./wish config    Gestion des modeles et donnees
 echo   ./wish export    Exporter un modele (GGUF / ONNX)
 echo   ./wish serve     Serveur local (dashboard / library)
-echo   ./wish visual    Visualiseur d'embeddings (serveur local securise)
+echo   ./wish visual    Carte des mots d'une IA
 echo   ./wish token     Reinitialise et reentrainer le tokenizer BPE
 echo   ./wish repair    Verifie et repare les dependances cassees
 echo   ./wish logs      Affiche les derniers logs du bot

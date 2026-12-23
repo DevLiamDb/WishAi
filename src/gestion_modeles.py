@@ -42,6 +42,25 @@ def _dossier(nom):
     return chemin
 
 
+TEINTES = (190, 212, 234, 256, 278, 300)      # les mêmes que dans chatting/commun.js
+
+
+def teinte(nom):
+    """Couleur choisie pour cette IA, ou None : la page en attribue une."""
+    t = (_lire_json(os.path.join(MODELES, nom, "couleur.json")) or {}).get("teinte")
+    return t if t in TEINTES else None
+
+
+def choisir_teinte(nom, valeur):
+    if valeur is None:
+        return
+    if type(valeur) is not int or valeur not in TEINTES:
+        raise ValueError("Couleur inconnue.")
+    dossier = _dossier(nom)
+    os.makedirs(dossier, exist_ok=True)
+    _ecrire_json(os.path.join(dossier, "couleur.json"), {"teinte": valeur})
+
+
 def lister():
     res = []
     for nom in sorted(os.listdir(MODELES)) if os.path.isdir(MODELES) else []:
@@ -61,6 +80,7 @@ def lister():
             "params": (log.get("hyperparams") or {}).get("nb_params"),
             "erreur": steps[-1].get("val_loss") if steps else None,
             "date": int(os.path.getmtime(poids)),
+            "teinte": teinte(nom),
         })
     return res
 

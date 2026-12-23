@@ -24,7 +24,7 @@ HOTES_LOCAUX = ("localhost", "127.0.0.1", "[::1]", "::1")
 
 # Fichiers exacts servis par le dashboard (chemins URL, sans paramètres)
 _STATIQUE_EXACT = {
-    "/dashboard.html",
+    "/index.html",
     "/src/datasets.json",        # catalogue affiché par la bibliothèque
     "/system/session.json",      # détecté par le dashboard (nouvelle session)
     "/model/active.json",
@@ -34,7 +34,7 @@ _STATIQUE_PREFIXES = ("/web/", "/visual/", "/chatting/")
 # Fichiers de données par modèle lus par les interfaces
 _MODELE_FICHIERS = re.compile(
     r"^/model/[\w\-][\w.\- ]{0,63}/"
-    r"(log_active|insights|embeddings)\.json$"
+    r"(log_active|insights)\.json$"
 )
 _EXT_STATIQUES = {
     ".html", ".css", ".js", ".json", ".png", ".jpg", ".jpeg", ".svg",

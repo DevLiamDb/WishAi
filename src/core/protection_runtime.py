@@ -21,6 +21,7 @@ _ROOT_DIR = os.path.dirname(_SRC_DIR)
 _SYS_DIR  = os.path.join(_ROOT_DIR, "system")
 
 CONTROL_FILE = os.path.join(_SYS_DIR, "control.json")
+FICHIER_PAUSE = os.path.join(_SYS_DIR, "pause")   # présent : l'utilisateur a demandé une pause
 
 sys.path.insert(0, _SRC_DIR)
 from protection import (
@@ -241,6 +242,41 @@ def check_securite(log_data, log_file):
     return True
 
 
+temps_pause = 0.0      # secondes passées en pause demandée, à retirer des durées
+_DEMARRAGE = psutil.Process().create_time()
+
+
+def _pause_demandee():
+    try:
+        return os.path.getmtime(FICHIER_PAUSE) >= _DEMARRAGE   # plus vieux : reste d'un autre entraînement
+    except OSError:
+        return False
+
+
+def _attendre_reprise(log_data, log_file):
+    """Pause demandée par l'utilisateur : rien ne calcule, jusqu'à la reprise ou l'arrêt."""
+    global temps_pause
+    debut, avant, ecrit = time.time(), log_data.get("status"), 0
+
+    def noter(statut):
+        log_data["status"], log_data["last_update"] = statut, time.time()
+        try:
+            with open(log_file, "w", encoding="utf-8") as f:
+                json.dump(log_data, f, ensure_ascii=False)
+        except OSError:
+            pass
+
+    print("\n⏸️  PAUSE demandée")
+    while _pause_demandee() and not _stop_check():
+        if time.time() - ecrit > 60:            # l'écran sait ainsi que le programme est toujours là
+            noter("pause_voulue")
+            ecrit = time.time()
+        time.sleep(0.5)
+    noter(avant)
+    temps_pause += time.time() - debut
+    print("   ▶️  Reprise")
+
+
 def verifier_periodiquement(log_data, log_file, intervalle_s=5.0):
     """
     Appelle check_securite() au plus une fois toutes les `intervalle_s` secondes.
@@ -250,6 +286,8 @@ def verifier_periodiquement(log_data, log_file, intervalle_s=5.0):
     Retourne True (continuer) ou False (arrêt critique demandé).
     """
     global _derniere_verif
+    if _pause_demandee():
+        _attendre_reprise(log_data, log_file)
     maintenant = time.time()
     if maintenant - _derniere_verif < intervalle_s:
         return True

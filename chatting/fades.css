@@ -13,7 +13,7 @@
 :is(#idle-inner, #dashboard, .pane, .wf-stagger) > :nth-child(n+5) { animation-delay: 360ms; }
 
 /* Ce qui apparaît (alerte, bandeau de fin, détail déplié) se fond */
-#hero-alert:not([hidden]), .alertbox.on, #done-banner.show, details[open] > :not(summary) { animation: wf-in 600ms ease-out backwards; }
+#hero-alert:not([hidden]), .alertbox.on, details[open] > :not(summary) { animation: wf-in 600ms ease-out backwards; }
 
 @media (prefers-reduced-motion: reduce) {
   #idle-screen:not(.hidden) #idle-inner > *, #dashboard.show > *, .pane:not([hidden]) > *, .wf-stagger > * { animation-name: wf-in; }

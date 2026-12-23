@@ -126,7 +126,7 @@ def mode_terminal():
     print(f"\n  → Chargement de {nom}...\n")
 
     # ── Chargement ───────────────────────────────────────────────
-    from model import WishAI_BPE, ConfigModele
+    from model import REGLAGES_CHAT, WishAI_BPE, ConfigModele
 
     from core.safe_load import charger_checkpoint
     try:
@@ -225,15 +225,9 @@ def mode_terminal():
                 ids = [sft_tokens["prompt"]] + ids + [sft_tokens["response"]]
                 idx_t = torch.tensor([ids], dtype=torch.long, device=device)
                 gen_ids = []
-                for _ in range(nb_tokens):
-                    ctx = idx_t[:, -cfg.block_size:]
-                    logits, _ = modele(ctx)
-                    probs = torch.softmax(logits[:, -1, :] / temperature, dim=-1)
-                    next_t = torch.multinomial(probs, num_samples=1)
+                for next_t in modele.flux(idx_t, nb_tokens, temperature,
+                                          fin=sft_tokens["end"], **REGLAGES_CHAT):
                     next_id = next_t[0].item()
-                    if next_id == sft_tokens["end"]:
-                        break
-                    idx_t = torch.cat((idx_t, next_t), dim=1)
                     if next_id not in sft_tokens["specials"]:
                         gen_ids.append(next_id)
                 texte = decoder(gen_ids)
@@ -243,7 +237,8 @@ def mode_terminal():
                     if ids
                     else torch.zeros((1, 1), dtype=torch.long, device=device)
                 )
-                sortie = modele.generer(idx_t, max_nouveaux_tokens=nb_tokens, temperature=temperature)
+                sortie = modele.generer(idx_t, max_nouveaux_tokens=nb_tokens,
+                                        temperature=temperature, **REGLAGES_CHAT)
                 texte  = decoder(sortie[0].tolist())
 
         # Coupe à la dernière phrase complète

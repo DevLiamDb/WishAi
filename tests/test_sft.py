@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import torch
 
@@ -30,6 +31,20 @@ def _mini_tokenizer():
     )
     tok.ajouter_tokens_speciaux(sft_pipeline.SPECIAL_TOKENS)
     return tok
+
+
+class TestArretDemande(unittest.TestCase):
+    def test_demande_pendant_le_chargement(self):
+        with tempfile.TemporaryDirectory() as d:
+            chemin = os.path.join(d, "sft_stop")
+            with mock.patch.object(sft_train, "FICHIER_STOP", chemin):
+                sft_train._oublier_vieil_arret()          # rien à effacer : pas d'erreur
+                open(chemin, "w").close()
+                sft_train._oublier_vieil_arret()
+                self.assertTrue(os.path.exists(chemin))
+                os.utime(chemin, (0, 0))                  # reste d'un ancien lancement
+                sft_train._oublier_vieil_arret()
+                self.assertFalse(os.path.exists(chemin))
 
 
 class TestSFTPipeline(unittest.TestCase):

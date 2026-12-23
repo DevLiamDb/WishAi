@@ -17,7 +17,7 @@ COMMENT UTILISER CE PROJET (dans l'ordre) :
     python nanogpt_bpe.py
 
   Étape 4 — Surveille l'entraînement en direct
-    Ouvre dashboard.html dans ton navigateur
+    Ouvre index.html dans ton navigateur
     (sous VS Code : clic droit → "Open with Live Server")
 
   Étape 5 — Parle avec ton IA !
@@ -527,6 +527,7 @@ print("="*62 + "\n")
 debut        = time.time()
 LOG_INTERVAL = 50      # fréquence de mise à jour du log pour le dashboard
 _dernier_log = time.time()
+_iter_log    = new_start_iter   # étape de la dernière mesure de vitesse
 
 with open(LOG_FILE, "w", encoding="utf-8") as f:
     json.dump(log_data, f, ensure_ascii=False)
@@ -579,7 +580,8 @@ try:
     _sig.signal(_sig.SIGTERM, _stop_handler)   # go.py peut demander un arrêt propre
 except (ValueError, OSError, AttributeError):
     pass
-_prot.set_stop_check(lambda: _stop_demande)    # Ctrl+C interrompt aussi une pause protection
+# Ctrl+C et « wishai stop » interrompent aussi une pause protection
+_prot.set_stop_check(lambda: _stop_demande or os.path.exists(_FICHIER_STOP))
 
 # ================================================================
 #  BOUCLE D'ENTRAÎNEMENT PRINCIPALE
@@ -593,15 +595,20 @@ for iteration in range(new_start_iter, max_iters):
     # ── Mise à jour du log toutes les LOG_INTERVAL étapes ────────
     #    (pour que le dashboard se rafraîchisse en temps réel)
     if iteration % LOG_INTERVAL == 0 and iteration > 0:
-        maintenant    = time.time()
+        maintenant    = time.time() - _prot.temps_pause
         duree_segment = max(maintenant - _dernier_log, 1e-6)
-        vitesse       = round(LOG_INTERVAL / duree_segment, 2)
-        restant       = (max_iters - iteration) / vitesse if vitesse > 0 else 0
+        faites        = iteration - _iter_log
+        if faites > 0:              # rien à mesurer au tout premier passage
+            vitesse = round(faites / duree_segment, 2)
+            log_data["vitesse_its"]  = vitesse
+            restant = (max_iters - iteration) / max(vitesse, 0.01)
+            if _QUICK_DEADLINE:     # la durée demandée arrête tout, même s'il reste des étapes
+                restant = min(restant, max(0, _QUICK_DEADLINE - maintenant))
+            log_data["eta_secondes"] = round(restant)
         _dernier_log  = maintenant
+        _iter_log     = iteration
 
         log_data["iteration_courante"] = iteration
-        log_data["vitesse_its"]        = vitesse
-        log_data["eta_secondes"]       = round(restant)
         log_data["progression"]        = round(iteration / max_iters * 100, 1)
         log_data["temp_gpu"]           = _prot.lire_temp_gpu()
         log_data["memoire"]            = _prot.get_memoire()
@@ -614,7 +621,7 @@ for iteration in range(new_start_iter, max_iters):
     # ── Évaluation (toutes les eval_interval étapes) ─────────────
     if iteration % eval_interval == 0 or iteration == max_iters - 1:
         pertes = estimer_perte()
-        ecoul  = time.time() - debut
+        ecoul  = time.time() - debut - _prot.temps_pause
         perp   = round(math.exp(pertes['val'].item()), 2)
         gap    = round(pertes['val'].item() - pertes['train'].item(), 4)
 
@@ -655,32 +662,6 @@ for iteration in range(new_start_iter, max_iters):
 
         with open(LOG_FILE, "w", encoding="utf-8") as f:
             json.dump(log_data, f, ensure_ascii=False)
-
-        # ── Export embeddings pour le visualiseur (visual/index.html) ──
-        try:
-            import numpy as _np
-            _w = _ckpt.modele_brut(modele).token_embedding.weight.detach().cpu().float().numpy()
-            # PCA 2D rapide (< 5ms pour 4000×64)
-            _X   = _w - _w.mean(axis=0)
-            _cov = _np.cov(_X.T)
-            _val, _vec = _np.linalg.eigh(_cov)
-            _top2 = _np.argsort(_val)[::-1][:2]
-            _proj = (_X @ _vec[:, _top2]).tolist()
-            _vocab = [tok.id_vers_token.get(i, f"<{i}>") for i in range(len(_proj))]
-            _emb_json = {
-                "step"      : iteration,
-                "val_loss"  : round(pertes['val'].item(), 4),
-                "n_embd"    : n_embd,
-                "vocab_size": len(_vocab),
-                "updated"   : time.strftime("%Y-%m-%d %H:%M:%S"),
-                "tokens"    : _vocab,
-                "x"         : [round(p[0], 5) for p in _proj],
-                "y"         : [round(p[1], 5) for p in _proj],
-            }
-            with open(os.path.join(MODEL_DIR, "embeddings.json"), "w", encoding="utf-8") as _ef:
-                json.dump(_emb_json, _ef, ensure_ascii=False)
-        except Exception:
-            pass  # silencieux — la visualisation est un bonus
 
         # Vérification sécurité mémoire/température (aussi faite à chaque itération,
         # voir plus bas : ici on force une vérification juste après l'évaluation)
@@ -768,7 +749,7 @@ for iteration in range(new_start_iter, max_iters):
         print("\n  Arrêt propre en cours — sauvegarde du modèle...")
         break
 
-    if _QUICK_DEADLINE and time.time() >= _QUICK_DEADLINE:
+    if _QUICK_DEADLINE and time.time() - _prot.temps_pause >= _QUICK_DEADLINE:
         if _QUICK_MODE:
             print(f"\n  ⏱️  30 minutes écoulées — arrêt du mode rapide.")
         else:

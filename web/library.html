@@ -4,15 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>📚 Bibliothèque de Données — WishAI</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../chatting/geist.css">
 <style>
 :root {
+  color-scheme: dark;
   --bg0:#0d1117;--bg1:#161b22;--bg2:#21262d;--bg3:#30363d;
   --text:#e6edf3;--muted:#8b949e;--dim:#484f58;
   --blue:#58a6ff;--purple:#bc8cff;--green:#3fb950;
   --yellow:#e3b341;--red:#f85149;--border:rgba(255,255,255,0.08);
 }
 *{box-sizing:border-box;margin:0;padding:0;}
-body{background:var(--bg0);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-y:scroll;overflow-x:hidden;}
+body{background:var(--bg0);color:var(--text);font-family:Geist,'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-y:scroll;overflow-x:hidden;}
 body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
   background:radial-gradient(ellipse 60% 50% at 10% 20%,rgba(88,166,255,0.05) 0%,transparent 60%),
              radial-gradient(ellipse 50% 60% at 90% 80%,rgba(188,140,255,0.05) 0%,transparent 60%);}
@@ -159,6 +162,17 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
   box-shadow:0 8px 24px rgba(0,0,0,0.4);}
 .toast.success{background:rgba(63,185,80,0.15);border:1px solid rgba(63,185,80,0.3);color:var(--green);}
 .toast.error{background:rgba(248,81,73,0.15);border:1px solid rgba(248,81,73,0.3);color:var(--red);}
+@media (max-width:700px){
+  .topbar{flex-wrap:wrap;height:auto;padding:10px 14px;gap:8px;}
+  .topbar-sep{display:none;}
+  .source-pills{order:1;width:100%;overflow-x:auto;scrollbar-width:none;}
+  .pill{white-space:nowrap;padding:8px 12px;}
+  .page-layout{padding:16px 14px;}
+  .search-row{flex-wrap:wrap;}
+  .search-wrap{flex-basis:100%;}
+  .filter-selects,.filter-selects>*{flex:1;min-width:0;}
+  .cards-grid{grid-template-columns:minmax(0,1fr);}
+}
 @keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateY(8px)}}
 </style>
@@ -173,7 +187,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
     <button class="pill" id="pill-hf"  onclick="setSource('hf')">🤗 HuggingFace</button>
     <button class="pill" id="pill-gh"  onclick="setSource('gh')">🐙 GitHub</button>
   </div>
-  <a href="/dashboard.html" class="topbar-back">← Dashboard</a>
+  <a href="/index.html#accueil" class="topbar-back">← Accueil</a>
 </div>
 
 <div class="page-layout">

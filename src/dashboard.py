@@ -1,5 +1,5 @@
 # dashboard.py -- serveur HTTP local pour WishAI
-# Sert dashboard.html, library.html ET expose une API pour les telechargements
+# Sert index.html, library.html ET expose une API pour les telechargements
 # python src/dashboard.py   (ou simplement : python go.py)
 
 import os, sys, socket, threading, time, webbrowser, json, subprocess, glob, urllib.request
@@ -24,6 +24,7 @@ from socketserver import ThreadingMixIn
 from urllib.parse import urlparse
 
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
+    request_queue_size = 128   # 5 par défaut : une page qui demande 12 fichiers était à moitié refusée
     daemon_threads = True
 
     def handle_error(self, request, client_address):
@@ -76,9 +77,9 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         if not self._garde(lecture_libre=(path == "/api/ping")):
             return
 
-        if path == "":
+        if path in ("", "/dashboard.html"):       # ancien nom, encore utilisé par l'application déjà compilée
             self.send_response(302)
-            self.send_header("Location", "/dashboard.html")
+            self.send_header("Location", "/index.html")
             self.end_headers()
         elif path == "/api/ping":
             self._json({"ok": True, "version": "wishai-2"})
@@ -245,7 +246,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         self.send_header("Connection", "keep-alive")
         self.end_headers()
 
-        last_log_steps   = -1
+        dernier_etat     = None
         last_session_id  = None
         last_mon_ts      = 0
         monitor_url      = None
@@ -281,9 +282,10 @@ class WishAIHandler(SimpleHTTPRequestHandler):
                             if os.path.exists(log_file):
                                 with open(log_file, encoding="utf-8") as f:
                                     log = json.load(f)
-                                steps = len(log.get("steps", []))
-                                if steps != last_log_steps:
-                                    last_log_steps = steps
+                                # date et statut : l'avancement et les pauses changent entre deux tests
+                                etat = (nom, len(log.get("steps", [])), log.get("last_update"), log.get("status"))
+                                if etat != dernier_etat:
+                                    dernier_etat = etat
                                     _send({"type": "log", "data": log})
                 except Exception:
                     pass
@@ -365,13 +367,15 @@ def _port_libre():
 
 def main():
     os.chdir(ROOT)
+    if os.environ.get("WISHAI_APP"):
+        app_api.oublier_session()             # l'application a pu être fermée en plein démarrage
 
     # Port fixe pour l'application : les brouillons du navigateur survivent au redemarrage
     port = int(os.environ.get("WISHAI_PORT") or 0) or _port_libre()
     srv  = ThreadingHTTPServer(("localhost", port), WishAIHandler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-    url     = "http://localhost:" + str(port) + "/dashboard.html"
+    url     = "http://localhost:" + str(port) + "/index.html"
     lib_url = "http://localhost:" + str(port) + "/web/library.html"
     print("\n  dashboard    -> " + url)
     print("  bibliotheque -> " + lib_url)
@@ -380,7 +384,7 @@ def main():
     with open(os.path.join(ROOT, "system", "dashboard_url.json"), "w", encoding="utf-8") as _f:
         json.dump({"port": port, "url": url, "lib_url": lib_url}, _f)
 
-    open_page = os.environ.get("_WISHAI_OPEN_PAGE", "dashboard.html")
+    open_page = os.environ.get("_WISHAI_OPEN_PAGE", "index.html")
     open_url  = "http://localhost:" + str(port) + "/" + open_page
     if not os.environ.get("WISHAI_APP"):
         webbrowser.open(open_url)

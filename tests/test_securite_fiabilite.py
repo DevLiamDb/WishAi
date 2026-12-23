@@ -49,7 +49,7 @@ def _silencieux(fonction, *args, **kwargs):
 # ─────────────────────────────────────────────────────────────────────
 class TestWebSecurity(unittest.TestCase):
     def test_static_whitelist_allows_the_web_interfaces(self):
-        for chemin in ("/dashboard.html", "/web/library.html", "/chatting/app.js",
+        for chemin in ("/index.html", "/web/library.html", "/chatting/app.js",
                        "/visual/visual.js", "/model/active.json",
                        "/model/monIA/log_active.json", "/src/datasets.json",
                        "/chatting/index.html?x=1"):
@@ -155,7 +155,7 @@ class TestSafeLoad(unittest.TestCase):
 #  Serveurs HTTP (vrais sockets sur localhost)
 # ─────────────────────────────────────────────────────────────────────
 def _requete(port, methode, chemin, corps=None, en_tetes=None, host=None):
-    conn = http.client.HTTPConnection("localhost", port, timeout=20)
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
     conn.putrequest(methode, chemin, skip_host=True)
     conn.putheader("Host", host or f"localhost:{port}")
     data = None
@@ -204,7 +204,7 @@ class TestDashboardServer(unittest.TestCase):
         import dashboard
         cls.dashboard = dashboard
         cls.s = _ServeurTemp(dashboard.ThreadingHTTPServer, dashboard.WishAIHandler, {
-            "dashboard.html": "<html>dash</html>",
+            "index.html": "<html>dash</html>",
             "web/library.html": "<html>lib</html>",
             "system/hf_token.txt": SECRET,
             "system/control.json": '{"commande": "run"}',
@@ -220,7 +220,7 @@ class TestDashboardServer(unittest.TestCase):
         return _requete(self.s.port, "GET", chemin, **kw)
 
     def test_pages_are_served(self):
-        for chemin in ("/dashboard.html", "/web/library.html", "/src/datasets.json"):
+        for chemin in ("/index.html", "/web/library.html", "/src/datasets.json"):
             statut, _, corps = self.get(chemin)
             self.assertEqual(statut, 200, chemin)
 
@@ -232,12 +232,13 @@ class TestDashboardServer(unittest.TestCase):
             self.assertNotIn(SECRET.encode(), corps)
 
     def test_root_redirects_and_has_no_directory_listing(self):
-        statut, entetes, corps = self.get("/")
-        self.assertEqual(statut, 302)
-        self.assertEqual(entetes["location"], "/dashboard.html")
+        for chemin in ("/", "/dashboard.html"):   # ancien nom de la page
+            statut, entetes, corps = self.get(chemin)
+            self.assertEqual(statut, 302, chemin)
+            self.assertEqual(entetes["location"], "/index.html")
 
     def test_no_cors_wildcard_on_any_response(self):
-        for chemin in ("/api/ping", "/api/models", "/api/downloads", "/dashboard.html", "/nope"):
+        for chemin in ("/api/ping", "/api/models", "/api/downloads", "/index.html", "/nope"):
             _, entetes, _ = self.get(chemin)
             self.assertNotIn("access-control-allow-origin", entetes, chemin)
 
@@ -270,7 +271,7 @@ class TestDashboardServer(unittest.TestCase):
             self.assertEqual(statut, 400, corps)
 
     def test_huge_body_is_rejected(self):
-        conn = http.client.HTTPConnection("localhost", self.s.port, timeout=10)
+        conn = http.client.HTTPConnection("127.0.0.1", self.s.port, timeout=10)
         conn.putrequest("POST", "/api/download", skip_host=True)
         conn.putheader("Host", f"localhost:{self.s.port}")
         conn.putheader("Content-Length", str(50_000_000))
@@ -279,7 +280,7 @@ class TestDashboardServer(unittest.TestCase):
         conn.close()
 
     def test_security_headers(self):
-        _, entetes, _ = self.get("/dashboard.html")
+        _, entetes, _ = self.get("/index.html")
         self.assertEqual(entetes.get("x-content-type-options"), "nosniff")
         self.assertEqual(entetes.get("x-frame-options"), "DENY")
 
@@ -340,7 +341,7 @@ class TestChatServer(unittest.TestCase):
 
     def test_static_files_limited_to_the_chat_interface(self):
         self.assertEqual(_requete(self.s.port, "GET", "/chatting/index.html")[0], 200)
-        for chemin in ("/system/hf_token.txt", "/src/model.py", "/dashboard.html"):
+        for chemin in ("/system/hf_token.txt", "/src/model.py", "/index.html", "/dashboard.html"):
             self.assertEqual(_requete(self.s.port, "GET", chemin)[0], 404, chemin)
 
     def test_no_cors_wildcard(self):
@@ -359,7 +360,7 @@ class TestChatServer(unittest.TestCase):
             self.assertEqual(statut, 400, nom)
 
     def test_invalid_json_and_parameters_return_400(self):
-        conn = http.client.HTTPConnection("localhost", self.s.port, timeout=10)
+        conn = http.client.HTTPConnection("127.0.0.1", self.s.port, timeout=10)
         conn.request("POST", "/api/load", body=b"{pas du json",
                      headers={"Content-Length": "11"})
         self.assertEqual(conn.getresponse().status, 400)

@@ -40,7 +40,7 @@ AI/
 ├── system/             # Runtime config files (auto-generated)
 ├── data/               # Training data (.txt)
 ├── model/              # Saved models (modele.pt + .safetensors)
-├── dashboard.html      # Monitoring interface
+├── index.html          # Monitoring interface
 └── library.html        # Dataset library
 ```
 

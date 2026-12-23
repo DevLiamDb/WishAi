@@ -74,10 +74,11 @@ function applyFx() {
 }
 
 // Effet de sortie d'un élément selon le réglage choisi
-function exitEffect(el) {
-  if (!settings.fx.master || settings.fx.del === 'none') return Promise.resolve();
-  if (!window.Vaporize) return Promise.resolve();
-  return settings.fx.del === 'fade' ? window.Vaporize.fade(el) : window.Vaporize.run(el);
+// onCleared : appelé dès que l'élément a disparu (la vapeur peut encore flotter)
+function exitEffect(el, onCleared) {
+  const done = () => { if (onCleared) onCleared(); return Promise.resolve(); };
+  if (!settings.fx.master || settings.fx.del === 'none' || !window.Vaporize) return done();
+  return settings.fx.del === 'fade' ? window.Vaporize.fade(el, { onCleared }) : window.Vaporize.run(el, { onCleared });
 }
 
 // Action de l'utilisateur : l'élément part en vapeur sur place (ce n'est pas un état de l'IA).
@@ -207,10 +208,9 @@ async function deleteConv(id, wrap) {
   // Vaporisation de la ligne, puis la liste se referme (la suppression en base est déjà faite)
   if (wrap) {
     wrap.classList.add('deleting');         // la capsule entière (titre + corbeille) part avec le texte
-    exitEffect(wrap);                       // capture l'image puis masque la ligne
     // La ligne ne se referme qu'une fois le texte grignoté, sinon les lignes du dessous glissent sous l'effet
-    const wait = !settings.fx.master ? 0 : settings.fx.del === 'vapor' ? 520 / (settings.fx.speed / 100) : settings.fx.del === 'fade' ? 610 : 0;
-    if (wait) await new Promise(r => setTimeout(r, wait));
+    // capture l'image, masque la ligne, attend sa disparition (au plus 2 s si la fenêtre est cachée)
+    await Promise.race([new Promise(r => exitEffect(wrap, r)), new Promise(r => setTimeout(r, 2000))]);
     wrap.style.height = wrap.offsetHeight + 'px';
     wrap.classList.add('collapsing');
     void wrap.offsetHeight;
@@ -539,7 +539,10 @@ async function _doGenerate(prompt, afterVapor = false) {
   updateSendBtn();
 
   const row = addThinking();
-  if (afterVapor && settings.fx.master && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) row.classList.add('after-vapor');   // laisse la vapeur se dégager
+  if (afterVapor && settings.fx.master && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {   // laisse la vapeur se dégager
+    row.style.setProperty('--vap-clear', (window.Vaporize ? window.Vaporize.clearedAfter(ACTION_MS) : 900) + 'ms');
+    row.classList.add('after-vapor');
+  }
   const body = row.querySelector('.msg-body');
   let aiText = '', tokenCount = 0, stopped = false, failed = null, started = false;
   const t0 = Date.now();
@@ -1109,13 +1112,11 @@ function updateSendBtn() {
     btn.classList.remove('lit');
     btn.classList.add('stopping');
     btn.setAttribute('aria-label', 'Arrêter la génération');
-    $('send-icon').hidden = true; $('stop-icon').hidden = false;
   } else {
     btn.disabled = !hasText;
     btn.classList.toggle('lit', hasText);
     btn.classList.remove('stopping');
     btn.setAttribute('aria-label', 'Envoyer');
-    $('send-icon').hidden = false; $('stop-icon').hidden = true;
   }
 }
 

@@ -48,5 +48,13 @@ class TestVerdict(unittest.TestCase):
         self.assertEqual(compter_params(64, 2, 100), sum(p.numel() for p in modele.parameters()))
 
 
+class TestLotSFT(unittest.TestCase):
+    def test_lot_reduit_quand_la_carte_est_petite(self):
+        from core.verdict import batch_sft
+        gpu = (4096, 3900)
+        self.assertEqual(batch_sft(384, 10, 256, gpu=gpu, ram_pct=40), 16)
+        self.assertLess(batch_sft(512, 12, 512, gpu=gpu, ram_pct=40), 16)
+
+
 if __name__ == "__main__":
     unittest.main()

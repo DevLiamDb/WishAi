@@ -35,6 +35,7 @@ import math
 import time
 import contextlib as _contextlib
 
+import psutil
 import torch
 
 _SFT_DIR  = os.path.dirname(os.path.abspath(__file__))
@@ -144,15 +145,34 @@ _ARGS = None
 FICHIER_STOP = os.path.join(_ROOT, "system", "sft_stop")
 
 
+def _oublier_vieil_arret():
+    """Efface une demande d'arrêt d'avant ce lancement ; une demande reçue pendant le chargement compte."""
+    try:
+        if os.path.getmtime(FICHIER_STOP) < psutil.Process().create_time():
+            os.remove(FICHIER_STOP)
+    except OSError:
+        pass
+
+
+# Réglages conseillés du SFT
+LR_SFT = 1e-4
+
+
 def _lire_args():
     p = argparse.ArgumentParser()
     p.add_argument("--base"); p.add_argument("--data"); p.add_argument("--name")
-    p.add_argument("--steps", type=int, default=300)
-    p.add_argument("--batch", type=int, default=4)
-    p.add_argument("--lr", type=float, default=5e-5)
-    p.add_argument("--eval", type=int, default=50)
+    p.add_argument("--steps", type=int, default=0)   # 0 : selon le nombre d'exemples
+    p.add_argument("--batch", type=int, default=0)   # 0 : selon la carte graphique
+    p.add_argument("--lr", type=float, default=LR_SFT)
+    p.add_argument("--eval", type=int, default=0)
     a = p.parse_args()
     return a if a.base and a.data else None
+
+
+def _etapes_auto(nb_exemples, batch):
+    """Environ 8 passages sur les exemples : assez pour apprendre la forme des
+    réponses, sans trop les apprendre par cœur."""
+    return max(100, min(2000, 8 * math.ceil(nb_exemples / batch)))
 
 
 def _statut(log_data, log_file, statut):
@@ -256,6 +276,10 @@ def main():
     else:
         inputs, labels = _sft.construire_dataset_texte(tok, exemples, block_size)
 
+    # Mélange fixe : sans lui, la validation ne contiendrait que la fin du fichier
+    ordre = torch.randperm(len(inputs), generator=torch.Generator().manual_seed(0))
+    inputs, labels = inputs[ordre], labels[ordre]
+
     n_val = max(1, int(0.1 * len(inputs))) if len(inputs) >= 4 else 0
     if n_val:
         train_inputs, val_inputs = inputs[:-n_val], inputs[-n_val:]
@@ -278,13 +302,16 @@ def main():
     if not nom_modele_valide(nom_sortie):
         print(f"  ❌ Nom de modèle invalide : {nom_sortie!r}")
         raise SystemExit(1)
-    d = _ARGS or argparse.Namespace(steps=300, batch=4, lr=5e-5, eval=50)
+    d = _ARGS or argparse.Namespace(steps=0, batch=0, lr=LR_SFT, eval=0)
     if _ARGS and (nom_sortie == nom_base or os.path.exists(os.path.join(_ROOT, "model", nom_sortie, "modele.pt"))):
         raise SystemExit(f"Un modèle « {nom_sortie} » existe déjà.")
-    max_steps     = max(1, _demander("Nombre d'étapes", d.steps, int))
-    batch_size    = max(1, _demander("Batch size", min(d.batch, len(train_inputs)), int))
+    batch_auto    = d.batch or _verdict.batch_sft(cfg_modele.n_embd, cfg_modele.n_layer,
+                                                  cfg_modele.block_size, tok.taille_vocab)
+    batch_size    = max(1, _demander("Batch size", min(batch_auto, len(train_inputs)), int))
+    max_steps     = max(1, _demander("Nombre d'étapes",
+                                     d.steps or _etapes_auto(len(train_inputs), batch_size), int))
     learning_rate = _demander("Learning rate", d.lr, float)
-    eval_interval = max(1, _demander("Évaluer toutes les N étapes", d.eval, int))
+    eval_interval = max(1, _demander("Évaluer toutes les N étapes", d.eval or max(1, min(50, max_steps // 10)), int))
 
     v = _verdict.verdict(cfg_modele.n_embd, cfg_modele.n_layer, cfg_modele.block_size,
                          batch_size, tok.taille_vocab)
@@ -308,7 +335,7 @@ def main():
             "n_embd": cfg_modele.n_embd, "n_head": cfg_modele.n_head,
             "n_layer": cfg_modele.n_layer, "dropout": cfg_modele.dropout,
             "nb_params": nb_params, "taille_vocab": tok.taille_vocab,
-            "tokenizer": "BPE", "device": device,
+            "tokenizer": "BPE", "device": device, "gpu": gpu_nom,
             "vram_total_go": round(vram_go, 1), "ram_total_go": round(ram_go, 1),
         },
         "nom_modele": nom_sortie,
@@ -346,8 +373,7 @@ def main():
     # Le dashboard suit ce modèle
     _ecrire_json_atomique(LOG_FILE, log_data)
     _ecrire_json_atomique(os.path.join(_ROOT, "model", "active.json"), {"model": nom_sortie})
-    if os.path.exists(FICHIER_STOP):
-        os.remove(FICHIER_STOP)
+    _oublier_vieil_arret()
 
     _amp_on = (device == "cuda")
     _amp_dtype = torch.bfloat16 if (_amp_on and torch.cuda.is_bf16_supported()) else torch.float16
@@ -364,10 +390,19 @@ def main():
         modele.eval()
         pertes = {}
         for split in ("train", "val"):
-            X, Y = get_batch(split)
-            with _amp_ctx:
-                _, p = modele(X, Y)
-            pertes[split] = p.item()
+            # Plusieurs lots : un seul tiré au hasard rendait le « meilleur modèle » aléatoire.
+            # Validation : tous les exemples mis de côté (200 au plus).
+            if split == "val":
+                lots = [(val_inputs[i:i + batch_size].to(device), val_labels[i:i + batch_size].to(device))
+                        for i in range(0, min(200, len(val_inputs)), batch_size)]
+            else:
+                lots = [get_batch(split) for _ in range(4)]
+            somme = 0.0
+            for X, Y in lots:
+                with _amp_ctx:
+                    _, p = modele(X, Y)
+                somme += p.item()
+            pertes[split] = somme / len(lots)
         modele.train()
         return pertes
 
@@ -440,7 +475,7 @@ def main():
                       f"train_loss={pertes['train']:.4f}  val_loss={val_courante:.4f}  "
                       f"lr={lr_now:.2e}")
                 log_data["steps"].append({
-                    "iter": iteration, "temps": int(time.time() - debut_run), "train_loss": pertes["train"],
+                    "step": iteration, "temps": int(time.time() - debut_run - _prot.temps_pause), "train_loss": pertes["train"],
                     "val_loss": val_courante, "lr": lr_now, "timestamp": time.time(),
                 })
                 log_data["lr_actuel"] = lr_now

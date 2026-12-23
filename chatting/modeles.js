@@ -4,22 +4,12 @@
   if (!zone) return;
   const msg = document.getElementById('models-msg');
   const stopBtn = document.getElementById('stop-run');
+  const pauseBtn = document.getElementById('pause-run');
 
-  async function api(path, body) {
-    const r = await fetch(path, body
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-      : undefined);
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || 'Erreur');
-    return d;
-  }
+  const { el, api, fr, pluriel, couleurs, teinteLibre, palette, verdict, nomLibre } = Wish;
+  const creation = document.getElementById('creation');
+  const creerBtn = document.getElementById('new-ai');
   const say = (text, error) => { msg.textContent = text || ''; msg.classList.toggle('bad', !!error); };
-
-  function el(tag, props, ...children) {
-    const e = Object.assign(document.createElement(tag), props);
-    e.append(...children);
-    return e;
-  }
   const button = (text, onclick, cls = 'pill tonal') => el('button', { type: 'button', className: cls, textContent: text, onclick });
 
   async function agir(action, texte) {
@@ -47,113 +37,360 @@
       button('Annuler', charger)));
   }
 
-  async function sft(card, m) {
-    let fichiers;
-    try { fichiers = (await api('/api/app/datasets')).fichiers; }
-    catch (e) { return say(e.message, true); }
-    const data = el('select', {}, ...fichiers.map(f => el('option', { value: f, textContent: f })));
-    const nom = el('input', { value: m.nom + '-sft', maxLength: 64 });
-    const etapes = el('input', { type: 'number', min: 1, value: 300 });
-    const import_ = el('input', { type: 'file', accept: '.json,.txt' });
-    import_.onchange = async () => {
-      const f = import_.files[0];
-      if (!f) return;
-      try {
-        const r = await api('/api/app/dataset', { fichier: f.name, contenu: await f.text() });
-        await sft(card, m);
-        card.querySelector('select').value = r.fichier;
-        say('Fichier ajouté.');
-      } catch (e) { say(e.message, true); }
-    };
-    const go = el('button', { className: 'pill primary', textContent: 'Lancer le SFT', disabled: !fichiers.length || m.verdict?.niveau === 'rouge' });
-    const form = el('form', { className: 'model-form column' },
-      el('label', {}, 'Exemples', data),
-      el('label', {}, 'Ajouter un fichier', import_),
-      el('a', { href: 'chatting/sft.html', textContent: 'Écrire mes exemples' }),
-      el('label', {}, 'Nom du nouveau modèle', nom),
-      el('label', {}, 'Nombre d’étapes', etapes),
-      el('p', { className: 'helper', textContent: 'Avec des questions et réponses, le modèle apprend à répondre. Avec du texte seul, il apprend seulement ce style d’écriture.' }),
-      el('p', { className: 'helper', textContent: m.verdict?.texte ?? '' }),
-      el('div', { className: 'model-form' }, go, button('Annuler', charger)));
-    form.onsubmit = ev => {
-      ev.preventDefault();
-      agir(async () => {
-        await api('/api/app/sft', { base: m.nom, donnees: data.value, nom: nom.value.trim(), etapes: etapes.value });
-        if (location.hash) location.hash = '';
-        suivre();
-      }, 'Démarrage du SFT…');
-    };
-    card.querySelector('.model-panel').replaceChildren(form);
-  }
-
   async function discuter(m) {
     say('Démarrage du chat…');
     try { location.href = (await api('/api/app/chat', { nom: m.nom })).url; }
     catch (e) { say(e.message, true); }
   }
 
-  async function charger() {
-    let modeles, avis;
-    try { ({ modeles, premier: avis } = await api('/api/app/models')); }
-    catch (e) { return say(e.message, true); }
-    if (!modeles.length) {
-      if (premier) return;
-      zone.replaceChildren(
-        el('p', { textContent: 'Tu n’as pas encore de modèle.' }),
-        el('p', { className: 'helper', textContent: avis?.texte ?? '' }),
-        button('Créer mon premier modèle', async ev => {
-          ev.target.disabled = true;
-          try {
-            await api('/api/app/first', {});
-            if (location.hash) location.hash = '';
-            suivre();
-          } catch (e) { say(e.message, true); ev.target.disabled = false; }
-        }, 'pill primary'));
-      return;
-    }
-    zone.replaceChildren(...modeles.map(m => {
-      const infos = [
-        m.type === 'assistant' ? 'Assistant' : 'Texte',
-        m.params ? (m.params / 1e6).toFixed(1) + ' M paramètres' : null,
-        m.mo + ' Mo',
-        m.erreur != null ? 'erreur ' + m.erreur.toFixed(2) : null,
-      ].filter(Boolean).join(' · ');
-      const card = el('section', { className: 'model' },
-        el('div', { className: 'model-head' }, el('strong', { textContent: m.nom }), el('span', { className: 'helper', textContent: infos })));
-      card.append(
-        el('div', { className: 'model-actions' },
-          button('Discuter', () => discuter(m), 'pill primary'),
-          button('SFT', () => sft(card, m)),
-          button('Renommer', () => renommer(card, m)),
-          button('Supprimer', () => supprimer(card, m))),
-        el('div', { className: 'model-panel' }));
-      return card;
-    }));
+  /* ── Créer une IA : seule sur l'accueil vide, ou ouverte par le bouton du haut ── */
+  function panneauCreation(modeles, avis) {
+    const vide = !modeles.length;
+    const nom = el('input', { value: nomLibre(vide ? 'mon-ia' : 'nouvelle-ia', modeles.map(m => m.nom)), maxLength: 64, spellcheck: false, autocomplete: 'off' });
+    let teinte = teinteLibre(modeles);
+    const go = el('button', { className: 'pill primary', textContent: 'Créer ma nouvelle IA', disabled: avis?.niveau === 'rouge' });
+    const info = el('p', { className: 'helper new-info' });
+    info.setAttribute('role', 'status');
+    const fait = (t, a) => el('div', { className: 'home-stat' }, el('b', { textContent: t }), el('span', { textContent: a }));
+    const form = el('form', { className: 'new-form' }, el('label', {}, 'Son nom', nom), go);
+    form.onsubmit = async ev => {
+      ev.preventDefault();
+      go.disabled = true;
+      info.classList.remove('bad'); info.textContent = 'Démarrage…';
+      try {
+        await api('/api/app/first', { nom: nom.value.trim(), teinte });
+        ouvertCreation = false;
+        suivre();
+      } catch (e) { info.textContent = e.message; info.classList.add('bad'); go.disabled = false; }
+    };
+    const plus = el('div', { className: 'new-mark' }, el('span', { textContent: '+' }));
+    plus.setAttribute('aria-hidden', 'true');
+    const couleur = palette(teinte, t => { teinte = t; colorer(panneau, t); });
+    const panneau = el('section', { className: 'new-ai teinte' + (vide ? ' vide' : '') },
+      el('div', { className: 'new-head' }, plus, el('div', {},
+        el('h2', { textContent: vide ? 'Crée ta première IA' : 'Créer une nouvelle IA' }),
+        el('p', { className: 'helper', textContent: 'Elle part de zéro et apprend à écrire en lisant des textes, directement sur ton PC.' }))),
+      el('div', { className: 'home-stats' }, fait('30 min', 'd’entraînement environ'), fait('20 M', 'de paramètres'), fait('50 Mo', 'à télécharger si tu n’as pas de textes')),
+      couleur, form, info, ...(avis ? [verdict(avis)] : []));
+    creation.replaceChildren(panneau);
+    colorer(panneau, teinte);
+    creation.dataset.etat = 'form';
+    if (!vide) nom.select();
   }
 
-  // Suit la tâche lancée : bouton Arrêter, puis message de fin
-  let timer = null, actif = false, premier = false;
+  const PAUSE = 'En pause : ton PC manque de mémoire ou chauffe trop. Ferme des applications, ça reprendra tout seul.';
+  const VOULUE = 'En pause, comme tu l’as demandé. Rien ne calcule pour l’instant.';
+  const ARRET = 'Arrêt en cours : ton IA enregistre ce qu’elle a appris.';
+  const ETAPES = ['Textes', 'Vocabulaire', 'Entraînement'];
+  function panneauEnCours(s) {
+    if (creation.dataset.etat !== 'cours') {
+      creation.dataset.etat = 'cours';
+      const panneau = el('section', { className: 'new-ai teinte' },
+        el('div', { className: 'new-run' }, window.WishState ? WishState.create('think', { label: 'Création en cours…' }) : 'Création en cours…'),
+        el('h2', { textContent: s.nom ? `« ${s.nom} » prend forme` : 'Ton IA prend forme' }),
+        el('ol', { className: 'new-steps' }, ...ETAPES.map(t => el('li', { textContent: t }))),
+        el('p', { className: 'helper new-phase' }),
+        el('div', { className: 'new-acts' }, el('button', { type: 'button', className: 'pill tonal new-voir', textContent: 'Voir l’entraînement', onclick: () => document.getElementById('open-dash').click() }),
+          button('', () => pauseBtn.onclick(), 'pill tonal new-pause'), button('Arrêter', () => stopBtn.onclick(), 'pill danger')));
+      creation.replaceChildren(panneau);
+      colorer(panneau, s.teinte ?? 219);
+    }
+    const i = s.etape || 0;
+    creation.querySelectorAll('.new-steps li').forEach((li, k) => {
+      li.className = k < i ? 'fait' : k === i ? 'ici' : '';
+      k === i ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current');
+    });
+    creation.querySelector('.new-voir').hidden = i < 2;            // rien à suivre avant l'entraînement
+    boutonPause(creation.querySelector('.new-pause'), s);
+    creation.querySelector('.new-phase').textContent = s.arret ? ARRET : s.pause_voulue ? VOULUE : s.pause && i === 2 ? PAUSE : ['Le premier téléchargement peut prendre quelques minutes.',
+      'Elle découpe les textes en morceaux de mots.', 'Elle apprend. Tu peux suivre ses progrès en direct.'][i];
+  }
+  function fermerCreation() { creation.replaceChildren(); delete creation.dataset.etat; eclairer(); }
+  // Le formulaire et toute la page prennent la couleur choisie
+  function colorer(panneau, t) { panneau.style.setProperty('--h', t); eclairer(); }
+
+  function horsLigne() {
+    zone.replaceChildren(); say('');
+    sousTitre('Connexion perdue');
+    creerBtn.hidden = true;
+    creation.dataset.etat = 'hors-ligne';
+    creation.replaceChildren(el('section', { className: 'new-ai vide' },
+      el('h2', { textContent: 'WishAI ne répond pas' }),
+      el('p', { className: 'helper', textContent: 'Le programme est peut-être fermé ou en train de redémarrer. Tes IA sont toujours sur ton PC.' }),
+      el('div', { className: 'new-acts' }, button('Réessayer', reprendre, 'pill primary'))));
+    clearTimeout(timer);
+    timer = setTimeout(reprendre, 4000);
+  }
+  async function reprendre() { if (await charger()) suivre(); }
+  const sousTitre = t => { document.getElementById('models-sum').textContent = t; };
+
+  let ouvertCreation = false;
+  creerBtn.onclick = () => {
+    ouvertCreation = creation.dataset.etat !== 'form';
+    ouvertCreation ? panneauCreation(connus, avisCreation) : fermerCreation();
+    creerBtn.setAttribute('aria-expanded', String(ouvertCreation));
+  };
+
+  let connus = [], avisCreation = null;
+  async function charger() {
+    let modeles;
+    try { ({ modeles, premier: avisCreation } = await api('/api/app/models')); }
+    catch (e) { e.horsLigne ? horsLigne() : say(e.message, true); return false; }
+    connus = modeles;
+    creerBtn.hidden = !modeles.length || enCreation;
+    document.getElementById('home-title').textContent = modeles.length ? 'Mes IA' : 'Bienvenue';
+    if (!enCreation) {
+      if (!modeles.length || ouvertCreation) { if (creation.dataset.etat !== 'form') panneauCreation(modeles, avisCreation); }
+      else fermerCreation();
+    }
+    if (!modeles.length) {
+      sousTitre('Tu n’as pas encore d’IA. On commence ?');
+      zone.replaceChildren();
+      return true;
+    }
+    const detail = el('div', { className: 'model-detail' }, el('div', { className: 'model-panel' }));
+    const teintes = couleurs(modeles);
+    const liste = el('div', { className: 'ai-list' });
+    const tuiles = [];
+    // Une section par taille de modèle, du plus léger au plus lourd
+    for (const c of CATEGORIES) {
+      const dedans = modeles.filter(m => c.max > (m.params || 0) / 1e6 && (m.params || 0) / 1e6 >= c.min)
+        .sort((a, b) => (a.params || 0) - (b.params || 0));
+      if (!dedans.length) continue;
+      const grille = el('div', { className: 'ai-grid' });
+      for (const m of dedans) {
+        const t = tuile(m, tuiles.length, teintes.get(m.nom), liste, detail);
+        tuiles.push(t);
+        grille.append(t);
+      }
+      liste.append(el('section', { className: 'ai-section' },
+        el('header', { className: 'ai-section-head' },
+          el('h3', { textContent: c.nom }), el('span', { className: 'ai-count', textContent: dedans.length }),
+          el('span', { className: 'ai-range', textContent: c.aide })),
+        grille));
+    }
+    // Résumé chiffré en haut de la liste
+    const total = modeles.reduce((n, m) => n + (m.mo || 0), 0);
+    const notes = modeles.filter(m => m.erreur != null);
+    const meilleur = notes.length ? notes.reduce((a, b) => (b.erreur < a.erreur ? b : a)) : null;
+    const carte = (titre, valeur, aide) => el('div', { className: 'home-stat' }, el('small', { textContent: titre }), el('b', { textContent: valeur }), el('span', { textContent: aide }));
+    const assistants = modeles.filter(m => m.type === 'assistant').length;
+    const resume = el('div', { className: 'home-stats' },
+      carte('Modèles', String(modeles.length), assistants ? 'dont ' + pluriel(assistants, 'assistant') : 'aucun assistant'),
+      carte('Espace utilisé', total >= 1000 ? fr(total / 1000) + ' Go' : fr(Math.round(total)) + ' Mo', 'sur le disque'),
+      carte('Meilleure erreur', meilleur ? fr(meilleur.erreur) : '—', meilleur ? meilleur.nom : 'aucun entraînement'));
+    sousTitre(modeles.length === 1 ? '1 modèle, prêt à discuter.' : `${modeles.length} modèles, rangés par taille.`);
+    zone.replaceChildren(resume, liste, detail);
+    const i = tuiles.findIndex(t => t.modele.nom === choisi);
+    if (i >= 0 || tuiles.length === 1) ouvrir(tuiles[Math.max(i, 0)], liste, detail, true);
+    eclairer();
+    WishTeinte();
+    return true;
+  }
+
+  const CATEGORIES = [
+    { nom: 'Mini', aide: 'moins de 15 M paramètres', min: 0, max: 15 },
+    { nom: 'Petits', aide: '15 à 50 M paramètres', min: 15, max: 50 },
+    { nom: 'Moyens', aide: '50 à 150 M paramètres', min: 50, max: 150 },
+    { nom: 'Grands', aide: '150 M paramètres et plus', min: 150, max: Infinity },
+  ];
+
+  const COTE = 300;
+  const calme = matchMedia('(prefers-reduced-motion: reduce)');
+  const toile = () => Object.assign(document.createElement('canvas'), { width: COTE, height: COTE });
+
+  // L'initiale : nette en haut, elle s'efface en fondu vers le bas, avec une lente respiration.
+  function initiale(lettre) {
+    const cv = el('canvas', { className: 'ai-initial' });
+    cv.width = cv.height = COTE;
+    cv.setAttribute('aria-hidden', 'true');
+    const g = cv.getContext('2d');
+    const entiere = toile(), e = entiere.getContext('2d');
+
+    function peindre(s) {
+      const b = Math.sin(s * .8) * COTE * .015;
+      g.globalCompositeOperation = 'copy';
+      g.drawImage(entiere, 0, 0);
+      const d = g.createLinearGradient(0, COTE * .28 + b, 0, COTE * .56 + b);
+      d.addColorStop(0, '#000'); d.addColorStop(.5, 'rgba(0,0,0,.35)'); d.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalCompositeOperation = 'destination-in';
+      g.fillStyle = d;
+      g.fillRect(0, 0, COTE, COTE);
+      g.globalCompositeOperation = 'source-over';
+    }
+
+    document.fonts.load('800 200px Geist').catch(() => {}).then(() => {
+      e.font = '800 200px Geist, "Segoe UI", sans-serif';
+      e.textAlign = 'center'; e.textBaseline = 'middle'; e.fillStyle = '#fff';
+      e.fillText(lettre, COTE / 2, COTE * .39);
+      peindre(0);
+      requestAnimationFrame(function image(ms) {
+        if (!cv.isConnected) return;                       // la liste a été redessinée
+        const cache = document.getElementById('idle-screen').classList.contains('hidden');
+        if (!cache && !calme.matches && !document.hidden) peindre(ms / 1000);
+        requestAnimationFrame(image);
+      });
+    });
+    return cv;
+  }
+
+  let choisi = null;
+  const SVG = {
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/>',
+    sft: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/>',
+    mots: '<circle cx="12" cy="12" r="3.4"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="6" cy="18.5" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',
+    bilan: '<path d="M4 4v14a2 2 0 0 0 2 2h14"/><path d="m8 14 3.5-4 3 2.5L20 7"/>',
+    ren: '<path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/>',
+    del: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  };
+  function action(texte, icone, onclick, cls = '') {
+    const b = el('button', { type: 'button', className: 'ai-act ' + cls, onclick });
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG[icone]}</svg>`;
+    b.append(el('span', { className: 'ai-tip', textContent: texte }));
+    if (!cls.includes('main')) b.setAttribute('aria-label', texte);
+    return b;
+  }
+  function tuile(m, i, teinte, liste, detail) {
+    const type = m.type === 'assistant' ? 'Assistant' : 'Texte';
+    const taille = m.params ? fr(m.params / 1e6) + ' M' : m.mo + ' Mo';
+    const t = el('div', { className: 'ai-tile teinte' });
+    t.style.setProperty('--h', teinte);
+    t.style.setProperty('--i', i);
+    const hit = el('button', { type: 'button', className: 'ai-hit', onclick: () => t.classList.contains('open') ? fermer(liste, detail) : ouvrir(t, liste, detail) });
+    hit.setAttribute('aria-label', 'Ouvrir ' + m.nom);
+    hit.setAttribute('aria-expanded', 'false');
+
+    const stat = (nom, valeur, extra) => el('div', {}, el('dt', { textContent: nom }), el('dd', { textContent: valeur }), ...(extra ? [extra] : []));
+    const jauge = el('span', { className: 'ai-meter' });
+    if (m.erreur != null) {
+      const plein = Math.max(1, Math.min(5, Math.round(5 - m.erreur * 1.6)));   // erreur basse = jauge pleine
+      for (let k = 1; k <= 5; k++) jauge.append(el('i', { className: k <= plein ? 'on' : '' }));
+    }
+    const v = m.verdict;
+    // Le verdict : court quand tout va bien, sinon la vraie raison (texte complet au survol)
+    const ok = verdict(v);
+    if (v?.niveau === 'vert') ok.textContent = 'Compatible avec ce PC' + (v.besoin_mo ? ' · environ ' + fr(Math.round(v.besoin_mo / 100) / 10) + ' Go' : '');
+    const panneau = el('div', { className: 'ai-panel' },
+      el('div', { className: 'ai-head' }, el('strong', { textContent: m.nom }), ok),
+      el('dl', { className: 'ai-stats' },
+        stat('Type', type), stat('Paramètres', taille), stat('Taille', fr(m.mo) + ' Mo'),
+        stat('Erreur', m.erreur != null ? fr(m.erreur) : '—', jauge)),
+      el('div', { className: 'ai-acts' },
+        action('Discuter', 'chat', () => discuter(m), 'main'),
+        action('Affiner (SFT)', 'sft', () => { location.href = 'chatting/affiner.html?base=' + encodeURIComponent(m.nom); }),
+        ...(m.erreur != null ? [action('Bilan', 'bilan', () => { location.hash = '#bilan=' + encodeURIComponent(m.nom); })] : []),
+        action('Carte des mots', 'mots', () => { location.href = 'visual/index.html?ia=' + encodeURIComponent(m.nom); }),
+        action('Renommer', 'ren', () => renommer(detail, m)),
+        action('Supprimer', 'del', () => supprimer(detail, m), 'danger')));
+    t.append(initiale([...m.nom][0].toUpperCase()), el('div', { className: 'ai-fog' }),
+      el('span', { className: 'ai-name', textContent: m.nom }), el('span', { className: 'ai-meta', textContent: type + ' · ' + taille }),
+      panneau, hit);
+    t.modele = m;
+    return t;
+  }
+
+  // Le fond, le logo et les boutons suivent l'IA survolée, sinon celle qu'on crée, sinon celle qui est ouverte, sinon le bleu de WishAI
+  const ecran = document.getElementById('idle-screen');
+  function eclairer(t) {
+    const h = [t, creation.querySelector('.new-ai'), zone.querySelector('.ai-tile.open')].map(e => e?.style.getPropertyValue('--h')).find(Boolean);
+    h ? ecran.style.setProperty('--lueur', h) : ecran.style.removeProperty('--lueur');
+  }
+
+  // L'écran d'entraînement prend la couleur de l'IA affichée ; pendant sa création, elle n'est pas encore dans la liste
+  let affichee = null, encours = {};
+  window.WishTeinte = (nom = affichee) => {
+    affichee = nom;
+    const h = (encours.nom === nom && encours.teinte) || couleurs(connus).get(nom) || 219;
+    document.getElementById('dashboard').style.setProperty('--h', h);
+  };
+  for (const e of ['pointerover', 'focusin']) zone.addEventListener(e, ev => eclairer(ev.target.closest('.ai-tile')));
+  for (const e of ['pointerleave', 'focusout']) zone.addEventListener(e, () => eclairer());
+
+  // Les tuiles glissent vers leur nouvelle place au lieu de sauter
+  const toutes = liste => [...liste.querySelectorAll('.ai-tile')];
+  function deplacer(liste, changer) {
+    const avant = new Map(toutes(liste).map(x => [x, x.getBoundingClientRect()]));
+    changer();
+    if (calme.matches) return;
+    for (const [x, a] of avant) {
+      const b = x.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) x.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 460, easing: 'cubic-bezier(.2,0,0,1)' });
+    }
+  }
+  function marquer(liste, ouverte) {
+    for (const x of toutes(liste)) {
+      x.classList.toggle('open', x === ouverte);
+      const hit = x.querySelector('.ai-hit');
+      hit.setAttribute('aria-expanded', String(x === ouverte));
+      hit.setAttribute('aria-label', (x === ouverte ? 'Refermer ' : 'Ouvrir ') + x.modele.nom);
+    }
+    eclairer(ouverte);
+  }
+  function ouvrir(t, liste, detail, direct) {
+    choisi = t.modele.nom;
+    detail.querySelector('.model-panel').replaceChildren();
+    t.closest('.ai-section').after(detail);                 // les formulaires s'ouvrent sous la bonne section
+    if (direct) {                                          // réaffichage : pas d'animation
+      t.classList.add('sans-anim');
+      marquer(liste, t);
+      requestAnimationFrame(() => requestAnimationFrame(() => t.classList.remove('sans-anim')));
+      return;
+    }
+    deplacer(liste, () => marquer(liste, t));
+  }
+  function fermer(liste, detail) {
+    choisi = null;
+    detail.querySelector('.model-panel').replaceChildren();
+    deplacer(liste, () => marquer(liste, null));
+  }
+
+  // Suit la tâche lancée : création ou affinage, puis message de fin
+  let timer = null, actif = false, enCreation = false;
   async function suivre() {
     clearTimeout(timer);
     let s;
-    try { s = await api('/api/app/status'); } catch { return; }
+    try { s = await api('/api/app/status'); }
+    catch (e) { return e.horsLigne ? horsLigne() : undefined; }
+    encours = s;
+    WishTeinte();
     stopBtn.hidden = !s.en_cours;
-    const etaitPremier = premier;
-    premier = s.en_cours && s.genre === 'premier';
+    boutonPause(pauseBtn, s);
+    enCreation = s.en_cours && s.genre === 'premier';
     if (s.en_cours) {
       actif = true;
-      say(s.phase);
-      if (premier) zone.replaceChildren(button('Arrêter', () => stopBtn.onclick(), 'pill danger'));
-      else if (etaitPremier) charger();
+      creerBtn.hidden = true;
+      if (enCreation) { say(''); panneauEnCours(s); if (!connus.length) sousTitre('Encore un peu de patience.'); }
+      else {
+        fermerCreation();
+        say((s.nom ? `« ${s.nom} » : ` : '') + (s.arret ? ARRET : s.pause_voulue ? VOULUE : s.pause ? PAUSE : s.phase));
+        if (s.pause_voulue) msg.append(' ', button('Reprendre', () => pauseBtn.onclick()));
+      }
       timer = setTimeout(suivre, 2000);
     } else if (actif) {
       actif = false;
-      say(s.code === 0 ? 'Terminé.' : s.code === 4 ? 'Arrêté.' : 'L’entraînement s’est arrêté : ' + s.derniere_ligne, s.code !== 0 && s.code !== 4);
+      delete creation.dataset.etat;
+      const n = s.nom ? `« ${s.nom} »` : 'Ton IA';
+      say(s.code === 0 ? n + ' est prête.' : s.code === 4 ? 'Entraînement arrêté.' : 'L’entraînement n’a pas abouti : ' + s.derniere_ligne, s.code !== 0 && s.code !== 4);
+      if (s.code === 0 && s.nom) msg.append(' ', button('Voir le bilan', () => { location.hash = '#bilan=' + encodeURIComponent(s.nom); }));
       charger();
     }
   }
   stopBtn.onclick = () => api('/api/app/stop', {}).catch(e => say(e.message, true));
 
-  charger();
-  suivre();
+  function boutonPause(b, s) {
+    b.hidden = !s.peut_pauser && !s.pause_voulue;
+    b.textContent = s.pause_voulue ? 'Reprendre' : 'Mettre en pause';
+  }
+  pauseBtn.onclick = async () => {
+    try { await api(encours.pause_voulue ? '/api/app/resume' : '/api/app/pause', {}); suivre(); }
+    catch (e) { say(e.message, true); }
+  };
+
+  // « Discuter » depuis l'icône près de l'horloge : #discuter=nom
+  reprendre().then(() => {
+    if (!location.hash.startsWith('#discuter=')) return;
+    const m = connus.find(x => x.nom === decodeURIComponent(location.hash.slice(10)));
+    history.replaceState(null, '', '#accueil');
+    if (m) discuter(m);
+  });
 })();

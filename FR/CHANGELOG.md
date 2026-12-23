@@ -8,6 +8,38 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 
 ## [Non publié]
 
+### 🪟 Page d'affinage et première IA
+
+- **L'affinage a sa propre page** (`chatting/affiner.html`) : IA de départ, exemples (fichier existant, import ou éditeur intégré), nom, étapes, progression en direct, arrêt et résultat. Elle remplace le petit formulaire de l'accueil et l'ancienne page `sft.html`.
+- **Créer une IA depuis l'accueil**, avec le nom de ton choix, même quand tu en as déjà. Un écran de bienvenue s'affiche quand il n'y en a pas encore.
+- **Choisis sa couleur** quand tu crées ou affines une IA (six au choix). Elle est gardée quand tu changes son nom.
+- **La lumière de l'accueil suit tes IA** : survole ou ouvre une IA et le fond, le logo, les boutons et leurs lueurs prennent sa couleur. Les écrans d'affinage et d'entraînement font pareil.
+- **L'entraînement continue quand tu fermes l'application** : la fenêtre et le chat sont retirés de la mémoire, il ne reste qu'une icône près de l'horloge. Clique dessus, ou rouvre WishAI, pour retrouver le même entraînement. Une notification te prévient quand l'IA est prête. « Arrêter et quitter », dans le menu de l'icône, enregistre d'abord l'IA.
+- **Un vrai bilan à la fin de l'entraînement** : courbe de progression, meilleur et pire moment, plus grand bond, premiers et derniers textes. Il s'ouvre pour chaque IA depuis sa carte. « Discuter avec lui » et « L'affiner (SFT) » sont juste à côté.
+- **Bouton pause**, dans l'application et dans le menu de l'icône. La pause ne compte pas dans les 30 minutes.
+- **Menu de l'icône plus complet** : progression en direct, pause, arrêt, garder le PC éveillé ; puis bilan et chat quand l'IA est prête.
+- **Serveur de l'application plus léger** : environ 35 Mo de RAM au lieu de 480, car il ne charge plus PyTorch.
+- **Carte des mots** (`visual/`) refaite en plein écran : chaque mot entier que ton IA connaît est un point lumineux, placé près des mots qu'elle trouve proches. Zoom, déplacement, recherche, groupes en six couleurs, filtres par famille et par fréquence, liens entre les mots et fiche pour chaque mot. Elle s'ouvre depuis chaque IA, marche pour les modèles affinés et n'a pas besoin d'Internet. Elle remplace l'ancien nuage de points ; l'entraînement n'écrit plus `embeddings.json`.
+- La page d'accueil s'appelle maintenant `index.html` (`/dashboard.html` y redirige toujours).
+- Quand WishAI est fermé, les pages le disent et se reconnectent toutes seules, au lieu d'afficher « Failed to fetch ».
+- **Corrigé** : le tableau de bord restait à 0 % pour les modèles affinés ; une pause mémoire s'affichait comme un entraînement bloqué.
+- **Corrigé** : dans l'application, « Arrêter » faisait perdre l'IA en cours de création et laissait jusqu'à 250 Mo de fichiers cachés. Elle est maintenant enregistrée d'abord ; s'il n'y a encore rien à enregistrer, les restes vont à la Corbeille.
+- **Corrigé** : l'écran d'entraînement n'avançait qu'à chaque test. L'avancement, la vitesse et les pauses s'affichent maintenant en direct, un arrêt de sécurité est présenté comme une pause avec ce qu'il faut faire, et le temps restant ne commence plus à « 1s ».
+- **Corrigé** : après une fermeture de l'application en plein démarrage, l'ouverture suivante affichait « Préparation des données » alors que rien ne tournait.
+- **Corrigé** : un arrêt demandé pendant le chargement d'un affinage était ignoré.
+- **Corrigé** : le chat pouvait s'ouvrir à moitié chargé (« Aucun modèle chargé », mise en page cassée) pendant le chargement de l'IA.
+
+### 🟪 Les modèles en carrés
+
+- Accueil : un carré coloré par modèle, avec des animations d'apparition.
+- **Réglages du SFT** : lots jusqu'à 16 selon la carte graphique, taux d'apprentissage 1e-4, nombre d'étapes choisi selon le nombre d'exemples ; validation mélangée et complète.
+- Nouveau fichier d'exemples `english_basics.json` (250 questions et réponses simples).
+
+### 💬 Réponses du chat
+
+- **Moins de répétitions** : le chat utilise maintenant top-p (0,9) et une légère pénalité de répétition (1,1).
+- **Cache KV** pendant la génération : environ 3 fois plus rapide sur processeur, pas de gain mesurable sur carte graphique pour les tailles de modèles actuelles.
+
 ### 🧰 Ligne de commande `wishai`
 
 - **Une seule commande pour tout** : `wishai list | check | train | sft | chat | status | stop | rename | delete | bench`. `--json` et des codes de sortie fixes pour les scripts et les IA.
@@ -28,6 +60,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 
 ### 🎨 Nouveau design
 
+- **Nouvelle police : Geist** (SIL OFL), incluse, fonctionne hors ligne.
 - **Interface du chat refaite** (thème sombre uniquement) : nouvelle zone de message, menu des modèles, fenêtre de recherche, barre latérale repliable et icônes SVG. Le texte supprimé se dissout en brume de particules.
 - **Dashboard refait dans le même design** : un état principal, les mesures, et un bilan qui explique l'état du modèle et quoi faire, sous forme de questions et réponses simples. Sans entraînement en cours, un écran d'accueil donne accès au dashboard, à la bibliothèque, au chat et à la page des effets.
 - **Une seule règle de couleurs** : vert = tout va bien, jaune = à surveiller, orange = agir bientôt, rouge = arrêt, bleu = information. Une lueur douce met en avant ce qui demande de l'attention.

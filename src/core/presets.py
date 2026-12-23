@@ -3,7 +3,6 @@ Presets matériels et détection du PC — WishAI.
 Extrait de nanogpt_bpe.py pour alléger le fichier principal.
 """
 
-import torch
 import psutil
 
 # ================================================================
@@ -126,6 +125,7 @@ def verifier_pc():
     Analyse le matériel disponible et recommande un preset.
     Retourne : (device, gpu_nom, vram_go, ram_go, preset_recommande)
     """
+    import torch   # ici seulement : le serveur de l'application lit PRESETS et torch lui coûterait 450 Mo
     print("\n" + "="*62)
     print("  🖥️  VÉRIFICATION DE TON PC")
     print("="*62)

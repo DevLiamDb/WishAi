@@ -106,8 +106,8 @@ Downloads **TinyStories**, trains the tokenizer, opens the dashboard, and starts
 | `./wish sft` | Supervised Fine-Tuning on prompt/response JSON datasets (`SFT/datasets/`) |
 | `./wish chat` | Local web chat UI (`--terminal` for CLI mode) |
 | `./wish export <name>` | Export a trained model to **ONNX** and **GGUF** (with BPE tokenizer) |
-| `./wish serve [library\|visual]` | Start the local server for the dashboard, dataset library, or visualizer |
-| `./wish visual` | Launch the 2D embedding visualizer on the hardened local server |
+| `./wish serve [library\|visual]` | Start the local server for the dashboard, dataset library, or word map |
+| `./wish visual` | Open the word map: which words an AI finds close to each other |
 | `./wish config` | Interactive model, dataset, cache & GPU manager |
 | `./wish token` / `repair` / `logs` | Reset tokenizer / verify dependencies / inspect recent bot logs |
 
@@ -311,7 +311,7 @@ The protection level is selected **automatically from your total RAM** (≥ 30 G
 wishai/
 ├── go.py                    ← main launcher (./wish go)
 ├── wish / wish.bat          ← CLI shortcuts (Linux/macOS & Windows)
-├── dashboard.html           ← real-time monitoring dashboard
+├── index.html               ← real-time monitoring dashboard
 ├── requirements.txt
 ├── DATASETS.md              ← full curated dataset catalog
 ├── CONTRIBUTING.md
@@ -332,7 +332,7 @@ wishai/
 │   └── require.py           ← automatic dependency & CUDA installer
 ├── chatting/                ← web chat frontend
 ├── web/library.html         ← dataset library UI
-├── visual/                  ← 2D embedding visualizer
+├── visual/                  ← word map of an AI
 ├── tests/                   ← 100 CPU-only unit tests
 ├── assets/                  ← banner, animated GIFs & screenshots
 ├── docs/PARAMETRES.md       ← expert parameter guide

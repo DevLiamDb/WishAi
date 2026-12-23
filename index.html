@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
 <title>WishAI — Entraînement</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="chatting/geist.css">
 <link rel="stylesheet" href="chatting/icons.css">
 <link rel="stylesheet" href="chatting/states.css">
+<link rel="stylesheet" href="chatting/couleurs.css">
+<link rel="stylesheet" href="chatting/palette.css">
 <style>
 /* Mêmes jetons que le chat (chatting/gemini.css) */
 :root {
@@ -16,18 +20,8 @@
   --g-lead: linear-gradient(90deg, rgba(76,141,255,.08) 0%, #4c8dff 70%, #d7e3ff 100%);
   --g-tile: #121214; --g-tile-2: #19191c; --g-line: #2a2a2e;
   --text: #ececf1; --muted: #b4b7c3; --dim: #8a8d99;
-  --green: #22e67a; --yellow: #ffd60a; --orange: #ff7a00; --red: #ff3b4a; --violet: #a970ff;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --font: "Roboto Flex", Roboto, "Segoe UI", system-ui, sans-serif;
-  --cloud-a:
-    radial-gradient(ellipse 85% 62% at 50% 108%, rgba(168,198,255,.62), transparent 72%),
-    radial-gradient(ellipse 60% 58% at 10% 102%, rgba(47,107,255,.55), transparent 70%),
-    radial-gradient(ellipse 58% 56% at 92% 104%, rgba(76,141,255,.5), transparent 70%),
-    linear-gradient(0deg, rgba(31,92,255,.22), transparent 70%);
-  --cloud-b:
-    radial-gradient(ellipse 62% 60% at 30% 108%, rgba(141,180,255,.5), transparent 72%),
-    radial-gradient(ellipse 62% 60% at 72% 106%, rgba(47,107,255,.5), transparent 72%),
-    radial-gradient(ellipse 100% 45% at 50% 112%, rgba(205,222,255,.42), transparent 70%);
+  --font: Geist, "Segoe UI", system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
@@ -41,7 +35,7 @@ button { border: 0; background: none; cursor: pointer; }
 .tech { font-size: .75rem; color: var(--dim); }
 
 /* ── Boutons en pastille, comme le chat ── */
-.pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px;
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px;
   font-size: .85rem; font-weight: 500; text-decoration: none; white-space: nowrap;
   transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .pill:hover { background: rgba(255,255,255,.08); } }
@@ -55,42 +49,78 @@ button { border: 0; background: none; cursor: pointer; }
   cursor: pointer; background: var(--g-tile); border: 2px solid var(--dim); transition: background-color 160ms var(--ease-out); }
 .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--dim);
   transition: transform 200ms var(--ease-out), background-color 160ms var(--ease-out); }
-.switch:checked { background: var(--g-blue); border-color: var(--g-blue); }
-.switch:checked::after { transform: translateX(18px); background: #00174a; }
+.switch:checked { background: var(--ia-vif); border-color: var(--ia-vif); }
+.switch:checked::after { transform: translateX(18px); background: #0b0c10; }
 
 /* ── Accueil : le dégradé du chat ── */
-#idle-screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: #000; overflow: hidden; isolation: isolate;
-  transition: opacity 300ms var(--ease-out), visibility 300ms; }
+/* Lumière de l'accueil : --lueur prend la teinte de l'IA survolée ou ouverte (modeles.js) */
+@property --lueur { syntax: "<number>"; inherits: true; initial-value: 219; }
+#idle-screen {
+  --h: var(--lueur);
+  --cloud-a:
+    radial-gradient(ellipse 85% 62% at 50% 108%, hsl(var(--lueur) 100% 83% / .62), transparent 72%),
+    radial-gradient(ellipse 60% 58% at 10% 102%, hsl(calc(var(--lueur) + 4) 100% 59% / .55), transparent 70%),
+    radial-gradient(ellipse 58% 56% at 92% 104%, hsl(var(--lueur) 100% 65% / .5), transparent 70%),
+    linear-gradient(0deg, hsl(calc(var(--lueur) + 5) 100% 56% / .22), transparent 70%);
+  --cloud-b:
+    radial-gradient(ellipse 62% 60% at 30% 108%, hsl(var(--lueur) 100% 78% / .5), transparent 72%),
+    radial-gradient(ellipse 62% 60% at 72% 106%, hsl(calc(var(--lueur) + 4) 100% 59% / .5), transparent 72%),
+    radial-gradient(ellipse 100% 45% at 50% 112%, hsl(var(--lueur) 100% 90% / .42), transparent 70%);
+}
+#idle-screen { position: fixed; inset: 0; z-index: 20; display: grid; padding: 24px; background: #000; isolation: isolate;
+  transition: opacity 300ms var(--ease-out), visibility 300ms, --lueur 700ms cubic-bezier(.2, 0, 0, 1); }
 #idle-screen.hidden { opacity: 0; visibility: hidden; }
-#idle-screen::before, #idle-screen::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+#idle-screen::before, #idle-screen::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   -webkit-mask-image: linear-gradient(0deg, #000 25%, transparent 100%); mask-image: linear-gradient(0deg, #000 25%, transparent 100%); }
 #idle-screen::before { background: var(--cloud-a); animation: drift-a 15s var(--ease-in-out) infinite alternate; }
 #idle-screen::after { background: var(--cloud-b); animation: drift-b 15s var(--ease-in-out) infinite alternate; }
 @keyframes drift-a { from { opacity: .6; } to { opacity: 1; } }
 @keyframes drift-b { from { opacity: .95; } to { opacity: .2; } }
-#idle-inner { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; padding: 20px; }
-.wordmark { font-size: 3rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: var(--g-blue-soft); }
-.idle-cmd { font: 500 1rem/1 "Cascadia Code", Consolas, monospace; color: var(--g-pale); background: var(--g-tile); border: 1px solid var(--g-line);
-  border-radius: 999px; padding: 14px 24px; }
-.idle-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#idle-inner { --t: 128px; width: min(100%, calc(var(--t) * 4 + 36px + 40px)); display: flex; flex-direction: column; align-items: stretch; gap: 22px; text-align: left; padding: 20px; }
+.wordmark { font-size: 3rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: var(--ia-doux); }
+/* Accueil façon tableau de gestion : barre, en-tête, résumé, puis les IA par section */
+.home-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.home-bar .wordmark { font-size: 1.4rem; }
+.home-nav { display: flex; gap: 2px; margin-right: -12px; }
+.home-link { height: 40px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; color: #9a9da9; font-size: .85rem; text-decoration: none; white-space: nowrap;
+  transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+.home-link:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+.home-link:focus-visible { outline: 2px solid var(--ia-vif); outline-offset: 2px; }
+.home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 10px; }
+.home-head h1 { margin: 0; font: 800 1.9rem/1.1 Geist, sans-serif; letter-spacing: -.02em; color: #ececf1; }
+#models-sum { margin: 4px 0 0; color: #8b8f9c; font-size: .88rem; }
+.home-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.home-stat { padding: 12px 14px; border-radius: 18px; background: #0f1013; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); min-width: 0; }
+.home-stat small { display: block; font-size: .7rem; color: #8b8f9c; }
+.home-stat b { display: block; margin-top: 2px; font: 600 1.15rem/1.3 Geist, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-stat span { display: block; font-size: .72rem; color: #6f7380; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) {
+  .home-nav { margin-right: -8px; }
+  .home-nav .home-link { padding: 0 8px; font-size: .78rem; }
+  .home-bar .wordmark { font-size: 1.2rem; }
+  .home-head { flex-direction: column; align-items: stretch; }
+  .home-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-stats .home-stat:last-child { grid-column: 1 / -1; }
+}
 
 /* ── Barre du haut ── */
 #dashboard { display: none; max-width: 920px; margin: 0 auto; padding: 0 20px 56px; }
 #dashboard.show { display: block; animation: condense 600ms var(--ease-out); }
 @keyframes condense { from { opacity: 0; filter: blur(4px); transform: translateY(6px); } to { opacity: 1; filter: blur(0); transform: none; } }
 .appbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 60px; padding: 8px 0; }
-.brand { font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; color: var(--g-blue-soft); margin-right: auto; }
+.brand { font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; color: var(--ia-doux); margin-right: auto; }
 .fx-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); padding-left: 8px; cursor: pointer; }
 
-#done-banner { display: none; max-width: 880px; width: calc(100% - 40px); margin: 16px auto 0; padding: 16px 22px; border-radius: 24px;
-  background: var(--g-tile); border: 1px solid var(--g-line); }
-#done-banner.show { display: block; }
-.done-label { font-weight: 700; color: var(--green); }
-.done-stats { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 6px; font-size: .82rem; color: var(--dim); }
-.done-stats b { color: var(--text); }
+/* Sans entraînement : une seule carte, pas une page de tirets */
+#no-run { display: none; padding: 48px 28px; text-align: center; }
+#no-run h1 { font: 700 1.5rem/1.25 var(--font); letter-spacing: -.01em; }
+#no-run .helper { max-width: 46ch; margin: 8px auto 20px; font-size: .92rem; }
+#dashboard.vide > :not(.appbar, #no-run) { display: none; }
+#dashboard.vide > #no-run { display: block; }
 
 /* ── Tuiles ── */
 .tile { background: var(--g-tile); border: 1px solid var(--g-line); border-radius: 28px; padding: 22px 24px; }
+#dashboard > .tile + .tile { margin-top: 14px; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .sec-title { font-size: 1.05rem; font-weight: 700; color: #dcdce2; }
 .sec-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
@@ -123,6 +153,37 @@ button { border: 0; background: none; cursor: pointer; }
 .qa dt { font-size: .85rem; color: var(--muted); }
 .qa .answer { font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.35; }
 .qa .why { font-size: .85rem; color: var(--muted); }
+/* Entraînement fini : le bilan raconte aussi le parcours */
+#fin-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+#report-title.grand { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; color: var(--text); }
+.b-choix { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); align-items: center; gap: 4px 16px; margin: 20px 0 6px; }
+.b-choix b { font-size: 3.4rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.b-choix b:first-child { color: var(--dim); }
+.b-choix span { font-size: 1.8rem; color: var(--dim); }
+.b-choix span + b { color: var(--ia-doux); }
+.b-choix p { color: var(--muted); font-size: .92rem; max-width: 46ch; }
+.b-courbe { position: relative; height: 170px; margin: 26px 8px 6px; }
+.b-courbe svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.b-courbe path { vector-effect: non-scaling-stroke; }
+.b-courbe i, .b-moment h3::before { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+.b-courbe i { position: absolute; translate: -50% -50%; box-shadow: 0 0 0 4px var(--g-tile); }
+.b-axe { display: flex; justify-content: space-between; gap: 16px; margin: 12px 8px 0; font-size: .78rem; color: var(--dim); }
+.b-moments, .b-textes { display: grid; gap: 10px; margin-top: 22px; }
+.b-moment, .b-textes > div { padding: 16px 18px; border-radius: 20px; background: var(--g-tile-2); }
+.b-moment h3 { display: flex; align-items: center; gap: 9px; font-size: .85rem; font-weight: 500; color: var(--muted); }
+.b-moment h3::before { content: ""; width: 10px; height: 10px; flex: none; }
+.b-moment strong { display: block; margin: 6px 0 2px; font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; }
+.b-moment p, .b-textes small { font-size: .85rem; color: var(--muted); }
+.b-textes p { margin-top: 6px; line-height: 1.6; overflow-wrap: anywhere; }
+.b-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin: 24px 0 26px; }
+.b-stats dt { font-size: .78rem; color: var(--dim); }
+.b-stats dd { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (min-width: 640px) {
+  .b-moments { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .b-textes { grid-template-columns: 1fr 1fr; }
+  .b-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) { .b-choix p { grid-column: 1 / -1; } .b-choix { justify-content: start; } }
 #todo { margin-top: 18px; padding: 12px 18px; border-radius: 18px; background: var(--g-tile-2); font-size: .92rem; }
 
 /* ── Onglets (ceux des réglages du chat) ── */
@@ -209,19 +270,157 @@ details[open] summary::after { transform: rotate(225deg); }
 }
 /* ── Mes modèles ── */
 #idle-screen { place-items: safe center; overflow: auto; }
-#models { width: min(560px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
-#models > .pill { align-self: center; }
-#models-msg { max-width: min(560px, 100%); margin: 0; overflow-wrap: anywhere; }
-#models-msg:empty { display: none; }
+#models { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+#models-msg { margin: 0; overflow-wrap: anywhere; }
+#models-msg:empty, #creation:empty, #models:empty { display: none; }
 #models-msg.bad { color: var(--red); }
-.model { background: var(--g-tile); border: 1px solid var(--g-line); border-radius: 20px; padding: 14px 16px; text-align: left; }
-.model-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-bottom: 10px; overflow-wrap: anywhere; }
-.model-actions, .model-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Créer une IA, création en cours, serveur injoignable */
+.new-ai { display: grid; gap: 16px; padding: 20px; border-radius: 24px; background: #0f1013; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); animation: wf-up 400ms cubic-bezier(.2, 0, 0, 1) backwards; }
+.new-ai.vide { padding: 28px 24px; border-radius: 28px; }
+.new-ai h2 { font: 700 1.25rem/1.25 Geist, sans-serif; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.new-ai .home-stat { background: #17181d; }
+.new-ai .home-stat span { color: #8b8f9c; white-space: normal; }
+.new-head { display: flex; align-items: center; gap: 18px; }
+.new-head .helper { margin-top: 4px; max-width: 44ch; }
+.new-mark { flex: none; width: 84px; height: 84px; border-radius: 24px; display: grid; place-items: center; border: 1px solid hsl(var(--h) 80% 72% / .22);
+  background: radial-gradient(circle at 86% 4%, hsl(calc(var(--h) - 20) 100% 80% / .8), transparent 52%), radial-gradient(circle at 12% 18%, hsl(var(--h) 92% 62%), transparent 62%),
+    radial-gradient(circle at 24% 104%, hsl(calc(var(--h) + 14) 85% 9%), transparent 70%), hsl(var(--h) 76% 34%); }
+.new-mark span { font: 700 3.4rem/1 Geist, sans-serif; color: #fff; translate: 0 -4%; -webkit-mask-image: linear-gradient(#000 40%, transparent 84%); mask-image: linear-gradient(#000 40%, transparent 84%); }
+.new-form { display: flex; align-items: flex-end; gap: 10px; }
+.new-form label { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: .82rem; color: var(--muted); }
+.new-form input { width: 100%; height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid transparent; background: #17181d; color: var(--text); font: 500 .95rem Geist, sans-serif; }
+.new-form input:focus { outline: none; border-color: var(--ia-vif); }
+.new-form .pill { min-height: 46px; padding: 0 22px; }
+.pill:disabled { opacity: .45; cursor: default; }
+.new-info:empty { display: none; }
+.new-info.bad { color: #ff8a93; overflow-wrap: anywhere; }
+.new-ai .ai-ok { max-width: none; white-space: normal; }
+.new-ai .ai-ok::before { top: .7em; }
+.new-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.new-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; list-style: none; }
+.new-steps li { padding-top: 12px; position: relative; font-size: .85rem; color: #6f7380; transition: color 300ms cubic-bezier(.2, 0, 0, 1); }
+.new-steps li::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 4px; background: #202127; transition: background-color 300ms cubic-bezier(.2, 0, 0, 1); }
+.new-steps li.fait { color: var(--muted); } .new-steps li.fait::before { background: color-mix(in oklab, var(--ia-vif) 60%, #000); }
+.new-steps li.ici { color: #fff; font-weight: 600; } .new-steps li.ici::before { background: var(--ia-doux); }
+@media (max-width: 560px) {
+  .new-ai, .new-ai.vide { padding: 18px 16px; }
+  .new-mark { width: 60px; height: 60px; border-radius: 18px; } .new-mark span { font-size: 2.4rem; }
+  .new-form { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) { .new-ai { animation-name: wf-in; } }
+/* Sections par taille de modèle */
+.ai-list { display: flex; flex-direction: column; gap: 22px; margin-top: 8px; }
+.ai-section { display: flex; flex-direction: column; gap: 10px; }
+.ai-section-head { display: flex; align-items: baseline; gap: 8px; padding: 0 4px; }
+.ai-section-head h3 { margin: 0; font: 600 .95rem/1.2 Geist, sans-serif; color: #ececf1; }
+.ai-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #17181d; color: #9a9da9; font-size: .72rem; font-variant-numeric: tabular-nums; display: inline-grid; place-items: center; translate: 0 -1px; }
+.ai-range { margin-left: auto; font-size: .75rem; color: var(--muted); }
+/* Grille régulière ; la carte ouverte prend une ligne entière et les tuiles suivantes comblent les trous */
+.ai-grid { display: grid; grid-template-columns: repeat(auto-fill, var(--t)); grid-auto-flow: row dense; gap: 12px; }
+@property --fa { syntax: "<length>"; inherits: false; initial-value: 999px; }
+@property --fb { syntax: "<length>"; inherits: false; initial-value: 1000px; }
+.ai-tile { position: relative; flex: none; width: var(--t); height: var(--t); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 12px 14px; text-align: left; color: #fff;
+  border: 1px solid hsl(var(--h) 80% 72% / .22); border-radius: 28px; overflow: hidden; background: #0b0c10; isolation: isolate;
+  animation: tile-in 520ms cubic-bezier(.2, 0, 0, 1) calc(var(--i) * 70ms) backwards;
+  transition: width 480ms cubic-bezier(.2, 0, 0, 1), height 480ms cubic-bezier(.2, 0, 0, 1), transform 220ms cubic-bezier(.2, 0, 0, 1), box-shadow 220ms cubic-bezier(.2, 0, 0, 1), border-color 480ms cubic-bezier(.2, 0, 0, 1); }
+/* Le dégradé de la tuile : plein quand elle est fermée, il se dissout vers la droite quand elle s'ouvre */
+.ai-tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--t); z-index: -1;
+  background:
+    radial-gradient(circle at 86% 4%, hsl(calc(var(--h) - 20) 100% 80% / .8), transparent 52%),
+    radial-gradient(circle at 12% 18%, hsl(var(--h) 92% 62%), transparent 62%),
+    radial-gradient(circle at 98% 66%, hsl(calc(var(--h) - 24) 90% 58% / .75), transparent 48%),
+    radial-gradient(circle at 24% 104%, hsl(calc(var(--h) + 14) 85% 9%), transparent 70%),
+    hsl(var(--h) 76% 34%);
+  -webkit-mask-image: linear-gradient(90deg, #000 var(--fa), transparent var(--fb)); mask-image: linear-gradient(90deg, #000 var(--fa), transparent var(--fb));
+  transition: --fa 520ms cubic-bezier(.2, 0, 0, 1), --fb 520ms cubic-bezier(.2, 0, 0, 1); }
+.ai-tile.open::before { --fa: 36px; --fb: var(--t); }
+.ai-tile.open { border-color: hsl(var(--h) 60% 62% / .2); }
+.ai-tile:not(.open):hover { transform: translateY(-3px); box-shadow: 0 10px 24px -12px hsl(var(--h) 80% 55% / .75); }
+.ai-tile:not(.open):active { transform: scale(.97); }
+.ai-tile.open { grid-column: 1 / -1; width: 100%; height: 172px; }
+.ai-tile.sans-anim, .ai-tile.sans-anim * { transition: none !important; }
+.ai-initial { position: absolute; left: 0; top: 0; width: var(--t); height: var(--t); pointer-events: none; }
+.ai-name, .ai-meta { position: relative; z-index: 1; text-shadow: 0 1px 8px #000a; max-width: 100%; transition: opacity 200ms cubic-bezier(.2, 0, 0, 1); pointer-events: none; }
+.ai-name { font-size: .85rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-meta { font-size: .66rem; color: rgba(255, 255, 255, .78); }
+.ai-tile.open .ai-name, .ai-tile.open .ai-meta { opacity: 0; }
+/* Le bouton invisible qui couvre la tuile : ouvrir / refermer */
+.ai-hit { position: absolute; inset: 0; z-index: 2; border: 0; padding: 0; background: none; border-radius: inherit; cursor: pointer; }
+.ai-tile.open .ai-hit { right: auto; width: var(--t); }
+.ai-hit:focus-visible { outline: 2px solid hsl(var(--h) 90% 76%); outline-offset: -4px; }
+
+/* Brouillard : la couleur de la tuile se dissout vers la droite en nappes qui dérivent lentement */
+.ai-fog { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 600ms cubic-bezier(.2, 0, 0, 1); }
+.ai-fog::before, .ai-fog::after { content: ""; position: absolute; top: -40%; height: 180%; filter: blur(30px); }
+.ai-fog::before { left: 20px; width: 340px;
+  background:
+    radial-gradient(ellipse 50% 26% at 26% 36%, hsl(var(--h) 88% 60% / .7), transparent 70%),
+    radial-gradient(ellipse 44% 22% at 34% 66%, hsl(calc(var(--h) + 14) 82% 52% / .55), transparent 70%);
+  animation: ai-brume 16s ease-in-out infinite alternate; }
+.ai-fog::after { left: 90px; width: 440px;
+  background:
+    radial-gradient(ellipse 38% 16% at 26% 46%, hsl(calc(var(--h) - 22) 90% 74% / .34), transparent 70%),
+    radial-gradient(ellipse 32% 14% at 58% 28%, hsl(var(--h) 82% 68% / .22), transparent 70%),
+    radial-gradient(ellipse 36% 15% at 50% 76%, hsl(calc(var(--h) - 10) 86% 62% / .26), transparent 70%);
+  animation: ai-brume 23s ease-in-out -6s infinite alternate-reverse; }
+.ai-tile.open .ai-fog { opacity: 1; }
+@keyframes ai-brume { from { translate: -30px -10px; } to { translate: 40px 12px; } }
+
+/* Panneau des statistiques */
+.ai-panel { position: absolute; z-index: 3; left: calc(var(--t) + 16px); right: 20px; top: 16px; bottom: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  opacity: 0; translate: 14px 0; visibility: hidden; transition: opacity 260ms cubic-bezier(.2, 0, 0, 1), translate 380ms cubic-bezier(.2, 0, 0, 1), visibility 0s linear 380ms; }
+.ai-tile.open .ai-panel { opacity: 1; translate: 0 0; visibility: visible; transition-delay: 180ms, 180ms, 0s; }
+.ai-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; min-width: 0; }
+.ai-head strong { font: 700 1.05rem/1.2 Geist, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.ai-ok { display: block; position: relative; padding-left: 15px; font-size: .78rem; color: #b4b7c3; min-width: 0; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-ok::before { content: ""; position: absolute; left: 0; top: 50%; translate: 0 -50%; width: 8px; height: 8px; border-radius: 50%; background: var(--etat); box-shadow: 0 0 8px var(--etat); }
+.ai-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+.ai-stats dt { font-size: .7rem; color: #8b8f9c; }
+.ai-stats dd { margin: 0; font: 600 .98rem/1.3 Geist, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ai-meter { display: flex; gap: 3px; margin-top: 5px; }
+.ai-meter i { width: 14px; height: 4px; border-radius: 2px; background: #2a2b31; }
+.ai-meter i.on { background: hsl(var(--h) 85% 68%); }
+
+/* Boutons en icônes : Discuter lumineux, le reste mat avec une bulle au survol */
+.ai-acts { display: flex; gap: 8px; align-items: center; }
+.ai-act { position: relative; width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0; border: 0; border-radius: 999px; font: 500 .85rem Geist, sans-serif; cursor: pointer;
+  color: #b4b7c3; background: #141519; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+  transition: color 200ms cubic-bezier(.2, 0, 0, 1), background-color 200ms cubic-bezier(.2, 0, 0, 1), box-shadow 240ms cubic-bezier(.2, 0, 0, 1), transform 160ms cubic-bezier(.2, 0, 0, 1); }
+.ai-act svg { width: 17px; height: 17px; flex: none; }
+.ai-act:hover { color: #fff; background: #1b1c21; }
+.ai-act:active { transform: scale(.94); transition-duration: 200ms, 200ms, 240ms, 90ms; }
+.ai-act:focus-visible { outline: 2px solid var(--ia-vif); outline-offset: 2px; }
+.ai-act.danger:hover { color: #ff8a93; }
+.ai-act.main { width: auto; padding: 0 20px 0 16px; color: #fff; background: #0f1117; box-shadow: var(--ia-lueur); }
+.ai-act.main:hover { box-shadow: var(--ia-lueur-forte); }
+.ai-tip { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 4px; padding: 4px 9px; border-radius: 8px; background: #23242b; color: #ececf1; font-size: .72rem; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 160ms cubic-bezier(.2, 0, 0, 1), translate 160ms cubic-bezier(.2, 0, 0, 1); }
+.ai-act:hover .ai-tip, .ai-act:focus-visible .ai-tip { opacity: 1; translate: -50% 0; }
+.ai-act.main .ai-tip { position: static; translate: none; opacity: 1; background: none; padding: 0; font-size: .85rem; color: inherit; }
+
+/* Écran étroit : les statistiques passent sous la lettre */
+@media (max-width: 560px) {
+  .ai-tile.open { height: calc(var(--t) + 218px); }
+  .ai-tile.open .ai-hit { width: 100%; height: var(--t); }
+  .ai-panel { left: 16px; top: calc(var(--t) + 6px); }
+  .ai-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ai-tile.open::before { width: 100%; height: var(--t); bottom: auto; --fa: 999px; --fb: 1000px; -webkit-mask-image: linear-gradient(180deg, #000 40px, transparent var(--t)); mask-image: linear-gradient(180deg, #000 40px, transparent var(--t)); }
+  .ai-range { display: none; }
+}
+@keyframes tile-in { from { opacity: 0; transform: translateY(14px) scale(.92); } }
+.model-detail .model-panel:not(:empty) { background: var(--g-tile); border: 1px solid var(--g-line); border-radius: 20px; padding: 14px 16px; text-align: left; animation: wf-up 400ms cubic-bezier(.2, 0, 0, 1) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .ai-tile { animation-name: wf-in; }
+  .ai-tile, .ai-tile:hover, .ai-panel, .ai-fog { transition: none; transform: none; }
+  .ai-fog::before, .ai-fog::after { animation: none; }
+  .ai-tile::before { transition: none; }
+  .model-detail .model-panel { animation-name: wf-in; }
+}
+.model-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .model-form.column { flex-direction: column; align-items: stretch; }
-.model-panel:not(:empty) { margin-top: 12px; }
 .model-form label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
 .model-form input, .model-form select { font: inherit; color: var(--text); background: var(--g-tile-2); border: 1px solid var(--g-line); border-radius: 12px; padding: 8px 12px; min-width: 0; }
-.model-form a { color: var(--g-blue-soft); }
+.model-form a { color: var(--ia-doux); }
 .pill.danger { background: color-mix(in srgb, var(--red) 22%, transparent); border: 1px solid var(--red); }
 </style>
 <link rel="stylesheet" href="chatting/fades.css">
@@ -229,36 +428,44 @@ details[open] summary::after { transform: rotate(225deg); }
 </head>
 <body>
 
-<div id="idle-screen">
+<div id="idle-screen" class="teinte">
   <div id="idle-inner">
-    <div class="wordmark">WishAI</div>
-    <p id="models-msg" class="helper" role="status"></p>
-    <div id="models"></div>
-    <div class="idle-actions">
-      <button type="button" class="pill primary" id="open-dash">Ouvrir le dashboard</button>
-      <a class="pill tonal" href="web/library.html">Bibliothèque de données</a>
-      <a class="pill tonal" href="chatting/sft.html">Créer des exemples SFT</a>
-      <a class="pill tonal" href="chatting/effets.html">Voir les effets</a>
+    <header class="home-bar">
+      <div class="wordmark">WishAI</div>
+      <nav class="home-nav" aria-label="Outils">
+        <a class="home-link" href="web/library.html">Données</a>
+        <a class="home-link" href="chatting/affiner.html">Affiner</a>
+        <button type="button" class="home-link" id="open-dash">Entraînement</button>
+      </nav>
+    </header>
+    <div class="home-head">
+      <div>
+        <h1 id="home-title">Mes IA</h1>
+        <p id="models-sum">Chargement…</p>
+      </div>
+      <button type="button" class="pill primary" id="new-ai" aria-expanded="false" hidden>Nouvelle IA</button>
     </div>
+    <p id="models-msg" class="helper" role="status"></p>
+    <div id="creation" aria-live="polite"></div>
+    <div id="models"></div>
   </div>
 </div>
 
-<div id="done-banner">
-  <div class="done-label" id="done-label">Entraînement terminé</div>
-  <div class="done-stats">
-    <span>Modèle <b id="dn-model">—</b></span><span>Erreur finale <b id="dn-val">—</b></span>
-    <span>Étapes <b id="dn-steps">—</b></span><span>Durée <b id="dn-duree">—</b></span><span>Taille <b id="dn-preset">—</b></span>
-  </div>
-</div>
-
-<main id="dashboard">
+<main id="dashboard" class="teinte" style="--h: 219">
   <nav class="appbar" aria-label="WishAI">
     <span class="brand">WishAI</span>
     <button type="button" class="pill" id="go-home" hidden>Accueil</button>
     <a class="pill" href="web/library.html"><span class="ico ico-file" aria-hidden="true"></span>Données</a>
+    <button type="button" class="pill tonal" id="pause-run" hidden>Mettre en pause</button>
     <button type="button" class="pill danger" id="stop-run" hidden>Arrêter l’entraînement</button>
     <label class="fx-toggle"><span>Effets</span><input type="checkbox" role="switch" class="switch" id="fx-sw" aria-label="Effets lumineux"></label>
   </nav>
+
+  <section class="tile" id="no-run">
+    <h1 id="no-run-title">Aucun entraînement pour l’instant</h1>
+    <p class="helper">Dès qu’une IA s’entraîne, tu vois ici ses progrès, ce qu’elle écrit et l’état de ton PC.</p>
+    <button type="button" class="pill primary" id="no-run-btn">Créer ma nouvelle IA</button>
+  </section>
 
   <section class="tile" id="hero" aria-label="Résumé">
     <div class="run-head">
@@ -283,9 +490,13 @@ details[open] summary::after { transform: rotate(225deg); }
     </div>
     <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
     <div class="prog-foot"><span id="elapsed">—</span><span id="prog-eta">—</span></div>
+    <div id="fin-acts" hidden>
+      <button type="button" class="pill primary" id="fin-chat">Discuter avec lui</button>
+      <a class="pill tonal" id="fin-sft">L’affiner (SFT)</a>
+    </div>
   </section>
 
-  <section class="tile">
+  <section class="tile" id="sample-tile">
     <div class="sec-head">
       <h2 class="sec-title">Ce qu’il écrit en ce moment</h2>
       <button type="button" class="pill tonal" id="gen-btn" onclick="toggleGen()">Voir tout</button>
@@ -296,6 +507,7 @@ details[open] summary::after { transform: rotate(225deg); }
 
   <section class="tile" id="report" aria-labelledby="report-title" hidden>
     <h2 class="sec-title" id="report-title">Bilan</h2>
+    <div id="recit" hidden></div>
     <dl class="qa" id="qa"></dl>
     <p id="todo"></p>
   </section>
@@ -530,6 +742,7 @@ details[open] summary::after { transform: rotate(225deg); }
 
 <script src="chatting/vaporize.js"></script>
 <script src="chatting/states.js"></script>
+<script src="chatting/commun.js"></script>
 <script src="chatting/modeles.js"></script>
 <script>
 // ─── AUTO-REDIRECT file:// → localhost ─────────────────────────────
@@ -539,10 +752,9 @@ details[open] summary::after { transform: rotate(225deg); }
     return;
   }
   if (window.location.protocol !== 'file:') return;
-  const _p = localStorage.getItem('wishai_port');
-  if (!_p) return;
+  const _p = localStorage.getItem('wishai_port') || '8763';   // 8763 : port de l'application
   fetch('http://localhost:' + _p + '/api/ping', {mode:'no-cors', signal:AbortSignal.timeout(1000)})
-    .then(function() { window.location.replace('http://localhost:' + _p + '/dashboard.html'); })
+    .then(function() { window.location.replace('http://localhost:' + _p + '/index.html'); })
     .catch(function() {});
 })();
 
@@ -640,6 +852,98 @@ function machine() {
   return ['cg', 'Oui', 'Mémoire et température sont normales.'];
 }
 
+// ── Bilan d'un entraînement fini : le parcours, ses moments forts, ses textes ──
+const choix = v => Math.max(1, Math.round(Math.exp(v))).toLocaleString('fr');
+const etapeDe = s => 'Étape ' + s.step.toLocaleString('fr');
+
+function moments(steps) {
+  const best = steps.reduce((a, b) => b.val_loss < a.val_loss ? b : a);
+  const pas = steps.slice(1).map((s, i) => ({ s, de: steps[i], d: s.val_loss - steps[i].val_loss }));
+  const bond = pas.reduce((a, b) => b.d < a.d ? b : a);
+  const res = [{ nom: 'Meilleur moment', c: 'var(--green)', s: best, titre: etapeDe(best),
+    texte: `Son erreur n’a jamais été aussi basse : ${num(best.val_loss)}.` }];
+  const autres = pas.filter(p => p.s !== best && p !== bond);
+  if (autres.length) {
+    const pire = autres.reduce((a, b) => b.d > a.d ? b : a), de = num(pire.de.val_loss), a = num(pire.s.val_loss);
+    res.push({ nom: 'Pire moment', c: 'var(--orange)', s: pire.s, titre: etapeDe(pire.s),
+      texte: de === a ? `Il a fait du surplace : son erreur est restée à ${a}.`
+        : pire.d > 0 ? `Il a reculé : son erreur est remontée de ${de} à ${a}.`
+        : `Son passage le plus lent : son erreur est seulement passée de ${de} à ${a}.` });
+  }
+  if (bond.d < 0) res.push({ nom: 'Plus grand bond', c: 'var(--ia-doux)', s: bond.s, titre: `${bond.de.step.toLocaleString('fr')} à ${bond.s.step.toLocaleString('fr')}`,
+    texte: `En un seul test, son erreur est passée de ${num(bond.de.val_loss)} à ${num(bond.s.val_loss)}.` });
+  return res;
+}
+
+function courbe(steps, points) {
+  const x0 = steps[0].step, dx = steps.at(-1).step - x0 || 1, vals = steps.map(s => s.val_loss);
+  const haut = Math.max(...vals), dy = haut - Math.min(...vals) || 1;
+  const X = s => (s.step - x0) / dx * 100, Y = s => (haut - s.val_loss) / dy * 100;
+  const box = Wish.el('div', { className: 'b-courbe' });
+  const trait = steps.map((s, i) => (i ? 'L' : 'M') + X(s).toFixed(2) + ' ' + Y(s).toFixed(2)).join('');
+  box.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${trait}" fill="none" stroke="var(--ia-vif)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  for (const p of points) {
+    const i = Wish.el('i', { title: `${p.nom} : ${p.titre}` });
+    i.style.cssText = `--c:${p.c};left:${X(p.s)}%;top:${Y(p.s)}%`;
+    box.append(i);
+  }
+  return box;
+}
+
+// Les essais commencent souvent par un bout de ponctuation et s'arrêtent au milieu d'un mot
+function extrait(t) {
+  const net = (t || '').replace(/\uFFFD/g, '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  return net.length > 90 ? net.replace(/\s+\S*$/, '') + '…' : net;
+}
+
+function recit(data, steps) {
+  const { el } = Wish, premier = steps[0], dernier = steps.at(-1), hp = data.hyperparams || {};
+  const best = steps.reduce((a, b) => b.val_loss < a.val_loss ? b : a), forts = moments(steps);
+  const [avant, apres] = [choix(premier.val_loss), choix(best.val_loss)];
+  const res = [];
+  if (avant !== apres) res.push(el('div', { className: 'b-choix' }, el('b', { textContent: avant }), el('span', { textContent: '→' }), el('b', { textContent: apres }),
+    el('p', { textContent: `Pour deviner le morceau de mot suivant, il hésitait entre environ ${avant} choix au premier test. À son meilleur moment, il n’hésite plus qu’entre ${apres}.` })));
+  res.push(courbe(steps, forts), el('div', { className: 'b-axe' }, el('span', { textContent: etapeDe(premier) }),
+    el('span', { textContent: 'Son erreur sur des textes nouveaux. Plus bas, c’est mieux.' }), el('span', { textContent: etapeDe(dernier) })));
+  res.push(el('div', { className: 'b-moments' }, ...forts.map(m => {
+    const c = el('div', { className: 'b-moment' }, el('h3', { textContent: m.nom }), el('strong', { textContent: m.titre }), el('p', { textContent: m.texte.replaceAll(' :', '\u00a0:') }));
+    c.style.setProperty('--c', m.c);
+    return c;
+  })));
+  const ecrits = steps.filter(s => extrait(s.exemple));
+  if (ecrits.length > 1) res.push(el('div', { className: 'b-textes' }, ...[['Ce qu’il écrivait au début', ecrits[0]], ['Ce qu’il écrit à la fin', ecrits.at(-1)]]
+    .map(([t, s]) => el('div', {}, el('small', { textContent: `${t} (étape ${s.step.toLocaleString('fr')})` }), el('p', { textContent: extrait(s.exemple) })))));
+  const n = data.iteration_courante || dernier.step, sft = data.mode === 'sft';
+  const stats = [['Durée', fmtSec(dernier.temps || 0)], ['Étapes', n.toLocaleString('fr')],
+    sft ? ['IA de départ', data.modele_base || '—']
+      : ['Texte lu', `${Wish.fr(Math.round(n * (hp.batch_size || 0) * (hp.block_size || 0) / 1e5) / 10)} M de morceaux`],
+    ['Erreur finale', num(dernier.val_loss)]];
+  res.push(el('dl', { className: 'b-stats' }, ...stats.map(([t, v]) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v })))));
+  return res;
+}
+
+// Discuter ou affiner : seulement si l'IA est bien enregistrée
+let finVue = '';
+async function finActions(nom, fini) {
+  const acts = document.getElementById('fin-acts'), cle = fini ? nom : '';
+  if (cle === finVue) return;
+  finVue = cle; acts.hidden = true;
+  if (!cle) return;
+  try {
+    const { modeles } = await Wish.api('/api/app/models');
+    if (finVue !== cle || !modeles.some(m => m.nom === nom)) return;
+  } catch { return; }
+  document.getElementById('fin-sft').href = 'chatting/affiner.html?base=' + encodeURIComponent(nom);
+  acts.hidden = false;
+}
+document.getElementById('fin-chat').addEventListener('click', async ev => {
+  const b = ev.currentTarget;
+  b.disabled = true; b.textContent = 'Ouverture du chat…';
+  try { location.href = (await Wish.api('/api/app/chat', { nom: finVue })).url; }
+  catch (e) { const a = document.getElementById('hero-alert'); a.textContent = e.message; a.hidden = false; }
+  b.disabled = false; b.textContent = 'Discuter avec lui';
+});
+
 let run = null;                               // dernier état reçu : { data, stopped, old, done, measured }
 function renderReport() {
   if (!run) return;
@@ -659,10 +963,16 @@ function renderReport() {
   // La phrase du haut et le conseil suivent le problème le plus grave
   const [level, text, todo] =
     old ? ['cb', 'Voici les chiffres du dernier entraînement.', 'Pour continuer, reviens à l’accueil.']
+    : estArrete(data) ? ['cb', 'L’entraînement est arrêté.', 'Pour continuer, reviens à l’accueil.']
     : stopped ? ['cr', 'L’entraînement ne répond plus.', 'Regarde le terminal, il est peut-être arrêté ou bloqué.']
-    : done ? ['cg', 'C’est fini. Tu peux discuter avec ton modèle dans le chat.', mem[0] === 'co'
+    : done ? ['cg', 'C’est fini. Il est prêt à discuter.', mem[0] === 'co'
       ? 'Essaie-le dans le chat. Pour l’améliorer, ajoute des textes plus variés.' : 'Essaie-le dans le chat.']
+    : data.status === 'pause_voulue' ? ['cb', 'En pause, comme tu l’as demandé.', 'Clique sur « Reprendre » quand tu veux continuer.']
     : data.status === 'pause_thermique' ? ['cr', 'Ton PC refroidit, l’entraînement est en pause.', 'Rien : il reprendra tout seul.']
+    : data.status === 'pause' ? ['cy', 'En pause : la mémoire du PC est presque pleine.', 'Ferme quelques applications, il reprendra tout seul.']
+    : data.status === 'arret_critique' ? (pauseMemoire(data)
+      ? ['cr', 'En pause : la mémoire du PC est pleine.', 'Ferme des applications, il reprendra tout seul quand il y aura assez de place.']
+      : ['cr', 'En pause : la carte graphique est trop chaude ou pleine.', 'Laisse le PC refroidir et ferme les jeux ou vidéos. Il reprendra tout seul.'])
     : pc[0] === 'cr' ? ['cr', 'Problème : ton PC est en difficulté.', 'Ferme les autres applications et laisse le PC refroidir.']
     : mem[0] === 'co' ? ['co', 'Problème : il apprend par cœur.', 'Continuer ne l’aidera sans doute plus. Ajoute des textes plus variés, puis relance.']
     : pc[0] === 'co' ? ['co', 'Il apprend, mais ton PC chauffe.', 'Laisse de l’air autour du PC. L’entraînement ralentit tout seul.']
@@ -687,6 +997,17 @@ function renderReport() {
       return row;
     }));
   }
+  const raconte = (done || old || estArrete(data)) && ready, hist = document.getElementById('recit'), titre = document.getElementById('report-title');
+  titre.textContent = raconte ? `Le bilan de ${data.nom_modele || 'ton IA'}` : 'Bilan';
+  titre.classList.toggle('grand', raconte);
+  const cleHist = raconte ? `${data.nom_modele}|${data.last_update}|${steps.length}` : '';
+  if (hist.dataset.cle !== cleHist) {
+    hist.dataset.cle = cleHist;
+    hist.replaceChildren(...(raconte ? recit(data, steps) : []));
+    hist.hidden = !raconte;
+  }
+  if (raconte) document.getElementById('sample-tile').hidden = true;   // le bilan montre déjà ses textes
+  finActions(data.nom_modele, done || estArrete(data));
   document.getElementById('report').hidden = false;
 }
 
@@ -715,9 +1036,16 @@ async function showSample(text) {
 let manual = location.hash === '#dashboard';
 // « Accueil » demandé : on y reste, même si un entraînement tourne
 let pinned = location.hash === '#accueil';
-window.addEventListener('hashchange', () => { pinned = location.hash === '#accueil'; if (pinned) manual = false; appState = null; update(); });
+// Bilan d'une IA précise (#bilan=nom), même si une autre s'est entraînée depuis
+const bilanVoulu = () => location.hash.startsWith('#bilan=') ? decodeURIComponent(location.hash.slice(7)) : null;
+let bilan = bilanVoulu();
+window.addEventListener('hashchange', () => {
+  pinned = location.hash === '#accueil'; manual = location.hash === '#dashboard'; bilan = bilanVoulu();
+  appState = null; update();
+  if (bilan) scrollTo({ top: 0 });
+});
 function setManual(on) {
-  manual = on; pinned = !on;
+  manual = on; pinned = !on; bilan = null;
   history.replaceState(null, '', on ? '#dashboard' : '#accueil');
   appState = null;                          // force le réaffichage
   update();
@@ -725,12 +1053,16 @@ function setManual(on) {
 document.getElementById('go-home').hidden = false;
 document.getElementById('open-dash').addEventListener('click', () => setManual(true));
 document.getElementById('go-home').addEventListener('click', () => setManual(false));
+document.getElementById('no-run-btn').addEventListener('click', () => {
+  setManual(false);
+  const creer = document.getElementById('new-ai');
+  if (!creer.hidden && creer.getAttribute('aria-expanded') !== 'true') creer.click();
+});
 
 function showNoRun() {
   applyState('running');
-  setState('off', 'Aucun entraînement en cours');
-  run = null; document.getElementById('report').hidden = true;
-  setVerdict('cb', 'Les chiffres apparaîtront dès qu’un entraînement tourne.');
+  resetDash();                              // les chiffres d'un modèle supprimé ne restent pas
+  document.getElementById('dashboard').classList.add('vide');
 }
 
 // Onglets (flèches gauche/droite comprises)
@@ -767,7 +1099,7 @@ function makeChart(canvas, readout) {
     canvas.width = w * dpr; canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '11px system-ui, sans-serif';
+    ctx.font = '11px Geist, system-ui, sans-serif';
     const pts = series.flatMap(s => s.points);
     readout.textContent = '';
     if (!pts.length) return;
@@ -935,20 +1267,19 @@ function applyState(newState) {
   appState = newState;
   const idle   = document.getElementById('idle-screen');
   const dash   = document.getElementById('dashboard');
-  const banner = document.getElementById('done-banner');
   const show = newState !== 'idle';
-  const finished = newState === 'done' || newState === 'converge';
   if (show && !idle.classList.contains('hidden')) vaporOut(document.getElementById('idle-inner'));
   if (!show) restore(document.getElementById('idle-inner'));
   idle.classList.toggle('hidden', show);
   dash.classList.toggle('show', show);
-  const wasDone = banner.classList.contains('show');
-  banner.classList.toggle('show', finished);
-  if (finished && !wasDone) vaporIn(banner);
   if (newState === 'starting') setState('tokenizer', 'Préparation des données…');
 }
 
 // ── Reset dashboard ────────────────────────────────────────────────
+// Arrêt voulu, ou affinage coupé par la protection : lui ne reprend pas tout seul
+const estArrete = data => data.status === 'arrete' || (data.status === 'arret_critique' && data.mode === 'sft');
+const pauseMemoire = data => (data.memoire?.ram_pct || 0) >= 80;   // seuil critique le plus bas (protection.py)
+
 function resetDash() {
   Object.keys(_prevVals).forEach(k => delete _prevVals[k]);
   bestVal = Infinity; bestStep = 0;
@@ -957,10 +1288,11 @@ function resetDash() {
     .forEach(id => set(id, '—'));
   ['val-tag','train-tag','record-tag','perp-tag'].forEach(id => document.getElementById(id).style.display = 'none');
   set('best-step', 'à l\'étape —');
+  set('elapsed', '—'); set('prog-eta', '—'); set('eta-sub', 'Fin prévue : —');
   shownSample = null; sampleRun++;
   set('gen-text', 'Le modèle n’a pas encore généré de texte.');
   setVerdict('cb', 'En attente du premier test.');
-  run = null; document.getElementById('report').hidden = true;
+  run = null; document.getElementById('report').hidden = true; finActions('', false);
   set('gap-num', '—');
   lastCkpt = Infinity; stateKey = '';
   _lastBestForEvent = Infinity; _events.length = 0;
@@ -1060,7 +1392,7 @@ function updateMem(mem, temp, vramLimitGo, ramLimitGo) {
   const soft = alerts.length > 0 && !document.querySelector('.ab-danger.on');   // simple avertissement : orange
   document.getElementById('hero-alert').classList.toggle('warn', soft);
   document.getElementById('tab-machine').classList.toggle('soft', soft);
-  document.getElementById('hero-alert').hidden = !alerts.length;
+  document.getElementById('hero-alert').hidden = !alerts.length || !!(run?.stopped || run?.done);   // plus rien à protéger
 }
 
 
@@ -1206,7 +1538,8 @@ function updateDetails(data, hp) {
   }
   const statusMap = {
     pause_thermique: ['', 'Pause thermique déclenchée'],
-    pause_ram:       ['', 'Pause RAM déclenchée'],
+    pause:           ['', 'Pause : mémoire presque pleine'],
+    arret_critique:  ['', 'Pause de sécurité'],
     converge:        ['', 'Convergence atteinte !'],
     termine:         ['', 'Entraînement terminé !'],
   };
@@ -1221,6 +1554,7 @@ let lastSessionId = null;
 let sessionStartMs = 0;
 
 async function checkSession() {
+  if (bilan) return;
   try {
     const r = await fetch('/system/session.json?t=' + Date.now());
     if (!r.ok) return;
@@ -1242,10 +1576,9 @@ async function checkSession() {
 // ── Fetch log ──────────────────────────────────────────────────────
 async function fetchLog() {
   try {
-    const ar = await fetch('model/active.json?t=' + Date.now());
-    if (ar.ok) {
-      const active = await ar.json();
-      const nom = active.model;
+    const ar = bilan ? null : await fetch('model/active.json?t=' + Date.now());
+    if (bilan || ar.ok) {
+      const nom = bilan || (await ar.json()).model;
       if (nom) {
         const r = await fetch(`model/${nom}/log_active.json?t=` + Date.now());
         if (r.ok) {
@@ -1269,6 +1602,7 @@ async function fetchLog() {
 // injectedData : données SSE déjà chargées (évite un fetch inutile)
 async function update(injectedData) {
   if (pinned) { applyState('idle'); return; }
+  if (bilan && injectedData !== undefined) return;   // direct d'un autre entraînement
   const data = (injectedData !== undefined) ? injectedData : await fetchLog();
 
   if (!data) {
@@ -1282,14 +1616,22 @@ async function update(injectedData) {
     return;
   }
 
+  document.getElementById('dashboard').classList.remove('vide');
+  // Les journaux d'affinage n'ont pas de progression, et les plus anciens disent « iter » au lieu de « step »
+  (data.steps || []).forEach((s, i) => { s.step ??= s.iter ?? i; });
+  const maxIters = data.hyperparams?.max_iters || 0;
+  if (data.progression == null && maxIters && maxIters < 999_999_000)
+    data.progression = Math.min(100, Math.round((data.iteration_courante || 0) / maxIters * 100));
+
   const lastUpdateMs = (data.last_update || 0) * 1000;
-  const stale = lastUpdateMs > 0 && (Date.now() - lastUpdateMs) > STALE_MS;
+  const enPause = /^(pause|arret_critique)/.test(data.status);   // en pause, le journal n'est plus mis à jour : ce n'est pas un blocage
+  const stale = lastUpdateMs > 0 && (Date.now() - lastUpdateMs) > (enPause ? 1_800_000 : STALE_MS);
   const isDone = (data.status === 'termine' || data.status === 'converge');
-  const stopped = stale && !isDone;
+  const stopped = estArrete(data) || (stale && !isDone);
   // Au-delà d'un jour, c'est un vieux log : écran d'attente
   const old = stopped && Date.now() - lastUpdateMs > 86_400_000;
   // Un entraînement fini ou arrêté ne masque pas l'accueil
-  if ((old || isDone || stopped) && !manual && appState !== 'running') { applyState('idle'); return; }
+  if ((old || isDone || stopped) && !manual && !bilan && appState !== 'running') { applyState('idle'); return; }
 
   const modelKey = data.nom_modele || 'default';
   const changedModel = lastModel !== null && lastModel !== modelKey;
@@ -1302,21 +1644,8 @@ async function update(injectedData) {
 
   const hp = data.hyperparams || {};
 
-  // ── Bannière terminé ──────────────────────────────────────────
-  if (isDone) {
-    const isConverge = data.status === 'converge';
-    set('done-label',  isConverge ? 'Convergence atteinte' : 'Entraînement terminé');
-    set('dn-model',    data.nom_modele || '—');
-    set('dn-preset',   data.preset    || '—');
-    const last = data.steps && data.steps.length > 0 ? data.steps[data.steps.length-1] : null;
-    if (last) {
-      set('dn-val',    last.val_loss.toFixed(4));
-      set('dn-steps', (data.iteration_courante || last.step || 0).toLocaleString('fr'));
-      set('dn-duree',  fmtSec(last.temps || 0));
-    }
-  }
-
   // ── Badges header ─────────────────────────────────────────────
+  window.WishTeinte?.(data.nom_modele);
   const nameEl = document.getElementById('b-model');
   if (changedModel && fxOn()) {
     vaporOut(nameEl).then(() => vaporIn(nameEl));
@@ -1337,9 +1666,13 @@ async function update(injectedData) {
   // ── Statut ────────────────────────────────────────────────────
   const inf = hp.max_iters >= 999_999_000;
   const ckpts = Math.floor((data.iteration_courante || 0) / (hp.checkpoint_interval || 500));
-  if (stopped) setState('bad', 'Sans nouvelles depuis ' + fmtSec((Date.now() - lastUpdateMs) / 1000));
+  if (estArrete(data)) setState('off', 'Entraînement arrêté');
+  else if (stopped) setState('bad', 'Sans nouvelles depuis ' + fmtSec((Date.now() - lastUpdateMs) / 1000));
   else if (isDone) setState('ok', data.status === 'converge' ? 'Convergence atteinte' : 'Terminé');
+  else if (data.status === 'pause_voulue') setState('cool', 'En pause');
   else if (data.status === 'pause_thermique') setState('cool', 'Pause : le PC refroidit…');
+  else if (data.status === 'pause') setState('cool', 'Pause : mémoire presque pleine');
+  else if (data.status === 'arret_critique') setState('cool', pauseMemoire(data) ? 'Pause : mémoire pleine' : 'Pause : carte graphique saturée');
   else {
     if (rendered && ckpts > lastCkpt) savingUntil = Date.now() + 4000;
     if (Date.now() < savingUntil) setState('save', 'Sauvegarde du modèle…');
@@ -1372,7 +1705,8 @@ async function update(injectedData) {
 
   // ── Vitesse + ETA ─────────────────────────────────────────────
   if (data.vitesse_its) set('speed-val', data.vitesse_its + ' it/s');
-  if (!inf2 && data.eta_secondes != null) {
+  if (stopped) { set('eta-val', '—'); set('eta-sub', 'Arrêté'); }
+  else if (!inf2 && data.eta_secondes != null) {
     setMetric('eta-val', fmtSec(data.eta_secondes));
     if (data.eta_secondes > 0) {
       const fin = new Date(Date.now() + data.eta_secondes * 1000);
@@ -1446,6 +1780,7 @@ async function update(injectedData) {
 
     // Texte généré
     if (last.exemple) showSample(last.exemple);
+    document.getElementById('sample-tile').hidden = !last.exemple && data.mode === 'sft';   // l'affinage n'écrit pas d'essai
 
     // Graphique
     chart.set([
@@ -1462,6 +1797,7 @@ async function update(injectedData) {
     updateMem(mem, data.temp_gpu || 0, vl, rl);
   }
   run = { data, stopped, old, done: isDone, measured: !!mem };
+  if (stopped || isDone) document.getElementById('hero-alert').hidden = true;
   renderReport();
 
   if (isDone) { set('eta-val', 'Fini'); set('eta-sub', ''); }
@@ -1538,6 +1874,7 @@ function _applyLog(data) {
   update(data || null);
 }
 function _applySession(s) {
+  if (bilan) return;
   const sid = String(s.id || '');
   if (sid && sid !== lastSessionId) {
     lastSessionId = sid;
@@ -1573,7 +1910,7 @@ async function loadCompare() {
     const modeles = await r.json();
     const noms = Object.keys(modeles);
     if (noms.length === 0) { status.textContent = 'Aucun modèle trouvé dans model/.'; return; }
-    status.textContent = noms.length + ' modèle(s). Train en trait plein, val en pointillés.';
+    status.textContent = (noms.length > 1 ? noms.length + ' modèles' : '1 modèle') + '. Texte appris en trait plein, texte nouveau en pointillés.';
 
     const COLORS = ['#4c8dff','#a970ff','#62d6e8','#d7e3ff','#7c6cff','#e2c6ff','#2f86a8','#8db4ff'];
     const series = [];
@@ -1589,7 +1926,7 @@ async function loadCompare() {
     compareChart = compareChart || makeChart(document.getElementById('compare-chart'), document.getElementById('compare-readout'));
     compareChart.set(series);
   } catch (err) {
-    status.textContent = 'Erreur : ' + err.message;
+    status.textContent = 'WishAI ne répond pas. Réessaie dans un instant.';
   }
 }
 </script>

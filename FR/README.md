@@ -436,7 +436,7 @@ Architecture style LLaMA/Mistral (RoPE + RMSNorm + SwiGLU). Tout est commenté l
 wishai/
 ├── go.py               ← lance tout en une commande ← COMMENCE ICI
 ├── wish.bat            ← raccourcis : ./wish go | chat | quick | config | serve | visual
-├── dashboard.html      ← dashboard (métriques temps réel)
+├── index.html          ← dashboard (métriques temps réel)
 ├── requirements.txt
 ├── DATASETS.md         ← liste complète des datasets disponibles
 ├── CONTRIBUTING.md
@@ -481,7 +481,7 @@ wishai/
 ├── tests/              ← suite de tests unitaires CPU (python -m unittest discover -s tests)
 ├── assets/             ← screenshots / GIFs pour le README
 ├── data/               ← tes données d'entraînement (fichiers .txt)
-├── visual/             ← visualiseur d'embeddings (./wish visual)
+├── visual/             ← carte des mots d'une IA (./wish visual)
 └── model/
     └── <nom>/
         ├── modele.pt, modele.safetensors, checkpoint.pt
@@ -501,7 +501,7 @@ Quand tu lances `python go.py`, trois processus démarrent :
 ```
 go.py (chef d'orchestre)
   ├── monitor.py        → port auto  (métriques système en temps réel)
-  ├── dashboard.py      → port auto  (sert dashboard.html + library.html + API REST)
+  ├── dashboard.py      → port auto  (sert index.html + library.html + API REST)
   └── nanogpt_bpe.py   → terminal   (l'entraînement lui-même)
 ```
 
@@ -509,7 +509,7 @@ go.py (chef d'orchestre)
 
 | Route | Méthode | Description |
 |-------|---------|-------------|
-| `/dashboard.html` | GET | Interface de monitoring |
+| `/index.html` | GET | Interface de monitoring |
 | `/library.html` | GET | Bibliothèque de datasets |
 | `/api/ping` | GET | Vérifie que le serveur est en ligne |
 | `/api/events` | GET | Flux SSE — logs d'entraînement + session + métriques système |

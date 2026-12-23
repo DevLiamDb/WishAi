@@ -10,33 +10,39 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 import urllib.request
 
+import carte_mots
 import gestion_modeles as gm
 from core import verdict as vd
 
 ROOT = gm.ROOT
 SYS = os.path.join(ROOT, "system")
 DATASETS = os.path.join(ROOT, "SFT", "datasets")
+MES_EXEMPLES = "my_dataset.json"   # écrit par l'éditeur de chatting/affiner.html
 _SANS_FENETRE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 _taches = {}   # "train" | "chat" | "monitor" -> Popen
 _genre = None  # "sft" | "premier"
+_nom = ""      # modèle en cours de création
 _arret_demande = False
+_dossier_neuf = False   # dossier créé par la création en cours : jetable si elle n'aboutit pas
 
 
-def _lancer(cle, args, journal):
+def _lancer(cle, args, journal, **env):
     global _arret_demande
     if cle == "train":
         _arret_demande = False
+        reprendre()
     os.makedirs(os.path.join(SYS, "logs"), exist_ok=True)
     with open(os.path.join(SYS, "logs", journal), "w", encoding="utf-8") as sortie:
         _taches[cle] = subprocess.Popen(
             [sys.executable, "-u"] + args, cwd=ROOT, stdin=subprocess.DEVNULL,
             stdout=sortie, stderr=subprocess.STDOUT, creationflags=_SANS_FENETRE,
-            env={**os.environ, "PYTHONUTF8": "1", "WISHAI_APP": "1"})
+            env={**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "WISHAI_APP": "1", **env})
     return _taches[cle]
 
 
@@ -73,7 +79,7 @@ def modeles(_=None):
     gpu = vd.carte_graphique() or ()          # une seule lecture pour toute la liste
     for m in liste:
         m["verdict"] = _verdict_sft(m["nom"], gpu)
-    return {"modeles": liste, "premier": None if liste else _verdict_premier(gpu)}
+    return {"modeles": liste, "premier": _verdict_premier(gpu)}
 
 
 def _verdict_premier(gpu=None):
@@ -83,11 +89,13 @@ def _verdict_premier(gpu=None):
 
 
 def _verdict_sft(nom, gpu=None):
-    """Verdict d'un SFT sur ce modèle (batch de 4), ou None si sa forme est inconnue."""
+    """Verdict d'un SFT sur ce modèle (avec le lot qu'il utilisera), ou None si sa forme est inconnue."""
     try:
         with open(os.path.join(gm.MODELES, nom, "log_active.json"), encoding="utf-8") as f:
             h = json.load(f)["hyperparams"]
-        return vd.verdict(h["n_embd"], h["n_layer"], h["block_size"], 4, h.get("taille_vocab", 4000), gpu=gpu)
+        forme = (h["n_embd"], h["n_layer"], h["block_size"])
+        vocab, gpu = h.get("taille_vocab", 4000), gpu or vd.carte_graphique()
+        return vd.verdict(*forme, vd.batch_sft(*forme, vocab, gpu=gpu), vocab, gpu=gpu)
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -119,7 +127,34 @@ def supprimer(d):
 
 def datasets(_=None):
     noms = os.listdir(DATASETS) if os.path.isdir(DATASETS) else []
-    return {"fichiers": sorted(n for n in noms if n.lower().endswith((".json", ".txt")))}
+    noms = sorted(n for n in noms if n.lower().endswith((".json", ".txt")))
+    return {"fichiers": noms, "infos": {n: _infos_dataset(n) for n in noms}}
+
+
+def _infos_dataset(nom):
+    """Nombre d'exemples, genre et trois premiers exemples, pour la page d'affinage."""
+    chemin = os.path.join(DATASETS, nom)
+    try:
+        if os.path.getsize(chemin) > 20_000_000:      # trop gros pour être lu à chaque affichage
+            return None
+        with open(chemin, encoding="utf-8") as f:
+            brut = f.read()
+        if nom.lower().endswith(".txt"):
+            textes = [t.strip() for t in brut.split("\n\n") if t.strip()]
+            return {"nombre": len(textes), "genre": "texte", "apercu": [t[:200] for t in textes[:3]]}
+        data = json.loads(brut)
+        paires = [x for x in data if isinstance(x, dict) and x.get("prompt") and x.get("response")]
+        # Autres formats de questions/réponses acceptés par SFT/sft_pipeline.py
+        qa = paires or any(isinstance(x, dict) and {"instruction", "question", "input", "messages"} & x.keys()
+                           for x in data)
+        infos = {"nombre": len(paires) or len(data), "genre": "qa" if qa else "texte",
+                 "apercu": [{"prompt": str(x["prompt"])[:200], "response": str(x["response"])[:200]}
+                            for x in paires[:3]]}
+        if nom == MES_EXEMPLES:                       # relu en entier par l'éditeur
+            infos["exemples"] = [{"prompt": str(x["prompt"]), "response": str(x["response"])} for x in paires]
+        return infos
+    except (OSError, ValueError, TypeError):
+        return None
 
 
 def _nom_fichier(nom):
@@ -151,13 +186,21 @@ def _demarrer_moniteur():
         _lancer("monitor", [os.path.join(ROOT, "src", "monitor.py")], "app_monitor.log")
 
 
+def oublier_session():
+    """Sans ça, la page croit pendant 5 minutes qu'un entraînement démarre."""
+    try:
+        os.remove(os.path.join(SYS, "session.json"))
+    except OSError:
+        pass
+
+
 def _session():
     with open(os.path.join(SYS, "session.json"), "w", encoding="utf-8") as f:
         json.dump({"id": str(int(time.time())), "status": "starting", "ts": time.time()}, f)
 
 
 def lancer_sft(d):
-    global _genre
+    global _genre, _nom
     _libre()
     base, sortie = str(d.get("base", "")), str(d.get("nom", "")).strip()
     donnees = _nom_fichier(str(d.get("donnees", "")))
@@ -171,28 +214,35 @@ def lancer_sft(d):
     if not os.path.isfile(os.path.join(DATASETS, donnees)):
         raise ValueError("Fichier d'exemples introuvable.")
     try:
-        etapes = max(1, min(int(d.get("etapes", 300)), 1_000_000))
+        etapes = max(0, min(int(d.get("etapes") or 0), 1_000_000))   # 0 : automatique
     except (TypeError, ValueError):
         raise ValueError("Nombre d'étapes invalide.")
     _exiger(_verdict_sft(base))
+    gm.choisir_teinte(sortie, d.get("teinte"))
     _demarrer_moniteur()
     _session()
-    _genre = "sft"
+    _genre, _nom = "sft", sortie
     _lancer("train", [os.path.join(ROOT, "SFT", "sft_train.py"), "--base", base,
                       "--data", os.path.join(DATASETS, donnees), "--name", sortie,
-                      "--steps", str(etapes), "--eval", str(max(1, min(50, etapes // 10)))],
+                      "--steps", str(etapes)],
             "app_train.log")
     return {"ok": True}
 
 
-def premier_modele(_=None):
-    global _genre
+def premier_modele(d=None):
+    """Crée une IA de zéro avec le réglage MINI."""
+    global _genre, _nom, _dossier_neuf
     _libre()
-    if any(m["nom"] == "quick" for m in gm.lister()):
-        raise ValueError("Un modèle « quick » existe déjà. Renomme-le d'abord.")
+    nom = str((d or {}).get("nom") or "quick").strip()
+    if not gm.nom_modele_valide(nom):
+        raise ValueError("Nom invalide : lettres, chiffres, espaces, - et _ seulement.")
+    if nom.lower() in (m["nom"].lower() for m in gm.lister()):      # Windows ignore la casse
+        raise ValueError(f"Une IA « {nom} » existe déjà. Choisis un autre nom.")
     _exiger(_verdict_premier())
-    _genre = "premier"
-    _lancer("train", [os.path.join(ROOT, "scripts", "quick.py")], "app_train.log")
+    _dossier_neuf = not os.path.exists(os.path.join(gm.MODELES, nom))
+    gm.choisir_teinte(nom, (d or {}).get("teinte"))
+    _genre, _nom = "premier", nom
+    _lancer("train", [os.path.join(ROOT, "scripts", "quick.py")], "app_train.log", WISHAI_NOM=nom)
     return {"ok": True}
 
 
@@ -201,41 +251,141 @@ def arreter(_=None):
     if not _en_cours("train"):
         return {"ok": True}
     _arret_demande = True
+    reprendre()
     if _genre == "sft":                       # arrêt propre : le script sauvegarde un checkpoint
         with open(os.path.join(SYS, "sft_stop"), "w", encoding="utf-8") as f:
             f.write("stop")
     else:
-        _tuer(_taches["train"])
+        p = _taches["train"]
+        if _apprend():                        # nanogpt_bpe.py enregistre l'IA, puis se ferme
+            with open(os.path.join(SYS, "stop"), "w", encoding="utf-8") as f:
+                f.write("stop")
+            threading.Thread(target=_forcer_arret, args=(p, _nom, 90), daemon=True).start()
+        else:
+            _forcer_arret(p, _nom)
     return {"ok": True}
+
+
+def _pause_voulue():
+    return os.path.exists(os.path.join(SYS, "pause"))
+
+
+def pause(_=None):
+    if not _peut_pauser():
+        raise ValueError("Rien à mettre en pause pour l'instant.")
+    with open(os.path.join(SYS, "pause"), "w", encoding="utf-8") as f:
+        f.write("pause")
+    return {"ok": True}
+
+
+def reprendre(_=None):
+    try:
+        os.remove(os.path.join(SYS, "pause"))
+    except OSError:
+        pass
+    return {"ok": True}
+
+
+def _peut_pauser():
+    """La préparation des textes ne sait pas attendre : seule la boucle d'entraînement le peut."""
+    return _en_cours("train") and not _arret_demande and (_genre == "sft" or _apprend())
+
+
+def _journal_train():
+    try:
+        with open(os.path.join(SYS, "logs", "app_train.log"), encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _apprend():
+    """Vrai si la boucle d'entraînement tourne : elle seule sait s'arrêter en enregistrant."""
+    return (_commande() != "arret_critique"
+            and _journal_train().rfind("ENTRAÎNEMENT EN COURS") > _journal_train().rfind("ARRET CRITIQUE"))
+
+
+def _forcer_arret(p, nom, delai=0):
+    """Laisse `delai` secondes au processus, puis le tue et range ce qu'il a laissé."""
+    try:
+        p.wait(timeout=delai)
+        return
+    except subprocess.TimeoutExpired:
+        _tuer(p)
+        oublier_session()
+    dossier = os.path.join(gm.MODELES, nom)
+    fini = any(os.path.exists(os.path.join(dossier, f)) for f in ("modele.pt", "best_model.pt"))
+    if _dossier_neuf and not fini and os.path.isdir(dossier):
+        try:
+            p.wait(timeout=10)
+            gm.supprimer(nom)                 # corbeille : sinon 250 Mo restent, invisibles dans l'appli
+            return
+        except Exception:
+            pass
+    _noter_arret(nom)
+
+
+def _noter_arret(nom):
+    """Le processus tué n'a pas pu l'écrire lui-même : sans ça l'écran le croit encore en route."""
+    chemin = os.path.join(gm.MODELES, nom, "log_active.json")
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            log = json.load(f)
+        log["status"] = "arrete"
+        with open(chemin, "w", encoding="utf-8") as f:
+            json.dump(log, f, ensure_ascii=False)
+    except (OSError, ValueError, TypeError):
+        pass
 
 
 def statut(_=None):
     p = _taches.get("train")
-    fin = texte = ""
-    try:
-        with open(os.path.join(SYS, "logs", "app_train.log"), encoding="utf-8", errors="replace") as f:
-            texte = f.read()
-        lignes = [l.strip() for l in texte[-4000:].splitlines() if l.strip()]
-        fin = lignes[-1] if lignes else ""
-    except OSError:
-        pass
+    texte = _journal_train()
+    lignes = [l.strip() for l in texte[-4000:].splitlines() if l.strip()]
+    fin = lignes[-1] if lignes else ""
     code = None if not p else p.poll()
     if code and _arret_demande:               # arrêt forcé (premier modèle) : pas une erreur
         code = 4
-    return {"en_cours": _en_cours("train"), "genre": _genre, "phase": _phase(texte),
+    etape, phase = _phase(texte)
+    return {"en_cours": _en_cours("train"), "genre": _genre, "nom": _nom, "phase": phase, "etape": etape,
+            "teinte": gm.teinte(_nom) if _nom else None,
+            "pause": _en_cours("train") and _commande() in ("pause", "arret_critique"),
+            "arret": _en_cours("train") and _arret_demande,
+            "pause_voulue": _en_cours("train") and _pause_voulue(), "peut_pauser": _peut_pauser(),
+            "progression": _progression() if _en_cours("train") else None,
             "code": code, "derniere_ligne": fin if p else ""}
 
 
+def _commande():
+    """Dernier ordre écrit par la protection ("pause" et "arret_critique" : en attente)."""
+    try:
+        with open(os.path.join(SYS, "control.json"), encoding="utf-8") as f:
+            return json.load(f).get("commande", "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def _progression():
+    """Avancement en %, ou None tant que l'apprentissage n'a pas commencé."""
+    try:
+        with open(os.path.join(gm.MODELES, _nom, "log_active.json"), encoding="utf-8") as f:
+            log = json.load(f)
+        total = log["hyperparams"]["max_iters"]
+        return min(100, round(log["iteration_courante"] / total * 100, 1))
+    except (OSError, ValueError, KeyError, TypeError, ZeroDivisionError):
+        return None
+
+
 def _phase(journal):
-    """Texte simple pour l'accueil, d'après les titres écrits par quick.py."""
+    """(numéro, texte simple) pour l'accueil, d'après les titres écrits par quick.py."""
     if _genre == "sft":
-        return "SFT en cours…"
-    for titre, texte in (("ENTRAÎNEMENT", "Lancement de l’entraînement…"),
-                         ("TOKENIZER", "Préparation du vocabulaire…"),
-                         ("DONNÉES", "Préparation des données… Le premier téléchargement peut prendre quelques minutes.")):
+        return 0, "Affinage en cours…"
+    for etape, titre, texte in ((2, "ENTRAÎNEMENT", "Entraînement…"),
+                                (1, "TOKENIZER", "Préparation du vocabulaire…"),
+                                (0, "DONNÉES", "Préparation des textes…")):
         if titre in journal:
-            return texte
-    return "Préparation…"
+            return etape, texte
+    return 0, "Préparation…"
 
 
 def _charger_dans_chat(url, nom):
@@ -269,7 +419,15 @@ def chat(d=None):
     raise ValueError("Le chat n'a pas démarré. Détails dans system/logs/app_chat.log.")
 
 
+def arriere_plan(_=None):
+    """La fenêtre est fermée : le chat garde un modèle en mémoire pour rien."""
+    if _en_cours("chat"):
+        _tuer(_taches["chat"])
+    return {"ok": True}
+
+
 GET = {"/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/status": statut}
 POST = {"/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
         "/api/app/sft": lancer_sft, "/api/app/first": premier_modele, "/api/app/stop": arreter,
-        "/api/app/chat": chat}
+        "/api/app/pause": pause, "/api/app/resume": reprendre,
+        "/api/app/chat": chat, "/api/app/background": arriere_plan, "/api/app/words": carte_mots.carte}

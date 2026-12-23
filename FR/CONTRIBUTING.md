@@ -32,7 +32,7 @@ AI/
 │
 ├── data/               # Données d'entraînement (.txt)
 ├── model/              # Modèles sauvegardés (modele.pt + .safetensors)
-├── dashboard.html      # Interface de surveillance
+├── index.html          # Interface de surveillance
 └── library.html        # Bibliothèque de datasets
 ```
 

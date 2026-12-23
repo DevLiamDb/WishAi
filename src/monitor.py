@@ -146,7 +146,7 @@ def lire_memoire():
 
         # L'affichage terminal en boucle est désactivé car il entre en conflit
         # avec les logs d'entraînement (nanogpt.py) et crée des clones à l'écran.
-        # Toutes ces données sont visibles en temps réel et en plus joli sur dashboard.html !
+        # Toutes ces données sont visibles en temps réel et en plus joli sur index.html !
         time.sleep(1)
 
 lire_memoire._init = False

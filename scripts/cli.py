@@ -106,7 +106,7 @@ def cmd_sft(a):
         raise ValueError(f"Fichier d'exemples introuvable : {a.data}")
     code = lancer(["SFT", "sft_train.py"],
                   ["--base", base, "--data", os.path.abspath(donnees), "--name", nom,
-                   "--steps", str(a.steps), "--eval", str(max(1, min(50, a.steps // 10)))], a.json)
+                   "--steps", str(a.steps)], a.json)
     return resultat_entrainement(nom, code)
 
 
@@ -114,7 +114,7 @@ def cmd_chat(a):
     existant(a.modele)
     import torch
     from core.safe_load import charger_checkpoint
-    from model import ConfigModele, WishAI_BPE
+    from model import REGLAGES_CHAT, ConfigModele, WishAI_BPE
     from tokenizer import TokenizerBPE
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -138,15 +138,9 @@ def cmd_chat(a):
     if not ids:
         raise ValueError("Écris au moins un mot.")
 
-    idx, sortie = torch.tensor([ids], device=device), []
+    idx = torch.tensor([ids], device=device)
     with torch.no_grad():
-        for _ in range(a.tokens):
-            logits, _perte = modele(idx[:, -arch["block_size"]:])
-            suivant = torch.multinomial(torch.softmax(logits[:, -1, :] / a.temperature, dim=-1), 1)
-            if suivant.item() == fin:
-                break
-            sortie.append(suivant.item())
-            idx = torch.cat((idx, suivant), dim=1)
+        sortie = [t.item() for t in modele.flux(idx, a.tokens, a.temperature, fin=fin, **REGLAGES_CHAT)]
     return 0, {"modele": a.modele, "reponse": tok.decoder(sortie).strip()}
 
 
@@ -237,7 +231,7 @@ def analyseur():
     p.add_argument("base")
     p.add_argument("--data", required=True)
     p.add_argument("--name")
-    p.add_argument("--steps", type=int, default=300)
+    p.add_argument("--steps", type=int, default=0, help="0 : automatique")
     p = commande("chat", cmd_chat, "une réponse d'un modèle")
     p.add_argument("modele")
     p.add_argument("texte")

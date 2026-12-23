@@ -75,3 +75,12 @@ def verdict(n_embd, n_layer, block_size, batch_size, vocab=4000, gpu=None, ram_p
 def refuser(v):
     """Vrai s'il faut arrêter là (WISHAI_FORCE=1 permet d'essayer quand même)."""
     return v["niveau"] == "rouge" and os.environ.get("WISHAI_FORCE") != "1"
+
+
+def batch_sft(n_embd, n_layer, block_size, vocab=4000, gpu=None, ram_pct=None):
+    """Lot conseillé pour un SFT : 16, sinon 8, sinon 4 (premier qui passe au vert)."""
+    gpu = gpu or carte_graphique()
+    for batch in (16, 8):
+        if verdict(n_embd, n_layer, block_size, batch, vocab, gpu, ram_pct)["niveau"] == "vert":
+            return batch
+    return 4
