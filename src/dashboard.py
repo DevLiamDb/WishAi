@@ -260,6 +260,9 @@ class WishAIHandler(SimpleHTTPRequestHandler):
                         if sid != last_session_id:
                             last_session_id = sid
                             _send({"type": "session", "data": session})
+                    elif last_session_id:            # effacée : lancement annulé ou échoué
+                        last_session_id = None
+                        _send({"type": "session", "data": {}})
                 except Exception:
                     pass
 

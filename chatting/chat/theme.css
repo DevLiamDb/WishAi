@@ -588,9 +588,6 @@ h3.md-h { font-size: 26px; } h4.md-h { font-size: 21px; } h5.md-h { font-size: 1
 /* Changement de modèle : le nouveau nom se condense (flou léger, moins de 300 ms) */
 @keyframes name-in { from { opacity: 0; filter: blur(3px); transform: translateY(3px); } to { opacity: 1; filter: blur(0); transform: none; } }
 #model-name.name-in { display: inline-block; animation: name-in 200ms var(--ease-out) both; }
-/* Régénération : la suite entre quand l'ancienne réponse a presque fini de remonter */
-.app .msg.after-vapor { animation: fx-condense 260ms var(--ease-out) var(--vap-clear, 900ms) both; }
-.msg.after-vapor .ws { animation-delay: var(--vap-clear, 900ms); }
 @media (prefers-reduced-motion: reduce) { #model-name.name-in { animation: none; } }
 
 /* ── Mêmes couleurs, lueurs et fondus que le dashboard ── */

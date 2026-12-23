@@ -156,6 +156,7 @@ def _oublier_vieil_arret():
 
 # Réglages conseillés du SFT
 LR_SFT = 1e-4
+PATIENCE_SFT, MIN_ETAPES_SFT = 10, 200     # évaluations sans progrès avant l'arrêt automatique
 
 
 def _lire_args():
@@ -179,6 +180,14 @@ def _statut(log_data, log_file, statut):
     log_data["status"] = statut
     log_data["last_update"] = time.time()
     _ecrire_json_atomique(log_file, log_data)
+
+
+def plan_de_reprise(log_data, max_steps, batch_size, learning_rate, eval_interval):
+    """Une reprise garde le plan d'origine : étapes, lot, vitesse d'apprentissage."""
+    hp = log_data.get("hyperparams") or {}
+    max_steps = hp.get("max_iters") or max_steps
+    return (max_steps, hp.get("batch_size") or batch_size, hp.get("learning_rate") or learning_rate,
+            max(1, min(50, max_steps // 10)))
 
 
 def _demander(question, defaut, type_=str):
@@ -344,12 +353,17 @@ def main():
         "dataset": os.path.basename(chemin_dataset),
         "mode": "sft",
         "genre": genre,   # "qa" ou "texte"
+        "n_exemples": len(train_inputs), "n_val": n_val,
         "iteration_courante": 0,
         "steps": [],
         "status": "en cours",
         "debut": time.strftime("%H:%M:%S"),
         "last_update": time.time(),
     }
+
+    log_data["dataset_chemin"] = os.path.abspath(chemin_dataset)
+    # Arrêt automatique seulement si le nombre d'étapes n'a été choisi par personne
+    log_data["etapes_auto"] = not d.steps and max_steps == _etapes_auto(len(train_inputs), batch_size)
 
     start_iter = 0
     if os.path.exists(CHECKPOINT_FILE):
@@ -361,7 +375,9 @@ def main():
             start_iter = ckpt["iteration"] + 1
             log_data = ckpt.get("log_data", log_data)
             log_data["status"] = "en cours"
-            print(f"  → Reprise à l'étape {start_iter}")
+            max_steps, batch_size, learning_rate, eval_interval = plan_de_reprise(
+                log_data, max_steps, batch_size, learning_rate, eval_interval)
+            print(f"  → Reprise à l'étape {start_iter} sur {max_steps}")
         except Exception as e:
             print(f"  ⚠️  Checkpoint SFT illisible : {e}")
             print("  → Nouveau départ depuis zéro (ancien conservé en .corrompu)")
@@ -415,8 +431,39 @@ def main():
     nan_consecutifs = 0
     derniere_iter = start_iter - 1
 
+    # Reprise : repartir du meilleur état déjà gardé, sinon la première évaluation l'écraserait
+    if start_iter and os.path.exists(BEST_FILE):
+        try:
+            meilleure_val = charger_checkpoint(BEST_FILE, map_location="cpu")["val_loss"]
+        except Exception as e:
+            print(f"  ⚠️  best_model.pt illisible : {e}")
+    elif os.path.exists(BEST_FILE):
+        os.remove(BEST_FILE)
+
+    # Arrêt automatique quand l'erreur ne baisse plus (seulement si le nombre d'étapes est automatique)
+    auto = log_data.get("etapes_auto", False)
+    repere, sans_progres = meilleure_val, 0
+    dernier_ckpt = time.time()
+
+    def essai():
+        """Une réponse (ou un début de texte) écrite maintenant, pour voir ses progrès."""
+        if genre == "qa":
+            question = exemples[int(ordre[-1]) % len(exemples)][0]
+            ids = ([tok.token_vers_id["<|prompt|>"]] + _sft._encoder_texte(tok, question)
+                   + [tok.token_vers_id["<|response|>"]])[-block_size:]
+        else:
+            question, ids = "", [tok.token_vers_id["<|end|>"]]
+        fin = tok.token_vers_id["<|end|>"]
+        modele.eval()
+        with torch.no_grad(), _amp_ctx:
+            sortie = modele.generer(torch.tensor([ids], device=device), 80, temperature=0.7)[0, len(ids):].tolist()
+        modele.train()
+        return question, tok.decoder(sortie[:sortie.index(fin)] if fin in sortie else sortie).strip()
+
+    repere_temps, repere_iter = time.time() - _prot.temps_pause, start_iter
+
     modele.train()
-    debut_run = time.time()
+    debut_run = time.time() - (log_data["steps"][-1].get("temps", 0) if log_data["steps"] else 0)
     _prot.set_stop_check(lambda: os.path.exists(FICHIER_STOP))
     try:
         for iteration in range(start_iter, max_steps):
@@ -468,15 +515,27 @@ def main():
 
             log_data["iteration_courante"] = iteration + 1
 
+            # Le tableau de bord suit en direct : vitesse, temps restant, machine
+            if (iteration + 1) % 10 == 0:
+                maintenant = time.time() - _prot.temps_pause
+                vitesse = (iteration + 1 - repere_iter) / max(maintenant - repere_temps, 1e-6)
+                repere_temps, repere_iter = maintenant, iteration + 1
+                log_data.update(vitesse_its=round(vitesse, 2), eta_secondes=round((max_steps - iteration - 1) / max(vitesse, .01)),
+                                temp_gpu=_prot.lire_temp_gpu(), memoire=_prot.get_memoire(), last_update=time.time(),
+                                progression=round((iteration + 1) / max_steps * 100, 1))
+                _ecrire_json_atomique(LOG_FILE, log_data)
+
             if iteration % eval_interval == 0 or iteration == max_steps - 1:
                 pertes = estimer_perte()
                 val_courante = pertes["val"]
+                question, reponse = essai() if iteration else ("", "")
                 print(f"  Étape {iteration:>5}/{max_steps}  "
                       f"train_loss={pertes['train']:.4f}  val_loss={val_courante:.4f}  "
                       f"lr={lr_now:.2e}")
                 log_data["steps"].append({
                     "step": iteration, "temps": int(time.time() - debut_run - _prot.temps_pause), "train_loss": pertes["train"],
                     "val_loss": val_courante, "lr": lr_now, "timestamp": time.time(),
+                    "question": question[:200], "exemple": reponse[:400], "memoire": _prot.get_memoire(),
                 })
                 log_data["lr_actuel"] = lr_now
                 log_data["last_update"] = time.time()
@@ -484,6 +543,7 @@ def main():
 
                 if math.isfinite(val_courante) and val_courante < meilleure_val:
                     meilleure_val = val_courante
+                    log_data["meilleure_val"] = val_courante
                     tmp_best = BEST_FILE + ".tmp"
                     torch.save({
                         "iteration": iteration,
@@ -492,8 +552,21 @@ def main():
                     }, tmp_best)
                     os.replace(tmp_best, BEST_FILE)
 
-            if iteration % 100 == 0 and iteration > 0:
+                if val_courante < repere - 0.005:
+                    repere, sans_progres = val_courante, 0
+                else:
+                    sans_progres += 1
+                if auto and sans_progres >= PATIENCE_SFT and iteration >= MIN_ETAPES_SFT:
+                    print(f"  ✅ L'erreur ne baisse plus : arrêt à l'étape {iteration}.")
+                    log_data["arret_auto"] = True
+                    log_data["etapes_prevues"] = max_steps
+                    log_data["hyperparams"]["max_iters"] = log_data["iteration_courante"]
+                    break
+
+            # Toujours un checkpoint dès le début : une coupure précoce reste reprenable
+            if iteration == start_iter or (iteration % 100 == 0 or time.time() - dernier_ckpt >= 300):
                 _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, iteration, modele, optimiseur, log_data)
+                dernier_ckpt = time.time()
 
     except KeyboardInterrupt:
         print("\n  ⏹️  Interruption manuelle — sauvegarde du checkpoint SFT...")
@@ -507,10 +580,10 @@ def main():
     if val_restauree is not None:
         print(f"  🏆 Meilleur modèle SFT restauré (val_loss={val_restauree:.4f})")
 
-    log_data["status"] = "termine"
-    log_data["last_update"] = time.time()
-    _ecrire_json_atomique(LOG_FILE, log_data)
-
+    if log_data["steps"]:
+        garde = (min(log_data["steps"], key=lambda s: s["val_loss"]) if val_restauree is not None
+                 else log_data["steps"][-1])
+        log_data["etat_garde"] = {"etape": garde["step"], "erreur": round(val_finale, 4)}
     _ckpt.sauvegarder_modele_final(
         MODEL_DIR, CHECKPOINT_FILE, nom_sortie, {"preset": "SFT"}, modele, device,
         cfg_modele.n_embd, cfg_modele.n_head, cfg_modele.n_layer, cfg_modele.block_size,
@@ -518,6 +591,10 @@ def main():
         val_loss_finale=val_finale,
     )
     tok.sauvegarder(os.path.join(MODEL_DIR, "tokenizer.json"))
+    # « terminé » seulement une fois le modèle écrit : l'écran propose alors tout de suite de discuter
+    log_data.update(status="termine", progression=100.0 if not log_data.get("arret_auto") else log_data.get("progression"),
+                    eta_secondes=0, last_update=time.time())
+    _ecrire_json_atomique(LOG_FILE, log_data)
     print(f"\n  ✅ Modèle SFT sauvegardé : model/{nom_sortie}/")
     print(f"  → Pour discuter avec : ./wish chat  (choisis '{nom_sortie}')")
 

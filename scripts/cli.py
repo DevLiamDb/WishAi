@@ -7,11 +7,13 @@
     wishai check                 est-ce que ça passe sur ce PC ?
     wishai train mon-modele      nouveau modèle (--size NANO|SMALL|MINI|MEDIUM, --data fichier.txt)
     wishai sft quick --data exemple.json --name quick-sft
+    wishai resume mon-modele     reprendre un entraînement interrompu
     wishai chat quick "One day"
     wishai status | stop | rename A B | delete A --yes | bench
 
 --json : une seule réponse JSON sur la sortie standard (le reste va sur stderr).
-Aucune question n'est posée.
+Aucune question n'est posée. « train », « sft » et « resume » envoient une notification en cas de
+problème et à la fin (WISHAI_SANS_NOTIF=1 pour les couper).
 
 Codes de sortie : 0 réussi, 1 erreur, 2 commande mal écrite,
 3 pause (mémoire ou température), 4 arrêté, 5 impossible sur ce PC.
@@ -58,6 +60,8 @@ def nouveau(nom):
         raise ValueError("Nom invalide : lettres, chiffres, espaces, - et _ seulement.")
     if os.path.isfile(os.path.join(gm.MODELES, nom, "modele.pt")):
         raise ValueError(f"Un modèle « {nom} » existe déjà.")
+    if any(m["nom"].lower() == nom.lower() for m in gm.inacheves()):
+        raise ValueError(f"« {nom} » est inachevée. Voir : wishai resume {nom}")
     return nom
 
 
@@ -69,12 +73,23 @@ def lancer(script, args, en_json, **env):
         env={**os.environ, "PYTHONUTF8": "1", "WISHAI_APP": "1", **env}).returncode
 
 
+def suivre(nom, script, args, en_json, **env):
+    """Lance un entraînement en prévenant des problèmes et de la fin."""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    from notifications import Surveillance
+    with Surveillance(nom, os.path.join(ROOT, "model", nom, "log_active.json")) as veille:
+        code, donnees = resultat_entrainement(nom, lancer(script, args, en_json, **env))
+    veille.fin(code)
+    return code, donnees
+
+
 def resultat_entrainement(nom, code):
     log = lire_json("model", nom, "log_active.json")
     pas = log.get("steps") or [{}]
     if code == 0 and log.get("status") == "arrete":
         code = 4
-    return code, {"modele": nom, "statut": log.get("status"), "erreur": pas[-1].get("val_loss")}
+    return code, {"modele": nom, "statut": log.get("status"), "erreur": gm.erreur(log),
+                  "etat_garde": log.get("etat_garde")}
 
 
 # ── Commandes : chacune rend (code, données) ─────────────────────
@@ -106,8 +121,7 @@ def cmd_train(a):
         if not os.path.isfile(a.data):
             raise ValueError(f"Fichier de textes introuvable : {a.data}. Voir : wishai")
         env["WISHAI_DONNEES"] = os.path.abspath(a.data)
-    code = lancer(["scripts", "quick.py"], [], a.json, **env)
-    return resultat_entrainement(nom, code)
+    return suivre(nom, ["scripts", "quick.py"], [], a.json, **env)
 
 
 def cmd_download(a):
@@ -128,14 +142,33 @@ def cmd_download(a):
 
 
 def cmd_sft(a):
-    base, nom = existant(a.base), nouveau(a.name or f"{a.base}-sft")
+    base = existant(a.base)
+    nom = a.name or f"{a.base}-sft"
+    reste = next((m for m in gm.inacheves() if m["nom"].lower() == nom.lower()), None)
+    if not reste or (reste["genre"], reste["base"], reste["donnees"]) != ("sft", base, os.path.basename(a.data)):
+        nouveau(nom)                       # un affinage inachevé ne continue qu'avec la même base et les mêmes exemples
     donnees = a.data if os.path.isfile(a.data) else os.path.join(DATASETS, a.data)
     if not os.path.isfile(donnees):
         raise ValueError(f"Fichier d'exemples introuvable : {a.data}")
-    code = lancer(["SFT", "sft_train.py"],
+    return suivre(nom, ["SFT", "sft_train.py"],
                   ["--base", base, "--data", os.path.abspath(donnees), "--name", nom,
                    "--steps", str(a.steps)], a.json)
-    return resultat_entrainement(nom, code)
+
+
+def cmd_resume(a):
+    restes = {m["nom"]: m for m in gm.inacheves()}
+    if a.nom not in restes:
+        raise ValueError(f"Rien à reprendre pour « {a.nom} ». Inachevées : {', '.join(restes) or 'aucune'}")
+    m = restes[a.nom]
+    if m["vivant"]:
+        raise ValueError("Cette IA s'entraîne peut-être encore. Réessaie dans deux minutes.")
+    for f in FICHIERS_STOP:
+        if os.path.exists(f):
+            os.remove(f)
+    if m["genre"] == "sft":
+        donnees = m["chemin"] if m["chemin"] and os.path.isfile(m["chemin"]) else m["donnees"]
+        return cmd_sft(argparse.Namespace(base=m["base"], data=donnees, name=m["nom"], steps=0, json=a.json))
+    return suivre(m["nom"], ["scripts", "quick.py"], [], a.json, WISHAI_REPRISE=m["nom"], WISHAI_NOM=m["nom"])
 
 
 def cmd_chat(a):
@@ -266,7 +299,7 @@ def cmd_cli(a):
                "modeles": modeles, "textes": fichiers,
                "sources": {"total": len(sources), "telechargeables": libres,
                            "chercher": "wishai data MOT --langue fr --json"},
-               "commandes": ["data", "download ID", "list", "check", "train NOM", "sft BASE --data F", "chat NOM TEXTE",
+               "commandes": ["data", "download ID", "list", "check", "train NOM", "sft BASE --data F", "resume NOM", "chat NOM TEXTE",
                              "status", "stop", "rename A B", "delete NOM --yes", "bench"]}
 
 
@@ -381,6 +414,7 @@ def analyseur():
     p.add_argument("texte")
     p.add_argument("--tokens", type=int, default=100)
     p.add_argument("--temperature", type=float, default=0.8)
+    commande("resume", cmd_resume, "reprendre un entraînement interrompu").add_argument("nom")
     commande("status", cmd_status, "l'entraînement en cours")
     commande("stop", cmd_stop, "arrêter proprement")
     p = commande("rename", cmd_rename, "renommer")

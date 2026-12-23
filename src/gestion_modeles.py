@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import sys
+import time
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(SRC)
@@ -42,7 +43,7 @@ def _dossier(nom):
     return chemin
 
 
-TEINTES = (190, 212, 234, 256, 278, 300)      # les mêmes que dans chatting/commun/commun.js
+TEINTES = (158, 174, 190, 212, 234, 256, 267, 278, 300, 318, 336)      # les mêmes que dans chatting/commun/commun.js
 
 
 def teinte(nom):
@@ -61,6 +62,43 @@ def choisir_teinte(nom, valeur):
     _ecrire_json(os.path.join(dossier, "couleur.json"), {"teinte": valeur})
 
 
+def erreur(log):
+    """Erreur de l'état enregistré (le meilleur), à défaut celle du dernier test."""
+    garde = (log.get("etat_garde") or {}).get("erreur")
+    steps = log.get("steps") or []
+    return garde if garde is not None else steps[-1].get("val_loss") if steps else None
+
+
+def _vivant(log):
+    """Écrit à l'instant, ou en pause protection (le journal n'avance plus mais le processus attend)."""
+    statut, age = str(log.get("status")), time.time() - log.get("last_update", 0)
+    if statut == "en cours":
+        return age < 120
+    return (statut.startswith("pause") or statut == "arret_critique" and log.get("mode") != "sft") and age < 1800
+
+
+def inacheves():
+    """IA interrompues avant la fin, qu'on peut reprendre : un checkpoint, pas de modèle final."""
+    res = []
+    for nom in sorted(os.listdir(MODELES)) if os.path.isdir(MODELES) else []:
+        dossier = os.path.join(MODELES, nom)
+        if (os.path.isfile(os.path.join(dossier, "modele.pt"))
+                or not os.path.isfile(os.path.join(dossier, "checkpoint.pt"))):
+            continue
+        log = _lire_json(os.path.join(dossier, "log_active.json")) or {}
+        sft = log.get("mode") == "sft"
+        if not sft and not os.path.isfile(os.path.join(dossier, "reprise.json")):
+            continue
+        res.append({"nom": nom, "genre": "sft" if sft else "premier",
+                    "etape": log.get("iteration_courante") or 0,
+                    "etapes": (log.get("hyperparams") or {}).get("max_iters"),
+                    "base": log.get("modele_base"), "donnees": log.get("dataset"), "chemin": log.get("dataset_chemin"),
+                    "teinte": teinte(nom),
+                    # écrit à l'instant : il tourne peut-être encore (autre fenêtre, ligne de commande)
+                    "vivant": _vivant(log)})
+    return res
+
+
 def lister():
     res = []
     for nom in sorted(os.listdir(MODELES)) if os.path.isdir(MODELES) else []:
@@ -74,11 +112,14 @@ def lister():
                      and (log.get("preset") == "SFT" or "<|response|>" in json.dumps(tok or {})))
         steps = log.get("steps") or []
         res.append({
+            "affine": log.get("mode") == "sft" or log.get("preset") == "SFT" or assistant,
+            "fin": os.path.isfile(os.path.join(dossier, "dernier.pt")),   # l'état de la fin attend un choix
             "nom": nom,
             "type": "assistant" if assistant else "texte",
             "mo": round(os.path.getsize(poids) / 1e6, 1),
             "params": (log.get("hyperparams") or {}).get("nb_params"),
-            "erreur": steps[-1].get("val_loss") if steps else None,
+            "contexte": (log.get("hyperparams") or {}).get("block_size"),
+            "erreur": erreur(log),
             "date": int(os.path.getmtime(poids)),
             "teinte": teinte(nom),
         })
@@ -133,6 +174,54 @@ def renommer(ancien, nouveau):
             _ecrire_json(autre, {**data, "modele_base": nouveau})
 
 
+def garder(nom, choix):
+    """Après un entraînement : garder le meilleur moment (déjà enregistré), la fin, ou les deux."""
+    dossier = _dossier(nom)
+    dernier = os.path.join(dossier, "dernier.pt")
+    if choix not in ("meilleur", "fin", "deux"):
+        raise ValueError("Choix inconnu.")
+    if not os.path.isfile(dernier):
+        raise ValueError("Il n'y a plus d'autre état à garder.")
+    if choix == "meilleur":
+        os.remove(dernier)
+        return
+
+    cible, nom_cible = dossier, nom
+    if choix == "deux":
+        nom_cible = nom[:56] + "-fin"
+        cible = _dossier(nom_cible)
+        if os.path.exists(cible):
+            raise ValueError(f"« {nom_cible} » existe déjà.")
+
+    import torch
+    from safetensors.torch import save_file
+    from core.safe_load import charger_checkpoint
+
+    modele = charger_checkpoint(os.path.join(dossier, "modele.pt"), map_location="cpu")
+    fin = charger_checkpoint(dernier, map_location="cpu")
+    modele["modele_state"] = fin["modele_state"]
+    infos = modele.setdefault("entrainement", {})
+    infos.update(nom_modele=nom_cible, val_loss=fin.get("val_loss"))
+
+    if choix == "deux":
+        shutil.copytree(dossier, cible, ignore=shutil.ignore_patterns("*.pt", "*.safetensors"))
+    torch.save(modele, os.path.join(cible, "modele.pt.tmp"))
+    os.replace(os.path.join(cible, "modele.pt.tmp"), os.path.join(cible, "modele.pt"))
+    meta = {"format": "wishai-bpe", "nom_modele": nom_cible,
+            **{k: str(v) for k, v in (modele.get("architecture") or {}).items()}}
+    save_file({k: v.clone() for k, v in fin["modele_state"].items()},
+              os.path.join(cible, "modele.safetensors"), metadata=meta)
+
+    log_file = os.path.join(cible, "log_active.json")
+    log = _lire_json(log_file)
+    if log is not None:
+        log["nom_modele"] = nom_cible
+        if log.get("steps") and fin.get("val_loss") is not None:
+            log["etat_garde"] = {"etape": log["steps"][-1]["step"], "erreur": round(fin["val_loss"], 4)}
+        _ecrire_json(log_file, log)
+    os.remove(dernier)
+
+
 def _corbeille(chemin):
     """Envoie vers la Corbeille (récupérable)."""
     if os.name != "nt":
@@ -163,7 +252,7 @@ def supprimer(nom):
 
 if __name__ == "__main__":
     try:
-        {"renommer": renommer, "supprimer": supprimer}[sys.argv[1]](*sys.argv[2:])
+        {"renommer": renommer, "supprimer": supprimer, "garder": garder}[sys.argv[1]](*sys.argv[2:])
     except Exception as e:
         print(e)
         sys.exit(1)

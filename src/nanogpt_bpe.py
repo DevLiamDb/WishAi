@@ -105,6 +105,11 @@ _QUICK_MODE = "--quick" in sys.argv
 # On réutilise la configuration exacte de l'entraînement interrompu, sans poser de questions.
 _RESUME_FILE  = os.path.join(_ROOT, "system", "resume_state.json")
 _RESUME       = ("--resume" in sys.argv) and not _QUICK_MODE
+# WISHAI_REPRISE=<nom> : reprendre cette IA interrompue (application, ou après une protection)
+_REPRISE_NOM  = os.environ.get("WISHAI_REPRISE")
+if _REPRISE_NOM:
+    _RESUME_FILE = os.path.join(_ROOT, "model", _REPRISE_NOM, "reprise.json")
+    _RESUME      = True
 _etat_reprise = None
 if _RESUME:
     try:
@@ -113,6 +118,9 @@ if _RESUME:
         _etat_reprise["cfg"]; _etat_reprise["data_source"]; _etat_reprise["max_iters"]
     except Exception:
         _etat_reprise = None
+    if _etat_reprise is None and _REPRISE_NOM:
+        print("  ❌ Cette IA n'a pas d'état de reprise lisible.")
+        sys.exit(1)
     if _etat_reprise is None:
         print("  ⚠️  Pas d'état de reprise exploitable — configuration interactive.")
         _RESUME = False
@@ -146,7 +154,10 @@ max_iters           = 999_999_999   # sera ajusté par choisir_duree()
 #  TOKENIZER + DONNÉES D'ENTRAÎNEMENT
 # ================================================================
 
-tok, taille_vocab = _data.charger_tokenizer()
+# Une reprise relit le tokenizer de l'IA : celui du système a pu changer depuis
+_TOK_SYSTEME = os.path.join(_ROOT, "system", "tokenizer.json")
+_TOK_IA      = os.path.join(_ROOT, "model", nom_modele, "tokenizer.json")
+tok, taille_vocab = _data.charger_tokenizer(_TOK_IA if _RESUME and os.path.isfile(_TOK_IA) else _TOK_SYSTEME)
 
 # Verdict avant de charger les données : autant le savoir tout de suite
 _v = _verdict.verdict(n_embd, n_layer, block_size, batch_size, taille_vocab)
@@ -163,8 +174,10 @@ else:
 
 _data_dir   = os.path.dirname(DATA_SOURCE["chemin"])
 CACHE_FILE  = os.path.join(_data_dir, "bpe_cache.pt")
-if os.environ.get("WISHAI_DONNEES"):     # deux fichiers d'un même dossier : deux caches
+if os.environ.get("WISHAI_DONNEES") or (_RESUME and len(DATA_SOURCE.get("fichiers") or []) == 1):     # deux fichiers d'un même dossier : deux caches
     CACHE_FILE = os.path.join(_data_dir, f"bpe_cache_{os.path.basename(DATA_SOURCE['fichiers'][0])}.pt")
+if _RESUME and os.path.isfile(_TOK_IA) and not _data.meme_tokenizer(tok, _TOK_SYSTEME):
+    CACHE_FILE = os.path.join(_ROOT, "model", nom_modele, "bpe_cache.pt")     # le cache commun ne convient plus
 RELOAD_FLAG = os.path.join(_ROOT, "data", DATA_LANG, "reload_requested.flag") if DATA_LANG != "custom" else None
 _TEMP_DIR   = os.path.join(_ROOT, "TEMP")
 os.makedirs(_TEMP_DIR, exist_ok=True)
@@ -378,6 +391,12 @@ start_iter, log_data = _ckpt.gerer_reprise_ou_finetune(
     auto_reprise=_RESUME,
 )
 
+# Pour l'écran d'entraînement (le journal d'un checkpoint ancien n'a pas ces champs)
+log_data["hyperparams"]["grad_accum_steps"] = grad_accum_steps
+_facteur = _estimation.facteur_pc(defaut=None)
+if _facteur:     # débit habituel de ce PC pour cette taille, en tokens par seconde
+    log_data["debit_attendu"] = round(_estimation.debit(cfg) * _facteur)
+
 # Nouveau départ (pas de reprise) : un best_model.pt laissé par un ancien entraînement du
 # même nom ne doit pas être « restauré » à la fin à la place du modèle actuel.
 if start_iter == 0 and os.path.exists(BEST_FILE):
@@ -473,7 +492,9 @@ def choisir_duree():
 
 _TAILLE = os.environ.get("WISHAI_TAILLE")   # posé par l'application : la durée dépend des textes
 
-if _QUICK_MODE and _TAILLE:
+if _RESUME:
+    new_start_iter, _QUICK_DEADLINE = choisir_duree(), None
+elif _QUICK_MODE and _TAILLE:
     max_iters = max(start_iter + 1, _estimation.etapes(
         cfg, len(train_data), int(os.environ.get("WISHAI_LECTURES") or _estimation.LECTURES)))
     log_data["hyperparams"]["max_iters"] = max_iters
@@ -509,16 +530,17 @@ if _DEADLINE is not None:
     _QUICK_DEADLINE = _DEADLINE
 
 # Etat de reprise : tout ce qu'il faut pour relancer SANS question après un arrêt critique
-if not _QUICK_MODE and not _RESUME:
-    try:
-        _tmp_r = _RESUME_FILE + ".tmp"
-        with open(_tmp_r, "w", encoding="utf-8") as _f:
-            json.dump({"cfg": cfg, "data_source": DATA_SOURCE, "data_lang": DATA_LANG,
-                       "max_iters": max_iters, "mode": log_data.get("mode", "auto")},
-                      _f, ensure_ascii=False)
-        os.replace(_tmp_r, _RESUME_FILE)
-    except Exception as _e:
-        print(f"  ⚠️  Etat de reprise non sauvegardé ({_e}) : pas de reprise automatique possible.")
+_REPRISE_IA = os.path.join(MODEL_DIR, "reprise.json")    # reste avec l'IA : reprise même après un autre entraînement
+if not _RESUME:
+    for _cible in [_REPRISE_IA] + ([] if _QUICK_MODE else [_RESUME_FILE]):
+        try:
+            with open(_cible + ".tmp", "w", encoding="utf-8") as _f:
+                json.dump({"cfg": cfg, "data_source": DATA_SOURCE, "data_lang": DATA_LANG,
+                           "max_iters": max_iters, "mode": log_data.get("mode", "auto")},
+                          _f, ensure_ascii=False)
+            os.replace(_cible + ".tmp", _cible)
+        except Exception as _e:
+            print(f"  ⚠️  Etat de reprise non sauvegardé ({_e}) : pas de reprise possible.")
 
 print("\n" + "="*62)
 print("  🚀  ENTRAÎNEMENT EN COURS")
@@ -535,7 +557,10 @@ print("  Gap        = val_loss − train_loss  |  idéal ≈ 0  (si > 0.3 → ov
 print("="*62 + "\n")
 
 # ── Initialisation des logs ──────────────────────────────────────
-debut        = time.time()
+_deja        = log_data["steps"][-1].get("temps", 0) if log_data["steps"] else 0   # temps d'avant la reprise
+debut        = time.time() - _deja
+_dernier_ckpt = time.time()
+CHECKPOINT_SECONDES = 300   # une coupure ne coûte jamais plus de 5 minutes
 LOG_INTERVAL = 50      # fréquence de mise à jour du log pour le dashboard
 _dernier_log = time.time()
 _iter_log    = new_start_iter   # étape de la dernière mesure de vitesse
@@ -715,8 +740,10 @@ for iteration in range(new_start_iter, max_iters):
                     break
 
     # ── Checkpoint + hot-reload (toutes les checkpoint_interval étapes) ──
-    if iteration % checkpoint_interval == 0 and iteration > 0:
+    _a_l_heure = time.time() - _dernier_ckpt >= CHECKPOINT_SECONDES
+    if iteration > 0 and (iteration % checkpoint_interval == 0 or _a_l_heure):
         _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, iteration, modele, optimiseur, log_data)
+        _dernier_ckpt = time.time()
 
         # Rechargement à chaud si nouvelles sources ajoutées
         if RELOAD_FLAG and os.path.exists(RELOAD_FLAG):
@@ -796,6 +823,14 @@ _ckpt.sauvegarder_modele_final(
     val_loss_finale=_val_best if _val_best is not None else _val_finale,
 )
 
+# L'état réellement enregistré : le meilleur s'il a été restauré, sinon le dernier
+if log_data.get("steps"):
+    _garde = (min(log_data["steps"], key=lambda s: s["val_loss"]) if _val_best is not None
+              else log_data["steps"][-1])
+    log_data["etat_garde"] = {"etape": _garde["step"],
+                              "erreur": round(_val_best if _val_best is not None else _garde["val_loss"], 4)}
+    with open(LOG_FILE, "w", encoding="utf-8") as f:
+        json.dump(log_data, f, ensure_ascii=False)
 # Le journal doit dire que c'est fini (arrêt au temps imparti ou demandé)
 if log_data.get("status") == "en cours" and not _divergence:
     log_data["status"] = "arrete" if _stop_demande else "termine"
@@ -805,9 +840,10 @@ if log_data.get("status") == "en cours" and not _divergence:
     with open(LOG_FILE, "w", encoding="utf-8") as f:
         json.dump(log_data, f, ensure_ascii=False)
 # Entraînement terminé : plus rien à reprendre
-try:
-    os.remove(_RESUME_FILE)
-except OSError:
-    pass
+for _fini in (_RESUME_FILE, _REPRISE_IA, os.path.join(MODEL_DIR, "bpe_cache.pt")):
+    try:
+        os.remove(_fini)
+    except OSError:
+        pass
 if _divergence:
     sys.exit(2)

@@ -54,7 +54,7 @@ button, input, textarea { font: inherit; color: inherit; }
     radial-gradient(circle at 98% 66%, hsl(calc(var(--h) - 24) 90% 58% / .75), transparent 48%),
     radial-gradient(circle at 24% 104%, hsl(calc(var(--h) + 14) 85% 9%), transparent 70%),
     hsl(var(--h) 76% 34%); }
-.lettre b { font: 800 calc(var(--t) * .64)/1 Geist, sans-serif; color: #fff; translate: 0 -8%;
+.lettre b { font: 800 calc(var(--t) * .79)/1 Geist, sans-serif; color: #fff; translate: 0 -4%;
   -webkit-mask-image: linear-gradient(#000 38%, transparent 84%); mask-image: linear-gradient(#000 38%, transparent 84%); }
 .lettre.mini { --t: 40px; border-radius: 12px; }
 .lettre.mini b { -webkit-mask-image: none; mask-image: none; translate: 0 0; font-size: 20px; }
@@ -83,6 +83,11 @@ h2 + .aide { margin-top: 2px; }
 
 /* Aperçu et éditeur d'exemples */
 .sous { margin-top: 18px; }
+.creer-donnees { margin-top: 16px; } .creer-donnees summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
+.actions-donnees { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.creer-donnees select { min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: #202127; color: var(--text); font: inherit; font-size: .92rem; }
+#categories [aria-checked="true"] { background: var(--ia-vif); border-color: transparent; color: #0a0b0d; }
+.creer-donnees textarea { width: 100%; margin-top: 10px; color: var(--text); font-size: .8rem; }
 .sous-titre { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 10px; }
 .sous-titre h3 { font-size: .92rem; font-weight: 600; margin-right: auto; }
 .exemples { display: grid; gap: 10px; }
@@ -177,6 +182,21 @@ textarea::placeholder, input::placeholder { color: #7d818e; }
         <div class="choix" id="sources" role="radiogroup" aria-labelledby="t-ex"></div>
         <input type="file" id="fichier" accept=".json,.txt" hidden>
         <div class="sous" id="sous"></div>
+        <details class="creer-donnees">
+          <summary>Faire écrire mes exemples par une autre IA</summary>
+          <p class="aide">À quoi doit servir ton IA ?</p>
+          <div class="actions-donnees" id="categories" role="radiogroup" aria-label="Type d’IA"></div>
+          <div class="champs">
+            <label>Précisions (facultatif)<input id="but" maxlength="300" placeholder="Sujet, ton, public… ex. : les animaux, pour un enfant"></label>
+            <label>Sa langue<select id="langue"><option value="anglais">Anglais</option><option value="français">Français</option></select></label>
+          </div>
+          <div class="actions-donnees">
+            <button type="button" class="pill" id="copier-prompt">Copier le prompt</button>
+            <button type="button" class="pill" id="voir-format">Voir le format</button>
+          </div>
+          <textarea id="modele-texte" rows="9" readonly hidden></textarea>
+          <p class="aide">Enregistre la réponse dans un fichier .json, puis clique sur « Importer ».</p>
+        </details>
       </section>
 
       <section class="bloc">

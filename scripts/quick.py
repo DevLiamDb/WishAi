@@ -253,10 +253,12 @@ print()
 # Dependances (installe uniquement ce qui manque, < 1s si deja installe)
 run("require.py")
 
+_REPRISE = os.environ.get("WISHAI_REPRISE")   # reprise : mêmes textes et même tokenizer qu'au départ
+
 # Données
 print("\n  📂  DONNÉES")
 print("  " + "-" * 40)
-if not donnees_existent():
+if not _REPRISE and not donnees_existent():
     telecharger_donnees_quick()
     print("  💡 Pour encore plus de données : ouvre library.html depuis le dashboard.")
 else:
@@ -265,7 +267,8 @@ else:
 # Tokenizer
 print("\n  🔤  TOKENIZER")
 print("  " + "-" * 40)
-run("tokenizer.py")
+if not _REPRISE:
+    run("tokenizer.py")
 
 # Dashboard (arrière-plan)
 print("\n  📊  DASHBOARD")
@@ -297,7 +300,8 @@ _mon_proc = bg("monitor.py")
 
 # Session
 with open(os.path.join(SYS, "session.json"), "w", encoding="utf-8") as _sf:
-    json.dump({"id": str(int(time.time())), "status": "starting", "ts": time.time()}, _sf)
+    json.dump({"id": str(int(time.time())), "status": "starting", "ts": time.time(),
+               "nom": _REPRISE or os.environ.get("WISHAI_NOM") or "quick"}, _sf)
 
 # Ouvrir dashboard
 if _dash_url:
@@ -350,7 +354,7 @@ try:
 
         # Arret critique RAM/VRAM/temperature : on ATTEND que le moniteur signale
         # « reprendre » (l'ancienne version lisait control.json une seule fois,
-        # trop tot, et ne reprenait jamais). Le mode quick repart de zero.
+        # trop tot, et ne reprenait jamais). La reprise part du dernier checkpoint.
         try:
             with open(_ctrl, encoding="utf-8") as _f:
                 _c = json.load(_f)
@@ -367,6 +371,9 @@ try:
         print(f"\n  ARRET CRITIQUE ({_c.get('raison', 'seuil depasse')}) -- reprise automatique des que possible")
         if not attendre_reprise(_ctrl, _seuils, moniteur=_mon_proc):
             break
+        _nom = os.environ.get("WISHAI_NOM") or "quick"
+        if os.path.exists(os.path.join(ROOT, "model", _nom, "checkpoint.pt")):
+            os.environ["WISHAI_REPRISE"] = _REPRISE or _nom
         print("\n  Conditions OK — reprise de l’entraînement...\n")
         time.sleep(2)
 except KeyboardInterrupt:

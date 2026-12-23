@@ -110,7 +110,6 @@ a.wordmark, a.brand { text-decoration: none; }
 @keyframes condense { from { opacity: 0; filter: blur(4px); transform: translateY(6px); } to { opacity: 1; filter: blur(0); transform: none; } }
 .appbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 60px; padding: 8px 0; }
 .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; color: var(--ia-doux); margin-right: auto; }
-.fx-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); padding-left: 8px; cursor: pointer; }
 
 /* Sans entraînement : une seule carte, pas une page de tirets */
 #no-run { display: none; padding: 48px 28px; text-align: center; }
@@ -129,6 +128,14 @@ a.wordmark, a.brand { text-decoration: none; }
 
 /* ── Résumé ── */
 .run-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; align-items: flex-start; }
+#dashboard.sft .seul-train, #dashboard:not(.sft) .seul-sft { display: none; }
+.legend b { font-weight: inherit; }
+#gen-q { display: grid; justify-items: end; gap: 4px; margin: 4px 0 10px; }
+#gen-q[hidden], #gen-r[hidden] { display: none; }
+#gen-q small, #gen-r { font-size: .75rem; color: var(--muted); }
+#gen-q span { max-width: 85%; padding: 10px 16px; border-radius: 20px 20px 6px 20px; background: hsl(var(--h) 45% 20%); overflow-wrap: anywhere; }
+#etats { margin-top: 16px; } #etats[hidden] { display: none; }
+#etats div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 #b-model { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; word-break: break-word; }
 .meta { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: .78rem; color: var(--dim); }
 #state { min-height: 36px; display: flex; align-items: center; }
@@ -141,10 +148,24 @@ a.wordmark, a.brand { text-decoration: none; }
 #prog-pct { font-size: 3.4rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
 #eta-val { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
 .right { text-align: right; }
-.prog-track { height: 10px; border-radius: 999px; background: var(--g-tile-2); overflow: hidden; }
-.prog-fill { height: 100%; width: 0; border-radius: 999px; background: var(--g-lead); transition: width 1.5s var(--ease-out); }
-.prog-fill.ind { width: 30% !important; animation: ind 1.8s linear infinite; }
-@keyframes ind { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+/* Barre d'avancement en LED (chatting/commun/barre-led.js) */
+.leds { display: grid; grid-template-columns: repeat(var(--col, 1), 8px); grid-auto-rows: 8px; min-height: 24px; overflow: hidden; }
+.leds i { width: 6px; height: 6px; border-radius: 1.5px; background: rgba(255, 255, 255, .09); position: relative; }
+.leds i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: var(--o, 0); transition: opacity 60ms linear;
+  background: var(--g-lead); background-size: var(--plein) 100%; background-position: var(--x) 0; background-repeat: no-repeat; }
+#vite { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 20px; margin-top: 18px; }
+#vite[hidden] { display: none; }
+/* La barre suit la couleur du cadre (orange : la carte chauffe, rouge : problème) */
+/* --lvl ne s'hérite pas et vaut « transparent » sans niveau : on ne le reprend que quand le cadre en a un */
+#hero:has(#verdict:is(.cg, .cb, .cy, .co, .cr)) > .leds { --lvl: inherit; --g-lead: linear-gradient(90deg, color-mix(in srgb, var(--lvl) 10%, transparent), var(--lvl) 70%, color-mix(in srgb, var(--lvl) 30%, #fff)); }
+.b-garde { font-size: .9rem; color: var(--muted); }
+.b-phrases summary { cursor: pointer; font-weight: 600; }
+.b-phrases ol { list-style: none; display: grid; gap: 10px; margin-top: 10px; max-height: 320px; overflow: auto; }
+.b-phrases small { display: block; color: var(--dim); }
+.b-phrases p { overflow-wrap: anywhere; }
+#vite dt { font-size: .8rem; color: var(--muted); }
+#vite dd { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+#vite small { display: block; font-size: .75rem; font-weight: 400; color: var(--dim); }
 .prog-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: .78rem; color: var(--dim); }
 
 /* ── Bilan : une question, une réponse, une explication ── */
@@ -222,8 +243,7 @@ canvas.chart { display: block; width: 100%; height: 260px; margin-top: 10px; tou
 
 /* ── Texte généré ── */
 #gen-text { padding: 16px 20px; margin-top: 4px; background: var(--g-tile-2); border: 1px solid var(--g-line); border-radius: 24px 24px 24px 6px;
-  white-space: pre-wrap; word-break: break-word; max-height: 7.5em; overflow: hidden; }
-#gen-text.exp { max-height: none; }
+  white-space: pre-wrap; word-break: break-word; }
 
 /* ── Repliables ── */
 summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
@@ -261,13 +281,12 @@ details[open] summary::after { transform: rotate(225deg); }
   .right { text-align: left; }
   .brand { flex-basis: 100%; }
   .appbar .pill { padding: 0 10px; }
-  .fx-toggle { margin-left: auto; }
 }
 /* Mouvement réduit : des fondus, pas de déplacement */
 @media (prefers-reduced-motion: reduce) {
-  #idle-screen::before, #idle-screen::after, .prog-fill.ind { animation: none; }
+  #idle-screen::before, #idle-screen::after { animation: none; }
   #dashboard.show, .event-item.new { animation-name: fade; }
-  .pill, .tab, .switch::after, .prog-fill, .gauge-fill { transition: none; }
+  .pill, .tab, .switch::after, .leds i::after, .gauge-fill { transition: none; }
 }
 /* ── Mes modèles ── */
 #idle-screen { place-items: safe center; overflow: auto; }
@@ -286,7 +305,7 @@ details[open] summary::after { transform: rotate(225deg); }
 .new-mark { flex: none; width: 84px; height: 84px; border-radius: 24px; display: grid; place-items: center;
   background: radial-gradient(circle at 86% 4%, hsl(calc(var(--h) - 20) 100% 80% / .8), transparent 52%), radial-gradient(circle at 12% 18%, hsl(var(--h) 92% 62%), transparent 62%),
     radial-gradient(circle at 24% 104%, hsl(calc(var(--h) + 14) 85% 9%), transparent 70%), hsl(var(--h) 76% 34%); }
-.new-mark span { font: 700 3.4rem/1 Geist, sans-serif; color: #fff; translate: 0 -4%; -webkit-mask-image: linear-gradient(#000 40%, transparent 84%); mask-image: linear-gradient(#000 40%, transparent 84%); }
+.new-mark span { font: 800 4.1rem/1 Geist, sans-serif; color: #fff; translate: 0 -2%; -webkit-mask-image: linear-gradient(#000 40%, transparent 84%); mask-image: linear-gradient(#000 40%, transparent 84%); }
 .new-form { display: flex; align-items: flex-end; gap: 10px; }
 .new-form label { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: .82rem; color: var(--muted); }
 .new-form input, .new-form select { width: 100%; min-width: 0; height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid transparent; background: #17181d; color: var(--text); font: 500 .95rem Geist, sans-serif; }
@@ -308,6 +327,20 @@ details[open] summary::after { transform: rotate(225deg); }
 .new-ai .ai-ok { max-width: none; white-space: normal; }
 .new-ai .ai-ok::before { top: .7em; }
 .new-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Accueil pendant une création : bandeau selon l'état, barre et atome à la couleur de l'IA */
+.new-ai.en-cours { --bande: #8db4ff; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bande) 40%, transparent); }
+.new-ai.en-cours[data-etat="apprentissage"] { --bande: var(--ia-doux); }
+.new-ai.en-cours[data-etat="pause"] { --bande: var(--orange); }
+.new-ai.en-cours[data-etat="reprise"] { --bande: var(--green); }
+.new-bandeau { justify-self: start; padding: 2px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: var(--bande); background: color-mix(in srgb, var(--bande) 16%, transparent); }
+.new-run canvas { filter: hue-rotate(calc((var(--h, 219) - 219) * 1deg)); }
+.new-leds { --g-lead: linear-gradient(90deg, color-mix(in srgb, var(--ia-vif) 8%, transparent), var(--ia-vif) 70%, var(--ia-doux)); }
+.new-phrase { font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
+.new-chiffres:empty, .new-phrase:empty { display: none; }
+#new-ai:disabled { opacity: .45; cursor: not-allowed; }
+.ai-restes { display: grid; gap: 10px; margin-bottom: 20px; }
+.ai-restes h3 { font-size: .95rem; }
+.ai-reste { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; padding: 14px 18px; border-radius: 20px; background: #0f1013; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
 .new-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; list-style: none; }
 .new-steps li { padding-top: 12px; position: relative; font-size: .85rem; color: #6f7380; transition: color 300ms cubic-bezier(.2, 0, 0, 1); }
 .new-steps li::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 4px; background: #202127; transition: background-color 300ms cubic-bezier(.2, 0, 0, 1); }
@@ -315,7 +348,7 @@ details[open] summary::after { transform: rotate(225deg); }
 .new-steps li.ici { color: #fff; font-weight: 600; } .new-steps li.ici::before { background: var(--ia-doux); }
 @media (max-width: 560px) {
   .new-ai, .new-ai.vide { padding: 18px 16px; }
-  .new-mark { width: 60px; height: 60px; border-radius: 18px; } .new-mark span { font-size: 2.4rem; }
+  .new-mark { width: 60px; height: 60px; border-radius: 18px; } .new-mark span { font-size: 2.9rem; }
   .new-form { flex-direction: column; align-items: stretch; }
 }
 @media (prefers-reduced-motion: reduce) { .new-ai { animation-name: wf-in; } }
@@ -468,7 +501,6 @@ details[open] summary::after { transform: rotate(225deg); }
     <a class="pill" href="web/library.html"><span class="ico ico-file" aria-hidden="true"></span>Données</a>
     <button type="button" class="pill tonal" id="pause-run" hidden>Mettre en pause</button>
     <button type="button" class="pill danger" id="stop-run" hidden>Arrêter l’entraînement</button>
-    <label class="fx-toggle"><span>Effets</span><input type="checkbox" role="switch" class="switch" id="fx-sw" aria-label="Effets lumineux"></label>
   </nav>
 
   <section class="tile" id="no-run">
@@ -498,20 +530,35 @@ details[open] summary::after { transform: rotate(225deg); }
         <div class="tech" id="eta-sub">Fin prévue : —</div>
       </div>
     </div>
-    <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    <div id="prog-barre"></div>
     <div class="prog-foot"><span id="elapsed">—</span><span id="prog-eta">—</span></div>
+    <dl id="vite" hidden>
+      <div><dt data-sft="Exemples lus par seconde">Vitesse</dt><dd><span id="v-its">—</span><small id="v-avis"></small></dd></div>
+      <div><dt data-sft="Passages sur les exemples">Tokens lus par seconde</dt><dd><span id="v-tok">—</span><small id="v-attendu"></small></dd></div>
+      <div><dt>Carte graphique</dt><dd><span id="v-temp">—</span></dd></div>
+      <div><dt>Meilleure erreur</dt><dd><span id="v-err">—</span><small>plus bas, c’est mieux</small></dd></div>
+    </dl>
     <div id="fin-acts" hidden>
       <button type="button" class="pill primary" id="fin-chat">Discuter avec lui</button>
       <a class="pill tonal" id="fin-sft">L’affiner (SFT)</a>
+    </div>
+    <div id="etats" hidden>
+      <p><strong>Quel état garder ?</strong> Pour l’instant, c’est le meilleur moment. La fin a une erreur plus haute, mais elle a vu les exemples plus longtemps.</p>
+      <div>
+        <button type="button" class="pill primary" data-choix="meilleur">Le meilleur moment</button>
+        <button type="button" class="pill tonal" data-choix="fin">La fin</button>
+        <button type="button" class="pill tonal" data-choix="deux">Les deux</button>
+      </div>
     </div>
   </section>
 
   <section class="tile" id="sample-tile">
     <div class="sec-head">
       <h2 class="sec-title">Ce qu’il écrit en ce moment</h2>
-      <button type="button" class="pill tonal" id="gen-btn" onclick="toggleGen()">Voir tout</button>
     </div>
     <p class="helper sec-intro">Un essai écrit à chaque test. Il devient plus lisible avec le temps.</p>
+    <p id="gen-q" hidden><small>Question</small><span></span></p>
+    <small id="gen-r" hidden>Sa réponse</small>
     <div id="gen-text">Le modèle n’a pas encore généré de texte.</div>
   </section>
 
@@ -535,18 +582,18 @@ details[open] summary::after { transform: rotate(225deg); }
       <p class="helper sec-intro">Une « erreur » mesure à quel point il se trompe en devinant la suite d’un texte. Plus bas, c’est mieux.</p>
       <div class="cards quality">
         <div class="card">
-          <h3>Erreur sur du texte nouveau</h3>
+          <h3 data-sft="Erreur sur des exemples nouveaux">Erreur sur du texte nouveau</h3>
           <div class="tech">Val Loss</div>
           <div class="mval" id="val-loss">—</div>
           <div class="mtag" id="val-tag" style="display:none"></div>
-          <p class="helper">Le chiffre le plus important. Plus il baisse, mieux le modèle écrit.</p>
+          <p class="helper" data-sft="Le chiffre le plus important : sa façon de répondre à des questions qu’il n’a pas apprises.">Le chiffre le plus important. Plus il baisse, mieux le modèle écrit.</p>
         </div>
         <div class="card">
-          <h3>Erreur sur le texte appris</h3>
+          <h3 data-sft="Erreur sur les exemples appris">Erreur sur le texte appris</h3>
           <div class="tech">Train Loss</div>
           <div class="mval" id="train-loss">—</div>
           <div class="mtag" id="train-tag" style="display:none"></div>
-          <p class="helper">Sa note sur les textes qu’il étudie. Normalement un peu plus basse.</p>
+          <p class="helper" data-sft="Sa note sur les exemples qu’il étudie. Normalement un peu plus basse.">Sa note sur les textes qu’il étudie. Normalement un peu plus basse.</p>
         </div>
         <div class="card" id="best-card">
           <h3>Meilleur résultat</h3>
@@ -575,7 +622,7 @@ details[open] summary::after { transform: rotate(225deg); }
     <section class="tile">
       <div class="sec-head">
         <h2 class="sec-title">Évolution de l’erreur</h2>
-        <div class="legend"><span><i style="color:#4c8dff"></i>Texte appris</span><span><i class="dash" style="color:#a970ff"></i>Texte nouveau</span></div>
+        <div class="legend"><span><i style="color:#4c8dff"></i><b data-sft="Exemples appris">Texte appris</b></span><span><i class="dash" style="color:#a970ff"></i><b data-sft="Exemples nouveaux">Texte nouveau</b></span></div>
         <button type="button" class="pill tonal" id="btn-compare" aria-expanded="false" onclick="toggleCompare()">Comparer les modèles</button>
       </div>
       <p class="helper">Les deux courbes doivent descendre ensemble. Survole la courbe pour lire une étape.</p>
@@ -613,7 +660,7 @@ details[open] summary::after { transform: rotate(225deg); }
             <div class="info-val" id="plateau-est">—</div>
             <p class="helper">Le niveau où il devrait se stabiliser.</p><div class="tech" id="plateau-sub">—</div>
           </div>
-          <div>
+          <div class="seul-train">
             <div class="label">Risque de par cœur</div>
             <div class="info-val" id="chinchilla-risque">—</div>
             <p class="helper">Selon la taille du modèle et des données.</p><div class="tech" id="chinchilla-sub">—</div>
@@ -712,20 +759,35 @@ details[open] summary::after { transform: rotate(225deg); }
             <div class="info-val" id="lr-val">—</div>
             <p class="helper">Learning rate : de combien il se corrige.</p><div class="tech" id="lr-sub">—</div>
           </div>
-          <div>
+          <div class="seul-train">
             <div class="label">Tokens lus</div>
             <div class="info-val" id="tok-val">—</div>
             <p class="helper">Morceaux de mots étudiés depuis le début.</p><div class="tech" id="tok-sub">—</div>
           </div>
-          <div>
+          <div class="seul-train">
             <div class="label">Tokens par seconde</div>
             <div class="info-val" id="toks-s">—</div>
             <p class="helper">Le débit de lecture.</p>
           </div>
-          <div>
+          <div class="seul-train">
             <div class="label">Texte étudié</div>
             <div class="info-val" id="data-mo">—</div>
             <p class="helper">Volume de texte déjà vu.</p>
+          </div>
+          <div class="seul-sft">
+            <div class="label">Exemples à apprendre</div>
+            <div class="info-val" id="sft-ex">—</div>
+            <p class="helper">Questions et réponses qu’il étudie.</p>
+          </div>
+          <div class="seul-sft">
+            <div class="label">Exemples de contrôle</div>
+            <div class="info-val" id="sft-val">—</div>
+            <p class="helper">Mis de côté : il ne les apprend jamais.</p>
+          </div>
+          <div class="seul-sft">
+            <div class="label">Passages</div>
+            <div class="info-val" id="sft-pass">—</div>
+            <p class="helper">Nombre de fois qu’il a revu tous les exemples.</p>
           </div>
           <div>
             <div class="label">Exemples par correction</div>
@@ -752,6 +814,7 @@ details[open] summary::after { transform: rotate(225deg); }
 
 <script src="chatting/commun/vaporize.js"></script>
 <script src="chatting/commun/states.js"></script>
+<script src="chatting/commun/barre-led.js"></script>
 <script src="chatting/commun/commun.js"></script>
 <script src="chatting/accueil/modeles.js"></script>
 <script>
@@ -770,16 +833,9 @@ details[open] summary::after { transform: rotate(225deg); }
 
 // ── Effets : vaporisation et états animés du chat ─────────────────
 const VAPOR_MS = 1500;                      // vaporisation : 1,5 s partout
-const fxSwitch = document.getElementById('fx-sw');
-try {
-  const own = localStorage.getItem('wishai.dash.fx');
-  const chat = JSON.parse(localStorage.getItem('wishai.chat.settings') || '{}');
-  fxSwitch.checked = own !== null ? own === '1' : chat.fx?.master !== false;
-} catch { fxSwitch.checked = true; }
-fxSwitch.addEventListener('change', () => { try { localStorage.setItem('wishai.dash.fx', fxSwitch.checked ? '1' : '0'); } catch {} });
-
 let rendered = false;                       // rien ne se vaporise au premier affichage
-const fxOn = () => rendered && fxSwitch.checked && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const barreLed = BarreLed(document.getElementById('prog-barre'));
+const fxOn = () => rendered && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const restore = el => { el.style.visibility = el.style.opacity = el.style.transition = ''; };
 const visible = el => el && el.getClientRects().length > 0;
 
@@ -923,29 +979,53 @@ function recit(data, steps) {
   const ecrits = steps.filter(s => extrait(s.exemple));
   if (ecrits.length > 1) res.push(el('div', { className: 'b-textes' }, ...[['Ce qu’il écrivait au début', ecrits[0]], ['Ce qu’il écrit à la fin', ecrits.at(-1)]]
     .map(([t, s]) => el('div', {}, el('small', { textContent: `${t} (étape ${s.step.toLocaleString('fr')})` }), el('p', { textContent: extrait(s.exemple) })))));
+  const garde = data.etat_garde;
+  if (garde) res.push(el('p', { className: 'b-garde', textContent: `État gardé : étape ${garde.etape.toLocaleString('fr')}, erreur ${num(garde.erreur)}.`
+    + (data.arret_auto ? ' L’affinage s’est arrêté tout seul : l’erreur ne baissait plus.' : '') }));
+  if (ecrits.length > 2) res.push(el('details', { className: 'b-phrases' }, el('summary', { textContent: `Toutes ses phrases (${ecrits.length})` }),
+    el('ol', {}, ...ecrits.map(s => el('li', {}, el('small', { textContent: `étape ${s.step.toLocaleString('fr')}` }), el('p', { textContent: s.exemple }))))));
   const n = data.iteration_courante || dernier.step, sft = data.mode === 'sft';
   const stats = [['Durée', fmtSec(dernier.temps || 0)], ['Étapes', n.toLocaleString('fr')],
     sft ? ['IA de départ', data.modele_base || '—']
-      : ['Texte lu', `${Wish.fr(Math.round(n * (hp.batch_size || 0) * (hp.block_size || 0) / 1e5) / 10)} M de morceaux`],
+      : ['Texte lu', `${Wish.fr(Math.round(n * (hp.batch_size || 0) * (hp.block_size || 0) * (hp.grad_accum_steps || 1) / 1e5) / 10)} M de morceaux`],
     ['Erreur finale', num(dernier.val_loss)]];
+  if (sft && data.n_exemples) stats.push(['Exemples', data.n_exemples.toLocaleString('fr')]);
   res.push(el('dl', { className: 'b-stats' }, ...stats.map(([t, v]) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v })))));
   return res;
 }
 
 // Discuter ou affiner : seulement si l'IA est bien enregistrée
 let finVue = '';
-async function finActions(nom, fini) {
-  const acts = document.getElementById('fin-acts'), cle = fini ? nom : '';
-  if (cle === finVue) return;
-  finVue = cle; acts.hidden = true;
+async function finActions(nom, fini, essais = 0) {
+  const acts = document.getElementById('fin-acts'), etats = document.getElementById('etats'), cle = fini ? nom : '';
+  if (cle === finVue && !essais) return;
+  finVue = cle; acts.hidden = etats.hidden = true;
   if (!cle) return;
-  try {
-    const { modeles } = await Wish.api('/api/app/models');
-    if (finVue !== cle || !modeles.some(m => m.nom === nom)) return;
-  } catch { return; }
+  let m;
+  try { m = (await Wish.api('/api/app/models')).modeles.find(x => x.nom === nom); } catch {}
+  if (finVue !== cle) return;
+  if (!m) {                          // le modèle s'écrit encore juste après « terminé »
+    if (essais < 5) setTimeout(() => finVue === cle && finActions(nom, true, essais + 1), 3000);
+    return;
+  }
+  document.getElementById('fin-sft').hidden = !!m.affine;     // une IA affinée ne se réaffine pas
+  etats.hidden = !m.fin;
   document.getElementById('fin-sft').href = 'chatting/affiner.html?base=' + encodeURIComponent(nom);
   acts.hidden = false;
 }
+document.getElementById('etats').addEventListener('click', async ev => {
+  const choix = ev.target.dataset.choix, nom = finVue;
+  if (!choix) return;
+  const boutons = [...ev.currentTarget.querySelectorAll('button')];
+  boutons.forEach(b => b.disabled = true);
+  try {
+    await Wish.api('/api/app/keep', { nom, choix });
+    finVue = '';
+    finActions(nom, true);
+    if (choix !== 'meilleur') update();
+  } catch (e) { const a = document.getElementById('hero-alert'); a.textContent = e.message; a.hidden = false; }
+  boutons.forEach(b => b.disabled = false);
+});
 document.getElementById('fin-chat').addEventListener('click', async ev => {
   const b = ev.currentTarget;
   b.disabled = true; b.textContent = 'Ouverture du chat…';
@@ -960,13 +1040,14 @@ function renderReport() {
   const { data, stopped, old, done, measured } = run, steps = data.steps || [];
   const wait = ['cb', 'Trop tôt', 'Il faut au moins deux tests pour le dire.'], ready = steps.length > 1;
   const adv = ready ? progress(steps) : wait, mem = ready ? heart(steps) : wait;
+  const sft = data.mode === 'sft';
   const wr = steps.length ? writing(steps) : ['cb', 'Trop tôt', 'Il n’a pas encore passé de test.'];
   const pc = measured ? machine() : ['cb', 'Pas de mesure', 'La mémoire et la température ne sont pas encore connues.'];
   const live = !stopped && !done, past = done || old;
   const rows = [
     [past ? 'Progressait-il encore à la fin ?' : 'Est-ce qu’il avance bien ?', adv],
     [past ? 'A-t-il appris par cœur ?' : 'Est-ce qu’il apprend par cœur ?', mem],
-    ['Est-ce qu’il écrit bien ?', wr],
+    [sft ? 'Est-ce qu’il répond bien ?' : 'Est-ce qu’il écrit bien ?', wr],
   ];
   if (live) rows.push(['Est-ce que le PC tient le coup ?', pc]);
 
@@ -991,10 +1072,12 @@ function renderReport() {
     : adv[0] === 'cb' ? ['cb', 'Aucun problème, mais il ne progresse presque plus.', 'Tu peux le laisser finir. Pour aller plus loin, ajoute des textes ou prends un modèle plus grand.']
     : mem[0] === 'cy' ? ['cy', 'Il progresse, mais commence à apprendre par cœur.', 'Laisse-le tourner et surveille les prochains tests.']
     : ['cg', 'Aucun problème : il progresse bien.', 'Rien, laisse-le tourner.'];
-  setVerdict(level, text);
+  const mots = t => !sft ? t : t.replaceAll('L’entraînement', 'L’affinage').replaceAll('l’entraînement', 'l’affinage')
+    .replaceAll('des textes plus variés', 'des exemples plus variés').replaceAll('des textes ou', 'des exemples ou');
+  setVerdict(level, mots(text));
 
   const few = live && ready && steps.length < 5 ? ' Il y a encore peu de tests, ce bilan peut changer.' : '';
-  set('todo', 'À faire : ' + todo[0].toLowerCase() + todo.slice(1) + few);
+  set('todo', 'À faire : ' + mots(todo[0].toLowerCase() + todo.slice(1)) + few);
   const box = document.getElementById('qa'), key = JSON.stringify(rows);
   if (box.dataset.key !== key) {              // on ne redessine que si une réponse change
     box.dataset.key = key;
@@ -1003,6 +1086,7 @@ function renderReport() {
       const an = document.createElement('div'), wy = document.createElement('div');
       dt.textContent = q; an.textContent = a; wy.textContent = why;
       an.className = 'answer ' + c; wy.className = 'why';
+      if (sft) wy.textContent = why.replaceAll('textes', 'exemples');
       dd.append(an, wy); row.append(dt, dd);
       return row;
     }));
@@ -1203,12 +1287,11 @@ function fmtParam(k, v) {
 let bestVal     = Infinity;
 let bestStep    = 0;
 let lastModel   = null;
-let genExpanded = false;
 let appState    = 'idle';
 let lastCkpt    = Infinity;
 let savingUntil = 0;
 
-const STALE_MS = 20_000;
+const STALE_MS = 90_000;   // une évaluation et sa sauvegarde dépassent parfois 20 s
 const STARTING_GRACE_MS = 300_000;  // garde l ecran Demarrage sans flasher vers idle
 
 // ── Helpers ────────────────────────────────────────────────────────
@@ -1278,8 +1361,6 @@ function applyState(newState) {
   const idle   = document.getElementById('idle-screen');
   const dash   = document.getElementById('dashboard');
   const show = newState !== 'idle';
-  if (show && !idle.classList.contains('hidden')) vaporOut(document.getElementById('idle-inner'));
-  if (!show) restore(document.getElementById('idle-inner'));
   idle.classList.toggle('hidden', show);
   dash.classList.toggle('show', show);
   if (newState === 'starting') setState('tokenizer', 'Préparation des données…');
@@ -1301,14 +1382,14 @@ function resetDash() {
   set('elapsed', '—'); set('prog-eta', '—'); set('eta-sub', 'Fin prévue : —');
   shownSample = null; sampleRun++;
   set('gen-text', 'Le modèle n’a pas encore généré de texte.');
+  document.getElementById('gen-q').hidden = document.getElementById('gen-r').hidden = true;
   setVerdict('cb', 'En attente du premier test.');
   run = null; document.getElementById('report').hidden = true; finActions('', false);
   set('gap-num', '—');
   lastCkpt = Infinity; stateKey = '';
   _lastBestForEvent = Infinity; _events.length = 0;
   document.getElementById('param-grid').innerHTML = '<div class="helper">En attente…</div>';
-  const pf = document.getElementById('prog-fill');
-  pf.style.width = '0%'; pf.classList.remove('ind');
+  barreLed.set(0);
   set('prog-pct', '0%'); set('iter-cur', '0'); set('iter-max', '/ —');
   // Reset sections collapsibles
   _lastBestForEvent = Infinity;
@@ -1436,6 +1517,28 @@ function addEvent(step, icon, text) {
   ).join('');
 }
 
+// Les chiffres les plus utiles, sous la barre, tant que l'entraînement tourne
+function chiffresCles(data, hp, fini) {
+  const its = parseFloat(data.vitesse_its) || 0;
+  document.getElementById('vite').hidden = fini || !its;
+  if (fini || !its) return;
+  const parPas = (hp.batch_size || 0) * (hp.block_size || 0) * (hp.grad_accum_steps || 1);
+  const debit = its * parPas, attendu = data.debit_attendu || 0, part = attendu ? debit / attendu : 0;
+  set('v-its', Wish.fr(its) + ' it/s');
+  set('v-tok', fmtToks(Math.round(debit)) + '/s');
+  set('v-avis', !part ? '' : part >= 1.15 ? 'Rapide pour ce PC' : part >= .8 ? 'Normale pour ce PC'
+    : part >= .6 ? 'Un peu lente pour ce PC' : 'Lente : ferme d’autres programmes');
+  set('v-attendu', attendu ? `habituel ici : environ ${fmtToks(attendu)}/s` : '');
+  if (data.mode === 'sft') {
+    set('v-its', Wish.fr(Math.round(its * (hp.batch_size || 0))));
+    set('v-tok', passages(data, hp));
+    set('v-avis', '');
+    set('v-attendu', data.n_exemples ? `sur ${data.n_exemples.toLocaleString('fr')} exemples` : '');
+  }
+  set('v-temp', data.temp_gpu ? data.temp_gpu + ' °C' : '—');
+  set('v-err', data.meilleure_val ? num(data.meilleure_val) : '—');
+}
+
 // ── updateDetails — appelée à chaque refresh ──────────────────────────────
 function updateDetails(data, hp) {
   const steps = data.steps || [];
@@ -1513,10 +1616,13 @@ function updateDetails(data, hp) {
   }
 
   // ── Performance ───────────────────────────────────────────────────────
-  if (speed > 0) set('toks-s', fmtToks(Math.round(speed * batch * block)) + '/s');
-  const toksTotal = iter * batch * block;
+  if (speed > 0) set('toks-s', fmtToks(Math.round(speed * batch * block * ga)) + '/s');
+  const toksTotal = iter * batch * block * ga;
   set('data-mo', (toksTotal * 4 / 1_000_000).toFixed(1) + ' Mo');
   set('eff-batch', String(batch * ga));
+  set('sft-ex', data.n_exemples ? data.n_exemples.toLocaleString('fr') : '—');
+  set('sft-val', data.n_val ? data.n_val.toLocaleString('fr') : '—');
+  set('sft-pass', passages(data, hp));
   set('ckpt-count', String(Math.floor(iter / Math.max(ckptI, 1))));
   set('ckpt-sub', 'toutes les ' + ckptI + ' étapes');
 
@@ -1561,25 +1667,14 @@ function updateDetails(data, hp) {
 
 // ── Suivi de session (détection nouvelle session go.py) ───────────────────
 let lastSessionId = null;
+let sessionNom = '';
 let sessionStartMs = 0;
 
 async function checkSession() {
   if (bilan) return;
   try {
     const r = await fetch('/system/session.json?t=' + Date.now());
-    if (!r.ok) return;
-    const s = await r.json();
-    const sid = String(s.id || '');
-    if (sid && sid !== lastSessionId) {
-      lastSessionId = sid;
-      lastModel = null;   // force reset au prochain fetchLog
-      resetDash();
-      // Ne montrer Demarrage que pour une session RECENTE (go.py vient
-      // de demarrer). Une vieille session.json laissee par un run precedent
-      // ne doit pas flasher l ecran de demarrage.
-      sessionStartMs = (s.ts || 0) * 1000 || Date.now();
-      if ((Date.now() - sessionStartMs) < STARTING_GRACE_MS) applyState('starting');
-    }
+    _applySession(r.ok ? await r.json() : {});
   } catch {}
 }
 
@@ -1608,12 +1703,36 @@ async function fetchLog() {
   return null;
 }
 
+// L'affinage a ses propres chiffres et ses propres mots
+function modeSft(sft) {
+  const d = document.getElementById('dashboard');
+  d.classList.toggle('sft', sft);
+  for (const el of d.querySelectorAll('[data-sft]')) {
+    el.dataset.base ??= el.textContent;
+    el.textContent = sft ? el.dataset.sft : el.dataset.base;
+  }
+  document.querySelector('#sample-tile .sec-title').textContent = sft ? 'Ce qu’il répond en ce moment' : 'Ce qu’il écrit en ce moment';
+}
+const passages = (data, hp) => data.n_exemples ? Wish.fr(Math.round((data.iteration_courante || 0) * (hp.batch_size || 0) / data.n_exemples * 10) / 10) : '—';
+
 // ── Update principal ───────────────────────────────────────────────
 // injectedData : données SSE déjà chargées (évite un fetch inutile)
 async function update(injectedData) {
   if (pinned) { applyState('idle'); return; }
   if (bilan && injectedData !== undefined) return;   // direct d'un autre entraînement
-  const data = (injectedData !== undefined) ? injectedData : await fetchLog();
+  let data = (injectedData !== undefined) ? injectedData : await fetchLog();
+  // Pendant la préparation, le journal lu est encore celui de l'IA précédente : on montre la nouvelle
+  if (!bilan && sessionNom && Date.now() - sessionStartMs < STARTING_GRACE_MS
+      && (!data || data.nom_modele !== sessionNom && (data.last_update || 0) * 1000 < sessionStartMs)) {
+    resetDash();
+    lastModel = null;
+    document.getElementById('dashboard').classList.remove('vide');
+    applyState('starting');
+    set('b-model', sessionNom);
+    setState('tokenizer', 'Préparation des données…');
+    window.WishTeinte?.(sessionNom);
+    return;
+  }
 
   if (!data) {
     // Pendant le demarrage (session lancee mais logs pas encore ecrits :
@@ -1666,7 +1785,8 @@ async function update(injectedData) {
 
   const modeEl  = document.getElementById('b-mode');
   const modeVal = data.mode || 'auto';
-  modeEl.textContent = modeVal === 'auto' ? 'Mode auto' : 'Mode ' + modeVal;
+  modeEl.textContent = modeVal === 'sft' ? 'Affinage de ' + (data.modele_base || '—') : modeVal === 'auto' ? 'Mode auto' : 'Mode ' + modeVal;
+  modeSft(modeVal === 'sft');
 
   set('b-gpu',   hp.gpu || hp.device || '—');
   set('b-clock', 'Démarré ' + (data.debut || '—'));
@@ -1686,7 +1806,7 @@ async function update(injectedData) {
   else {
     if (rendered && ckpts > lastCkpt) savingUntil = Date.now() + 4000;
     if (Date.now() < savingUntil) setState('save', 'Sauvegarde du modèle…');
-    else setState('train', inf ? 'Entraînement jusqu’à convergence…' : 'Entraînement en cours…');
+    else setState('train', '');   // la vague de la barre suffit à dire que ça tourne
   }
   lastCkpt = ckpts;
   if (old) setState('off', 'Aucun entraînement en cours');
@@ -1706,15 +1826,15 @@ async function update(injectedData) {
   set('iter-cur', iter.toLocaleString('fr'));
   set('iter-max', inf2 ? '/ ∞ (auto)' : `/ ${maxI.toLocaleString('fr')}`);
   const pct = data.progression || 0;
-  const pf  = document.getElementById('prog-fill');
-  if (inf2 && !isDone) {
-    pf.classList.add('ind'); set('prog-pct', 'Auto');
-  } else {
-    pf.classList.remove('ind'); pf.style.width = pct + '%'; set('prog-pct', pct + '%');
-  }
+  const sansFin = inf2 && !isDone;
+  set('prog-pct', sansFin ? 'Auto' : pct + '%');
+  // La vague ne tourne que pendant un vrai entraînement, effets activés
+  const enCours = !stopped && !isDone && !estArrete(data) && !/^(pause|arret)/.test(data.status || '');
+  barreLed.set(pct, { sansFin, vague: enCours && !matchMedia('(prefers-reduced-motion: reduce)').matches });
 
   // ── Vitesse + ETA ─────────────────────────────────────────────
   if (data.vitesse_its) set('speed-val', data.vitesse_its + ' it/s');
+  chiffresCles(data, hp, stopped || isDone);
   if (stopped) { set('eta-val', '—'); set('eta-sub', 'Arrêté'); }
   else if (!inf2 && data.eta_secondes != null) {
     setMetric('eta-val', fmtSec(data.eta_secondes));
@@ -1732,7 +1852,7 @@ async function update(injectedData) {
     const vl   = last.val_loss, tl = last.train_loss;
     const perp = Math.exp(vl), gap = vl - tl;
     const step = last.step;
-    const toks = step * (hp.batch_size||16) * (hp.block_size||256);
+    const toks = step * (hp.batch_size||16) * (hp.block_size||256) * (hp.grad_accum_steps||1);
 
     // Val Loss
     const [vtc, vtl] = lossTag(vl);
@@ -1786,11 +1906,19 @@ async function update(injectedData) {
 
     // Tokens
     setMetric('tok-val', fmtToks(toks));
-    set('tok-sub', `batch ${hp.batch_size||'?'} × bloc ${hp.block_size||'?'} × ${step.toLocaleString('fr')} étapes`);
+    set('tok-sub', `batch ${hp.batch_size||'?'} × ${hp.grad_accum_steps||1} × bloc ${hp.block_size||'?'} × ${step.toLocaleString('fr')} étapes`);
 
     // Texte généré
-    if (last.exemple) showSample(last.exemple);
-    document.getElementById('sample-tile').hidden = !last.exemple && data.mode === 'sft';   // l'affinage n'écrit pas d'essai
+    if (last.exemple || last.question) {
+      // Les anciens journaux mettaient « question → réponse » dans le même texte
+      const [q, r] = last.question || data.mode !== 'sft' || !last.exemple.includes(' → ')
+        ? [last.question, last.exemple] : last.exemple.split(/ → (.*)/s);
+      const bulle = document.getElementById('gen-q');
+      bulle.hidden = document.getElementById('gen-r').hidden = !q;
+      bulle.lastElementChild.textContent = q || '';
+      showSample(r || '(rien pour l’instant)');
+    }
+    document.getElementById('sample-tile').hidden = !last.exemple && !last.question && data.mode === 'sft';
 
     // Graphique
     chart.set([
@@ -1819,13 +1947,6 @@ async function update(injectedData) {
 
 // ── monitor.py optionnel (conservé pour compatibilité file://) ─────
 function tryMonitor() {}   // remplacé par SSE ci-dessous
-
-// ── Texte généré — expand ──────────────────────────────────────────
-function toggleGen() {
-  genExpanded = !genExpanded;
-  document.getElementById('gen-text').classList.toggle('exp', genExpanded);
-  document.getElementById('gen-btn').textContent = genExpanded ? 'Réduire' : 'Voir tout';
-}
 
 // ── SSE — remplace tous les setInterval ────────────────────────────
 (function() {
@@ -1886,13 +2007,18 @@ function _applyLog(data) {
 function _applySession(s) {
   if (bilan) return;
   const sid = String(s.id || '');
-  if (sid && sid !== lastSessionId) {
-    lastSessionId = sid;
-    lastModel = null;
-    resetDash();
-    sessionStartMs = (s.ts || 0) * 1000 || Date.now();
-    if ((Date.now() - sessionStartMs) < STARTING_GRACE_MS) applyState('starting');
+  if (!sid) {                                       // lancement annulé ou échoué
+    if (!sessionNom) return;
+    sessionNom = ''; sessionStartMs = 0; lastSessionId = null; appState = null; update(); return;
   }
+  if (sid === lastSessionId) return;
+  lastSessionId = sid;
+  lastModel = null;   // force le reset au prochain journal
+  resetDash();
+  // « Démarrage » seulement pour une session récente : une vieille session.json ne doit pas flasher
+  sessionStartMs = (s.ts || 0) * 1000 || Date.now();
+  sessionNom = s.nom || '';
+  if ((Date.now() - sessionStartMs) < STARTING_GRACE_MS) { applyState('starting'); update(); }
 }
 
 // ── Comparaison multi-modèles ──────────────────────────────────────

@@ -82,8 +82,9 @@ def etapes(taille, tokens, lectures=LECTURES):
     return max(ETAPES_MIN, round(lectures * tokens / _par_pas(taille)))
 
 
-def facteur_pc(modeles=None):
-    """Vitesse de ce PC comparée à la référence, d'après les entraînements déjà faits."""
+def facteur_pc(modeles=None, defaut=1.0):
+    """Vitesse de ce PC comparée à la référence, d'après les entraînements déjà faits.
+    `defaut` est rendu quand aucun entraînement ne permet de la mesurer."""
     rapports = []
     for chemin in glob.glob(os.path.join(modeles or os.path.join(ROOT, "model"), "*", "log_active.json")):
         try:
@@ -95,7 +96,7 @@ def facteur_pc(modeles=None):
             rapports.append(log["vitesse_its"] * _par_pas(taille) / _DEBIT[taille])
         except (OSError, ValueError, KeyError, TypeError):
             pass
-    return statistics.median(rapports) if rapports else 1.0
+    return statistics.median(rapports) if rapports else defaut
 
 
 def minutes(taille, mo, facteur=1.0, lectures=LECTURES):

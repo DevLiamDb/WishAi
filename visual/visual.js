@@ -394,14 +394,10 @@
   $('frequence').onclick = e => { const b = e.target.closest('button'); if (b) { frequence = +b.dataset.f; filtrer(); } };
 
   // Les groupes voisins se réunissent deux par deux (méthode de Ward) jusqu'à une famille par couleur
-  const NOMS_COULEURS = { blue: 'Bleu', green: 'Vert', yellow: 'Jaune', orange: 'Orange', red: 'Rouge', violet: 'Violet' };
-  function teinteDe(nom) {                         // teinte d'une couleur de chatting/commun/couleurs.css
-    const [r, v, b] = getComputedStyle(document.documentElement).getPropertyValue('--' + nom).trim().match(/[\da-f]{2}/gi).map(x => parseInt(x, 16) / 255);
-    const max = Math.max(r, v, b), e = max - Math.min(r, v, b) || 1;
-    return Math.round(60 * (max === r ? ((v - b) / e + 6) % 6 : max === v ? (b - r) / e + 2 : (r - v) / e + 4));
-  }
+  // Les mêmes teintes que les tuiles d'IA, assez écartées pour rester distinctes sur la carte
+  const FAMILLES = { Bleu: 228, Menthe: 158, Cyan: 192, Magenta: 310, Framboise: 342, Violet: 270 };
   function reunir(groupes) {
-    const couleurs = Object.keys(NOMS_COULEURS);
+    const couleurs = Object.keys(FAMILLES);
     let f = groupes.map((q, k) => ({ x: q.x, y: q.y, n: q.mots.length, membres: [k] }));
     while (f.length > couleurs.length) {
       let mieux = [Infinity];
@@ -414,18 +410,17 @@
     }
     // Bleu pour la plus grande, violet pour la plus petite ; entre les deux, des couleurs contrastées côte à côte
     f.sort((p, q) => q.n - p.n);
-    const t = Object.fromEntries(couleurs.map(c => [c, teinteDe(c)]));
     const essais = (reste, pris) => reste.length ? reste.flatMap(c => essais(reste.filter(x => x !== c), [...pris, c])) : [pris];
     const note = liste => {
       let s = 0;
       f.forEach((p, i) => f.slice(0, i).forEach((q, j) => {
-        const e = Math.abs(t[liste[i]] - t[liste[j]]);
+        const e = Math.abs(FAMILLES[liste[i]] - FAMILLES[liste[j]]);
         s += Math.min(e, 360 - e, 90) / Math.max(.05, (p.x - q.x) ** 2 + (p.y - q.y) ** 2);
       }));
       return s;
     };
-    const choix = essais(['green', 'yellow', 'orange', 'red'], []).map(x => ['blue', ...x, 'violet']).reduce((p, q) => note(q) > note(p) ? q : p);
-    return f.map((p, i) => ({ ...p, couleur: NOMS_COULEURS[choix[i]], h: t[choix[i]] }));
+    const choix = essais(['Menthe', 'Cyan', 'Magenta', 'Framboise'], []).map(x => ['Bleu', ...x, 'Violet']).reduce((p, q) => note(q) > note(p) ? q : p);
+    return f.map((p, i) => ({ ...p, couleur: choix[i], h: FAMILLES[choix[i]] }));
   }
   $('recentrer').onclick = () => { fermer(); viser(0, 0, 1); };
 
@@ -490,7 +485,7 @@
     $('familles').replaceChildren(...familles.map((f, k) => {
       // Une famille porte le premier mot de son plus grand groupe
       const siens = groupes.filter(q => q.famille === k), titre = siens[0].titre.split(' · ')[0];
-      const b = el('button', { type: 'button', title: siens.map(q => q.titre).join('\n'), onclick: () => { actives.has(k) ? actives.delete(k) : actives.add(k); filtrer(); } }, el('i'), el('span', { textContent: titre }), el('small', { textContent: f.n }));
+      const b = el('button', { type: 'button', title: siens.map(q => q.titre).join('\n'), onclick: () => { actives.has(k) ? actives.delete(k) : actives.add(k); filtrer(); } }, el('span', { textContent: titre }), el('small', { textContent: f.n }));
       b.setAttribute('aria-label', `${f.couleur} : ${titre}, ${pluriel(f.n, 'mot')}`);
       b.style.setProperty('--g', f.h);
       return b;

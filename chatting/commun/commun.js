@@ -27,21 +27,23 @@ const Wish = (() => {
   const fr = x => x.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
   const pluriel = (n, mot) => `${n.toLocaleString('fr-FR')} ${mot}${n > 1 ? 's' : ''}`;
 
-  // Une couleur différente par IA. Du cyan au violet seulement : vert, jaune, orange
-  // et rouge restent réservés aux états. La place de départ vient du nom ; si elle est
+  // Une couleur différente par IA. De la menthe à la framboise : vert vif, jaune, orange
+  // et rouge restent réservés aux états. Les couleurs automatiques restent les six premières,
+  // pour ne pas recolorer les IA existantes. La place de départ vient du nom ; si elle est
   // prise, on passe à la suivante. Les plus anciens d'abord, pour qu'ajouter un modèle
   // ne recolore pas les autres.
-  const TEINTES = [190, 212, 234, 256, 278, 300], NOMS = ['Cyan', 'Azur', 'Bleu', 'Indigo', 'Violet', 'Rose'];
+  const TEINTES = [158, 174, 190, 212, 234, 256, 267, 278, 300, 318, 336], AUTO = [190, 212, 234, 256, 278, 300];
+  const NOMS = ['Menthe', 'Turquoise', 'Cyan', 'Azur', 'Bleu', 'Indigo', 'Lavande', 'Violet', 'Rose', 'Magenta', 'Framboise'];
   function couleurs(modeles) {
     const choisies = modeles.filter(m => m.teinte), res = new Map(choisies.map(m => [m.nom, m.teinte]));
-    const prises = new Set(choisies.map(m => TEINTES.indexOf(m.teinte)));
+    const prises = new Set(choisies.map(m => AUTO.indexOf(m.teinte)).filter(i => i >= 0));
     for (const m of modeles.filter(m => !m.teinte).sort((a, b) => a.date - b.date)) {
       let i = 0;
       for (const c of m.nom) i = (i * 31 + c.codePointAt(0)) >>> 0;
-      if (prises.size === TEINTES.length) prises.clear();
-      while (prises.has(i % TEINTES.length)) i++;
-      prises.add(i % TEINTES.length);
-      res.set(m.nom, TEINTES[i % TEINTES.length]);
+      if (prises.size === AUTO.length) prises.clear();
+      while (prises.has(i % AUTO.length)) i++;
+      prises.add(i % AUTO.length);
+      res.set(m.nom, AUTO[i % AUTO.length]);
     }
     return res;
   }
@@ -49,7 +51,7 @@ const Wish = (() => {
   // Première couleur que personne n'utilise encore
   function teinteLibre(modeles) {
     const prises = [...couleurs(modeles).values()];
-    return TEINTES.find(t => !prises.includes(t)) ?? TEINTES[modeles.length % TEINTES.length];
+    return [...AUTO, ...TEINTES].find(t => !prises.includes(t)) ?? AUTO[modeles.length % AUTO.length];
   }
   // Choix de la couleur d'une IA : de vrais boutons radio, donc utilisables au clavier
   function palette(choisie, onchange) {

@@ -36,10 +36,14 @@ _arret_demande = False
 _dossier_neuf = False   # dossier créé par la création en cours : jetable si elle n'aboutit pas
 
 
+_reprise = False         # l'entraînement en cours continue un entraînement interrompu
+
+
 def _lancer(cle, args, journal, **env):
-    global _arret_demande
+    global _arret_demande, _reprise
     if cle == "train":
         _arret_demande = False
+        _reprise = False
         reprendre()
     os.makedirs(os.path.join(SYS, "logs"), exist_ok=True)
     with open(os.path.join(SYS, "logs", journal), "w", encoding="utf-8") as sortie:
@@ -83,7 +87,9 @@ def modeles(_=None):
     gpu = vd.carte_graphique() or ()          # une seule lecture pour toute la liste
     for m in liste:
         m["verdict"] = _verdict_sft(m["nom"], gpu)
-    return {"modeles": liste, "premier": _verdict_premier(gpu)}
+    actif = _nom if _en_cours("train") else None
+    return {"modeles": liste, "premier": _verdict_premier(gpu),
+            "inacheves": [m for m in gm.inacheves() if m["nom"] != actif and not m["vivant"]]}
 
 
 def options(_=None):
@@ -168,6 +174,10 @@ def supprimer(d):
     return _gerer("supprimer", str(d.get("nom", "")))
 
 
+def garder_etat(d):
+    return _gerer("garder", str(d.get("nom", "")), str(d.get("choix", "")))
+
+
 def datasets(_=None):
     noms = os.listdir(DATASETS) if os.path.isdir(DATASETS) else []
     noms = sorted(n for n in noms if n.lower().endswith((".json", ".txt")))
@@ -206,16 +216,40 @@ def _nom_fichier(nom):
     return nom
 
 
+# Les noms de champs acceptés par SFT/sft_pipeline.py (qui importe torch : on ne l'importe pas ici)
+_PAIRES = (("prompt", "response"), ("instruction", "output"), ("question", "answer"), ("input", "output"))
+
+
+def _verifier_exemples(contenu):
+    """Dit précisément ce qui cloche dans un fichier d'exemples JSON."""
+    try:
+        data = json.loads(contenu)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Ce fichier JSON est mal formé à la ligne {e.lineno}, caractère {e.colno}.")
+    if not isinstance(data, list) or not data:
+        raise ValueError('Il faut une liste : [{"prompt": "…", "response": "…"}].')
+    champs = {c for paire in _PAIRES for c in paire} | {"messages"}
+    if not any(isinstance(x, dict) and champs & x.keys() for x in data):
+        return                                               # du texte libre
+    for n, x in enumerate(data, 1):
+        if not isinstance(x, dict):
+            raise ValueError(f"Exemple n° {n} : il faut un objet avec « prompt » et « response ».")
+        if isinstance(x.get("messages"), list):
+            roles = {m.get("role") for m in x["messages"] if isinstance(m, dict) and m.get("content")}
+            complet = {"user", "assistant"} <= roles
+        else:
+            complet = any(str(x.get(q) or "").strip() and str(x.get(r) or "").strip() for q, r in _PAIRES)
+        if not complet:
+            raise ValueError(f"Exemple n° {n} : il manque la question ou la réponse.")
+
+
 def enregistrer_dataset(d):
     nom = _nom_fichier(str(d.get("fichier", "")))
     contenu = str(d.get("contenu", ""))
     if not contenu.strip():
         raise ValueError("Le fichier est vide.")
     if nom.endswith(".json"):
-        try:
-            json.loads(contenu)
-        except ValueError:
-            raise ValueError("Ce fichier JSON est mal formé.")
+        _verifier_exemples(contenu)
     os.makedirs(DATASETS, exist_ok=True)
     with open(os.path.join(DATASETS, nom), "w", encoding="utf-8") as f:
         f.write(contenu)
@@ -267,9 +301,9 @@ def oublier_session():
         pass
 
 
-def _session():
+def _session(nom):
     with open(os.path.join(SYS, "session.json"), "w", encoding="utf-8") as f:
-        json.dump({"id": str(int(time.time())), "status": "starting", "ts": time.time()}, f)
+        json.dump({"id": str(int(time.time())), "status": "starting", "ts": time.time(), "nom": nom}, f)
 
 
 def lancer_sft(d):
@@ -280,10 +314,15 @@ def lancer_sft(d):
     noms = [m["nom"] for m in gm.lister()]
     if base not in noms:
         raise ValueError("Modèle de base introuvable.")
+    if any(m["nom"] == base and m["affine"] for m in gm.lister()):
+        raise ValueError(f"« {base} » est déjà affinée.")
     if not gm.nom_modele_valide(sortie):
         raise ValueError("Nom du nouveau modèle invalide.")
-    if sortie in noms:
+    if sortie.lower() in (n.lower() for n in noms):
         raise ValueError("Ce nom est déjà pris.")
+    reste = _inacheve(sortie)
+    if reste and (reste["genre"], reste["base"], reste["donnees"]) != ("sft", base, donnees):
+        raise ValueError(f"« {sortie} » est inachevée. Reprends-la depuis l'accueil, supprime-la ou change de nom.")
     if not os.path.isfile(os.path.join(DATASETS, donnees)):
         raise ValueError("Fichier d'exemples introuvable.")
     try:
@@ -293,7 +332,7 @@ def lancer_sft(d):
     _exiger(_verdict_sft(base))
     gm.choisir_teinte(sortie, d.get("teinte"))
     _demarrer_moniteur()
-    _session()
+    _session(sortie)
     _genre, _nom = "sft", sortie
     _lancer("train", [os.path.join(ROOT, "SFT", "sft_train.py"), "--base", base,
                       "--data", os.path.join(DATASETS, donnees), "--name", sortie,
@@ -311,6 +350,8 @@ def premier_modele(d=None):
         raise ValueError("Nom invalide : lettres, chiffres, espaces, - et _ seulement.")
     if nom.lower() in (m["nom"].lower() for m in gm.lister()):      # Windows ignore la casse
         raise ValueError(f"Une IA « {nom} » existe déjà. Choisis un autre nom.")
+    if _inacheve(nom):
+        raise ValueError(f"« {nom} » est inachevée. Reprends-la depuis l'accueil, supprime-la ou change de nom.")
     reglages, taille, lectures = _choisi(d)
     env = {"WISHAI_NOM": nom, "WISHAI_TAILLE": taille}
     if reglages:
@@ -325,7 +366,35 @@ def premier_modele(d=None):
     _dossier_neuf = not os.path.exists(os.path.join(gm.MODELES, nom))
     gm.choisir_teinte(nom, (d or {}).get("teinte"))
     _genre, _nom = "premier", nom
+    _session(nom)                            # l'écran affiche le bon nom dès la préparation
     _lancer("train", [os.path.join(ROOT, "scripts", "quick.py")], "app_train.log", **env)
+    return {"ok": True}
+
+
+def _inacheve(nom):
+    return next((m for m in gm.inacheves() if m["nom"].lower() == nom.lower()), None)
+
+
+def continuer(d):
+    """Reprend une IA interrompue là où son dernier checkpoint l'a laissée."""
+    global _genre, _nom, _dossier_neuf
+    _libre()
+    m = next((m for m in gm.inacheves() if m["nom"] == str((d or {}).get("nom", ""))), None)
+    if not m:
+        raise ValueError("Rien à reprendre pour cette IA.")
+    if m["vivant"]:
+        raise ValueError("Cette IA s'entraîne peut-être encore. Réessaie dans deux minutes.")
+    global _reprise
+    if m["genre"] == "sft":
+        lancer_sft({"base": m["base"], "nom": m["nom"], "donnees": m["donnees"]})
+        _reprise = True
+        return {"ok": True}
+    _dossier_neuf = False                    # jamais jetable : il contient le travail déjà fait
+    _genre, _nom = "premier", m["nom"]
+    _session(m["nom"])
+    _lancer("train", [os.path.join(ROOT, "scripts", "quick.py")], "app_train.log",
+            WISHAI_REPRISE=m["nom"], WISHAI_NOM=m["nom"])
+    _reprise = True
     return {"ok": True}
 
 
@@ -431,12 +500,33 @@ def statut(_=None):
         code = 4
     etape, phase = _phase(texte)
     return {"en_cours": _en_cours("train"), "genre": _genre, "nom": _nom, "phase": phase, "etape": etape,
+            "reprise": _reprise,
             "teinte": gm.teinte(_nom) if _nom else None,
             "pause": _en_cours("train") and _commande() in ("pause", "arret_critique"),
             "arret": _en_cours("train") and _arret_demande,
             "pause_voulue": _en_cours("train") and _pause_voulue(), "peut_pauser": _peut_pauser(),
             "progression": _progression() if _en_cours("train") else None,
-            "code": code, "derniere_ligne": fin if p else ""}
+            "code": code, "derniere_ligne": fin if p else "",
+            **(_details() if _en_cours("train") else {})}
+
+
+def _details():
+    """Pour l'accueil : étape, temps restant, dernière phrase écrite et température."""
+    log = _journal_ia()
+    phrases = [s["exemple"] for s in log.get("steps") or [] if s.get("exemple")]
+    return {"etape_n": log.get("iteration_courante"), "etapes": (log.get("hyperparams") or {}).get("max_iters"),
+            "eta": log.get("eta_secondes"), "temperature": log.get("temp_gpu"),
+            "phrase": phrases[-1] if phrases else ""}
+
+
+def _journal_ia():
+    """Le journal de l'IA en cours, seulement s'il a été écrit depuis ce lancement."""
+    try:
+        with open(os.path.join(gm.MODELES, _nom, "log_active.json"), encoding="utf-8") as f:
+            log = json.load(f)
+        return log if log.get("status") != "termine" else {}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
 
 
 def _commande():
@@ -514,5 +604,6 @@ GET = {"/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/stat
        "/api/app/sources": sources_info}
 POST = {"/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
         "/api/app/sft": lancer_sft, "/api/app/first": premier_modele, "/api/app/stop": arreter,
+        "/api/app/continue": continuer, "/api/app/keep": garder_etat,
         "/api/app/pause": pause, "/api/app/estimate": estimer, "/api/app/text-delete": supprimer_texte, "/api/app/resume": reprendre,
         "/api/app/chat": chat, "/api/app/background": arriere_plan, "/api/app/words": carte_mots.carte}

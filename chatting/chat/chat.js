@@ -531,15 +531,22 @@ async function regenerate() {
   const rows = $('messages').querySelectorAll('.msg-ai');
   if (!rows.length) return;
   const old = rows[rows.length - 1];
-  vaporOut(old, $('chat-scroll').getBoundingClientRect());
+  // Court fondu puis seulement la nouvelle réponse : la vapeur passait par-dessus elle
+  if (settings.fx.master && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    isGenerating = true;                              // pas de double clic pendant le fondu
+    old.style.transition = 'opacity 180ms ease';
+    old.style.opacity = '0';
+    await new Promise(r => setTimeout(r, 180));
+    isGenerating = false;
+  }
   old.remove();
   if (currentConv.messages.at(-1)?.role === 'ai') currentConv.messages.pop();
   const lastUser = [...currentConv.messages].reverse().find(m => m.role === 'user');
   if (!lastUser) return;
-  await _doGenerate(lastUser.text, true);
+  await _doGenerate(lastUser.text);
 }
 
-async function _doGenerate(prompt, afterVapor = false) {
+async function _doGenerate(prompt) {
   const temperature = parseFloat($('temp-s').value);
   const max_tokens  = parseInt($('len-s').value, 10);
 
@@ -550,10 +557,6 @@ async function _doGenerate(prompt, afterVapor = false) {
   updateSendBtn();
 
   const row = addThinking();
-  if (afterVapor && settings.fx.master && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {   // laisse la vapeur se dégager
-    row.style.setProperty('--vap-clear', (window.Vaporize ? window.Vaporize.clearedAfter(ACTION_MS) : 900) + 'ms');
-    row.classList.add('after-vapor');
-  }
   const body = row.querySelector('.msg-body');
   let aiText = '', tokenCount = 0, stopped = false, failed = null, started = false;
   const t0 = Date.now();

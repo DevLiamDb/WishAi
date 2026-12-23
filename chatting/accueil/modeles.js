@@ -157,18 +157,31 @@
   const VOULUE = 'En pause, comme tu l’as demandé. Rien ne calcule pour l’instant.';
   const ARRET = 'Arrêt en cours : ton IA enregistre ce qu’elle a appris.';
   const ETAPES = ['Textes', 'Vocabulaire', 'Entraînement'];
+  const duree = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}`
+    : s >= 60 ? `${Math.round(s / 60)} min` : 'moins d’une minute';
+  // Ce que fait l'IA, en un mot et une couleur
+  const bandeau = s => s.arret ? ['pause', 'Arrêt en cours'] : s.pause_voulue ? ['pause', 'En pause']
+    : s.pause && s.etape === 2 ? ['pause', 'En pause'] : s.etape !== 2 ? ['preparation', 'Préparation']
+    : s.reprise ? ['reprise', 'Reprise de l’entraînement'] : ['apprentissage', 'Apprentissage'];
+  const RAISON = 'Une IA à la fois : tu pourras en créer une autre quand celle-ci sera finie.';
   function panneauEnCours(s) {
     if (creation.dataset.etat !== 'cours') {
       creation.dataset.etat = 'cours';
-      const panneau = el('section', { className: 'new-ai teinte' },
+      const panneau = el('section', { className: 'new-ai teinte en-cours' },
+        el('p', { className: 'new-bandeau' }),
         el('div', { className: 'new-run' }, window.WishState ? WishState.create('think', { label: 'Création en cours…' }) : 'Création en cours…'),
         el('h2', { textContent: s.nom ? `« ${s.nom} » prend forme` : 'Ton IA prend forme' }),
         el('ol', { className: 'new-steps' }, ...ETAPES.map(t => el('li', { textContent: t }))),
         el('p', { className: 'helper new-phase' }),
+        el('div', { className: 'new-leds' }),
+        el('p', { className: 'helper new-chiffres' }),
+        el('p', { className: 'new-phrase' }),
+        el('p', { className: 'helper', textContent: RAISON }),
         el('div', { className: 'new-acts' }, el('button', { type: 'button', className: 'pill tonal new-voir', textContent: 'Voir l’entraînement', onclick: () => document.getElementById('open-dash').click() }),
           button('', () => pauseBtn.onclick(), 'pill tonal new-pause'), button('Arrêter', () => stopBtn.onclick(), 'pill danger')));
       creation.replaceChildren(panneau);
       colorer(panneau, s.teinte ?? 219);
+      barre = window.BarreLed?.(panneau.querySelector('.new-leds'));
     }
     const i = s.etape || 0;
     creation.querySelectorAll('.new-steps li').forEach((li, k) => {
@@ -177,9 +190,19 @@
     });
     creation.querySelector('.new-voir').hidden = i < 2;            // rien à suivre avant l'entraînement
     boutonPause(creation.querySelector('.new-pause'), s);
+    const [etat, mot] = bandeau(s), $$ = c => creation.querySelector(c);
+    $$('.new-ai').dataset.etat = etat;
+    $$('.new-bandeau').textContent = mot;
+    const apprend = i === 2 && s.etapes > 0 && s.etape_n != null;
+    $$('.new-leds').hidden = !apprend;
+    if (apprend) barre?.set(s.etape_n / s.etapes * 100, { vague: etat !== 'pause' && !calme.matches });
+    $$('.new-chiffres').textContent = !apprend ? '' : [`Étape ${fr(s.etape_n)} sur ${fr(s.etapes)}`,
+      s.eta > 0 && `encore ${duree(s.eta)}`, s.temperature > 0 && `carte graphique ${Math.round(s.temperature)} °C`].filter(Boolean).join(' · ');
+    $$('.new-phrase').textContent = apprend && s.phrase ? `Ce qu’elle écrit : « ${s.phrase} »` : '';
     creation.querySelector('.new-phase').textContent = s.arret ? ARRET : s.pause_voulue ? VOULUE : s.pause && i === 2 ? PAUSE : ['Le premier téléchargement peut prendre quelques minutes.',
       'Elle découpe les textes en morceaux de mots.', 'Elle apprend. Tu peux suivre ses progrès en direct.'][i];
   }
+  let barre = null;
   function fermerCreation() { creation.replaceChildren(); delete creation.dataset.etat; eclairer(); }
   // Le formulaire et toute la page prennent la couleur choisie
   function colorer(panneau, t) { panneau.style.setProperty('--h', t); eclairer(); }
@@ -206,13 +229,31 @@
     creerBtn.setAttribute('aria-expanded', String(ouvertCreation));
   };
 
-  let connus = [], avisCreation = null;
+  // Les IA coupées avant la fin : on les reprend ou on les jette
+  function interrompues(liste) {
+    if (!liste.length) return [];
+    return [el('section', { className: 'ai-restes' }, el('h3', { textContent: 'À reprendre' }), ...liste.map(m => {
+      let sur = false;
+      const jeter = button('Supprimer', async () => {
+        if (!sur) { sur = true; jeter.textContent = 'Confirmer la suppression'; return; }
+        try { await api('/api/app/delete', { nom: m.nom }); charger(); } catch (e) { say(e.message, true); }
+      }, 'pill tonal');
+      return el('div', { className: 'ai-reste' },
+        el('div', {}, el('strong', { textContent: m.nom }),
+          el('p', { className: 'helper', textContent: `${m.genre === 'sft' ? 'Affinage' : 'Entraînement'} interrompu à l’étape ${fr(m.etape)}${m.etapes ? ` sur ${fr(m.etapes)}` : ''}.` })),
+        el('div', { className: 'new-acts' }, button('Reprendre', async () => {
+          try { await api('/api/app/continue', { nom: m.nom }); suivre(); } catch (e) { say(e.message, true); }
+        }, 'pill primary'), jeter));
+    }))];
+  }
+
+  let connus = [], avisCreation = null, restes = [];
   async function charger() {
     let modeles;
-    try { ({ modeles, premier: avisCreation } = await api('/api/app/models')); }
+    try { ({ modeles, premier: avisCreation, inacheves: restes = [] } = await api('/api/app/models')); }
     catch (e) { e.horsLigne ? horsLigne() : say(e.message, true); return false; }
     connus = modeles;
-    creerBtn.hidden = !modeles.length || enCreation;
+    creerBtn.hidden = !modeles.length;
     document.getElementById('home-title').textContent = modeles.length ? 'Mes IA' : 'Bienvenue';
     if (!enCreation) {
       if (!modeles.length || ouvertCreation) { if (creation.dataset.etat !== 'form') panneauCreation(modeles, avisCreation); }
@@ -220,7 +261,7 @@
     }
     if (!modeles.length) {
       sousTitre('Tu n’as pas encore d’IA. On commence ?');
-      zone.replaceChildren();
+      zone.replaceChildren(...interrompues(restes));
       return true;
     }
     const detail = el('div', { className: 'model-detail' }, el('div', { className: 'model-panel' }));
@@ -255,7 +296,7 @@
       carte('Espace utilisé', total >= 1000 ? fr(total / 1000) + ' Go' : fr(Math.round(total)) + ' Mo', 'sur le disque'),
       carte('Meilleure erreur', meilleur ? fr(meilleur.erreur) : '—', meilleur ? meilleur.nom : 'aucun entraînement'));
     sousTitre(modeles.length === 1 ? '1 modèle, prêt à discuter.' : `${modeles.length} modèles, rangés par taille.`);
-    zone.replaceChildren(resume, liste, detail);
+    zone.replaceChildren(...interrompues(restes), resume, liste, detail);
     const i = tuiles.findIndex(t => t.modele.nom === choisi);
     if (i >= 0 || tuiles.length === 1) ouvrir(tuiles[Math.max(i, 0)], liste, detail, true);
     eclairer();
@@ -286,18 +327,18 @@
       const b = Math.sin(s * .8) * COTE * .015;
       g.globalCompositeOperation = 'copy';
       g.drawImage(entiere, 0, 0);
-      const d = g.createLinearGradient(0, COTE * .28 + b, 0, COTE * .56 + b);
-      d.addColorStop(0, '#000'); d.addColorStop(.5, 'rgba(0,0,0,.35)'); d.addColorStop(1, 'rgba(0,0,0,0)');
+      const d = g.createLinearGradient(0, COTE * .36 + b, 0, COTE * .74 + b);
+      d.addColorStop(0, '#000'); d.addColorStop(.53, 'rgba(0,0,0,.35)'); d.addColorStop(1, 'rgba(0,0,0,0)');
       g.globalCompositeOperation = 'destination-in';
       g.fillStyle = d;
       g.fillRect(0, 0, COTE, COTE);
       g.globalCompositeOperation = 'source-over';
     }
 
-    document.fonts.load('800 200px Geist').catch(() => {}).then(() => {
-      e.font = '800 200px Geist, "Segoe UI", sans-serif';
+    document.fonts.load('800 236px Geist').catch(() => {}).then(() => {
+      e.font = '800 236px Geist, "Segoe UI", sans-serif';
       e.textAlign = 'center'; e.textBaseline = 'middle'; e.fillStyle = '#fff';
-      e.fillText(lettre, COTE / 2, COTE * .39);
+      e.fillText(lettre, COTE / 2, COTE * .48);
       peindre(0);
       requestAnimationFrame(function image(ms) {
         if (!cv.isConnected) return;                       // la liste a été redessinée
@@ -352,7 +393,7 @@
         stat('Erreur', m.erreur != null ? fr(m.erreur) : '—', jauge)),
       el('div', { className: 'ai-acts' },
         action('Discuter', 'chat', () => discuter(m), 'main'),
-        action('Affiner (SFT)', 'sft', () => { location.href = 'chatting/affiner.html?base=' + encodeURIComponent(m.nom); }),
+        ...(m.affine ? [] : [action('Affiner (SFT)', 'sft', () => { location.href = 'chatting/affiner.html?base=' + encodeURIComponent(m.nom); })]),
         ...(m.erreur != null ? [action('Bilan', 'bilan', () => { location.hash = '#bilan=' + encodeURIComponent(m.nom); })] : []),
         action('Carte des mots', 'mots', () => { location.href = 'visual/index.html?ia=' + encodeURIComponent(m.nom); }),
         action('Renommer', 'ren', () => renommer(detail, m)),
@@ -429,16 +470,20 @@
     encours = s;
     WishTeinte();
     stopBtn.hidden = !s.en_cours;
+    stopBtn.textContent = s.genre === 'sft' ? 'Arrêter l’affinage' : 'Arrêter l’entraînement';
     boutonPause(pauseBtn, s);
     enCreation = s.en_cours && s.genre === 'premier';
+    creerBtn.disabled = s.en_cours;
+    creerBtn.title = s.en_cours ? 'Une IA s’entraîne déjà : attends la fin ou arrête-la.' : '';
     if (s.en_cours) {
-      actif = true;
-      creerBtn.hidden = true;
+      if (!actif) { actif = true; charger(); }
       if (enCreation) { say(''); panneauEnCours(s); if (!connus.length) sousTitre('Encore un peu de patience.'); }
       else {
         fermerCreation();
         say((s.nom ? `« ${s.nom} » : ` : '') + (s.arret ? ARRET : s.pause_voulue ? VOULUE : s.pause ? PAUSE : s.phase));
         if (s.pause_voulue) msg.append(' ', button('Reprendre', () => pauseBtn.onclick()));
+        if (s.genre === 'sft') msg.append(' ', button('Voir l’affinage', () => { location.hash = '#dashboard'; }));
+        msg.append(' Tu pourras créer une nouvelle IA quand ce sera fini.');
       }
       timer = setTimeout(suivre, 2000);
     } else if (actif) {
@@ -448,8 +493,14 @@
       say(s.code === 0 ? n + ' est prête.' : s.code === 4 ? 'Entraînement arrêté.' : 'L’entraînement n’a pas abouti : ' + s.derniere_ligne, s.code !== 0 && s.code !== 4);
       if (s.code === 0 && s.nom) msg.append(' ', button('Voir le bilan', () => { location.hash = '#bilan=' + encodeURIComponent(s.nom); }));
       charger();
+    } else {
+      timer = setTimeout(surveiller, 5000);       // un entraînement lancé d'une autre fenêtre
     }
   }
+  const surveiller = () => {
+    if (document.hidden || ecran.classList.contains('hidden')) timer = setTimeout(surveiller, 5000);
+    else suivre();
+  };
   stopBtn.onclick = () => api('/api/app/stop', {}).catch(e => say(e.message, true));
 
   function boutonPause(b, s) {

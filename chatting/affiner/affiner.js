@@ -62,9 +62,10 @@
     if (focus) groupe.querySelector('[aria-checked=true]')?.focus();
   }
 
+  const departs = () => modeles.filter(m => !m.affine);      // une IA affinée ne se réaffine pas
   function dessinerBases() {
-    $('bloc-base').hidden = !modeles.length;
-    remplir($('bases'), modeles.map(m => {
+    $('bloc-base').hidden = !departs().length;
+    remplir($('bases'), departs().map(m => {
       const mini = el('span', { className: 'lettre mini' }, el('b', { textContent: lettreDe(m.nom) }));
       mini.style.setProperty('--h', teintes.get(m.nom));
       return option({ visuel: mini, titre: m.nom, coche: m === base,
@@ -73,6 +74,7 @@
     }));
   }
   function choisirBase(m) {
+    if (base && base.nom !== m.nom) $('modele-texte').hidden = true;      // le prompt cite l'IA choisie
     base = m;
     history.replaceState(null, '', '?base=' + encodeURIComponent(m.nom));
     identite(m.nom, teintes.get(m.nom));
@@ -178,6 +180,84 @@
     } catch (e) { dire(e.message, true); }
   };
 
+  /* ── Faire écrire les exemples ── */
+  const FORMAT = `[
+  { "prompt": "Tell me a story about a dog.", "response": "Once upon a time, there was a dog named Max…" },
+  { "prompt": "What is a flower?", "response": "A flower is the colorful part of a plant." }
+]`;
+  /* Catégories toutes prêtes : ce que l'IA doit faire, et comment répartir les exemples */
+  const CATEGORIES = [
+    { nom: 'Assistant', role: 'un assistant qui répond clairement à des questions simples',
+      parts: ['35 % questions de culture générale très connues', '20 % conseils pratiques du quotidien', '15 % définitions', '15 % salutations et questions sur lui-même', '15 % demandes hors de ses capacités, avec une réponse honnête du type « je ne sais pas »'] },
+    { nom: 'Conteur', role: 'un conteur qui écrit de courtes histoires à la demande',
+      parts: ['50 % « raconte-moi une histoire sur… » (animaux, enfants, objets)', '20 % histoires avec une émotion ou une leçon', '15 % suite d’une histoire commencée', '15 % histoires avec un lieu ou un objet imposé'] },
+    { nom: 'Questions fréquentes', role: 'un service d’aide qui répond aux questions fréquentes sur un sujet précis',
+      parts: ['60 % questions courantes, chacune posée de plusieurs façons différentes', '15 % problèmes et leur solution pas à pas', '15 % salutations, remerciements, au revoir', '10 % questions hors sujet, refusées poliment'] },
+    { nom: 'Professeur', role: 'un professeur patient qui explique des notions simplement',
+      parts: ['45 % « explique-moi… » avec une explication courte et un exemple', '25 % définitions', '15 % questions « pourquoi »', '15 % petits exercices corrigés'] },
+    { nom: 'Compagnon', role: 'un compagnon de discussion chaleureux, avec une personnalité constante',
+      parts: ['35 % petites conversations (humeur, journée, loisirs)', '25 % encouragements et soutien', '20 % questions sur sa personnalité, toujours les mêmes réponses', '20 % relances avec une question en retour'] },
+    { nom: 'Reformulation', role: 'un outil qui reformule, corrige et résume de courts textes',
+      parts: ['35 % reformuler plus poliment ou plus simplement', '30 % corriger les fautes', '25 % résumer en une phrase', '10 % proposer des titres'] },
+  ];
+  let categorie = CATEGORIES[0];
+  const choisirCategorie = c => {
+    categorie = c;
+    for (const b of $('categories').children) b.setAttribute('aria-checked', String(b.textContent === c.nom));
+    $('copier-prompt').textContent = 'Copier le prompt';
+    if (!$('modele-texte').hidden && $('modele-texte').value !== FORMAT) montrerModele(consigne());
+  };
+  $('categories').replaceChildren(...CATEGORIES.map(c => {
+    const b = el('button', { type: 'button', className: 'pill', textContent: c.nom, onclick: () => choisirCategorie(c) });
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(c === categorie));
+    return b;
+  }));
+
+  const consigne = () => {
+    const p = base?.params, contexte = base?.contexte, langue = $('langue').value, precisions = $('but').value.trim();
+    const longueur = !p || p < 8e6 ? '1 phrase de 15 mots au plus' : p < 30e6 ? '1 à 3 phrases courtes (50 mots au plus)'
+      : p < 80e6 ? '2 à 5 phrases (90 mots au plus)' : 'jusqu’à 150 mots';
+    return `# Mission
+Tu es un spécialiste de la préparation de données d'affinage (SFT) pour de très petits modèles de langage.
+Tu vas écrire le jeu d'exemples d'un modèle créé de zéro, qui doit devenir ${categorie.role}.
+
+# Le modèle
+- Nombre exact de paramètres : ${p ? fr(p) : 'inconnu (quelques dizaines de millions)'}.
+- Fenêtre de contexte : ${contexte ? fr(contexte) + ' tokens' : 'petite'}. Question et réponse ensemble doivent tenir largement dedans.
+- Il a appris à compléter du texte, pas à raisonner. Il retient des formes et des tournures, très peu de faits.
+- Langue : ${langue} uniquement, vocabulaire courant.
+${precisions ? `\n# Précisions du créateur\n${precisions}\n` : ''}
+# Répartition des exemples
+${categorie.parts.map(x => '- ' + x).join('\n')}
+
+# Règles de rédaction
+- Longueur de chaque réponse : ${longueur}.
+- Réponses directes : la réponse d'abord, sans répéter la question ni « bien sûr ».
+- Un même style et une même personnalité du début à la fin.
+- Varie les tournures : questions courtes, longues, ordres, formulations familières.
+- Reformule les demandes importantes au moins 3 fois différemment.
+- Aucun fait douteux, aucun calcul compliqué, aucune liste longue, ni emoji ni mise en forme.
+- Pas deux exemples identiques ou presque.
+
+# Quantité
+Écris au moins 500 exemples. Si tu dois t'arrêter avant, termine le JSON proprement ; je demanderai la suite.
+
+# Vérification avant de répondre
+Relis : chaque réponse est exacte, respecte la longueur, la langue et la répartition ci-dessus.
+
+# Format
+Réponds avec du JSON strict et rien d'autre, sans commentaire ni bloc de code :
+${FORMAT}`;
+  };
+  const montrerModele = texte => { $('modele-texte').hidden = false; $('modele-texte').value = texte; };
+  $('voir-format').onclick = () => montrerModele(FORMAT);
+  $('copier-prompt').onclick = async () => {
+    montrerModele(consigne());
+    try { await navigator.clipboard.writeText(consigne()); $('copier-prompt').textContent = 'Prompt copié'; }
+    catch { $('modele-texte').select(); $('copier-prompt').textContent = 'Sélectionné : Ctrl+C'; }
+  };
+
   /* ── Résumé et lancement ── */
   function choisirTeinte(t) { teinte = t; $('r-teinte').style.setProperty('--h', t); }
   nom.oninput = () => { nomChoisi = nom.value.trim() !== ''; resumer(); };
@@ -187,10 +267,10 @@
     $('r-nom').textContent = nom.value.trim() || '—';
     $('r-verdict').replaceChildren(...(base?.verdict ? [verdict(base.verdict, 'etat')] : []));
     const pris = modeles.some(m => m.nom.toLowerCase() === nom.value.trim().toLowerCase());
-    if (!occupe) dire(!modeles.length ? 'Il te faut d’abord une IA de départ. Tu peux déjà préparer tes exemples.'
+    if (!occupe) dire(!departs().length ? 'Il te faut d’abord une IA de départ. Tu peux déjà préparer tes exemples.'
       : pris ? 'Ce nom est déjà pris.' : '', pris);
     $('lancer').disabled = occupe || !base || !source || !nom.value.trim() || pris || base.verdict?.niveau === 'rouge' || (source === MES && !prets().length);
-    if (!modeles.length && !$('creer')) $('info').after(Object.assign(lien('Créer ma nouvelle IA', '../index.html#accueil'), { id: 'creer' }));
+    if (!departs().length && !$('creer')) $('info').after(Object.assign(lien('Créer ma nouvelle IA', '../index.html#accueil'), { id: 'creer' }));
   }
 
   form.onsubmit = async ev => {
@@ -241,51 +321,23 @@
     } catch { return null; }
   }
 
-  let enPause = false;
+  // Dès que le journal tourne, le tableau de bord complet prend le relais
   async function progression(s) {
-    if (genreScene !== 'cours') {
-      identite(s.nom, s.teinte ?? teintes.get(base?.nom));
-      $('titre').textContent = s.nom || 'Affinage en cours';
-      const arret = bouton('Arrêter', async () => {
-        arret.disabled = true; arret.textContent = 'Arrêt…';
-        try { await api('/api/app/stop', {}); } catch (e) { arret.disabled = false; arret.textContent = 'Arrêter'; $('p-texte').textContent = e.message; }
-      }, 'pill danger');
-      montrer('cours', el('div', { id: 'p-etat' }),
-        el('div', { className: 'gros', id: 'p-pct', textContent: '0 %' }),
-        el('div', { className: 'piste' }, el('i', { id: 'p-barre' })),
-        el('p', { className: 'aide', id: 'p-texte', textContent: 'Chargement de l’IA de départ…' }),
-        el('dl', { className: 'chiffres', id: 'p-chiffres' }),
-        el('div', { className: 'actions' }, lien('Voir les courbes', '../index.html#dashboard'),
-          bouton('', () => api(enPause ? '/api/app/resume' : '/api/app/pause', {}).then(suivre, e => { $('p-texte').textContent = e.message; }), 'pill tonal pause'), arret));
-    }
-    enPause = s.pause_voulue;
-    const bp = document.querySelector('.actions .pause');
-    bp.hidden = !enPause && !s.peut_pauser;
-    bp.textContent = enPause ? 'Reprendre' : 'Mettre en pause';
     const j = await journal(s.nom);
-    if (!$('p-pct')) return;
-    const pause = j?.status.startsWith('pause');
-    etat(pause ? 'cool' : 'think', pause ? 'En pause' : 'Affinage en cours…');
-    if (!j || !(pause || j.status === 'en cours')) return;
-    const total = j.hyperparams?.max_iters || 0, fait = j.iteration_courante || 0;
-    const pct = total ? Math.min(100, Math.round(fait / total * 100)) : 0;
-    $('p-pct').textContent = pct + ' %';
-    $('p-barre').style.width = pct + '%';
-    $('p-texte').textContent = j.status === 'pause_voulue' ? 'Rien ne calcule pour l’instant. Clique sur « Reprendre » quand tu veux continuer.'
-      : j.status === 'pause' ? 'La mémoire du PC est presque pleine. Ferme quelques applications : l’affinage reprendra tout seul.'
-      : pause ? 'Le PC refroidit. L’affinage reprendra tout seul.'
-      : `Étape ${fr(fait)} sur ${fr(total)}. Tu peux quitter cette page, l’affinage continue.`;
-    chiffres(j);
-  }
-  let etatVu = '';
-  function etat(genre, label) {
-    if (etatVu === genre && $('p-etat').firstChild) return;
-    etatVu = genre;
-    $('p-etat').replaceChildren(window.WishState ? WishState.create(genre, { label }) : el('strong', { textContent: label }));
+    if (j && (j.status === 'en cours' || j.status.startsWith('pause'))) return location.replace('../index.html#dashboard');
+    identite(s.nom, s.teinte ?? teintes.get(base?.nom));
+    $('titre').textContent = s.nom || 'Affinage en cours';
+    montrer('cours', el('h2', { textContent: 'Préparation de l’affinage…' }),
+      el('p', { className: 'aide', textContent: 'Chargement de l’IA de départ et des exemples.' }),
+      el('div', { className: 'actions' }, lien('Accueil', '../index.html#accueil')));
   }
   function chiffres(j) {
     const der = j?.steps?.at(-1), une = (t, v) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v }));
-    if (der) $('p-chiffres').replaceChildren(une('Erreur, exemples appris', fr(der.train_loss)), une('Erreur, exemples nouveaux', fr(der.val_loss)));
+    if (!der) return;
+    const meilleur = j.steps.reduce((a, b) => (b.val_loss < a.val_loss ? b : a));
+    const garde = j.etat_garde || { etape: meilleur.step, erreur: meilleur.val_loss };
+    $('p-chiffres').replaceChildren(une('Erreur, exemples appris', fr(der.train_loss)), une('Erreur, exemples nouveaux', fr(der.val_loss)),
+      une(j.etat_garde ? 'État gardé' : 'Meilleur moment', `étape ${fr(garde.etape)} · ${fr(Math.round(garde.erreur * 100) / 100)}`));
   }
 
   function attente(s) {
@@ -347,7 +399,7 @@
     montrer(null);
     if (nomVoulu) nom.value = nomVoulu;
     const voulu = base?.nom ?? new URLSearchParams(location.search).get('base');
-    const depart = modeles.find(x => x.nom === voulu) || modeles.find(x => x.type !== 'assistant') || modeles[0];
+    const depart = departs().find(x => x.nom === voulu) || departs()[0];
     choisirSource(source === MES || fichiers.includes(source) ? source : fichiers[0] ?? MES);
     if (depart) choisirBase(depart); else { base = null; identite(''); dessinerBases(); resumer(); }
     suivre();

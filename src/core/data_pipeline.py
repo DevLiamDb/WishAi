@@ -14,23 +14,33 @@ from tokenizer import (
 )
 
 
-def charger_tokenizer():
+def charger_tokenizer(fichier=TOKENIZER_FILE):
     """Charge le tokenizer BPE entraîné. Quitte le programme s'il est introuvable."""
     print("\n" + "="*62)
     print("  🔤  TOKENIZER BPE")
     print("="*62)
 
-    if not os.path.exists(TOKENIZER_FILE):
+    if not os.path.exists(fichier):
         print("❌ tokenizer.json introuvable !")
         print("   Lance d'abord : python tokenizer.py")
         raise SystemExit(1)
 
     tok          = TokenizerBPE()
-    tok.charger(TOKENIZER_FILE)
+    tok.charger(fichier)
     taille_vocab = tok.taille_vocab
     print(f"  ✅ Vocab BPE : {taille_vocab} tokens chargés")
     print("     (vs ~100 tokens en char-level — contexte 3× plus riche !)")
     return tok, taille_vocab
+
+
+def meme_tokenizer(tok, fichier):
+    """Vrai si ce fichier de tokenizer donne les mêmes numéros que `tok`."""
+    try:
+        autre = TokenizerBPE()
+        autre.charger(fichier)
+        return autre.token_vers_id == tok.token_vers_id and autre.merges == tok.merges
+    except Exception:
+        return False
 
 
 def choisir_donnees(quick_mode):

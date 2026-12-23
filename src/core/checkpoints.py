@@ -35,8 +35,8 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
     start_iter = 0
     log_data   = log_data_defaut
 
-    if quick_mode:
-        # Mode quick : toujours repartir de zéro, pas de question posée
+    if quick_mode and not auto_reprise:
+        # Mode quick : repartir de zéro sans question, sauf reprise demandée
         if os.path.exists(checkpoint_file):
             os.remove(checkpoint_file)
         return start_iter, log_data
@@ -136,6 +136,10 @@ def restaurer_meilleur_modele(modele, best_file, val_courante, device):
 
     Retourne la val_loss du modèle restauré, ou None si rien n'a été restauré.
     """
+    # L'état de la fin est mis de côté quand c'est le meilleur qui est exporté : on peut le choisir ensuite
+    dernier = os.path.join(os.path.dirname(best_file), "dernier.pt")
+    if os.path.exists(dernier):
+        os.remove(dernier)
     if not os.path.exists(best_file):
         return None
     try:
@@ -144,6 +148,7 @@ def restaurer_meilleur_modele(modele, best_file, val_courante, device):
         # tolérance 1e-4 : val_courante vient du log (arrondie à 4 décimales)
         if val_best is None or (val_courante is not None and val_best >= val_courante - 1e-4):
             return None
+        torch.save({"modele_state": modele_brut(modele).state_dict(), "val_loss": val_courante}, dernier)
         modele_brut(modele).load_state_dict(best["modele_state"])
         return val_best
     except Exception as e:
