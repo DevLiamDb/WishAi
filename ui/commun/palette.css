@@ -1,0 +1,27 @@
+/* Choix de la couleur d'une IA (accueil et page d'affinage) */
+.palette { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.palette legend { padding: 0; margin-bottom: 8px; font-size: .85rem; color: var(--muted); }
+.palette input { appearance: none; -webkit-appearance: none; margin: 0; width: 44px; height: 44px; border-radius: 14px; cursor: pointer;
+  background: radial-gradient(circle at 86% 4%, hsl(calc(var(--h) - 20) 100% 80% / .8), transparent 56%), radial-gradient(circle at 24% 110%, hsl(calc(var(--h) + 14) 85% 14%), transparent 70%), hsl(var(--h) 80% 50%);
+  transition: scale 200ms cubic-bezier(.2, 0, 0, 1), box-shadow 200ms cubic-bezier(.2, 0, 0, 1); }
+.palette input:checked { box-shadow: 0 0 0 3px #0f1013, 0 0 0 5px #fff; scale: .9; }
+.palette input:focus-visible { outline: 2px solid hsl(var(--h) 90% 76%); outline-offset: 5px; }
+.palette input:active { scale: .86; }
+.pastille { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 8px; background: hsl(var(--h, 218) 85% 62%); }
+@media (prefers-reduced-motion: reduce) { .palette input { transition: none; } }
+
+/* Logo, boutons et lueurs à la couleur de l'IA. Poser la classe « teinte » là où --h est défini.
+   oklch garde la même clarté pour toutes les couleurs : le texte blanc reste lisible du cyan au rose. */
+:root { --ia-doux: #8db4ff; --ia-vif: #4c8dff; --ia-lueur: inset 10px 0 10px -8px #4c8dfff2, inset -10px 0 10px -8px #8db4ffd9, inset 0 0 0 1px #6fa0ff42; --ia-lueur-forte: inset 12px 0 12px -8px #4c8dff, inset -12px 0 12px -8px #8db4ff, inset 0 0 0 1px #8db4ff66; }
+@supports (color: oklch(from red l c h)) {
+  .teinte {
+    --ia: hsl(var(--h) 100% 58%);
+    --ia-doux: oklch(from var(--ia) .79 calc(c * .55) h);
+    --ia-vif: oklch(from var(--ia) .66 calc(c * .85) h);
+    --ia-fill: linear-gradient(135deg, oklch(from var(--ia) .48 calc(c * .92) h) 0%, oklch(from var(--ia) .56 calc(c * .88) h) 60%, oklch(from var(--ia) .7 calc(c * .7) h) 100%);
+    --ia-lueur: inset 10px 0 10px -8px var(--ia-vif), inset -10px 0 10px -8px var(--ia-doux), inset 0 0 0 1px oklch(from var(--ia-vif) l c h / .3);
+    --ia-lueur-forte: inset 12px 0 12px -8px var(--ia-vif), inset -12px 0 12px -8px var(--ia-doux), inset 0 0 0 1px oklch(from var(--ia-doux) l c h / .45);
+    --g-fill: var(--ia-fill); --fill: var(--ia-fill);
+    --g-lead: linear-gradient(90deg, oklch(from var(--ia-vif) l c h / .08) 0%, var(--ia-vif) 70%, oklch(from var(--ia) .91 calc(c * .25) h) 100%);
+  }
+}

@@ -11,7 +11,7 @@
 # Aucune question posée. Ctrl+C pour arrêter.
 # ============================================================
 
-import os, sys, subprocess, time, json, webbrowser, shutil
+import os, sys, subprocess, time, json, webbrowser, shutil, atexit
 
 # ── Utilitaires de base (définis en premier car utilisés partout) ────
 
@@ -28,8 +28,23 @@ def run(script, args=None):
     except KeyboardInterrupt:
         return 1
 
+_PROCESSUS_FOND = []
+
 def bg(script):
-    return subprocess.Popen([sys.executable, os.path.join(SRC, script)], cwd=ROOT)
+    p = subprocess.Popen([sys.executable, os.path.join(SRC, script)], cwd=ROOT)
+    _PROCESSUS_FOND.append(p)
+    return p
+
+def _nettoyer():
+    """Arrete dashboard et moniteur a la sortie (sinon ils restent orphelins)."""
+    for p in _PROCESSUS_FOND:
+        try:
+            if p.poll() is None:
+                p.terminate()
+        except Exception:
+            pass
+
+atexit.register(_nettoyer)
 
 # ── Dataset téléchargé automatiquement en mode quick ────────────────
 _QUICK_DATASET      = "inst_tinystories"   # TinyStories : idéal petits modèles
@@ -238,10 +253,12 @@ print()
 # Dependances (installe uniquement ce qui manque, < 1s si deja installe)
 run("require.py")
 
+_REPRISE = os.environ.get("WISHAI_REPRISE")   # reprise : mêmes textes et même tokenizer qu'au départ
+
 # Données
 print("\n  📂  DONNÉES")
 print("  " + "-" * 40)
-if not donnees_existent():
+if not _REPRISE and not donnees_existent():
     telecharger_donnees_quick()
     print("  💡 Pour encore plus de données : ouvre library.html depuis le dashboard.")
 else:
@@ -250,22 +267,24 @@ else:
 # Tokenizer
 print("\n  🔤  TOKENIZER")
 print("  " + "-" * 40)
-run("tokenizer.py")
+if not _REPRISE:
+    run("tokenizer.py")
 
 # Dashboard (arrière-plan)
 print("\n  📊  DASHBOARD")
 print("  " + "-" * 40)
 _dash_url_file = os.path.join(SYS, "dashboard_url.json")
-if os.path.exists(_dash_url_file):
+if os.path.exists(_dash_url_file) and not os.environ.get("WISHAI_APP"):
     try:
         os.remove(_dash_url_file)
     except Exception:
         pass
-_dash_proc = bg("dashboard.py")
+_APP = bool(os.environ.get("WISHAI_APP"))   # l'application sert déjà le dashboard
+_dash_proc = None if _APP else bg("dashboard.py")
 
 # Attente URL dashboard
 _dash_url = None
-for _ in range(40):
+for _ in range(0 if _APP else 40):
     if os.path.exists(_dash_url_file):
         try:
             with open(_dash_url_file, encoding="utf-8") as _f:
@@ -277,19 +296,19 @@ for _ in range(40):
     time.sleep(0.25)
 
 # Moniteur mémoire
-bg("monitor.py")
+_mon_proc = bg("monitor.py")
 
 # Session
 with open(os.path.join(SYS, "session.json"), "w", encoding="utf-8") as _sf:
-    json.dump({"id": str(int(time.time())), "status": "starting", "ts": time.time()}, _sf)
+    json.dump({"id": str(int(time.time())), "status": "starting", "ts": time.time(),
+               "nom": _REPRISE or os.environ.get("WISHAI_NOM") or "quick"}, _sf)
 
 # Ouvrir dashboard
 if _dash_url:
     print(f"  ✅ Dashboard : {_dash_url}")
     webbrowser.open(_dash_url)
 else:
-    _html = os.path.join(ROOT, "dashboard.html")
-    print(f"  Dashboard : ouvre dashboard.html dans ton navigateur")
+    print("  Dashboard : ouvre ui/index.html dans ton navigateur")
 
 time.sleep(1)
 
@@ -319,27 +338,48 @@ def _ecrire_ctrl(commande):
         with open(_ctrl, "w", encoding="utf-8") as _f:
             json.dump(data, _f)
 
+sys.path.insert(0, SRC)
+from core.reprise import CODE_ARRET_CRITIQUE, MAX_REPRISES, attendre_reprise
+from protection import charger_seuils, FICHIER_NIVEAU
+
+_seuils, _niveau = charger_seuils(FICHIER_NIVEAU)
+_reprises = 0
+ret = 1
+
 try:
     while True:
         _ecrire_ctrl("run")
 
         ret = run("nanogpt_bpe.py", ["--quick"])
 
-        # Vérifier si go.py doit relancer (arrêt critique RAM/temp)
+        # Arret critique RAM/VRAM/temperature : on ATTEND que le moniteur signale
+        # « reprendre » (l'ancienne version lisait control.json une seule fois,
+        # trop tot, et ne reprenait jamais). La reprise part du dernier checkpoint.
         try:
             with open(_ctrl, encoding="utf-8") as _f:
-                _cmd = json.load(_f).get("commande", "stop")
+                _c = json.load(_f)
         except Exception:
-            _cmd = "stop"
+            _c = {}
+        if not (ret == CODE_ARRET_CRITIQUE
+                or (ret != 0 and _c.get("commande") == "arret_critique")):
+            break
 
-        if _cmd == "reprendre":
-            print("\n  Conditions OK — reprise de l’entraînement...\n")
-            time.sleep(2)
-            continue
-
-        break
+        _reprises += 1
+        if _reprises > MAX_REPRISES:
+            print(f"\n  Trop d'arrets critiques ({MAX_REPRISES}) -- abandon.")
+            break
+        print(f"\n  ARRET CRITIQUE ({_c.get('raison', 'seuil depasse')}) -- reprise automatique des que possible")
+        if not attendre_reprise(_ctrl, _seuils, moniteur=_mon_proc):
+            break
+        _nom = os.environ.get("WISHAI_NOM") or "quick"
+        if os.path.exists(os.path.join(ROOT, "model", _nom, "checkpoint.pt")):
+            os.environ["WISHAI_REPRISE"] = _REPRISE or _nom
+        print("\n  Conditions OK — reprise de l’entraînement...\n")
+        time.sleep(2)
 except KeyboardInterrupt:
     pass
 
-print("\n  Terminé. Pour discuter avec ton IA :")
-print("  ./wish chat --terminal\n")
+if ret == 0:
+    print("\n  Terminé. Pour discuter avec ton IA :")
+    print("  ./wish chat --terminal\n")
+sys.exit(ret)

@@ -100,12 +100,10 @@ def voir_hyperparams():
             
     try:
         import torch
-        try:
-            data = torch.load(pt, map_location="cpu", weights_only=True)
-        except Exception:
-            # Anciens checkpoints qui contiennent des objets hors de la liste
-            # sure de weights_only=True (ex: anciens formats de log_data)
-            data = torch.load(pt, map_location="cpu", weights_only=False)
+        if os.path.join(ROOT, "src") not in sys.path:
+            sys.path.insert(0, os.path.join(ROOT, "src"))
+        from core.safe_load import charger_checkpoint
+        data = charger_checkpoint(pt, map_location="cpu")
         arch = data.get("architecture", data.get("hyperparams", {}))
         if not arch and "log_data" in data:
             arch = data["log_data"].get("hyperparams", {})

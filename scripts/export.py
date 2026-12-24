@@ -1,50 +1,79 @@
 import os
 import sys
 import json
+import shutil
 import torch
 
 if sys.stdout.encoding != 'utf-8':
     sys.stdout.reconfigure(encoding='utf-8')
 
-# Assurer que 'src' est dans le chemin d'importation pour pouvoir unpickle modele_final
+# Assurer que 'src' est dans le chemin d'importation
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(ROOT)
 
 from src.model import WishAI_BPE, ConfigModele
+from src.core.safe_load import charger_checkpoint
+from src.core.web_security import nom_modele_valide
+
+
+def _extraire_config(ckpt, model_dir):
+    """Extrait ConfigModele depuis le checkpoint (prioritaire) ou log_active.json (fallback)."""
+    if "architecture" in ckpt and isinstance(ckpt["architecture"], dict):
+        arch = ckpt["architecture"]
+        return ConfigModele(
+            vocab_size=arch["vocab_size"],
+            n_embd=arch["n_embd"],
+            n_head=arch["n_head"],
+            n_layer=arch["n_layer"],
+            block_size=arch["block_size"],
+            dropout=0.0,
+        )
+    if "hyperparams" in ckpt and isinstance(ckpt["hyperparams"], dict):
+        hp = ckpt["hyperparams"]
+        vocab = ckpt.get("taille_vocab") or hp.get("taille_vocab") or hp.get("vocab_size")
+        if vocab:
+            return ConfigModele(
+                vocab_size=vocab,
+                n_embd=hp["n_embd"],
+                n_head=hp["n_head"],
+                n_layer=hp["n_layer"],
+                block_size=hp["block_size"],
+                dropout=0.0,
+            )
+
+    log_file = os.path.join(model_dir, "log_active.json")
+    if not os.path.exists(log_file):
+        raise FileNotFoundError(
+            f"Impossible de lire l'architecture (ni dans {os.path.basename(model_dir)}/modele.pt "
+            f"ni dans {log_file})."
+        )
+    with open(log_file, "r", encoding="utf-8") as f:
+        log_data = json.load(f)
+    hp = log_data.get("hyperparams", {})
+    return ConfigModele(
+        vocab_size=hp.get("taille_vocab", 4000),
+        n_embd=hp.get("n_embd", 64),
+        n_head=hp.get("n_head", 4),
+        n_layer=hp.get("n_layer", 4),
+        block_size=hp.get("block_size", 128),
+        dropout=0.0,
+    )
+
 
 def _load_model(pt_file, model_dir):
     print("Chargement du modele PyTorch...")
-    try:
-        modele_ou_dict = torch.load(pt_file, map_location="cpu", weights_only=True)
-    except Exception:
-        modele_ou_dict = torch.load(pt_file, map_location="cpu", weights_only=False)
-    
+    modele_ou_dict = charger_checkpoint(pt_file, map_location="cpu")
+
     if isinstance(modele_ou_dict, dict):
         print("  Format checkpoint detecte. Reconstruction de l'architecture...")
-        log_file = os.path.join(model_dir, "log_active.json")
-        if not os.path.exists(log_file):
-            raise Exception(f"Impossible de trouver {log_file} pour lire les hyperparametres.")
-            
-        with open(log_file, "r", encoding="utf-8") as f:
-            log_data = json.load(f)
-            
-        hp = log_data.get("hyperparams", {})
-        cfg = ConfigModele(
-            vocab_size=hp.get("taille_vocab", 4000),
-            n_embd=hp.get("n_embd", 64),
-            n_head=hp.get("n_head", 4),
-            n_layer=hp.get("n_layer", 4),
-            block_size=hp.get("block_size", 128),
-            dropout=0.0
-        )
+        cfg = _extraire_config(modele_ou_dict, model_dir)
         modele = WishAI_BPE(cfg)
-        
+
         state_dict = modele_ou_dict.get("modele_state", modele_ou_dict)
         clean_dict = {k.replace("_orig_mod.", ""): v for k, v in state_dict.items()}
         modele.load_state_dict(clean_dict)
         return modele
-    else:
-        return modele_ou_dict
+    return modele_ou_dict
 
 def exporter_onnx(model_dir):
     """Exporte le modele vers ONNX."""
@@ -60,7 +89,11 @@ def exporter_onnx(model_dir):
         print(f"[ERREUR] Aucun fichier modele.pt, best_model.pt ou checkpoint.pt trouve dans {model_dir}")
         return
 
-    import onnx
+    try:
+        import onnx  # noqa: F401
+    except ImportError:
+        print("[ERREUR] Le module 'onnx' n'est pas installe. Lance: ./wish repair")
+        return
     try:
         modele = _load_model(pt_file, model_dir)
     except Exception as e:
@@ -163,6 +196,41 @@ def exporter_gguf(model_dir):
     writer.add_layer_norm_rms_eps(1e-6)
     writer.add_file_type(gguf.LlamaFileType.ALL_F32)
 
+    # Metadonnees du tokenizer BPE (necessaires pour llama.cpp / Ollama)
+    tok_local = os.path.join(model_dir, "tokenizer.json")
+    tok_sys   = os.path.join(ROOT, "system", "tokenizer.json")
+    tok_path  = tok_local if os.path.exists(tok_local) else (tok_sys if os.path.exists(tok_sys) else None)
+    if tok_path:
+        try:
+            with open(tok_path, "r", encoding="utf-8") as tf:
+                tok_data = json.load(tf)
+            id_to_tok = {int(k): v for k, v in tok_data.get("id_vers_token", {}).items()}
+            if not id_to_tok and "token_vers_id" in tok_data:
+                id_to_tok = {int(v): k for k, v in tok_data["token_vers_id"].items()}
+            tokens = [id_to_tok.get(i, f"<unk_{i}>") for i in range(cfg.vocab_size)]
+            specials = {"<|prompt|>", "<|response|>", "<|end|>", "<|pad|>"}
+            token_types = [
+                gguf.TokenType.CONTROL if t in specials else gguf.TokenType.NORMAL
+                for t in tokens
+            ]
+            writer.add_tokenizer_model("gpt2")
+            writer.add_token_list(tokens)
+            writer.add_token_types(token_types)
+            merges_raw = tok_data.get("merges", [])
+            if merges_raw:
+                merges = [f"{a} {b}" for a, b in merges_raw if isinstance(a, str) and isinstance(b, str)]
+                if merges:
+                    writer.add_token_merges(merges)
+            t2i = tok_data.get("token_vers_id", {})
+            if "<|end|>" in t2i:
+                writer.add_eos_token_id(int(t2i["<|end|>"]))
+            if "<|pad|>" in t2i:
+                writer.add_pad_token_id(int(t2i["<|pad|>"]))
+            if tok_path != tok_local:
+                shutil.copy2(tok_path, tok_local)
+        except Exception as e:
+            print(f"  [ATTENTION] Metadonnees tokenizer GGUF ignorees : {e}")
+
     for name, tensor in state_dict.items():
         if name in mapping:
             gguf_name = mapping[name]
@@ -189,6 +257,9 @@ def main():
         sys.exit(1)
         
     model_name = sys.argv[1]
+    if not nom_modele_valide(model_name):
+        print(f"[ERREUR] Nom de modele invalide : {model_name!r}")
+        sys.exit(1)
     model_dir = os.path.join(ROOT, "model", model_name)
     
     if not os.path.exists(model_dir):

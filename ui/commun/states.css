@@ -1,0 +1,29 @@
+/* État animé : icône + texte balayé par la lumière, sans fond ni contour */
+.ws {
+  display: inline-flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; min-height: 36px;
+  animation: ws-in 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.ws canvas { display: block; flex: none; }
+.ws-label {
+  font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: transparent; -webkit-text-fill-color: transparent;
+  /* Onde large et continue : elle avance d'une tuile exacte (228 %) par tour, sans coupure */
+  background: linear-gradient(90deg, #7d859c 8%, #fff 42%, #fff 58%, #7d859c 92%) 0 0 / 228% 100% repeat-x;
+  -webkit-background-clip: text; background-clip: text;
+  animation: ws-sweep calc(.9s / var(--fx-speed, 0.6)) linear infinite;
+}
+@keyframes ws-sweep { from { background-position: 0% 0; } to { background-position: -178.125% 0; } }
+@keyframes ws-in { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
+.app[data-fx-think="0"] .ws-label { animation: none; }
+@keyframes ws-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ws { animation-name: ws-fade; } .ws-label { animation: none !important; } }
+[data-theme="light"] .ws canvas { filter: brightness(.45) saturate(1.8); }
+[data-theme="light"] .ws-label { background-image: linear-gradient(90deg, #6b7280 8%, #0b1430 42%, #0b1430 58%, #6b7280 92%); }
+
+/* Streaming : le texte neuf sort d'une brume bleue (couleur et ombre seulement, la mise en page ne bouge pas) */
+@keyframes tok-condense {
+  from { -webkit-text-fill-color: transparent; text-shadow: 0 0 9px rgba(141, 180, 255, .95); }
+  55%  { -webkit-text-fill-color: #8db4ff; text-shadow: 0 0 5px rgba(76, 141, 255, .6); }
+}
+.tok { animation: tok-condense 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@media (prefers-reduced-motion: reduce) { .tok { animation: none; } }

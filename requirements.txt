@@ -1,10 +1,11 @@
 # Dépendances principales
+# torch : la version CUDA adaptée à ton GPU est installée automatiquement par src/require.py
 torch>=2.0.0
 numpy
 safetensors
 psutil
 requests
-datasets
+datasets>=5.0.1
 huggingface_hub
 
 # Exportation

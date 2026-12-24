@@ -1,0 +1,476 @@
+// WishAI : fenêtre de bureau autour du serveur Python local (dashboard, modèles, SFT, chat).
+//
+// Fermer la fenêtre pendant un entraînement ne l'arrête pas : la page et le chat sont détruits,
+// il reste ce petit programme (icône près de l'horloge), le serveur et l'entraînement.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+#[cfg_attr(windows, path = "windows.rs")]
+#[cfg_attr(not(windows), path = "autres.rs")]
+mod systeme;
+mod langue;
+
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicU16, Ordering::SeqCst};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use serde_json::Value;
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use langue::{tr, trf};
+use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, Wry};
+
+#[derive(Default)]
+struct Etat {
+    serveur: Mutex<Option<Child>>,
+    port: AtomicU16,
+    fond: AtomicBool,    // la fenêtre est fermée, l'entraînement continue
+    quitte: AtomicBool,  // « Arrêter et quitter » a été choisi
+    ouverture: Mutex<()>,
+    eveille: AtomicBool, // « Garder le PC éveillé » est coché
+    finie: Mutex<String>, // IA terminée pendant que la fenêtre était fermée
+    lignes: Mutex<Option<Lignes>>,
+}
+
+/// Les lignes du menu de l'icône qui changent pendant l'entraînement.
+#[derive(Clone)]
+struct Lignes {
+    titre: MenuItem<Wry>,
+    pause: MenuItem<Wry>,
+    arreter: MenuItem<Wry>,
+}
+
+/// Dossier WishAI : variable WISHAI_DIR, sinon on remonte depuis l'exécutable.
+fn racine() -> Option<PathBuf> {
+    let depuis_env = std::env::var_os("WISHAI_DIR").map(PathBuf::from);
+    let exe = std::env::current_exe().ok()?;
+    depuis_env
+        .into_iter()
+        .chain(exe.ancestors().map(PathBuf::from))
+        .find(|d| d.join("src").join("dashboard.py").is_file())
+}
+
+/// Le Python de WishAI (installateur ou premier lancement), sinon celui de l'ordinateur.
+fn python(dossier: &Path) -> PathBuf {
+    let local = dossier.join(if cfg!(windows) { ".venv/Scripts/python.exe" } else { ".venv/bin/python" });
+    match std::env::var_os("WISHAI_PYTHON") {
+        Some(choisi) => choisi.into(),
+        None if local.is_file() => local,
+        None => "python".into(),
+    }
+}
+
+fn port_libre() -> u16 {
+    // Port fixe de préférence : le navigateur intégré garde ainsi ses brouillons.
+    TcpListener::bind(("127.0.0.1", 8763))
+        .or_else(|_| TcpListener::bind(("127.0.0.1", 0)))
+        .and_then(|s| s.local_addr())
+        .map(|a| a.port())
+        .unwrap_or(8763)
+}
+
+fn sans_fenetre(cmd: &mut Command) -> &mut Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd
+}
+
+/// Démarre le serveur s'il ne tourne pas déjà.
+fn lancer_serveur(etat: &Etat) -> Result<(), String> {
+    let mut serveur = etat.serveur.lock().unwrap();
+    if serveur.as_mut().is_some_and(|s| matches!(s.try_wait(), Ok(None))) {
+        return Ok(());
+    }
+    let dossier = racine().ok_or_else(|| tr("Dossier WishAI introuvable. Garde l'application dans le dossier WishAI."))?;
+    let port = port_libre();
+    let mut cmd = Command::new(python(&dossier));
+    cmd.args(["-u", "src/dashboard.py"])
+        .current_dir(dossier)
+        .env("WISHAI_APP", "1")
+        .env("WISHAI_PORT", port.to_string())
+        .env("PYTHONUTF8", "1")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let enfant = sans_fenetre(&mut cmd).spawn().map_err(|e| trf("Python est introuvable : {0}", &[&e.to_string()]))?;
+    *serveur = Some(enfant);
+    etat.port.store(port, SeqCst);
+    Ok(())
+}
+
+fn arreter_serveur(etat: &Etat) {
+    let Some(mut enfant) = etat.serveur.lock().unwrap().take() else { return };
+    // Tout l'arbre : serveur, moniteur, chat, entraînement.
+    #[cfg(windows)]
+    let _ = sans_fenetre(Command::new("taskkill").args(["/T", "/F", "/PID", &enfant.id().to_string()])).status();
+    let _ = enfant.kill();
+    let _ = enfant.wait();
+}
+
+/// Appelle le serveur ; None s'il ne répond pas à temps.
+fn appeler(port: u16, methode: &str, chemin: &str, delai: u64) -> Option<Value> {
+    let mut flux = TcpStream::connect(("127.0.0.1", port)).ok()?;
+    flux.set_read_timeout(Some(Duration::from_secs(delai))).ok()?;
+    let requete = format!(
+        "{methode} {chemin} HTTP/1.0\r\nHost: localhost:{port}\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{{}}"
+    );
+    flux.write_all(requete.as_bytes()).ok()?;
+    let mut reponse = String::new();
+    flux.read_to_string(&mut reponse).ok()?;
+    serde_json::from_str(reponse.split_once("\r\n\r\n")?.1).ok()
+}
+
+fn statut(etat: &Etat, delai: u64) -> Option<Value> {
+    appeler(etat.port.load(SeqCst), "GET", "/api/app/status", delai)
+}
+
+/// Dans le doute (serveur lent, PC saturé), on considère que oui : se tromper perdrait l'IA.
+fn entrainement_en_cours(etat: &Etat) -> bool {
+    let vivant = etat.serveur.lock().unwrap().as_mut().is_some_and(|s| matches!(s.try_wait(), Ok(None)));
+    vivant && statut(etat, 5).is_none_or(|s| s["en_cours"] == true)
+}
+
+fn nom_ia(statut: &Value) -> String {
+    match statut["nom"].as_str() {
+        Some(nom) if !nom.is_empty() => trf("« {0} »", &[nom]),
+        _ => tr("Ton IA"),
+    }
+}
+
+/// Montre la fenêtre, ou la recrée si elle a été fermée. À appeler hors du fil principal :
+/// Windows se bloque si une fenêtre web est créée pendant le traitement d'un événement.
+fn ouvrir(app: &AppHandle, page: Option<&str>) {
+    let etat = app.state::<Etat>();
+    let _une_a_la_fois = etat.ouverture.lock().unwrap();
+    if etat.quitte.load(SeqCst) {
+        return;
+    }
+    if let Some(fenetre) = app.get_webview_window("main") {
+        let _ = fenetre.unminimize();
+        let _ = fenetre.set_focus();
+        return;
+    }
+    if let Err(e) = lancer_serveur(&etat) {
+        systeme::erreur(&e);
+        if !etat.fond.load(SeqCst) {
+            app.exit(1);
+        }
+        return;
+    }
+    let creer = || -> tauri::Result<_> {
+        let bouton = MenuItem::with_id(app, "accueil", tr("Accueil"), true, None::<&str>)?;
+        WebviewWindowBuilder::new(app, "main", WebviewUrl::App(format!("index.html#{}", langue::courante()).into()))
+            .title("WishAI")
+            .inner_size(1200.0, 820.0)
+            .min_inner_size(420.0, 560.0)
+            .menu(Menu::with_items(app, &[&bouton])?)
+            // La langue se change dans la page, qui se recharge ensuite
+            .on_page_load(move |_, _| {
+                let _ = bouton.set_text(tr("Accueil"));
+            })
+            .build()
+    };
+    let fenetre = match creer() {
+        Ok(f) => f,
+        Err(e) => return systeme::erreur(&trf("Impossible d'ouvrir la fenêtre : {0}", &[&e.to_string()])),
+    };
+    etat.fond.store(false, SeqCst);
+    let finie = std::mem::take(&mut *etat.finie.lock().unwrap());
+    if let Some(icone) = app.tray_by_id("wishai") {
+        let _ = icone.set_visible(false);
+    }
+    let _ = fenetre.set_focus();
+
+    let port = etat.port.load(SeqCst);
+    let debut = Instant::now();
+    while TcpStream::connect(("127.0.0.1", port)).is_err() {
+        if debut.elapsed() > Duration::from_secs(60) {
+            systeme::erreur(&tr("Le serveur de WishAI n'a pas démarré. Vérifie que Python et ses modules sont installés."));
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    // Une IA vient de finir : on montre son bilan, sauf si une autre page est demandée.
+    let fragment = if finie.is_empty() { String::new() } else { format!("{}={finie}", page.unwrap_or("bilan")) };
+    let _ = fenetre.navigate(accueil(port, &fragment));
+}
+
+fn accueil(port: u16, fragment: &str) -> Url {
+    let mut url: Url = format!("http://localhost:{port}/ui/index.html").parse().expect("adresse valide");
+    url.set_fragment(Some(fragment).filter(|f| !f.is_empty()));
+    url
+}
+
+fn ouvrir_a_part(app: &AppHandle, page: Option<&'static str>) {
+    let app = app.clone();
+    std::thread::spawn(move || ouvrir(&app, page));
+}
+
+fn ligne(app: &AppHandle, id: &str, texte: &str) -> tauri::Result<MenuItem<Wry>> {
+    MenuItem::with_id(app, id, texte, true, None::<&str>)
+}
+
+fn menu_en_cours(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let etat = app.state::<Etat>();
+    let lignes = Lignes {
+        titre: MenuItem::with_id(app, "titre", tr("Entraînement en cours"), false, None::<&str>)?,
+        pause: MenuItem::with_id(app, "pause", tr("Mettre en pause"), false, None::<&str>)?,
+        arreter: ligne(app, "arreter", &tr("Arrêter l'entraînement"))?,
+    };
+    let trait_ = PredefinedMenuItem::separator(app)?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &lignes.titre,
+            &trait_,
+            &ligne(app, "ouvrir", &tr("Ouvrir WishAI"))?,
+            &lignes.pause,
+            &lignes.arreter,
+            &CheckMenuItem::with_id(app, "eveille", tr("Garder le PC éveillé"), true, etat.eveille.load(SeqCst), None::<&str>)?,
+            &PredefinedMenuItem::separator(app)?,
+            &ligne(app, "quitter", &tr("Arrêter et quitter"))?,
+        ],
+    )?;
+    *etat.lignes.lock().unwrap() = Some(lignes);
+    Ok(menu)
+}
+
+/// Plus rien ne tourne : le menu propose la suite.
+fn menu_fini(app: &AppHandle, titre: &str, prete: bool) -> tauri::Result<()> {
+    let Some(icone) = app.tray_by_id("wishai") else { return Ok(()) };
+    let menu = Menu::with_items(
+        app,
+        &[
+            &MenuItem::with_id(app, "titre", titre, false, None::<&str>)?,
+            &PredefinedMenuItem::separator(app)?,
+        ],
+    )?;
+    if prete {
+        menu.append(&ligne(app, "bilan", &tr("Voir le bilan"))?)?;
+        menu.append(&ligne(app, "discuter", &tr("Discuter avec elle"))?)?;
+    }
+    menu.append_items(&[
+        &ligne(app, "ouvrir", &tr("Ouvrir WishAI"))?,
+        &PredefinedMenuItem::separator(app)?,
+        &ligne(app, "quitter", &tr("Quitter"))?,
+    ])?;
+    icone.set_menu(Some(menu))
+}
+
+/// Met à jour le menu et la bulle de l'icône.
+fn afficher(app: &AppHandle, s: &Value) {
+    let etat = app.state::<Etat>();
+    let Some(lignes) = etat.lignes.lock().unwrap().clone() else { return };
+    let voulue = s["pause_voulue"] == true;
+    let suite = if s["arret"] == true {
+        tr("enregistrement…")
+    } else if voulue {
+        tr("en pause")
+    } else if s["pause"] == true {
+        tr("en pause, le PC manque de mémoire ou chauffe")
+    } else {
+        s["progression"].as_f64().map_or_else(|| tr("préparation…"), |p| format!("{} %", p.floor()))
+    };
+    let titre = trf("{0} : {1}", &[&nom_ia(s), &suite]);
+    if lignes.titre.text().is_ok_and(|t| t != titre) {
+        let _ = lignes.titre.set_text(&titre);
+        if let Some(icone) = app.tray_by_id("wishai") {
+            let _ = icone.set_tooltip(Some(format!("WishAI, {titre}")));
+        }
+    }
+    let _ = lignes.pause.set_text(tr(if voulue { "Reprendre" } else { "Mettre en pause" }));
+    let _ = lignes.pause.set_enabled(voulue || s["peut_pauser"] == true);
+    let _ = lignes.arreter.set_enabled(s["arret"] != true);
+}
+
+/// Un clic du menu : l'ordre part au serveur, puis le menu se met à jour.
+fn ordonner(app: &AppHandle, ordre: &'static str) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let etat = app.state::<Etat>();
+        let chemin = match ordre {
+            "pause" if statut(&etat, 10).is_some_and(|s| s["pause_voulue"] == true) => "/api/app/resume",
+            "pause" => "/api/app/pause",
+            _ => "/api/app/stop",
+        };
+        appeler(etat.port.load(SeqCst), "POST", chemin, 30);
+        if let Some(s) = statut(&etat, 10) {
+            afficher(&app, &s);
+        }
+    });
+}
+
+/// L'icône près de l'horloge, créée une seule fois puis cachée ou montrée.
+fn icone(app: &AppHandle) -> tauri::Result<TrayIcon> {
+    let menu = menu_en_cours(app)?;
+    if let Some(icone) = app.tray_by_id("wishai") {
+        icone.set_menu(Some(menu))?;
+        icone.set_visible(true)?;
+        return Ok(icone);
+    }
+    let mut icone = TrayIconBuilder::with_id("wishai")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_tray_icon_event(|icone, evenement| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = evenement {
+                ouvrir_a_part(icone.app_handle(), None);
+            }
+        });
+    if let Some(image) = app.default_window_icon() {
+        icone = icone.icon(image.clone());
+    }
+    icone.build(app)
+}
+
+fn annoncer(app: &AppHandle, titre: &str, texte: &str) {
+    let Some(icone) = app.tray_by_id("wishai") else { return };
+    let _ = icone.set_tooltip(Some(trf("{0} : {1}", &["WishAI", titre])));
+    let _ = icone.set_visible(true);
+    systeme::notifier(&icone, titre, texte);
+}
+
+/// La fenêtre vient de se fermer pendant un entraînement : on garde le strict minimum, et on prévient à la fin.
+fn passer_en_fond(app: &AppHandle) {
+    let etat = app.state::<Etat>();
+    if etat.fond.swap(true, SeqCst) {
+        return;
+    }
+    if let Err(e) = icone(app) {
+        eprintln!("icône : {e}"); // sans icône, relancer WishAI rouvre quand même la fenêtre
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        annoncer(&app, &tr("l'entraînement continue"), &tr("Tu peux laisser WishAI fermé. Clique sur son icône près de l'horloge pour revenir."));
+        let etat = app.state::<Etat>();
+        appeler(etat.port.load(SeqCst), "POST", "/api/app/background", 10);
+        surveiller(&app, &etat);
+    });
+}
+
+fn surveiller(app: &AppHandle, etat: &Etat) {
+    if let Some(s) = statut(etat, 10) {
+        afficher(app, &s);
+    }
+    loop {
+        std::thread::sleep(Duration::from_secs(3));
+        if !etat.fond.load(SeqCst) || etat.quitte.load(SeqCst) {
+            return;
+        }
+        let s = statut(etat, 10);
+        if entrainement_vivant(etat, &s) {
+            if let Some(s) = &s {
+                afficher(app, s);
+            }
+            if etat.eveille.load(SeqCst) {
+                systeme::rester_eveille();
+            }
+            continue;
+        }
+        let _une_a_la_fois = etat.ouverture.lock().unwrap();
+        if !etat.fond.load(SeqCst) {
+            return; // rouverte entre-temps : la page montre elle-même la fin
+        }
+        arreter_serveur(etat); // plus rien à faire : on rend toute la mémoire
+        let s = s.unwrap_or_default();
+        let nom = nom_ia(&s);
+        let code = s["code"].as_i64();
+        if code == Some(0) {
+            *etat.finie.lock().unwrap() = s["nom"].as_str().unwrap_or_default().into();
+        }
+        let titre = match code {
+            Some(0) => trf("{0} est prête", &[&nom]),
+            Some(4) => trf("{0} est arrêtée", &[&nom]),
+            _ => tr("L'entraînement n'a pas abouti"),
+        };
+        let _ = menu_fini(app, &titre, code == Some(0));
+        match code {
+            Some(0) => annoncer(app, &titre, &tr("Clique sur l'icône pour voir son bilan.")),
+            Some(4) => annoncer(app, &titre, &tr("Ce qu'elle a appris est enregistré.")),
+            _ => annoncer(app, &titre, s["derniere_ligne"].as_str().unwrap_or(&tr("Le serveur s'est arrêté."))),
+        }
+        return;
+    }
+}
+
+fn entrainement_vivant(etat: &Etat, s: &Option<Value>) -> bool {
+    match s {
+        Some(s) => s["en_cours"] == true,
+        None => etat.serveur.lock().unwrap().as_mut().is_some_and(|p| matches!(p.try_wait(), Ok(None))),
+    }
+}
+
+/// Laisse l'IA enregistrer ce qu'elle a appris avant de tout fermer.
+fn arreter_et_quitter(app: &AppHandle) {
+    let etat = app.state::<Etat>();
+    if etat.quitte.swap(true, SeqCst) {
+        return;
+    }
+    if entrainement_en_cours(&etat) {
+        if let Some(icone) = app.tray_by_id("wishai") {
+            let _ = icone.set_tooltip(Some(tr("WishAI : enregistrement de ton IA…")));
+        }
+        appeler(etat.port.load(SeqCst), "POST", "/api/app/stop", 30);
+        let debut = Instant::now(); // le serveur force lui-même l'arrêt au bout de 90 s
+        while entrainement_en_cours(&etat) && debut.elapsed() < Duration::from_secs(110) {
+            std::thread::sleep(Duration::from_millis(500));
+        }
+    }
+    app.exit(0);
+}
+
+fn main() {
+    // Une seule application : la relancer montre la fenêtre de celle qui tourne déjà.
+    let Some(appel) = systeme::premiere_instance() else { return };
+
+    tauri::Builder::default()
+        .manage(Etat::default())
+        .setup(move |app| {
+            let app = app.handle().clone();
+            ouvrir_a_part(&app, None);
+            std::thread::spawn(move || {
+                while appel.attendre() {
+                    ouvrir(&app, None);
+                }
+            });
+            Ok(())
+        })
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "accueil" => {
+                if let Some(fenetre) = app.get_webview_window("main") {
+                    let _ = fenetre.navigate(accueil(app.state::<Etat>().port.load(SeqCst), "accueil"));
+                }
+            }
+            "ouvrir" => ouvrir_a_part(app, None),
+            "bilan" => ouvrir_a_part(app, Some("bilan")),
+            "discuter" => ouvrir_a_part(app, Some("discuter")),
+            "pause" => ordonner(app, "pause"),
+            "arreter" => ordonner(app, "stop"),
+            "eveille" => {
+                app.state::<Etat>().eveille.fetch_xor(true, SeqCst);
+            }
+            "quitter" => {
+                let app = app.clone();
+                std::thread::spawn(move || arreter_et_quitter(&app));
+            }
+            _ => {}
+        })
+        .build(tauri::generate_context!())
+        .expect("impossible de démarrer WishAI")
+        .run(|app, event| match event {
+            // Dernière fenêtre fermée. `code` est rempli quand c'est nous qui quittons.
+            RunEvent::ExitRequested { code: None, api, .. } => {
+                if entrainement_en_cours(&app.state::<Etat>()) {
+                    api.prevent_exit();
+                    passer_en_fond(app);
+                }
+            }
+            RunEvent::Exit => arreter_serveur(&app.state::<Etat>()),
+            _ => {}
+        });
+}

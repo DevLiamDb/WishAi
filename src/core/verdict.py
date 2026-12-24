@@ -1,0 +1,86 @@
+"""Verdict avant entraînement : est-ce que ça passe sur ce PC ?
+
+N'importe pas torch : l'application l'utilise sans toucher à la carte graphique.
+La mémoire est une estimation, calée sur les mesures de scripts/bench.py.
+"""
+
+import os
+import subprocess
+
+_CUDA = 300          # Mo pris par CUDA lui-même
+CODE_IMPOSSIBLE = 5  # code de sortie d'un entraînement refusé
+
+
+def compter_params(n_embd, n_layer, vocab):
+    cache = ((int(8 / 3 * n_embd) + 63) // 64) * 64
+    return n_layer * (4 * n_embd**2 + 3 * n_embd * cache + 2 * n_embd) + 2 * vocab * n_embd + n_embd
+
+
+def memoire_mo(n_embd, n_layer, block_size, batch_size, vocab):
+    """Poids, gradients et AdamW (16 octets par paramètre), plus les calculs d'un batch."""
+    poids = compter_params(n_embd, n_layer, vocab) * 16
+    calculs = batch_size * block_size * (n_layer * n_embd * 90 + vocab * 10)
+    return round((poids + calculs) / 1e6)
+
+
+def carte_graphique():
+    """(mémoire totale, mémoire libre) en Mo, ou None sans carte NVIDIA."""
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=memory.total,memory.free", "--format=csv,noheader,nounits"],
+                           capture_output=True, text=True, timeout=10,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        total, libre = r.stdout.splitlines()[0].split(",")
+        return int(total), int(libre)
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        return None
+
+
+def ram_utilisee():
+    try:
+        import psutil
+        return psutil.virtual_memory().percent
+    except ImportError:
+        return 0
+
+
+def verdict(n_embd, n_layer, block_size, batch_size, vocab=4000, gpu=None, ram_pct=None):
+    """{"niveau": "vert"|"jaune"|"rouge", "texte": ..., "besoin_mo": ...}"""
+    gpu = carte_graphique() if gpu is None else gpu
+    ram_pct = ram_utilisee() if ram_pct is None else ram_pct
+    besoin = memoire_mo(n_embd, n_layer, block_size, batch_size, vocab) + _CUDA
+    fr = f"{besoin / 1000:.1f}".replace(".", ",")
+
+    def rendre(niveau, texte):
+        icone = {"vert": "🟢", "jaune": "🟡", "rouge": "🔴"}[niveau]
+        return {"niveau": niveau, "texte": f"{icone} {texte}", "besoin_mo": besoin}
+
+    if not gpu:
+        return rendre("jaune", "Pas de carte NVIDIA détectée : ce sera très lent.")
+    total, libre = gpu
+    if besoin > total * 0.92:
+        dispo = f"{total / 1000:.1f}".replace(".", ",")
+        return rendre("rouge", f"Impossible sur ce PC : il faut environ {fr} Go de mémoire "
+                               f"graphique, ta carte en a {dispo} Go.")
+    if besoin > libre * 0.9:
+        return rendre("jaune", f"Ça risque de coincer : environ {fr} Go nécessaires, "
+                               "ferme les applications qui utilisent la carte graphique.")
+    if besoin > total * 0.7:
+        return rendre("jaune", f"Ça passe, mais ce sera juste : environ {fr} Go de mémoire graphique.")
+    if ram_pct > 80:
+        return rendre("jaune", f"La RAM est déjà remplie à {ram_pct:.0f} % : ferme des applications "
+                               "pour éviter les pauses.")
+    return rendre("vert", f"Ça passe sur ce PC (environ {fr} Go de mémoire graphique).")
+
+
+def refuser(v):
+    """Vrai s'il faut arrêter là (WISHAI_FORCE=1 permet d'essayer quand même)."""
+    return v["niveau"] == "rouge" and os.environ.get("WISHAI_FORCE") != "1"
+
+
+def batch_sft(n_embd, n_layer, block_size, vocab=4000, gpu=None, ram_pct=None):
+    """Lot conseillé pour un SFT : 16, sinon 8, sinon 4 (premier qui passe au vert)."""
+    gpu = gpu or carte_graphique()
+    for batch in (16, 8):
+        if verdict(n_embd, n_layer, block_size, batch, vocab, gpu, ram_pct)["niveau"] == "vert":
+            return batch
+    return 4

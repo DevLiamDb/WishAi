@@ -9,7 +9,10 @@
 model/**/*.pt
 model/**/*.safetensors
 model/**/bpe_cache.pt
+bpe_cache_*.pt
 model/**/log_active.json
+model/**/couleur.json
+model/**/carte_mots.json
 model/active.json
 
 # ── Tokenizer (généré par tokenizer.py) ─────────────────────────
@@ -69,3 +72,23 @@ tmp/
 *.tmp
 
 system/hf_token.txt
+system/langue.json
+system/pause
+system/stop
+system/sft_stop
+
+# Application Tauri
+app/target/
+app/gen/
+
+# Fichiers locaux : caches, sauvegardes de design, réglages personnels
+bpe_cache.pt
+ui/_backup_*/
+exemples/my_dataset.json
+model/**/embeddings.json
+.claude/
+data/CREDITS.md
+data/recherche/
+
+# Installateur construit (installateur/construire.py)
+dist/

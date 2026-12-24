@@ -384,6 +384,25 @@ class TokenizerBPE:
     def taille_vocab(self):
         return len(self.token_vers_id)
 
+    # ─────────────────────────────────────────────────────────────
+    # TOKENS SPECIAUX (SFT)
+    # Ajoutés APRES le vocab BPE, sans toucher aux merges existantes
+    # — un tokenizer déjà entraîné pour le pretraining reste valide.
+    # ─────────────────────────────────────────────────────────────
+
+    def ajouter_tokens_speciaux(self, tokens):
+        """Réserve un ID pour chaque token spécial pas encore présent.
+        Retourne le nombre de tokens réellement ajoutés."""
+        ajoutes = 0
+        for t in tokens:
+            if t not in self.token_vers_id:
+                nouvel_id = len(self.token_vers_id)
+                self.token_vers_id[t] = nouvel_id
+                self.id_vers_token[nouvel_id] = t
+                ajoutes += 1
+        return ajoutes
+
+
 def trouver_sources_donnees():
     """Recherche tous les manifests et tous les dossiers contenant des .txt dans data/"""
     import glob
@@ -429,6 +448,10 @@ def trouver_sources_donnees():
 
 def choisir_source_donnees(auto_select=False):
     """Propose à l'utilisateur de choisir parmi les sources trouvées."""
+    voulu = os.environ.get("WISHAI_DONNEES")     # fichier choisi dans l'application
+    if voulu and os.path.isfile(voulu):
+        return {"type": "dossier", "chemin": os.path.dirname(voulu), "fichiers": [voulu],
+                "taille_mo": os.path.getsize(voulu) / 1e6}
     sources = trouver_sources_donnees()
     if not sources:
         return None

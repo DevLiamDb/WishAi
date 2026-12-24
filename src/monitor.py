@@ -21,14 +21,14 @@ except ImportError:
     import psutil
 
 def _nvidia_smi_info():
-    """Récupère nom GPU + VRAM totale via nvidia-smi (pas besoin de torch)."""
+    """Récupère nom GPU + VRAM totale du GPU 0 via nvidia-smi (pas besoin de torch)."""
     try:
         r = subprocess.run(
-            ["nvidia-smi", "--query-gpu=name,memory.total",
+            ["nvidia-smi", "--id=0", "--query-gpu=name,memory.total",
              "--format=csv,noheader,nounits"],
             capture_output=True, text=True, timeout=3
         )
-        parts = r.stdout.strip().split(",")
+        parts = r.stdout.strip().splitlines()[0].split(",")
         nom   = parts[0].strip()
         total = float(parts[1].strip()) / 1024  # MiB → Go
         return True, nom, total
@@ -42,35 +42,29 @@ _SRC_DIR     = os.path.dirname(os.path.abspath(__file__))
 _ROOT_DIR    = os.path.dirname(_SRC_DIR)
 _SYS_DIR     = os.path.join(_ROOT_DIR, "system")
 CONTROL_FILE = os.path.join(_SYS_DIR, "control.json")
-CONFIG_FILE  = os.path.join(_ROOT_DIR, "config.json")
 
 # ── Niveau de protection ──────────────────────────────────────────
+# Même règle que l'entraînement : WISHAI_PROTECTION, sinon system/protection.json,
+# sinon automatique selon la RAM (voir src/protection.py)
 sys.path.insert(0, _SRC_DIR)
-from protection import charger_seuils as _charger_seuils
-_PROT_SEUILS, _PROT_NIVEAU = _charger_seuils(CONFIG_FILE)
+from protection import (
+    charger_seuils as _charger_seuils,
+    lire_nvidia as _lire_nvidia,
+    FICHIER_NIVEAU as _PROTECTION_FILE,
+)
+from core.web_security import requete_locale_ok
+_PROT_SEUILS, _PROT_NIVEAU = _charger_seuils(_PROTECTION_FILE)
 
 
 def lire_vram_nvidia_smi():
-    """Lit la VRAM réelle via nvidia-smi (tous processus confondus)."""
-    try:
-        r = subprocess.run(
-            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=2
-        )
-        return float(r.stdout.strip()) / 1024  # MiB → Go
-    except Exception:
-        return 0.0
+    """Lit la VRAM réelle du GPU 0 via nvidia-smi (tous processus confondus)."""
+    mib = _lire_nvidia("memory.used", avertir=CUDA)
+    return mib / 1024 if mib is not None else 0.0  # MiB → Go
 
 def lire_temp_gpu():
-    """Lit la température GPU via nvidia-smi."""
-    try:
-        r = subprocess.run(
-            ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=2
-        )
-        return int(r.stdout.strip())
-    except Exception:
-        return 0
+    """Lit la température du GPU 0 via nvidia-smi (0 si illisible, signalé une fois)."""
+    t = _lire_nvidia("temperature.gpu", avertir=CUDA)
+    return int(t) if t is not None else 0
 
 def _lire_control():
     try:
@@ -152,7 +146,7 @@ def lire_memoire():
 
         # L'affichage terminal en boucle est désactivé car il entre en conflit
         # avec les logs d'entraînement (nanogpt.py) et crée des clones à l'écran.
-        # Toutes ces données sont visibles en temps réel et en plus joli sur dashboard.html !
+        # Toutes ces données sont visibles en temps réel et en plus joli sur index.html !
         time.sleep(1)
 
 lire_memoire._init = False
@@ -213,6 +207,11 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args): pass
 
     def do_GET(self):
+        # Refuse les pages web tierces (DNS rebinding / lecture cross-origin)
+        if not requete_locale_ok(self.headers):
+            self.send_response(403)
+            self.end_headers()
+            return
         if self.path == "/events":
             self._sse()
         else:
@@ -220,7 +219,6 @@ class Handler(BaseHTTPRequestHandler):
                 payload = json.dumps(etat, ensure_ascii=False).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Cache-Control", "no-cache")
             self.end_headers()
             self.wfile.write(payload)
@@ -231,7 +229,6 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         try:
             while True:
@@ -252,7 +249,7 @@ threading.Thread(target=watchdog,     daemon=True).start()
 def _port_libre():
     """Trouve un port TCP disponible."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("", 0))
+        s.bind(("localhost", 0))
         return s.getsockname()[1]
 
 port = _port_libre()

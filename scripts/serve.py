@@ -1,13 +1,19 @@
 # serve.py -- serveur local WishAI (remplace Live Server)
-# python serve.py            -> ouvre dashboard.html
+# python serve.py            -> ouvre index.html
 # python serve.py library    -> ouvre library.html
+# python serve.py visual     -> ouvre ui/mots/index.html
 
 import os, sys, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC  = os.path.join(ROOT, "src")
 
-page = "web/library.html" if (len(sys.argv) > 1 and sys.argv[1] == "library") else "dashboard.html"
+_PAGES = {
+    "library": "ui/donnees/library.html",
+    "visual":  "ui/mots/index.html",
+}
+arg  = sys.argv[1].lower() if len(sys.argv) > 1 else ""
+page = _PAGES.get(arg, "ui/index.html")
 
 # Lance dashboard.py qui sert TOUS les fichiers HTML + API
 proc = subprocess.Popen(

@@ -12,6 +12,8 @@ import time
 import torch
 from safetensors.torch import save_file as safe_save_file
 
+from .safe_load import charger_checkpoint
+
 
 def modele_brut(modele):
     """Module sous-jacent, sans le préfixe '_orig_mod.' ajouté par torch.compile
@@ -19,18 +21,22 @@ def modele_brut(modele):
     return getattr(modele, "_orig_mod", modele)
 
 
-def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele, optimiseur, log_data_defaut):
+def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele, optimiseur,
+                              log_data_defaut, auto_reprise=False):
     """
     Gère la reprise depuis un checkpoint existant, ou propose le fine-tuning
     depuis un modèle déjà entraîné s'il n'y a pas de checkpoint.
+
+    auto_reprise=True (relance automatique par go.py après un arrêt critique) :
+    aucune question posée, on reprend le checkpoint s'il existe et est lisible.
 
     Retourne (start_iter, log_data).
     """
     start_iter = 0
     log_data   = log_data_defaut
 
-    if quick_mode:
-        # Mode quick : toujours repartir de zéro, pas de question posée
+    if quick_mode and not auto_reprise:
+        # Mode quick : repartir de zéro sans question, sauf reprise demandée
         if os.path.exists(checkpoint_file):
             os.remove(checkpoint_file)
         return start_iter, log_data
@@ -40,15 +46,27 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
         print("  💾  CHECKPOINT DÉTECTÉ !")
         print("="*62)
         try:
-            _ckpt_tmp = torch.load(checkpoint_file, map_location=device, weights_only=True)
-        except Exception:
-            _ckpt_tmp = torch.load(checkpoint_file, map_location=device, weights_only=False)
-        ckpt_iter = _ckpt_tmp["iteration"]
+            _ckpt_tmp = charger_checkpoint(checkpoint_file, map_location=device)
+            ckpt_iter = _ckpt_tmp["iteration"]
+        except Exception as e:
+            # Checkpoint illisible (écriture interrompue, fichier non sûr...) :
+            # on ne plante pas, on repart proprement.
+            print(f"  ⚠️  Checkpoint illisible : {e}")
+            print("  → Nouveau départ depuis zéro (le fichier est conservé en .corrompu)")
+            try:
+                os.replace(checkpoint_file, checkpoint_file + ".corrompu")
+            except OSError:
+                pass
+            return start_iter, log_data
         print(f"  Sauvegarde trouvée à l'étape {ckpt_iter:,}")
-        print()
-        print("  [O] Continuer l'entraînement depuis cette étape")
-        print("  [n] Recommencer depuis zéro  (efface le checkpoint)")
-        choix = input("  Choix [O] > ").strip().lower()
+        if auto_reprise:
+            choix = "o"
+            print("  → Reprise automatique")
+        else:
+            print()
+            print("  [O] Continuer l'entraînement depuis cette étape")
+            print("  [n] Recommencer depuis zéro  (efface le checkpoint)")
+            choix = input("  Choix [O] > ").strip().lower()
         if choix != 'n':
             modele_brut(modele).load_state_dict(_ckpt_tmp["modele_state"])
             optimiseur.load_state_dict(_ckpt_tmp["optimiseur_state"])
@@ -63,7 +81,7 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
 
     # Pas de checkpoint : proposer le fine-tuning depuis un modèle existant
     modeles_dispo = sorted(glob.glob(os.path.join(root, "model", "*", "modele.pt")))
-    if modeles_dispo:
+    if modeles_dispo and not auto_reprise:
         print("\n" + "="*62)
         print("  🔄  FINE-TUNING — partir d'un modèle existant ?")
         print("="*62)
@@ -81,10 +99,7 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
             idx_base = int(choix_base)
             if 1 <= idx_base <= len(modeles_dispo):
                 base_file = modeles_dispo[idx_base - 1]
-                try:
-                    base_ckpt = torch.load(base_file, map_location=device, weights_only=True)
-                except Exception:
-                    base_ckpt = torch.load(base_file, map_location=device, weights_only=False)
+                base_ckpt = charger_checkpoint(base_file, map_location=device)
                 modele_brut(modele).load_state_dict(base_ckpt["modele_state"])
                 print(f"  → Poids chargés depuis {base_file}")
                 print("     Fine-tuning activé !")
@@ -103,14 +118,60 @@ def sauvegarder_checkpoint_periodique(checkpoint_file, iteration, modele, optimi
             "optimiseur_state": optimiseur.state_dict(),
             "log_data"        : log_data,
         }
-        torch.save(ckpt, checkpoint_file)
+        # Ecriture atomique : si le PC s'éteint pendant la sauvegarde, l'ancien
+        # checkpoint reste intact au lieu d'être remplacé par un fichier tronqué.
+        tmp = checkpoint_file + ".tmp"
+        torch.save(ckpt, tmp)
+        os.replace(tmp, checkpoint_file)
+        return True
     except Exception as e:
         print(f"  ⚠️  Checkpoint échoué : {e}")
+        return False
+
+
+def restaurer_meilleur_modele(modele, best_file, val_courante, device):
+    """
+    Recharge dans `modele` les poids de best_model.pt si leur val_loss est meilleure
+    que celle de l'état courant (pour ne pas exporter un modèle qui a re-dégradé).
+
+    Retourne la val_loss du modèle restauré, ou None si rien n'a été restauré.
+    """
+    # L'état de la fin est mis de côté quand c'est le meilleur qui est exporté : on peut le choisir ensuite
+    dernier = os.path.join(os.path.dirname(best_file), "dernier.pt")
+    if os.path.exists(dernier):
+        os.remove(dernier)
+    if not os.path.exists(best_file):
+        return None
+    try:
+        best = charger_checkpoint(best_file, map_location=device)
+        val_best = best.get("val_loss")
+        # tolérance 1e-4 : val_courante vient du log (arrondie à 4 décimales)
+        if val_best is None or (val_courante is not None and val_best >= val_courante - 1e-4):
+            return None
+        torch.save({"modele_state": modele_brut(modele).state_dict(), "val_loss": val_courante}, dernier)
+        modele_brut(modele).load_state_dict(best["modele_state"])
+        return val_best
+    except Exception as e:
+        print(f"  ⚠️  best_model.pt ignoré : {e}")
+        return None
+
+
+def _retirer_meilleur_en_double(model_dir, val_finale):
+    """best_model.pt ne sert plus une fois modele.pt écrit, sauf s'il est resté meilleur que lui."""
+    best_file = os.path.join(model_dir, "best_model.pt")
+    if val_finale is None or not os.path.exists(best_file):
+        return
+    try:
+        val_best = charger_checkpoint(best_file, map_location="cpu").get("val_loss")
+        if val_best is not None and val_finale <= val_best + 1e-4:
+            os.remove(best_file)
+    except Exception as e:
+        print(f"  ⚠️  best_model.pt conservé : {e}")
 
 
 def sauvegarder_modele_final(model_dir, checkpoint_file, nom_modele, cfg, modele, device,
                               n_embd, n_head, n_layer, block_size, dropout,
-                              taille_vocab, nb_params, log_data):
+                              taille_vocab, nb_params, log_data, val_loss_finale=None):
     """
     Sauvegarde le modèle final en deux formats complémentaires :
       modele.pt          → poids + architecture complète (PyTorch natif)
@@ -124,7 +185,10 @@ def sauvegarder_modele_final(model_dir, checkpoint_file, nom_modele, cfg, modele
     safetensors_file = os.path.join(model_dir, "modele.safetensors")
 
     date_iso   = time.strftime("%Y-%m-%d %H:%M:%S")
-    val_finale = (log_data["steps"][-1]["val_loss"] if log_data.get("steps") else None)
+    if val_loss_finale is not None:
+        val_finale = val_loss_finale
+    else:
+        val_finale = (log_data["steps"][-1]["val_loss"] if log_data.get("steps") else None)
 
     modele_final = {
         "modele_state": modele_brut(modele).state_dict(),
@@ -149,6 +213,7 @@ def sauvegarder_modele_final(model_dir, checkpoint_file, nom_modele, cfg, modele
     }
     torch.save(modele_final, modele_file)
     print(f"  OK modele.pt          -> {modele_file}")
+    _retirer_meilleur_en_double(model_dir, val_finale)
 
     # modele.safetensors -- format universel avec metadonnees
     try:

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark" class="teinte" style="--h: 219">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>WishAI — Chat</title>
+  <link rel="icon" href="data:,">
+<script src="/langue.js"></script>
+<script src="../commun/langue.js"></script>
+<link rel="stylesheet" href="../commun/geist.css">
+<link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="../commun/icons.css">
+  <link rel="stylesheet" href="../commun/states.css">
+  <link rel="stylesheet" href="../commun/fades.css">
+  <link rel="stylesheet" href="../commun/niveaux.css">
+  <link rel="stylesheet" href="boutons.css">
+  <link rel="stylesheet" href="../commun/palette.css">
+  <link rel="stylesheet" href="appli.css">
+</head>
+<body>
+
+<!-- Fond Aurora : orbes floues décoratives (aria-hidden) -->
+<div class="aurora" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
+
+<!-- Icônes (tracés Material, 24 px) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
+  <symbol id="i-attach" viewBox="0 0 24 24"><path d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5a2.5 2.5 0 0 1 5 0v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5a2.5 2.5 0 0 0 5 0V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><path d="M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></symbol>
+</svg>
+
+<div class="app nav-collapsed" id="app">
+
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ═══ Recherche plein écran (tout s'efface sauf le dégradé) ═══ -->
+  <div class="search-ov" id="search-ov" hidden role="dialog" aria-modal="true" aria-label="Rechercher une discussion">
+    <canvas class="sr-fx" id="sr-fx" aria-hidden="true"></canvas>
+    <div class="sr-col">
+      <div class="sr-bar" role="search">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="sr-input" type="search" placeholder="Rechercher une discussion" aria-label="Rechercher une discussion" autocomplete="off">
+        <button class="icon-btn" id="sr-close" type="button" aria-label="Fermer la recherche"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="sr-list" id="sr-list" role="list" aria-label="Discussions"></div>
+    </div>
+  </div>
+
+  <!-- ═══ Navigation : tiroir (large) / rail (réduit) / tiroir modal (étroit) ═══ -->
+  <aside class="nav" id="nav" aria-label="Discussions">
+    <div class="nav-head">
+      <button class="icon-btn" id="nav-toggle" type="button" aria-label="Réduire le menu" aria-expanded="true" aria-controls="nav">
+        <span class="icon ico ico-menu"></span>
+      </button>
+      <a class="nav-title t-title-large" id="nav-home" title="Retour à l’accueil">WishAI</a>
+      <span class="spacer"></span>
+      <button class="icon-btn" id="search-toggle" type="button" aria-label="Rechercher une discussion" aria-expanded="false" aria-controls="search-ov">
+        <svg class="icon"><use href="#i-search"/></svg>
+      </button>
+    </div>
+
+    <button class="fab-ext" id="new-btn" type="button">
+      <span class="icon ico ico-edit"></span>
+      <span class="t-label-large">Nouvelle discussion</span>
+    </button>
+
+    <nav class="conv-list" id="conv-list" aria-label="Historique des discussions"></nav>
+
+  </aside>
+
+  <!-- ═══ Zone principale ═══ -->
+  <main class="main" id="main">
+
+    <header class="app-bar">
+      <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Ouvrir le menu" aria-controls="nav">
+        <span class="icon ico ico-menu"></span>
+      </button>
+
+      <span class="status t-label-large" id="status" role="status">
+        <svg class="icon icon-sm" id="status-icon" aria-hidden="true"><use href="#i-check-circle"/></svg>
+        <span id="status-text">Aucun modèle chargé</span>
+      </span>
+      <span id="status-live" hidden></span>
+      <span class="tag t-label-medium" id="sft-tag" hidden>SFT</span>
+
+      <span class="spacer"></span>
+
+      <nav class="appli" id="appli" aria-label="Application" hidden>
+        <a data-page="ui/index.html">Accueil</a>
+        <a data-page="ui/donnees/library.html">Données</a>
+        <a data-page="ui/affiner/index.html">Affiner</a>
+      </nav>
+
+      <button class="icon-btn" id="settings-btn" type="button" aria-label="Paramètres du chat" aria-expanded="false" aria-controls="settings">
+        <svg class="icon"><use href="#i-tune"/></svg>
+      </button>
+
+      <div class="progress" id="load-progress" role="progressbar" aria-label="Chargement du modèle" hidden></div>
+    </header>
+
+    <div class="chat-scroll" id="chat-scroll">
+      <div class="column">
+
+        <section class="empty" aria-labelledby="empty-title">
+          <h1 class="sr-only" id="empty-title">WishAI</h1>
+        </section>
+
+        <div id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversation"></div>
+      </div>
+    </div>
+
+    <button class="icon-btn-tonal scroll-down" id="scroll-down" type="button" aria-label="Aller au dernier message" hidden>
+      <span class="icon ico ico-down"></span>
+    </button>
+
+    <footer class="composer-dock">
+      <div class="column">
+        <div class="composer" id="composer">
+          <div class="attachments" id="attachments"></div>
+          <div class="composer-row">
+            <div class="menu-anchor">
+              <button class="icon-btn" id="attach-btn" type="button" aria-label="Ajouter un fichier" aria-haspopup="menu" aria-expanded="false" aria-controls="attach-menu">
+                <span class="icon ico ico-attach"></span>
+              </button>
+              <ul class="menu menu-up" id="attach-menu" role="menu" aria-label="Ajouter" hidden>
+                <li role="none"><button class="menu-item" role="menuitem" type="button" data-attach="image/*"><span class="icon ico ico-image" aria-hidden="true"></span><span class="t-label-large">Ajouter une image</span></button></li>
+                <li role="none"><button class="menu-item" role="menuitem" type="button" data-attach="video/*"><span class="icon ico ico-video" aria-hidden="true"></span><span class="t-label-large">Ajouter une vidéo</span></button></li>
+                <li role="none"><button class="menu-item" role="menuitem" type="button" data-attach="audio/*"><span class="icon ico ico-audio" aria-hidden="true"></span><span class="t-label-large">Ajouter un audio</span></button></li>
+                <li role="none"><button class="menu-item" role="menuitem" type="button" data-attach="*/*"><span class="icon ico ico-file" aria-hidden="true"></span><span class="t-label-large">Ajouter un fichier</span></button></li>
+              </ul>
+            </div>
+
+            <label class="sr-only" for="input">Message</label>
+            <textarea id="input" class="t-body-large" rows="1" placeholder="Pose-moi une question…" autocomplete="off"></textarea>
+
+
+      <div class="menu-anchor">
+        <button class="btn-model" id="model-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="model-list">
+          <span class="t-label-large" id="model-name">Aucun modèle</span>
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-expand"/></svg>
+        </button>
+        <ul class="menu menu-up menu-right" id="model-list" role="listbox" aria-label="Modèles disponibles" hidden></ul>
+      </div>
+
+            <button class="icon-btn-filled" id="send-btn" type="button" aria-label="Envoyer" disabled>
+              <span class="icon ico ico-send" id="send-icon" aria-hidden="true"></span>
+              <span class="icon ico-stop" id="stop-icon" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <p class="supporting t-body-small" id="attach-note" hidden>Ce modèle ne comprend que le texte : le fichier sera ignoré.</p>
+        <p class="supporting t-body-small">Modèle local : les réponses sont générées sur ta machine et peuvent contenir des erreurs.</p>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ═══ Panneau d'appui : paramètres (immédiats, sans bouton Enregistrer) ═══ -->
+  <aside class="settings" id="settings" aria-labelledby="settings-title" inert>
+    <div class="sheet-head">
+      <h2 class="t-title-large" id="settings-title" data-tr="Paramètres du chat">Paramètres</h2>
+      <button class="icon-btn" id="settings-close" type="button" aria-label="Fermer les paramètres">
+        <svg class="icon"><use href="#i-close"/></svg>
+      </button>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" id="tab-set" role="tab" type="button" aria-selected="true" aria-controls="pane-set"><span class="t-label-large">Réglages</span></button>
+      <button class="tab" id="tab-fx" role="tab" type="button" aria-selected="false" aria-controls="pane-fx" tabindex="-1"><span class="t-label-large">Effets</span></button>
+    </div>
+
+    <div class="sheet-body" id="pane-set" role="tabpanel" aria-labelledby="tab-set">
+      <h3 class="subheader t-label-large">Génération</h3>
+
+      <div class="field">
+        <div class="field-head">
+          <label class="t-body-large" for="temp-s">Température</label>
+          <output class="t-label-large" for="temp-s" id="tv">0,8</output>
+        </div>
+        <input type="range" class="slider" id="temp-s" min="0.1" max="2.0" step="0.1" value="0.8" aria-describedby="temp-help">
+        <p class="helper t-body-small" id="temp-help">Bas : précis. Haut : créatif.</p>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label class="t-body-large" for="len-s">Longueur maximale</label>
+          <output class="t-label-large" for="len-s" id="lv">200</output>
+        </div>
+        <input type="range" class="slider" id="len-s" min="20" max="500" step="10" value="200" aria-describedby="len-help">
+        <p class="helper t-body-small" id="len-help">Nombre maximal de tokens générés par réponse.</p>
+      </div>
+
+      <h3 class="subheader t-label-large">Affichage</h3>
+
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="tech-sw">Afficher les infos techniques</label>
+          <p class="helper t-body-small" id="tech-help">Vitesse, nombre de tokens et modèle sous chaque réponse.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="tech-sw" aria-describedby="tech-help" checked>
+      </div>
+
+    </div>
+
+    <div class="sheet-body" id="pane-fx" role="tabpanel" aria-labelledby="tab-fx" hidden>
+      <div class="fx-preview" aria-label="Aperçu des effets">
+        <div class="fx-prev-grad" aria-hidden="true"></div>
+        <p class="fx-prev-text t-body-medium">Un texte qui s'écrit<span class="vap-caret" aria-hidden="true"></span></p>
+        <div class="fx-prev-row">
+          <div id="fx-demo-think" aria-hidden="true"></div>
+          <button class="icon-btn-filled lit" id="fx-demo-send" type="button" aria-label="Rejouer l’onde d’envoi"><span class="icon ico ico-send"></span></button>
+        </div>
+        <div class="fx-prev-row">
+          <div class="list-item-wrap fx-cap" id="fx-demo-cap" aria-hidden="true"><div class="list-item t-label-large"><span>Ma nouvelle discussion</span></div><div class="icon-btn list-del"><span class="icon ico ico-delete"></span></div></div>
+        </div>
+        <div class="fx-prev-row">
+          <button class="btn-text" id="fx-demo-in" type="button"><span class="t-label-large">Tester l’apparition</span></button>
+          <button class="btn-text" id="fx-demo-out" type="button"><span class="t-label-large">Tester la suppression</span></button>
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-master">Effets lumineux</label>
+          <p class="helper t-body-small" id="fx-master-h">Interrupteur général. Désactivé automatiquement si ton système réduit les animations.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-master" data-fx="master" aria-describedby="fx-master-h">
+      </div>
+
+      <h3 class="subheader t-label-large">Ambiance</h3>
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-wordmark">Dégradé d’accueil</label>
+          <p class="helper t-body-small" id="fx-wordmark-h">La lumière du dégradé respire doucement à l’accueil.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-wordmark" data-fx="wordmark" aria-describedby="fx-wordmark-h">
+      </div>
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-spot">Reflet sur le texte</label>
+          <p class="helper t-body-small" id="fx-spot-h">Un reflet traverse le titre survolé. Les titres longs s’estompent.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-spot" data-fx="spot" aria-describedby="fx-spot-h">
+      </div>
+
+      <h3 class="subheader t-label-large">Conversation</h3>
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-stream">Texte en condensation</label>
+          <p class="helper t-body-small" id="fx-stream-h">Les mots générés sortent d’une brume bleue puis deviennent nets.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-stream" data-fx="stream" aria-describedby="fx-stream-h">
+      </div>
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-caret">Halo d’écriture</label>
+          <p class="helper t-body-small" id="fx-caret-h">Un point lumineux suit la fin du texte pendant la génération.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-caret" data-fx="caret" aria-describedby="fx-caret-h">
+      </div>
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-think">Animation de réflexion</label>
+          <p class="helper t-body-small" id="fx-think-h">Un atome dont les électrons laissent une traînée, avec une vague de lumière sur le texte.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-think" data-fx="think" aria-describedby="fx-think-h">
+      </div>
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-appear">Apparition en brume</label>
+          <p class="helper t-body-small" id="fx-appear-h">Les messages se condensent depuis le flou.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-appear" data-fx="appear" aria-describedby="fx-appear-h">
+      </div>
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-send">Onde à l’envoi</label>
+          <p class="helper t-body-small" id="fx-send-h">Une onde part du bouton d’envoi.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-send" data-fx="send" aria-describedby="fx-send-h">
+      </div>
+
+      <h3 class="subheader t-label-large">Discussions</h3>
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-listin">Apparition en vapeur</label>
+          <p class="helper t-body-small" id="fx-listin-h">Une nouvelle discussion se recompose en particules dans la barre latérale.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-listin" data-fx="listin" aria-describedby="fx-listin-h">
+      </div>
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-newc">Nouvelle discussion</label>
+          <p class="helper t-body-small" id="fx-newc-h">Le dégradé remonte quand tu ouvres une page vierge.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-newc" data-fx="newc" aria-describedby="fx-newc-h">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <label class="t-body-large" for="fx-srfx">Particules de recherche</label>
+          <p class="helper t-body-small" id="fx-srfx-h">De fines particules s’évaporent derrière la recherche plein écran.</p>
+        </div>
+        <input type="checkbox" role="switch" class="switch" id="fx-srfx" data-fx="srfx" aria-describedby="fx-srfx-h">
+      </div>
+
+      <h3 class="subheader t-label-large">Suppression</h3>
+      <div class="seg" role="group" aria-label="Effet de suppression">
+        <button class="seg-btn" type="button" data-del="vapor" aria-pressed="true"><span class="t-label-large">Vaporisation</span></button>
+        <button class="seg-btn" type="button" data-del="fade" aria-pressed="false"><span class="t-label-large">Fondu</span></button>
+        <button class="seg-btn" type="button" data-del="none" aria-pressed="false"><span class="t-label-large">Aucun</span></button>
+      </div>
+
+      <h3 class="subheader t-label-large">Réglage fin</h3>
+      <div class="field">
+        <div class="field-head"><label class="t-body-large" for="fx-int">Intensité</label><output class="t-label-large" for="fx-int" id="fx-int-v">100 %</output></div>
+        <input type="range" class="slider" id="fx-int" min="30" max="150" step="10" value="100">
+      </div>
+      <div class="field">
+        <div class="field-head"><label class="t-body-large" for="fx-spd">Vitesse</label><output class="t-label-large" for="fx-spd" id="fx-spd-v">60 %</output></div>
+        <input type="range" class="slider" id="fx-spd" min="50" max="200" step="10" value="60">
+      </div>
+      <button class="btn-text" id="fx-reset" type="button"><span class="t-label-large">Rétablir les effets</span></button>
+    </div>
+
+    <div class="device-row t-body-small">
+      <span class="icon ico ico-chip" aria-hidden="true"></span>
+      <span id="device-label">100 % local</span>
+    </div>
+
+    <div class="sheet-foot">
+      <button class="btn-text" id="reset-settings" type="button"><span class="t-label-large">Rétablir les valeurs par défaut</span></button>
+    </div>
+  </aside>
+</div>
+
+<!-- Snackbar : retour bref et non bloquant, une seule action -->
+<div class="snackbar" id="snackbar" role="status" aria-live="polite">
+  <span class="t-body-medium" id="snack-text"></span>
+  <button class="btn-text-inverse" id="snack-action" type="button" hidden><span class="t-label-large"></span></button>
+</div>
+
+<input type="file" id="file-input" hidden>
+
+<script src="../commun/traduire.js"></script>
+<script src="../commun/vaporize.js"></script>
+<script src="../commun/states.js"></script>
+<script src="../commun/commun.js"></script>
+  <script src="chat.js"></script>
+</body>
+</html>

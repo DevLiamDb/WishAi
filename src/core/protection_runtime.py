@@ -21,12 +21,18 @@ _ROOT_DIR = os.path.dirname(_SRC_DIR)
 _SYS_DIR  = os.path.join(_ROOT_DIR, "system")
 
 CONTROL_FILE = os.path.join(_SYS_DIR, "control.json")
-CONFIG_FILE  = os.path.join(_ROOT_DIR, "config.json")
+FICHIER_PAUSE = os.path.join(_SYS_DIR, "pause")   # présent : l'utilisateur a demandé une pause
 
 sys.path.insert(0, _SRC_DIR)
-from protection import charger_seuils as _charger_seuils
+from protection import (
+    charger_seuils as _charger_seuils,
+    lire_nvidia as _lire_nvidia,
+    FICHIER_NIVEAU as PROTECTION_FILE,
+)
 
-_PROT_SEUILS, _PROT_NIVEAU = _charger_seuils(CONFIG_FILE)
+# Niveau choisi : variable WISHAI_PROTECTION, sinon system/protection.json,
+# sinon automatique selon la RAM (voir src/protection.py)
+_PROT_SEUILS, _PROT_NIVEAU = _charger_seuils(PROTECTION_FILE)
 
 # Limites recalculées selon le matériel réel — voir configurer_limites_memoire()
 LIMITE_VRAM_GO = 5.0
@@ -34,6 +40,18 @@ LIMITE_RAM_GO  = 14.0
 
 # Flag phase 1 — activé par check_securite(), lu par la boucle principale
 _ralentir = False
+
+# Fonction « l'utilisateur a demandé l'arrêt ? » (Ctrl+C) — voir set_stop_check()
+_stop_check = lambda: False
+
+# Dernière vérification (pour verifier_periodiquement)
+_derniere_verif = 0.0
+
+
+def set_stop_check(fn):
+    """Permet à la boucle principale d'interrompre une pause (ex: Ctrl+C)."""
+    global _stop_check
+    _stop_check = fn
 
 
 def _ecrire_control(commande, **extra):
@@ -68,30 +86,33 @@ def configurer_limites_memoire(vram_total_go, ram_total_go):
     LIMITE_RAM_GO = round(ram_total_go * 0.96, 1)
 
 
-def lire_vram_systeme():
-    """Lit la VRAM utilisée (en Go) via nvidia-smi."""
+def _init_limites():
+    """Limites par défaut d'après le matériel réel (le wizard les recalcule ensuite)."""
     try:
-        r = _sp.run(
-            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=2
-        )
-        return float(r.stdout.strip()) / 1024
+        vram = (torch.cuda.get_device_properties(0).total_memory / 1e9
+                if torch.cuda.is_available() else 0.0)
+        configurer_limites_memoire(vram, psutil.virtual_memory().total / 1e9)
     except Exception:
-        if torch.cuda.is_available():
-            return torch.cuda.memory_allocated() / 1e9
-        return 0.0
+        pass
+
+
+_init_limites()
+
+
+def lire_vram_systeme():
+    """Lit la VRAM utilisée (en Go) du GPU 0 via nvidia-smi (repli : mémoire allouée par torch)."""
+    mib = _lire_nvidia("memory.used", avertir=torch.cuda.is_available())
+    if mib is not None:
+        return mib / 1024
+    if torch.cuda.is_available():
+        return torch.cuda.memory_allocated() / 1e9
+    return 0.0
 
 
 def lire_temp_gpu():
-    """Lit la température du GPU (en °C) via nvidia-smi."""
-    try:
-        r = _sp.run(
-            ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=2
-        )
-        return int(r.stdout.strip())
-    except Exception:
-        return 0
+    """Lit la température du GPU 0 (en °C) via nvidia-smi. 0 si illisible (signalé une fois)."""
+    t = _lire_nvidia("temperature.gpu", avertir=torch.cuda.is_available())
+    return int(t) if t is not None else 0
 
 
 def get_memoire():
@@ -174,12 +195,21 @@ def check_securite(log_data, log_file):
         _ecrire_log("pause")
         _ecrire_control("pause", raison=raison)
 
-        # Boucle d'attente — monitor.py écrira "resume" quand c'est OK
+        # Boucle d'attente — monitor.py écrira "resume" quand c'est OK.
+        # Filet de sécurité : si le moniteur ne tourne pas, on vérifie nous-mêmes.
         while True:
             time.sleep(4)
+            if _stop_check():
+                _ralentir = False
+                return True          # Ctrl+C pendant la pause : la boucle principale s'arrête
             ctrl = _lire_control()
-            if ctrl.get("commande") == "resume":
-                print(f"   ▶️  Reprise — RAM {psutil.virtual_memory().percent:.1f}%  GPU {lire_temp_gpu()}°C")
+            ram_now  = psutil.virtual_memory().percent
+            temp_now = lire_temp_gpu()
+            local_ok = (ram_now <= s["resume_ram"]
+                        and (temp_now == 0 or temp_now <= s["resume_temp"]))
+            if ctrl.get("commande") == "resume" or local_ok:
+                print(f"   ▶️  Reprise — RAM {ram_now:.1f}%  GPU {temp_now}°C")
+                _ecrire_control("resume")
                 _ecrire_log("entrainement")
                 _ralentir = False
                 break
@@ -197,7 +227,10 @@ def check_securite(log_data, log_file):
 
     # ── VRAM ─────────────────────────────────────────────────────
     if mem["vram_go"] > LIMITE_VRAM_GO:
-        print(f"\n🚨 VRAM {mem['vram_go']:.2f} Go > {LIMITE_VRAM_GO} Go — arrêt propre")
+        raison = f"VRAM {mem['vram_go']:.2f} Go > {LIMITE_VRAM_GO} Go"
+        print(f"\n🚨 {raison} — arrêt propre")
+        _ecrire_log("arret_critique")
+        _ecrire_control("arret_critique", raison=raison)
         return False
     elif mem["vram_go"] > LIMITE_VRAM_GO - 0.5:
         torch.cuda.empty_cache()
@@ -207,3 +240,56 @@ def check_securite(log_data, log_file):
         time.sleep(1)
 
     return True
+
+
+temps_pause = 0.0      # secondes passées en pause demandée, à retirer des durées
+_DEMARRAGE = psutil.Process().create_time()
+
+
+def _pause_demandee():
+    try:
+        return os.path.getmtime(FICHIER_PAUSE) >= _DEMARRAGE   # plus vieux : reste d'un autre entraînement
+    except OSError:
+        return False
+
+
+def _attendre_reprise(log_data, log_file):
+    """Pause demandée par l'utilisateur : rien ne calcule, jusqu'à la reprise ou l'arrêt."""
+    global temps_pause
+    debut, avant, ecrit = time.time(), log_data.get("status"), 0
+
+    def noter(statut):
+        log_data["status"], log_data["last_update"] = statut, time.time()
+        try:
+            with open(log_file, "w", encoding="utf-8") as f:
+                json.dump(log_data, f, ensure_ascii=False)
+        except OSError:
+            pass
+
+    print("\n⏸️  PAUSE demandée")
+    while _pause_demandee() and not _stop_check():
+        if time.time() - ecrit > 60:            # l'écran sait ainsi que le programme est toujours là
+            noter("pause_voulue")
+            ecrit = time.time()
+        time.sleep(0.5)
+    noter(avant)
+    temps_pause += time.time() - debut
+    print("   ▶️  Reprise")
+
+
+def verifier_periodiquement(log_data, log_file, intervalle_s=5.0):
+    """
+    Appelle check_securite() au plus une fois toutes les `intervalle_s` secondes.
+
+    À appeler à CHAQUE itération d'entraînement : le coût est nul entre deux
+    vérifications, et la protection ne dépend plus de eval_interval.
+    Retourne True (continuer) ou False (arrêt critique demandé).
+    """
+    global _derniere_verif
+    if _pause_demandee():
+        _attendre_reprise(log_data, log_file)
+    maintenant = time.time()
+    if maintenant - _derniere_verif < intervalle_s:
+        return True
+    _derniere_verif = maintenant
+    return check_securite(log_data, log_file)

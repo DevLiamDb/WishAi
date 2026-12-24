@@ -1,0 +1,418 @@
+# Changelog
+
+Toutes les corrections et améliorations notables de WishAI.
+
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
+
+---
+
+## [1.6.0] - 2026-12-24
+
+🎬 **[Trailer de WishAI](../../assets/video/Francais/trailer_wishai.mp4)** (1 min, 1080p, avec musique)
+
+### ⭐ À retenir
+
+- **WishAI devient une vraie application Windows**, avec un installateur en français et en anglais qui s'occupe de tout, Python compris.
+- **Crée, entraîne et affine tes IA sans commande**, avec pause, reprise et bilan à la fin.
+- **L'application parle français et anglais**, au choix dans l'installateur et sur l'accueil.
+- **Tout a été redessiné** : accueil, tableau de bord, chat, bibliothèque et carte des mots.
+- **Une bibliothèque de textes bien plus grande**, avec la licence de chaque source.
+- **Des réponses moins répétitives**, et environ 3 fois plus rapides sur processeur.
+- **Plus sûr et plus libre** : serveurs locaux protégés et licence Apache 2.0.
+
+### 🖥️ Application et démarrage
+
+- **Installateur `WishAI-Setup`** : en français ou en anglais, sans droits administrateur, avec Python et la version de PyTorch adaptée à ta carte graphique. Relancé, il vérifie les fichiers et répare ceux qui manquent ou sont abîmés, sans toucher à tes IA ni à tes textes. À la fin, tu peux ouvrir WishAI directement. La désinstallation demande avant de supprimer tes IA et tes textes.
+- **Nouvelle application de bureau** (`app/`, Tauri 2, Windows) : WishAI s'ouvre dans sa propre fenêtre, sans navigateur. Compilation avec `cargo build --release` dans `app/` ; l'exécutable doit rester dans le dossier WishAI. Elle utilise le Python installé avec WishAI, sinon celui de ton PC.
+- **Sans l'installateur** : `Lancer WishAI.bat` installe ce qui manque, puis ouvre WishAI (Python nécessaire).
+- **L'entraînement continue quand tu fermes l'application** : la fenêtre et le chat sont retirés de la mémoire, il ne reste qu'une icône près de l'horloge. Clique dessus, ou rouvre WishAI, pour retrouver le même entraînement. Une notification te prévient quand l'IA est prête.
+- **Français et anglais** : toutes les pages, le menu de l'icône, les notifications et les messages d'erreur. Le premier lancement suit la langue de Windows, puis **FR / EN** en haut de l'accueil la change. Les traductions (`src/langues/en.json`) sont incluses et marchent sans Internet. La commande `wishai` reste en français.
+- **Menu de l'icône** : progression en direct, pause, arrêt, garder le PC éveillé, puis bilan et chat quand l'IA est prête. « Arrêter et quitter » enregistre d'abord l'IA.
+- **Serveur léger** : environ 35 Mo de RAM au lieu de 480, car il ne charge plus PyTorch.
+- Quand WishAI est fermé, les pages le disent et se reconnectent toutes seules, au lieu d'afficher « Failed to fetch ».
+
+### 🏠 Accueil et apparence
+
+- **Toutes tes IA sur l'accueil**, chacune dans un carré de couleur : discuter, affiner, renommer (le dossier et les fichiers suivent) et supprimer (vers la Corbeille). Un écran de bienvenue s'affiche quand il n'y en a pas encore.
+- **Une couleur par IA**, à choisir parmi onze quand tu la crées ou l'affines, et gardée si tu la renommes. Le fond, le logo, les boutons et leurs lueurs la suivent, comme les écrans d'entraînement et d'affinage.
+- **Tableau de bord refait** : un état principal, les mesures, une barre d'avancement en LED, et un bilan qui explique l'état du modèle et quoi faire, sous forme de questions et réponses simples.
+- **Une seule règle de couleurs** : vert = tout va bien, jaune = à surveiller, orange = agir bientôt, rouge = arrêt, bleu = information.
+- **États animés de l'IA** : un atome pendant la réflexion, un réseau pendant le chargement du modèle, un thermomètre quand le GPU atteint 80 °C. Les animations sont plus douces quand le système demande moins de mouvement.
+- Nouvelle icône d'application et nouvelle police, Geist (SIL OFL), incluse et utilisable hors ligne. Les titres « WishAI » ramènent à l'accueil, et les IA non affinées sont marquées « Remplisseur ».
+
+### 🧠 Créer et entraîner
+
+- **Créer une IA depuis l'accueil**, avec le nom, la taille (quatre au choix) et les textes que tu veux (n'importe quel fichier de `data/`). La durée est estimée pour ton PC et remplace les 30 minutes fixes.
+- **Modes simple et avancé** : en avancé, tu règles couches, largeur, têtes, contexte, lot, dropout, vitesse d'apprentissage et nombre de lectures.
+- **Verdict avant de lancer** (🟢 🟡 🔴) : dit si ça passe sur ta carte graphique, dans l'application, la ligne de commande, `go.py` et l'affinage.
+- **Pause et reprise** : mets en pause depuis l'application ou l'icône (la pause ne compte pas dans la durée), et reprends un entraînement ou un affinage interrompu depuis l'accueil ou avec `wishai resume`.
+- **À la fin, garde le meilleur moment, la fin, ou les deux** ; l'état non choisi est supprimé, et la copie `best_model.pt` disparaît une fois l'IA enregistrée (environ 80 Mo de moins par IA).
+- **Un vrai bilan** : courbe de progression, meilleur et pire moment, plus grand bond, premiers et derniers textes. Il s'ouvre pour chaque IA depuis sa carte, avec « Discuter avec lui » et « L'affiner (SFT) » juste à côté.
+- **Attention plus rapide** (SDPA de PyTorch) : sur un modèle de 10 M (RTX 3050 Ti), environ 13 % d'étapes en plus par seconde et 14 % de mémoire graphique en moins.
+- Chaque modèle garde maintenant son propre tokenizer.
+
+### 🎯 Affiner (SFT)
+
+- **Apprendre à une IA à répondre** : avec des questions et réponses, elle apprend à répondre ; avec du texte seul, elle s'affine sur ce texte. Tout se passe dans la page `ui/affiner/`, ou avec `./wish sft` (`src/sft_train.py`, `src/sft_pipeline.py`).
+- **Une page complète** : IA de départ, exemples (fichier existant, import ou éditeur intégré), nom, étapes, arrêt et résultat.
+- **Suivi sur le tableau de bord**, avec ses propres chiffres et des réponses d'essai. L'affinage s'arrête tout seul, et la ligne de commande envoie une notification.
+- **Prompt détaillé par catégorie** pour faire écrire tes exemples par une IA.
+- **Deux fichiers d'exemples en anglais** : `english_basics.json` (250 questions et réponses simples) et `histoires.json` (5 250 demandes d'histoires avec leur réponse).
+- **Réglages automatiques** : lots jusqu'à 16 selon la carte graphique, taux d'apprentissage 1e-4 avec décroissance cosinus, nombre d'étapes choisi selon le nombre d'exemples, validation mélangée et complète, meilleur modèle restauré à la fin.
+- Format technique : tokens spéciaux (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), prompt masqué dans le calcul de l'erreur, gradient clipping. Le chat web et terminal reconnaît ces modèles et s'arrête sur `<|end|>`.
+
+### 📚 Bibliothèque de textes
+
+- **Bibliothèque refaite** : logos des éditeurs, état du téléchargement sur chaque carte, et un onglet « Mes textes » pour voir et supprimer tes fichiers. Touche une carte pour la retourner et lire ce que ton IA y apprend.
+- **Plus de sources** : elle affiche aussi celles trouvées par `outils/chercher_sources.py` (licences déclarées, non vérifiées). Filtre par source, ou bouton « Tout » pour voir toute la bibliothèque.
+- **Licences** : seules les sources à licence connue se téléchargent ; le non commercial est réservé à l'usage personnel. Les crédits sont notés dans `data/CREDITS.md`.
+- **Tout télécharger** : chaque carte affiche la taille et le nombre de mots maximum, avec un bouton pour tout prendre.
+- **Papers with Code retiré** (le service est fermé) ; la route `/api/pwc` a disparu.
+
+### 💬 Chat
+
+- **Interface refaite** (thème sombre uniquement) : nouvelle zone de message, menu des modèles, fenêtre de recherche, barre latérale repliable et icônes SVG. Le chat prend la couleur de l'IA chargée et a les liens Accueil, Données et Affiner.
+- **Moins de répétitions** : top-p (0,9) et légère pénalité de répétition (1,1).
+- **Cache KV** : environ 3 fois plus rapide sur processeur, pas de gain mesurable sur carte graphique pour les tailles de modèles actuelles.
+- Le texte supprimé se dissout en brume de particules ; une réponse régénérée s'efface en fondu.
+- Retirés : le bouton « Effets », et le réglage « Thème clair », qui n'avait aucun effet.
+- `/api/status` renvoie aussi la température du GPU (`temp`).
+
+### ✨ Carte des mots
+
+- **Refaite en plein écran** (`ui/mots/`) : chaque mot entier que ton IA connaît est un point lumineux, placé près des mots qu'elle trouve proches.
+- Zoom, déplacement, recherche, groupes en six couleurs, filtres par famille et par fréquence, liens entre les mots et fiche pour chaque mot.
+- Elle s'ouvre depuis chaque IA, marche pour les modèles affinés et n'a pas besoin d'Internet. Elle remplace l'ancien nuage de points ; l'entraînement n'écrit plus `embeddings.json`.
+
+### 🧰 Ligne de commande `wishai`
+
+- **Une seule commande pour tout** : `wishai` seul montre l'essentiel, puis `list | check | train | resume | sft | chat | status | stop | rename | delete | bench | data | download | help`.
+- `wishai data` liste et cherche les sources, `download` les télécharge, et `train --size/--data` choisit la taille et les textes.
+- `--json` et des codes de sortie fixes pour les scripts et les IA. Les erreurs et le statut sont plus clairs.
+
+### 🔒 Sécurité
+
+- **Serveurs locaux durcis** (`src/core/web_security.py`) : ils restent sur localhost et refusent toute requête dont le `Host` ou l'`Origin` n'est pas local (CSRF / DNS rebinding). Une page servie par un autre serveur du même ordinateur ne peut pas non plus piloter WishAI (`Origin` doit avoir le même port que `Host`).
+- **Accès limité** : plus d'`Access-Control-Allow-Origin: *`, une liste blanche de fichiers (jamais `system/`, les tokens, les sources ou les checkpoints), des requêtes limitées à 1 Mo, et les en-têtes `nosniff` / `X-Frame-Options` / `Referrer-Policy`. `./wish visual` passe par `dashboard.py` au lieu de `python -m http.server`.
+- **Entrées vérifiées** : noms de modèles, chemins et ids de datasets validés (traversée de chemin de `/api/load` et injection d'arguments du téléchargeur corrigées).
+- **Chargement sûr des checkpoints** : tout `.pt` est chargé avec `weights_only=True` via `src/core/safe_load.py` ; un checkpoint malveillant ne peut plus exécuter de code. Les anciens qui exigent le mode non sûr peuvent l'activer avec `WISHAI_UNSAFE_LOAD=1`.
+- **XSS corrigées** dans la bibliothèque, le journal et les paramètres du tableau de bord, et l'infobulle du visualiseur (texte externe échappé, liens validés, `rel="noopener noreferrer"`).
+- **Pages plus strictes** : une Content-Security-Policy bloque tout script écrit dans une page et limite les connexions à ce serveur, Hugging Face et GitHub. Tout ordre envoyé aux serveurs doit être en JSON.
+- **Dépendances** : `datasets` 5.0.1 ou plus récent (les versions d'avant pouvaient lire des fichiers hors du jeu téléchargé). L'installateur utilise des versions fixes.
+- **`SECURITY.md`** : comment signaler une faille en privé.
+- L'installation optionnelle de Julia et la création d'un environnement virtuel demandent maintenant une confirmation explicite (en mode non interactif, la réponse est « non »).
+
+### 🐛 Corrigé
+
+**Entraînement**
+
+- **La reprise automatique après un arrêt critique ne marchait jamais** : `go.py` lisait `control.json` une seule fois, avant que le moniteur ait pu écrire `reprendre`. L'entraînement se termine maintenant avec le code 3, le lanceur attend (`src/core/reprise.py`), puis relance avec `--resume` (8 relances max). Même logique dans `quick.py`, qui repart de zéro.
+- **Les niveaux de protection étaient ignorés** : le niveau est maintenant choisi selon la RAM totale, ou forcé avec `WISHAI_PROTECTION` / `system/protection.json`. Un dépassement de VRAM déclenche un vrai arrêt critique, et la protection est revérifiée toutes les ≥ 5 s.
+- **Calcul plus fiable** : un seul pas d'entraînement partagé (accumulation de gradients, `clip_grad_norm_`, garde NaN/inf, arrêt sur divergence après 20 pas invalides) ; découpage train/validation stable quand on ajoute des données ; encodage BPE par morceaux avec avertissement pour les caractères inconnus.
+- **Sauvegardes plus fiables** : écriture atomique des checkpoints ; checkpoints corrompus renommés `.corrompu` au lieu de planter ; meilleur modèle sauvegardé dans tous les modes et restauré à la fin s'il est meilleur. Les entraînements chronométrés planifient 90 % de la durée demandée, avec une échéance stricte.
+- **Suivi en direct** : l'avancement, la vitesse et les pauses ne s'actualisaient qu'à chaque test. Un arrêt de sécurité est présenté comme une pause avec ce qu'il faut faire, et le temps restant ne commence plus à « 1s ».
+- Le tableau de bord restait à 0 % pour les modèles affinés ; une pause mémoire s'affichait comme un entraînement bloqué.
+- « Arrêter » faisait perdre l'IA en cours de création et laissait jusqu'à 250 Mo de fichiers cachés. Elle est maintenant enregistrée d'abord ; s'il n'y a encore rien à enregistrer, les restes vont à la Corbeille.
+- Un arrêt demandé pendant le chargement d'un affinage était ignoré ; après une fermeture en plein démarrage, l'ouverture suivante affichait « Préparation des données » alors que rien ne tournait.
+- `go.py` / `quick.py` arrêtent maintenant le tableau de bord et le moniteur qu'ils ont lancés (plus de processus orphelins).
+
+**Chat**
+
+- Quand plusieurs IA sont demandées de suite, c'est bien la dernière qui est chargée.
+- Avec deux tableaux de bord ouverts, les liens du chat ramènent à celui qui l'a ouvert.
+- Le chat pouvait rester bloqué sur « Préparation… » ou s'ouvrir à moitié chargé (« Aucun modèle chargé »). Ses erreurs disent maintenant ce qui s'est passé et quoi faire.
+- Plantage du serveur quand le client se déconnecte en plein flux ; différence d'espaces entre le chat et la tokenisation d'entraînement.
+
+**Bibliothèque et installation**
+
+- La plupart des sources se téléchargent enfin (elles étaient refusées), y compris celles qui ne sont ni en français ni en anglais.
+- Une deuxième source ne fait plus planter la combinaison, la page affiche le vrai résultat, et ton `data/data.txt` n'est plus écrasé.
+- La bibliothèque affichait toujours « Serveur Python non actif », même quand le serveur tournait ; ses liens avec le tableau de bord étaient cassés.
+- `require.py` : dépendance de l'export ONNX (`onnxscript`) ajoutée ; build PyTorch CUDA choisi automatiquement (repli CPU, override `WISHAI_TORCH_INDEX`) ; plus de téléchargement de `torchvision` / `torchaudio`.
+- Mauvais chemin de `session.json` ; `import sys` manquant dans `scripts/Config/utils.py`.
+
+### 📦 Licence, dépôt et outils
+
+- **Nouvelle licence : Apache 2.0**, qui remplace l'ancienne licence WishAI. WishAI peut maintenant être utilisé, modifié, partagé et vendu selon les termes du fichier `LICENSE`. Un fichier `NOTICE` a été ajouté.
+- **Dépôt déplacé** vers `github.com/DevLiamDb/WishAi` (URL de clone mise à jour dans les deux README).
+- **Fichiers réorganisés** : toutes les pages dans `ui/` (l'accueil est `ui/index.html`), le moteur Python dans `src/` (affinage compris), les jeux d'exemples dans `exemples/`, la documentation dans `docs/` (français dans `docs/fr/`). Les anciennes adresses `/index.html` et `/dashboard.html` y redirigent.
+- **Export ONNX/GGUF fiabilisé** (`scripts/export.py`) : architecture lue directement depuis `modele.pt` (repli sur `log_active.json`), métadonnées du tokenizer BPE (`tokenizer.ggml.*`) dans les fichiers `.gguf`, nom de modèle validé.
+- **Tests** : 169 tests dans `tests/`, sur processeur et sans téléchargement (`python -m unittest discover -s tests`), lancés par GitHub Actions à chaque push et pull request.
+- **Releases automatiques** : un tag `v*` lance les tests, construit et essaie l'installateur, puis prépare un brouillon de version avec son SHA256 et sa preuve d'origine.
+- **README refaits**, en français et en anglais : nouvelle bannière, aperçu du trailer, captures de l'application actuelle et chiffres à jour.
+- **Guide de la ligne de commande** : [`docs/fr/CLI.md`](CLI.md), avec chaque commande, option et code de sortie.
+
+---
+
+## [1.5.3] - 2026-08-11
+
+Refactor interne, durcissement sécurité, et corrections de la bibliothèque de datasets.
+
+### 📚 Bibliothèque de datasets
+
+- **Téléchargements HuggingFace "raw" réparés** : `--is_raw_hf` n'était jamais reconnu comme argument dans `telecharger.py`, ce qui cassait silencieusement 99 des 135 sources curées (73 % de la bibliothèque), indépendamment de la validité du dataset HuggingFace visé. `telecharger.py` devine désormais automatiquement la config HF, le split et le champ texte à partir du `raw_id` — ces sources refonctionnent.
+- **Retrait de 26 sources non fonctionnelles** : 18 identifiants HuggingFace morts (confirmés par recherche — renommés, supprimés ou jamais valides) et 8 datasets "gated" (nécessitent un compte HF + acceptation de licence) retirés de `datasets.json`, `library.html` et `DATASETS.md` (EN+FR). La bibliothèque passe de 135 à 109 sources — toutes vérifiées comme existantes et accessibles sans étape manuelle supplémentaire.
+
+### ♻️ Modifié
+
+- **`nanogpt_bpe.py` découpé dans `src/core/`** : le script d'entraînement (1758 lignes) est désormais un orchestrateur d'environ 640 lignes qui délègue à cinq modules dédiés — `presets.py` (presets matériels + détection du PC), `protection_runtime.py` (surveillance RAM/VRAM/température), `config_wizard.py` (assistant de configuration interactif), `data_pipeline.py` (tokenizer + encodage BPE + cache) et `checkpoints.py` (reprise, fine-tuning, sauvegarde).
+- **Documentation** : `README.md` / `CONTRIBUTING.md` / `DATASETS.md` (et versions françaises) mis à jour pour refléter la nouvelle structure `src/core/` et la bibliothèque à 109 sources.
+
+### 🔒 Sécurité
+
+- **`torch.load()` durci** : chaque chargement de checkpoint/modèle (7 emplacements) tente désormais `weights_only=True` avant de retomber sur `weights_only=False` uniquement en cas d'échec — réduit le risque d'exécution de code arbitraire via un fichier `.pt` malveillant, sans casser les checkpoints existants.
+- **Suppression de `shell=True`** dans `require.py` et de **`os.system()`** dans `monitor.py`, remplacés par des appels `subprocess` directs.
+
+### 🧹 Nettoyé
+
+- Suppression du dossier `tests/` vide.
+- Dédoublonnage de lignes répétées dans `.gitignore`.
+- Le projet est désormais suivi par git (premier commit).
+
+---
+
+## [1.5.2] - 2026-06-25
+
+Mise à jour majeure améliorant la fiabilité de l'entraînement, les logs, et la structure interne.
+
+### ✨ Ajouté
+
+- **Système de reprise d'entraînement (Recovery)** : L'IA sauvegarde maintenant son état avec robustesse, permettant de reprendre un entraînement exactement là où il s'est arrêté (utile en cas de crash, d'interruption volontaire ou d'erreur humaine).
+- **Logs avancés et système temporaire** : Création d'un sous-dossier `TEMP/` dédié avec horodatage précis (date exacte, heures, secondes) pour un historique granulaire des entraînements sans polluer le dossier principal.
+- **Enrichissement de `log_active.json`** : Ajout d'informations système cruciales en temps réel :
+  - Le statut d'activation d'AMP (Automatic Mixed Precision) et de `torch.compile()`.
+  - Le nombre réel de paramètres du modèle.
+  - Le statut d'encodage BPE et Tokenisation, incluant le pourcentage de téléchargement des données et les dossiers/fichiers spécifiques utilisés.
+
+### ♻️ Modifié
+
+- **Détection dynamique** : Amélioration de la détection du modèle en cours pour le dashboard (ne dépend plus aveuglément de `active.json`).
+- **Expérience Utilisateur (UX) du nuage de mots** : Le nuage de 4 000 tokens a été aplati de force en 2D strict (axe Z fixé à 0) et la rotation 3D a été désactivée, rendant l'interface beaucoup plus lisible.
+- **Architecture de configuration modulaire** : `scripts/config.py` a été refactorisé. Au lieu d'avoir tout dans un seul fichier géant, le code est désormais proprement séparé dans un dossier `scripts/Config/` (`donnees.py`, `modeles.py`, `systeme.py`, `utilitaires.py`).
+- **Optimisation de l'exportation ONNX/GGUF** : L'export des modèles se fait désormais de manière plus propre, directement dans le répertoire de chaque modèle (`model/<nom_du_modele>/`) avec l'ajout automatique du fichier `tokenizer.json`, au lieu de tout copier de force sur le Bureau.
+
+### 🐛 Corrigé
+
+- **Bug de "Shadowing" (`token.py`)** : Le script `scripts/token.py` créait un conflit avec les paquets Python standards, ce qui réinitialisait inopinément le tokenizer lors de l'exportation. Il a été renommé en `scripts/reset_token.py`.
+- **Crash au chargement pour l'exportation** : `export.py` a été modifié pour gérer le chargement correct des modèles à partir des checkpoints d'entraînement (dictionnaires de poids + `log_active.json` pour la configuration) au lieu de supposer que l'objet PyTorch complet était sauvegardé, évitant ainsi le crash `AttributeError: 'dict' object has no attribute 'eval'`.
+
+---
+
+## [1.5.1] - 2026-06-25
+
+### ✨ Ajouté
+
+- **Moteur analytique Julia — Prédictions avancées de convergence**
+  - **`src/estimations.jl`** — nouveau processus Julia tournant en arrière-plan aux côtés du script Python d'entraînement. Effectue deux analyses que Python ne peut pas faire efficacement :
+    - **Risque d'overfitting Chinchilla** — calcule le ratio paramètres/tokens et classe le risque.
+    - **Prédiction de plateau par courbe exponentielle** — ajuste une courbe pour estimer la perte asymptotique.
+  - **IPC par fichiers** — Julia lit `model/{nom}/log_active.json` et produit `model/{nom}/insights.json`.
+  - **Installation automatique de Julia** — `src/require.py` appelle `check_and_install_julia()` au démarrage.
+  - **Dégradation gracieuse** — si Julia est absent, passe le processus sans planter.
+- **Sauvegarde du meilleur modèle** : `nanogpt_bpe.py` sauvegarde désormais `best_model.pt` chaque fois que `val_loss` atteint un nouveau record absolu.
+- **Tests** : **`tests/test_all.py`** — suite de tests automatisés couvrant toutes les fonctionnalités de la v1.5.1.
+
+### ♻️ Modifié
+
+- **Learning Rate adaptatif (Cosine Decay)**
+  - **`get_lr(iteration)`** dans `nanogpt_bpe.py` — remplace le taux d'apprentissage fixe par un planning en deux phases (Warmup puis Cosine decay).
+  - Le LR courant est enregistré dans `log_active.json`.
+- **Dashboard — Intégration des métriques Julia**
+  - **Carte Learning Rate** — nouvelle carte dans la rangée des métriques principales.
+  - **Prédiction de plateau (Julia)** — la cellule "Plateau estimé" affiche maintenant le résultat du fit exponentiel de Julia.
+  - **Cellule Overfitting Chinchilla** — nouvelle cellule affichant le niveau de risque.
+
+---
+
+## [1.5.0] - 2026-06-24
+
+### ✨ Ajouté
+
+- **Bot de téléchargement — vraies tailles et sources personnalisées**
+  - **Vraies tailles de datasets HuggingFace** — `obtenir_taille_hf()` interroge l'API HuggingFace.
+  - **Affichage des tailles dans le menu** — chaque source affiche maintenant la taille max et typique.
+  - **Sources personnalisées** (`src/custom_sources.json`) — ajout de ses propres datasets sans toucher au code.
+  - **Filtre de langue sur les datasets HuggingFace** — champ `langue_cible` ajouté.
+  - **Sélection de langue obligatoire** — refuse désormais une entrée vide.
+  - **Intégration de `langdetect`** — bibliothèque optionnelle importée au démarrage.
+- **Rechargement à chaud et checkpoints pendant l'entraînement**
+  - **Hot-reload** — après téléchargement d'une nouvelle source, l'entraînement la prend en compte à chaud via `reload_requested.flag`.
+  - **Sauvegarde des checkpoints pendant l'entraînement** — les checkpoints sont sauvegardés toutes les `checkpoint_interval` étapes.
+
+### ♻️ Modifié
+
+- **Système de manifeste — 50% d'espace disque économisé**
+  - **`data/{langue}/manifest.json`** remplace la copie dans `data.txt`, lu en streaming.
+  - **`telecharger.py`** — écrit le manifeste sans copier aucun fichier.
+  - **`tokenizer.py`** et **`nanogpt_bpe.py`** modifiés pour lire via le manifeste.
+
+---
+
+## [1.4.0] - 2026-06-24
+
+### ✨ Ajouté
+
+- **Bot automatique & téléchargement**
+  - **Bot automatique** (`[a]` dans la bibliothèque) — système de téléchargement intelligent (Preset ou Personnalisé).
+  - **Retry HuggingFace** — jusqu'à 4 tentatives en cas de connexion coupée.
+- **Logs & auto-réparation**
+  - **`src/bot_logger.py`** — système de logs structuré pour le bot.
+  - **Auto-réparation** — désinstalle et réinstalle automatiquement via pip les dépendances corrompues.
+  - **`tests/test_sources.py`** — vérifie la rapidité et la validité des sources HF.
+- **Nouvelles commandes**
+  - `./wish token`, `./wish repair`, `./wish logs`, `./wish chat --terminal`
+
+### ♻️ Modifié
+
+- **Tokenizer** : **Taille d'échantillon dynamique** — utilise 15 % du fichier (min 5 Mo, max 50 Mo) au lieu de 5 Mo fixes.
+
+### 🐛 Corrigé
+
+- **Menu bibliothèque** : une entrée vide ou invalide ne quitte plus le programme.
+
+---
+
+## [1.3.3] - 2026-06-24
+
+### ✨ Ajouté
+
+- **Système de raccourcis (`wish.bat`)** — point d'entrée unique (`go`, `chat`, `quick`, `config`, `serve`, `visual`).
+- **Désinstallation des dépendances** : nouvelle option `[16]` dans `config.py`.
+
+---
+
+## [1.3.2] - 2026-06-24
+
+### ♻️ Modifié
+
+- **Structure du projet**
+  - Racine nettoyée (8 fichiers restants).
+  - Scripts de lancement dans `scripts/`.
+  - Documentation dans `docs/`.
+  - Interface web dans `web/`.
+  - Fichiers système (`session.json`, etc.) dans `system/`.
+
+---
+
+## [1.3.1] - 2026-06-23
+
+### ♻️ Modifié
+
+- **Améliorations du visualiseur d'embeddings**
+  - Couleurs plates (suppression des effets néon/glow).
+  - Labels affichés uniquement au survol.
+  - Système de filtres intelligent (Mots, Chiffres, Spéciaux, etc.).
+  - Tokens fin-de-mot (`</w>`) réduits visuellement.
+
+---
+
+## [1.3.0] - 2026-06-23
+
+### ✨ Ajouté
+
+- **Historique IndexedDB** dans l'interface de chat.
+
+### ♻️ Modifié
+
+- **Interface de chat — refonte complète**
+  - Suppression de la topbar, input pill arrondi.
+  - Sélecteur de modèle intégré, panneau d'options fluide.
+  - Sidebar flottante pour l'historique avec effet glassmorphism.
+  - Glow violet en fond d'écran.
+  - Bulles de chat améliorées (animations, bouton copier, vitesse).
+  - Bouton **↺ Régénérer** pour relancer la génération.
+  - Chargement automatique au changement de modèle (cache côté client).
+
+### 🐛 Corrigé
+
+- **Mismatch d'architecture dans `chat_server.py`** : correction de l'import pour supporter l'architecture RoPE/SwiGLU.
+- **Espaces manquants** : ajout de `decode_token(id)` pour éviter les `strip()` intempestifs sur `</w>`.
+- **`KeyError: 'hyperparams'`** : rétrocompatibilité des anciens checkpoints.
+
+---
+
+## [1.2.0] - 2026-06-21
+
+### ✨ Ajouté
+
+- **Dashboard — UI complète**
+  - Écran idle animé avec redirection auto.
+  - Bannière de fin d'entraînement.
+  - 4 sections dépliables (Tendances, Performance, Analyse, Journal).
+  - Affichage du dernier texte généré et tableau hyperparamètres.
+  - Suivi de session en temps réel.
+- **`quick.py`** — mode rapide zéro config.
+- **Interface de chat** web et script serveur `serve.py`.
+- Boucle de reprise automatique phase 3 dans `go.py`.
+
+### 🐛 Corrigé
+
+- Code dupliqué dans `library.html`.
+- Import manquant dans `telecharger.py`.
+
+### 📄 Documentation
+
+- Menu `config.py` documenté dans le README.
+
+---
+
+## [1.1.0] - 2026-06-21
+
+### ♻️ Modifié
+
+- **Architecture modernisée** : passage de GPT-2 (2019) à LLaMA/Mistral (2024).
+  - RMSNorm, RoPE, SwiGLU, sans biais (`bias=False`).
+
+### ⚡ Amélioré
+
+- Port monitor dynamique (`monitor_port.json`).
+- Avertissement virtualenv.
+- **Dashboard SSE** : passage en Server-Sent Events au lieu du polling setInterval.
+- Comparaison multi-modèles dans le dashboard.
+- Filtrage qualité robuste pour Common Crawl.
+
+### 🐛 Corrigé
+
+- Protection contre le plantage si `data.txt` est vide.
+
+### 📄 Documentation
+
+- **`CONTRIBUTING.md`** créé.
+
+---
+
+## [1.0.0] - 2026-06-21
+
+Première version stable. Passe en revue du code, correction des bugs et ajout d'un filet de sécurité (tests).
+
+### ✨ Ajouté
+
+- **Support Apple Silicon (MPS)**.
+- **Précision mixte (AMP)** (autocast bf16/fp16).
+- **`torch.compile`** sur Linux+CUDA.
+- **Smoke tests** sans dépendances externes.
+
+### ♻️ Modifié
+
+- Modèle extrait dans `src/model.py`.
+
+### 🐛 Corrigé
+
+- Ligne parasite `shu` dans `nanogpt_bpe.py`.
+- Erreur `NameError` sur `supprimer_donnees()`.
+- Tokenizer non réentraîné silencieusement (ajout de la signature du dataset).
+- Écriture de `control.json` rendue atomique.
+- Clignotement du dashboard au démarrage.
+
+### 🧹 Nettoyé
+
+- Imports inutilisés et variables mortes retirés.
+- Nettoyage des f-strings inutiles.
+
+### 🗑️ Retiré
+
+- `btn_dashboard.py` (bouton flottant).
+
+### 📄 Documentation
+
+- Mise à jour des README.

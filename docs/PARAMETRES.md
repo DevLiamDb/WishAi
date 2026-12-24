@@ -1,6 +1,6 @@
 <div align="right">
 
-🇬🇧 English | [🇫🇷 Français](FR/PARAMETRES.md)
+🇬🇧 English | [🇫🇷 Français](fr/PARAMETRES.md)
 
 </div>
 
