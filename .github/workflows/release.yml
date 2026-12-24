@@ -1,0 +1,98 @@
+# Prépare une version : pousse un tag « v1.6.0 », relis le brouillon dans Releases, puis publie-le.
+# Lancé à la main (Actions, Run workflow), il construit l'installateur sans créer de version.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  UV_VERSION: 0.13.8
+  UV_SHA256: 529e78a9cec6cd7e3e014f7ecd8bda0c113969d4ed0f2efeedb85c30943325b8
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  installateur:
+    needs: tests
+    runs-on: windows-2022        # cette image contient NSIS et Rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Vérifier la version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: python installateur/construire.py --verifier "$GITHUB_REF_NAME"
+
+      - name: Compiler l'application
+        working-directory: app
+        run: cargo build --release --locked
+
+      - name: Récupérer uv
+        shell: bash
+        run: |
+          curl -fsSLo uv.zip "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-x86_64-pc-windows-msvc.zip"
+          echo "$UV_SHA256  uv.zip" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/uv" && unzip -q uv.zip -d "$RUNNER_TEMP/uv" && rm uv.zip
+
+      - name: Construire l'installateur
+        env:
+          PYTHONUTF8: "1"
+        shell: bash
+        run: |
+          python installateur/construire.py --uv "$RUNNER_TEMP/uv/uv.exe"
+          python installateur/construire.py --notes dist/notes.md
+
+      - name: Essayer l'installateur
+        env:
+          UV_TORCH_BACKEND: cpu
+        shell: pwsh
+        run: |
+          $dossier = "$env:RUNNER_TEMP\Essai WishAI"
+          $setup = (Get-Item dist\WishAI-Setup-*.exe).FullName
+          $p = Start-Process $setup -ArgumentList "/S /LANGUE=en /D=$dossier" -Wait -PassThru
+          if ($p.ExitCode) { throw "L'installation a échoué (code $($p.ExitCode))" }
+          & "$dossier\wishai.bat" list
+          if ($LASTEXITCODE) { throw "WishAI installé ne répond pas" }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installateur
+          path: |
+            dist/WishAI-Setup-*
+            dist/notes.md
+          if-no-files-found: error
+
+  brouillon:
+    if: github.ref_type == 'tag'
+    needs: installateur
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write            # créer la version
+      id-token: write            # signer l'attestation de provenance
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installateur
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: WishAI-Setup-*.exe
+
+      - name: Créer le brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" WishAI-Setup-* --repo "$GITHUB_REPOSITORY" \
+            --draft --verify-tag --title "WishAI ${GITHUB_REF_NAME#v}" --notes-file notes.md

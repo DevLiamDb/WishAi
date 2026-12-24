@@ -39,15 +39,15 @@
   }).map(([editeur, nom]) => [editeur, nom + '.webp']).concat([['code-search-net', 'code-search-net.svg']]));
 
   // Ce que l'IA apprend concrètement avec ce genre de textes
-  const APPRENTISSAGE = {
-    'Encyclopédie': 'des phrases bien construites et des faits présentés calmement.', 'Web': 'la langue de tous les jours, sur tous les sujets, avec ses défauts.',
-    'Littérature': 'un style soigné, des récits et un vocabulaire riche.', 'Programmation': 'à écrire du code et à reconnaître sa structure.',
-    'Forum': 'le ton des discussions entre internautes.', 'Science': 'le vocabulaire et la façon d’expliquer des textes scientifiques.',
-    'Médecine': 'le vocabulaire médical. Elle ne devient pas fiable pour soigner.', 'Instructions': 'à répondre à une demande. Utile surtout après un premier entraînement.',
-    'Dialogues': 'à tenir une conversation, réplique après réplique.', 'Traduction': 'des phrases dans plusieurs langues.',
-    'Éducation': 'des explications claires, comme dans un cours.', 'Philosophie': 'des raisonnements longs et abstraits.',
-    'Actualités': 'le style des articles de presse.', 'Mathématiques': 'des énoncés et des raisonnements chiffrés.',
-  };
+  const APPRENTISSAGE = Object.fromEntries(Object.entries({
+    'Encyclopédie': tr('des phrases bien construites et des faits présentés calmement.'), 'Web': tr('la langue de tous les jours, sur tous les sujets, avec ses défauts.'),
+    'Littérature': tr('un style soigné, des récits et un vocabulaire riche.'), 'Programmation': tr('à écrire du code et à reconnaître sa structure.'),
+    'Forum': tr('le ton des discussions entre internautes.'), 'Science': tr('le vocabulaire et la façon d’expliquer des textes scientifiques.'),
+    'Médecine': tr('le vocabulaire médical. Elle ne devient pas fiable pour soigner.'), 'Instructions': tr('à répondre à une demande. Utile surtout après un premier entraînement.'),
+    'Dialogues': tr('à tenir une conversation, réplique après réplique.'), 'Traduction': tr('des phrases dans plusieurs langues.'),
+    'Éducation': tr('des explications claires, comme dans un cours.'), 'Philosophie': tr('des raisonnements longs et abstraits.'),
+    'Actualités': tr('le style des articles de presse.'), 'Mathématiques': tr('des énoncés et des raisonnements chiffrés.'),
+  }).map(([domaine, texte]) => [tr(domaine), texte]));
 
   // ── Les cartes : le logo devant, les explications au dos ──
   const retournees = new Set();
@@ -111,29 +111,29 @@
     return s.max_mo || null;
   }
 
-  const enGo = mo => mo >= 1e6 ? `${fr(Math.round(mo / 1e5) / 10)} To` : mo >= 1000 ? `${fr(Math.round(mo / 100) / 10)} Go` : `${fr(mo)} Mo`;
+  const enGo = mo => mo >= 1e6 ? tr`${fr(Math.round(mo / 1e5) / 10)} To` : mo >= 1000 ? tr`${fr(Math.round(mo / 100) / 10)} Go` : tr`${fr(mo)} Mo`;
   // Environ 6 caractères par mot, espace comprise
-  const enMots = mo => mo >= 6000 ? `${fr(Math.round(mo / 600) / 10)} milliard${mo >= 12000 ? 's' : ''} de mots` : mo >= 6 ? `${fr(Math.round(mo / 6))} millions de mots` : `${fr(Math.round(mo / 6 * 1000))} 000 mots`;
+  const enMots = mo => mo >= 6000 ? (mo >= 12000 ? tr`${fr(Math.round(mo / 600) / 10)} milliards de mots` : tr`${fr(Math.round(mo / 600) / 10)} milliard de mots`) : mo >= 6 ? tr`${fr(Math.round(mo / 6))} millions de mots` : tr`${fr(Math.round(mo / 6 * 1000) * 1000)} mots`;
 
   // Affiche le maximum au dos de la carte et prépare « Tout télécharger »
   async function completer(d, ligne, tout, champ) {
-    ligne.textContent = 'Maximum : recherche…';
+    ligne.textContent = tr('Maximum : recherche…');
     const mo = await maximum(d);
-    if (!mo) { ligne.textContent = 'Maximum inconnu pour ce jeu.'; return; }
+    if (!mo) { ligne.textContent = tr('Maximum inconnu pour ce jeu.'); return; }
     const pris = Math.min(mo, TOUT_MAX);
     champ.max = pris;
-    ligne.textContent = `Maximum : environ ${enGo(mo)} · ${enMots(mo)}`;
+    ligne.textContent = tr`Maximum : environ ${enGo(mo)} · ${enMots(mo)}`;
     if (pris * 2 > infos.libre_mo) {       // la source, puis sa copie combinée
-      ligne.textContent += `. Trop gros pour ton disque (${enGo(infos.libre_mo)} libres).`;
+      ligne.textContent += tr`. Trop gros pour ton disque (${enGo(infos.libre_mo)} libres).`;
       return;
     }
-    if (mo > TOUT_MAX) ligne.textContent += ` (${enGo(TOUT_MAX)} par téléchargement au plus)`;
+    if (mo > TOUT_MAX) ligne.textContent += tr` (${enGo(TOUT_MAX)} par téléchargement au plus)`;
     let sur = false;
     tout.disabled = etats.get(d.id)?.etat === 'cours';
     tout.onclick = () => {
       if (!sur) {
-        sur = true; tout.textContent = `Confirmer ${enGo(pris)} ?`;
-        setTimeout(() => { sur = false; tout.textContent = 'Tout télécharger'; }, 4000);
+        sur = true; tout.textContent = tr`Confirmer ${enGo(pris)} ?`;
+        setTimeout(() => { sur = false; tout.textContent = tr('Tout télécharger'); }, 4000);
         return;
       }
       // un peu plus que l'estimation : le téléchargement s'arrête de lui-même à la fin du jeu
@@ -165,37 +165,37 @@
     const devant = el('button', { type: 'button', className: 'face devant' }, logo(d),
       el('b', { textContent: d.nom }),
       el('span', { className: 'meta', textContent: [d.langue, d.domaine].join(' · ') }),
-      el('span', { className: 'meta', textContent: editeur ? 'par ' + editeur : d.stat || '' }),
+      el('span', { className: 'meta', textContent: editeur ? tr`par ${editeur}` : d.stat || '' }),
       ...suivi());
-    devant.setAttribute('aria-label', `${d.nom} : voir la description`);
+    devant.setAttribute('aria-label', tr`${d.nom} : voir la description`);
 
     const retour = el('button', { type: 'button', className: 'fermer', textContent: '×' });
-    retour.setAttribute('aria-label', 'Retourner la carte');
+    retour.setAttribute('aria-label', tr('Retourner la carte'));
     let champ;
     const chiffre = (nom, valeur) => el('div', {}, el('dt', { textContent: nom }), el('dd', {}, valeur));
-    const chiffres = el('dl', { className: 'chiffres' }, chiffre('Langue', d.langue), chiffre('Domaine', d.domaine));
-    if (editeur) chiffres.append(chiffre('Éditeur', editeur));
+    const chiffres = el('dl', { className: 'chiffres' }, chiffre(tr('Langue'), d.langue), chiffre(tr('Domaine'), d.domaine));
+    if (editeur) chiffres.append(chiffre(tr('Éditeur'), editeur));
     if (d.telechargeable) {
       const mo = el('input', { type: 'number', min: 1, value: d.mo });
-      mo.setAttribute('aria-label', `Taille à télécharger pour ${d.nom}, en Mo`);
+      mo.setAttribute('aria-label', tr`Taille à télécharger pour ${d.nom}, en Mo`);
       mo.oninput = () => { d.mo = mo.value; };
       champ = mo;
-      chiffres.append(chiffre('À télécharger', el('label', { className: 'taille' }, mo, 'Mo')));
+      chiffres.append(chiffre(tr('À télécharger'), el('label', { className: 'taille' }, mo, tr('Mo'))));
     }
     const dos = el('div', { className: 'face dos' },
       el('div', { className: 'haut' }, el('h2', { textContent: d.nom }), retour),
       chiffres,
       el('p', { className: 'desc', textContent: d.desc }));
-    if (APPRENTISSAGE[d.domaine]) dos.append(el('p', { className: 'desc' }, el('b', { textContent: 'Ton IA y apprend : ' }), APPRENTISSAGE[d.domaine]));
+    if (APPRENTISSAGE[d.domaine]) dos.append(el('p', { className: 'desc' }, el('b', { textContent: tr('Ton IA y apprend : ') }), APPRENTISSAGE[d.domaine]));
     const licence = d.telechargeable && licenceDe(d);
-    const note = !licence ? ['jaune', d.bloquee || 'Projet à consulter, pas de téléchargement'] : [licence[1] === 'libre' ? 'vert' : 'jaune', CONDITIONS[licence[1]] + (d.protege ? ' · compte HuggingFace requis' : '')];
-    if (licence) chiffres.append(chiffre('Licence', licence[0].toUpperCase()));
+    const note = !licence ? ['jaune', d.bloquee || tr('Projet à consulter, pas de téléchargement')] : [licence[1] === 'libre' ? 'vert' : 'jaune', CONDITIONS[licence[1]] + (d.protege ? tr(' · compte HuggingFace requis') : '')];
+    if (licence) chiffres.append(chiffre(tr('Licence'), licence[0].toUpperCase()));
     dos.append(el('p', { className: `point ${note[0]}`, textContent: [note[1], d.stat].filter(Boolean).join(' · ') }), ...suivi());
     const pied = el('div', { className: 'pied' });
-    const limite = el('p', { className: 'meta' }), tout = el('button', { type: 'button', className: 'pill', disabled: true, textContent: 'Tout télécharger' });
+    const limite = el('p', { className: 'meta' }), tout = el('button', { type: 'button', className: 'pill', disabled: true, textContent: tr('Tout télécharger') });
     if (d.telechargeable) dos.append(limite);
-    if (d.telechargeable) pied.append(el('button', { type: 'button', className: 'pill vive', disabled: occupe, textContent: occupe ? 'En cours…' : 'Télécharger', onclick: () => telecharger(d) }), tout);
-    if (d.lien) pied.append(el('a', { className: 'pill', href: d.lien, target: '_blank', rel: 'noopener noreferrer', textContent: 'Voir' }));
+    if (d.telechargeable) pied.append(el('button', { type: 'button', className: 'pill vive', disabled: occupe, textContent: occupe ? tr('En cours…') : tr('Télécharger'), onclick: () => telecharger(d) }), tout);
+    if (d.lien) pied.append(el('a', { className: 'pill', href: d.lien, target: '_blank', rel: 'noopener noreferrer', textContent: tr('Voir') }));
     dos.append(pied);
 
     const boite = el('article', { className: 'carte' }, devant, dos);
@@ -223,17 +223,17 @@
 
   // Une source sans licence connue n'est pas proposée
   const licenceDe = d => d.lic || infos.licences[d.cle];
-  const CONDITIONS = { libre: 'Libre, en citant la source', partage: 'En citant la source, partage à l’identique', nc: 'Usage personnel seulement' };
+  const CONDITIONS = { libre: tr('Libre, en citant la source'), partage: tr('En citant la source, partage à l’identique'), nc: tr('Usage personnel seulement') };
 
   let tout = false;
-  const nomEditeur = d => NOMS[d.editeur] || d.editeur || 'Autre';
+  const nomEditeur = d => NOMS[d.editeur] || d.editeur || tr('Autre');
 
   function filtrer() {
     if (source !== 'sel') return resultats;
     const q = $('recherche').value.trim().toLowerCase(), langue = $('langue').value, domaine = $('domaine').value, editeur = $('editeur').value;
     const permise = d => licenceDe(d) && (usage === 'perso' || licenceDe(d)[1] !== 'nc');
     // « Tout » : sans aucun filtre ; les sources non permises restent consultables, sans téléchargement
-    if (tout) return selection.map(d => permise(d) ? d : d.bloquee ? { ...d, telechargeable: false } : { ...d, telechargeable: false, bloquee: licenceDe(d) ? 'Usage personnel seulement : pas de téléchargement' : 'Licence non vérifiée : consultation seulement' });
+    if (tout) return selection.map(d => permise(d) ? d : d.bloquee ? { ...d, telechargeable: false } : { ...d, telechargeable: false, bloquee: licenceDe(d) ? tr('Usage personnel seulement : pas de téléchargement') : tr('Licence non vérifiée : consultation seulement') });
     return selection.filter(d => permise(d) && (!editeur || nomEditeur(d) === editeur) && (!q || `${d.nom} ${d.desc}`.toLowerCase().includes(q)) && (!langue || d.langue === langue) && (!domaine || d.domaine === domaine));
   }
 
@@ -241,7 +241,7 @@
     const liste = filtrer();
     $('compte').textContent = liste.length ? pluriel(liste.length, 'résultat') : '';
     $('grille').replaceChildren(...(liste.length ? liste.slice(0, vus).map(carte)
-      : [el('p', { className: 'vide', textContent: vide || 'Aucun texte ne correspond.' })]));
+      : [el('p', { className: 'vide', textContent: vide || tr('Aucun texte ne correspond.') })]));
     $('encore').hidden = liste.length <= vus;
   }
 
@@ -256,15 +256,15 @@
       return (await r.json()).map(d => {
         const etiquette = debut => (d.tags || []).find(t => t.startsWith(debut))?.slice(debut.length);
         const code = etiquette('language:');
-        return { id: d.id, nom: d.id.split('/').pop(), editeur: d.id.includes('/') ? d.id.split('/')[0] : '', desc: d.description?.trim().slice(0, 240) || 'Jeu de textes sur HuggingFace.',
-          langue: code ? code.toUpperCase() : 'Plusieurs langues', domaine: etiquette('task_categories:')?.replace(/-/g, ' ') || 'Général',
-          stat: `${nombre(d.downloads)} téléchargements`, telechargeable: false, lien: 'https://huggingface.co/datasets/' + d.id };
+        return { id: d.id, nom: d.id.split('/').pop(), editeur: d.id.includes('/') ? d.id.split('/')[0] : '', desc: d.description?.trim().slice(0, 240) || tr('Jeu de textes sur HuggingFace.'),
+          langue: code ? code.toUpperCase() : tr('Plusieurs langues'), domaine: etiquette('task_categories:')?.replace(/-/g, ' ') || tr('Général'),
+          stat: tr`${nombre(d.downloads)} téléchargements`, telechargeable: false, lien: 'https://huggingface.co/datasets/' + d.id };
       });
     }
     const r = await fetch('https://api.github.com/search/repositories?q=' + encodeURIComponent(q + ' dataset') + '&sort=stars&per_page=30');
     if (!r.ok) throw new Error();
     return ((await r.json()).items || []).map(x => ({ id: x.full_name, nom: x.name, editeur: x.full_name.split('/')[0], desc: x.description || x.full_name,
-      langue: 'GitHub', domaine: x.language || 'Données', stat: `${nombre(x.stargazers_count)} étoiles`, telechargeable: false, lien: lienSur(x.html_url) }));
+      langue: 'GitHub', domaine: x.language || tr('Données'), stat: tr`${nombre(x.stargazers_count)} étoiles`, telechargeable: false, lien: lienSur(x.html_url) }));
   }
 
   async function chercher() {
@@ -272,26 +272,26 @@
     vus = PAR_PAGE;
     if (source === 'sel') return dessiner();
     resultats = [];
-    if (!q) return dessiner('Tape un mot pour chercher, par exemple « médecine » ou « dialogue ».');
-    dessiner('Recherche en cours…');
+    if (!q) return dessiner(tr('Tape un mot pour chercher, par exemple « médecine » ou « dialogue ».'));
+    dessiner(tr('Recherche en cours…'));
     try {
       const trouves = await enLigne(q);
       if (n !== demande) return;
       resultats = trouves;
       dessiner();
     } catch {
-      if (n === demande) dessiner('La recherche en ligne ne répond pas. Vérifie ta connexion et réessaie.');
+      if (n === demande) dessiner(tr('La recherche en ligne ne répond pas. Vérifie ta connexion et réessaie.'));
     }
   }
 
   // ── Téléchargement ──
   async function telecharger(d, voulu) {
     const noter = (etat, texte) => { etats.set(d.id, { etat, texte }); redessiner(d.id); };
-    noter('cours', 'Téléchargement et préparation des textes…');
+    noter('cours', tr('Téléchargement et préparation des textes…'));
     try {
       await api('/api/download', { usage, dataset_id: d.cle, mo: voulu || Math.max(1, parseInt(d.mo, 10) || 200), is_raw_hf: d.brut, lang: ['fr', 'en'].includes(d.code) ? d.code : 'multi' });
       await attendreFin(d.cle);
-      noter('ok', 'Téléchargé. Tu le retrouves dans « Mes textes ».');
+      noter('ok', tr('Téléchargé. Tu le retrouves dans « Mes textes ».'));
       mesTextes();
     } catch (e) { noter('echec', e.message); }
   }
@@ -306,29 +306,29 @@
       catch (e) { if (++ratees < 5) continue; throw e; }
       if (etat === 'running') continue;
       if (etat === 'done') return;
-      throw new Error('Échec : ' + String(etat || 'téléchargement perdu').replace(/^error:/, ''));
+      throw new Error(tr`Échec : ${String(etat || tr('téléchargement perdu')).replace(/^error:/, '')}`);
     }
   }
 
   // ── Mes textes ──
-  const genre = f => f.includes('/sources/') ? 'Source téléchargée' : f.endsWith('/data.txt') ? 'Textes combinés' : 'Ton fichier';
+  const genre = f => f.includes('/sources/') ? tr('Source téléchargée') : f.endsWith('/data.txt') ? tr('Textes combinés') : tr('Ton fichier');
 
   async function mesTextes() {
     try {
       const { fichiers } = await api('/api/app/texts');
-      $('total').textContent = `${pluriel(fichiers.length, 'fichier')} · ${fr(fichiers.reduce((s, f) => s + f.mo, 0))} Mo sur le disque`;
+      $('total').textContent = tr`${pluriel(fichiers.length, 'fichier')} · ${fr(fichiers.reduce((s, f) => s + f.mo, 0))} Mo sur le disque`;
       $('liste').replaceChildren(...(fichiers.length ? fichiers.map(ligne)
-        : [el('p', { className: 'vide', textContent: 'Tu n’as pas encore de textes. Télécharges-en depuis la bibliothèque.' })]));
+        : [el('p', { className: 'vide', textContent: tr('Tu n’as pas encore de textes. Télécharges-en depuis la bibliothèque.') })]));
     } catch (e) { $('total').textContent = e.message; }
   }
 
   function ligne(f) {
     let sur = false, retour;
-    const bouton = el('button', { type: 'button', className: 'pill', textContent: 'Supprimer' });
+    const bouton = el('button', { type: 'button', className: 'pill', textContent: tr('Supprimer') });
     bouton.onclick = async () => {
       if (!sur) {                          // deux clics : un fichier supprimé ne revient pas
-        sur = true; bouton.textContent = 'Supprimer pour de bon ?'; bouton.classList.add('danger');
-        retour = setTimeout(() => { sur = false; bouton.textContent = 'Supprimer'; bouton.classList.remove('danger'); }, 4000);
+        sur = true; bouton.textContent = tr('Supprimer pour de bon ?'); bouton.classList.add('danger');
+        retour = setTimeout(() => { sur = false; bouton.textContent = tr('Supprimer'); bouton.classList.remove('danger'); }, 4000);
         return;
       }
       clearTimeout(retour);
@@ -339,27 +339,27 @@
     };
     return el('div', { className: 'ligne' },
       el('div', {}, el('b', { textContent: f.fichier.replace(/^data\//, '') }), el('span', { className: 'meta', textContent: genre(f.fichier) })),
-      el('span', { className: 'poids', textContent: `${fr(f.mo)} Mo` }), bouton);
+      el('span', { className: 'poids', textContent: tr`${fr(f.mo)} Mo` }), bouton);
   }
 
   // ── Démarrage ──
   function options(select, titre, valeurs) {
-    select.replaceChildren(el('option', { value: '', textContent: titre }), ...[...new Set(valeurs)].sort((a, b) => a.localeCompare(b, 'fr')).map(v => el('option', { value: v, textContent: v })));
+    select.replaceChildren(el('option', { value: '', textContent: titre }), ...[...new Set(valeurs)].sort((a, b) => a.localeCompare(b, LOCALE)).map(v => el('option', { value: v, textContent: v })));
   }
 
-  segment($('usage'), [['perso', 'Usage personnel'], ['commercial', 'Commercial']], usage, u => {
+  segment($('usage'), [['perso', tr('Usage personnel')], ['commercial', tr('Commercial')]], usage, u => {
     usage = u;
     localStorage.setItem('wishai_usage', u);
     vus = PAR_PAGE;
     dessiner();
   });
-  segment($('onglets'), [['biblio', 'Bibliothèque'], ['textes', 'Mes textes']], 'biblio', vue => {
+  segment($('onglets'), [['biblio', tr('Bibliothèque')], ['textes', tr('Mes textes')]], 'biblio', vue => {
     $('vue-biblio').hidden = vue !== 'biblio';
     $('vue-textes').hidden = vue !== 'textes';
     $('message').textContent = '';
     if (vue === 'textes') mesTextes();
   });
-  segment($('sources'), [['sel', 'Catalogue'], ['hf', 'HuggingFace'], ['gh', 'GitHub']], 'sel', s => {
+  segment($('sources'), [['sel', tr('Catalogue')], ['hf', 'HuggingFace'], ['gh', 'GitHub']], 'sel', s => {
     source = s;
     $('langue').hidden = $('domaine').hidden = $('editeur').hidden = $('tout').hidden = $('usage').hidden = s !== 'sel';
     chercher();
@@ -378,38 +378,38 @@
   (async () => {
     try {
       const tout = await (await fetch('/src/datasets.json', { cache: 'no-store' })).json();
-      selection = tout.filter(d => d.curated !== false).map(d => ({ id: d.raw ? d.raw_id : d.id, cle: d.id, editeur: d.raw ? d.raw_id.split('/')[0] : SOURCE[d.id] || '', nom: d.nom, desc: d.desc || '', langue: d.lang,
-        domaine: d.domain, lien: d.raw ? 'https://huggingface.co/datasets/' + d.raw_id : null, mo: d.sval || 200, brut: !!d.raw, code: d.hf_lang, protege: !!d.gated, telechargeable: true }));
+      selection = tout.filter(d => d.curated !== false).map(d => ({ id: d.raw ? d.raw_id : d.id, cle: d.id, editeur: d.raw ? d.raw_id.split('/')[0] : SOURCE[d.id] || '', nom: tr(d.nom), desc: tr(d.desc || ''), langue: tr(d.lang),
+        domaine: tr(d.domain), lien: d.raw ? 'https://huggingface.co/datasets/' + d.raw_id : null, mo: d.sval || 200, brut: !!d.raw, code: d.hf_lang, protege: !!d.gated, telechargeable: true }));
     } catch {
-      return dessiner('Ouvre WishAI pour voir la bibliothèque.');
+      return dessiner(tr('Ouvre WishAI pour voir la bibliothèque.'));
     }
     try { infos = await api('/api/app/sources'); } catch (e) { return dessiner(e.message); }
     try {
-      const LANGUES = { fr: 'Français', en: 'Anglais', multi: 'Multilingue' };
+      const LANGUES = { fr: tr('Français'), en: tr('Anglais'), multi: tr('Multilingue') };
       const trouvees = await (await fetch('/src/catalogue.json', { cache: 'no-store' })).json();
       selection = selection.concat(trouvees.map(e => {
         const hf = !e.zenodo, classe = e.licence.split('-').includes('nc') ? 'nc' : /(-sa-|gfdl|odbl|sharing)/.test(e.licence) ? 'partage' : 'libre';
-        const bloquee = e.zenodo ? 'Sur Zenodo : à récupérer à la main' : e.douteux ? 'Droits douteux : consultation seulement' : '';
-        return { id: e.id, cle: e.id, editeur: hf ? e.id.split('/')[0] : 'Zenodo', nom: e.nom, desc: '', langue: LANGUES[e.lang], domaine: 'Non classé',
+        const bloquee = e.zenodo ? tr('Sur Zenodo : à récupérer à la main') : e.douteux ? tr('Droits douteux : consultation seulement') : '';
+        return { id: e.id, cle: e.id, editeur: hf ? e.id.split('/')[0] : 'Zenodo', nom: e.nom, desc: '', langue: LANGUES[e.lang], domaine: tr('Non classé'),
           lien: hf ? 'https://huggingface.co/datasets/' + e.id : 'https://zenodo.org/records/' + e.id.split(':')[1],
           mo: 200, brut: hf, code: e.lang, protege: !!e.compte, telechargeable: !bloquee, bloquee, lic: [e.licence, classe] };
       }));
     } catch { /* pas de catalogue : la sélection seule */ }
-    options($('langue'), 'Toutes les langues', selection.map(d => d.langue));
-    options($('domaine'), 'Tous les domaines', selection.map(d => d.domaine));
+    options($('langue'), tr('Toutes les langues'), selection.map(d => d.langue));
+    options($('domaine'), tr('Tous les domaines'), selection.map(d => d.domaine));
     // des milliers d'auteurs : on ne propose que la sélection et les plus présents
     const combien = new Map();
     for (const d of selection) combien.set(nomEditeur(d), (combien.get(nomEditeur(d)) || 0) + 1);
-    options($('editeur'), 'Toutes les sources', selection.filter(d => !d.lic || combien.get(nomEditeur(d)) >= 25).map(nomEditeur));
+    options($('editeur'), tr('Toutes les sources'), selection.filter(d => !d.lic || combien.get(nomEditeur(d)) >= 25).map(nomEditeur));
     dessiner();
     // Des téléchargements lancés avant d'arriver ici continuent : on les suit
     try {
       for (const [id, etat] of Object.entries(await api('/api/downloads'))) {
         const d = selection.find(x => x.cle === id);
         if (d && etat === 'running') {
-          etats.set(d.id, { etat: 'cours', texte: 'Téléchargement en cours…' });
+          etats.set(d.id, { etat: 'cours', texte: tr('Téléchargement en cours…') });
           redessiner(d.id);
-          attendreFin(id).then(() => etats.set(d.id, { etat: 'ok', texte: 'Téléchargé.' }), e => etats.set(d.id, { etat: 'echec', texte: e.message })).then(() => redessiner(d.id));
+          attendreFin(id).then(() => etats.set(d.id, { etat: 'ok', texte: tr('Téléchargé.') }), e => etats.set(d.id, { etat: 'echec', texte: e.message })).then(() => redessiner(d.id));
         }
       }
     } catch { /* la page reste utilisable */ }

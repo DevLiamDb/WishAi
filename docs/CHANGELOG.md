@@ -2,144 +2,151 @@
 
 All notable changes and improvements to WishAI.
 
-Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Times are US Eastern (ET).
+Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 [🇫🇷 Version française](fr/CHANGELOG.md)
 
 ---
 
-## [1.6.0] - 2026-12-23
+## [1.6.0] - 2026-12-24
 
-### 📁 Simpler to start and to browse
+🎬 **[WishAI trailer](../assets/video/English/trailer_wishai.mp4)** (1 min, 1080p, with music)
 
-- **One double-click to start** (Windows): `Lancer WishAI.bat` installs what is missing, then opens WishAI. Both READMEs begin with these three steps.
-- **Files reorganised**: all pages in `ui/`, the Python engine (fine-tuning included) in `src/`, example datasets in `exemples/`, documentation in `docs/` (French in `docs/fr/`). The old address `/index.html` redirects to the new page.
+### ⭐ Highlights
 
-### ⏯️ Resume, follow and keep the best
+- **WishAI is now a real Windows app**, with an installer in English and French that takes care of everything, Python included.
+- **Create, train and fine-tune your AIs without commands**, with pause, resume and a report at the end.
+- **The app speaks English and French**, chosen in the installer and on the home screen.
+- **Everything has been redesigned**: home, dashboard, chat, library and word map.
+- **A much larger text library**, with the licence of every source.
+- **Less repetitive answers**, about 3x faster on CPU.
+- **Safer and more open**: protected local servers and the Apache 2.0 license.
 
-- **Resume an interrupted training or fine-tuning**, from the home screen or with `wishai resume`.
-- **Fine-tuning is followed on the dashboard**, with its own figures and trial answers; it stops on its own, and the command line sends a notification.
-- **At the end, keep the best moment, the end, or both**; the state you do not pick is deleted, and the `best_model.pt` copy goes away once the AI is saved (about 80 MB less per AI).
-- **Detailed prompt by category** to have an AI write your examples.
-- LED progress bar; a regenerated chat answer now fades instead of dissolving; the "Effets" button is gone.
+### 🖥️ App and startup
 
-### 🎨 Look
-
-- New application icon; the "WishAI" titles lead back home; AIs without fine-tuning are labelled "Remplisseur".
-- The chat takes the colour of the loaded AI and links to Home, Data and Fine-tune. The "light theme" setting, which did nothing, is removed.
-
-### 🔒 Security and fixes
-
-- A page served by another server on the same computer can no longer drive WishAI (`Origin` must use the same port as `Host`).
-- **Fixed**: when several AIs were requested in a row, the last one is now the one loaded.
-- **Fixed**: with two dashboards open, the chat's links lead back to the one that opened it.
-
-### 🪟 Fine-tuning page and first AI
-
-- **Fine-tuning has its own page** (`ui/affiner/`): starting AI, examples (existing file, import or built-in editor), name, steps, live progress, stop and result. It replaces the small form on the home screen and the old `sft.html` page.
-- **Create an AI from the home screen**, with the name you want, even when you already have some. A welcome screen appears when there is none yet.
-- **Pick its colour** when you create or fine-tune an AI (six choices). The colour is kept when you rename it.
-- **The home light follows your AIs**: hover or open one and the background, the logo, the buttons and their glow take its colour. The fine-tuning and training screens do the same.
-- **Training goes on when you close the app**: the window and the chat are removed from memory, only an icon near the clock stays. Click it, or open WishAI again, to come back to the same training. A notification tells you when the AI is ready. "Arrêter et quitter" in the icon menu saves the AI first.
-- **A real report when training ends**: progress curve, best and worst moment, biggest leap, first and last texts. Open it for any AI from its card. "Discuter avec lui" and "L'affiner (SFT)" are right there.
-- **Choose size and texts for a new AI**: four sizes, any text file in `data/`. The training time is estimated for your PC and replaces the fixed 30 minutes.
-- **Simple and advanced modes** to create an AI: advanced lets you set layers, width, heads, context, batch, dropout, learning rate and number of reads.
-- **Library downloads fixed**: a second source no longer crashes the merge, the page shows the real result, and your `data/data.txt` is no longer overwritten.
-- **CLI**: `download`, `train --size/--data`, `help`, clearer errors and status. Downloading non fr/en library sources no longer fails with "lang invalide".
-- **CLI**: `wishai` alone (everything, important first) and `wishai data` (list and search sources).
-- **Catalogue**: the library also lists the text sources found by `src/chercher_sources.py` (declared licences, unverified).
-- **Filters**: filter by publisher, and an "All" button showing every entry unfiltered.
-- **Licences**: only sources with a known licence can be downloaded; non-commercial ones are offered for personal use only. Credits are written to `data/CREDITS.md`. Downloading most library entries now works (they were all rejected).
-- **Download everything**: each card shows the maximum size and word count, with a "download all" button. Card glows follow the logo colour.
-- **Publisher logos** on library cards, and cards restyled like the model panel.
-- **Cards that flip** in the library: tap one to read what it is and what your AI learns from it.
-- **Library redesigned**: same look as the app, live download state on each card, and a "My texts" tab to see and delete downloaded files.
-- **Pause button**, in the app and in the icon menu. The pause does not count in the 30 minutes.
-- **Fuller icon menu**: live progress, pause, stop, keep the PC awake; then report and chat once the AI is ready.
-- **Lighter app server**: about 35 MB of RAM instead of 480, because it no longer loads PyTorch.
-- **Word map** (`ui/mots/`) rebuilt as a full-screen page: every whole word your AI knows is a point of light, close to the words the AI finds similar. Zoom, drag, search, groups in six colours, filters by family and by how common a word is, links between words, and a card for each word. Opens from each AI, works for fine-tuned models and needs no Internet. It replaces the old point cloud; training no longer writes `embeddings.json`.
-- Home page is now `ui/index.html` (`/dashboard.html` still redirects to it).
+- **`WishAI-Setup` installer**: English or French, no administrator rights, Python and PyTorch included and matched to your graphics card. An update keeps your AIs and texts, and uninstalling asks before deleting them.
+- **New desktop app** (`app/`, Tauri 2, Windows): WishAI opens in its own window, no browser needed. Build with `cargo build --release` in `app/`; keep the executable inside the WishAI folder. It uses the Python installed with WishAI, otherwise the one on your PC.
+- **Without the installer**: `Lancer WishAI.bat` installs what is missing, then opens WishAI (Python required).
+- **Training goes on when you close the app**: the window and the chat are removed from memory, only an icon near the clock stays. Click it, or open WishAI again, to come back to the same training. A notification tells you when the AI is ready.
+- **English and French**: every page, the icon menu, the notifications and the error messages. The first launch follows the language of Windows, then **FR / EN** at the top of the home screen changes it. The translations (`src/langues/en.json`) are included and work offline. The `wishai` command stays in French.
+- **Icon menu**: live progress, pause, stop, keep the PC awake, then report and chat once the AI is ready. "Stop and quit" saves the AI first.
+- **Light server**: about 35 MB of RAM instead of 480, because it no longer loads PyTorch.
 - When WishAI is not running, the pages say so and reconnect on their own, instead of showing "Failed to fetch".
-- **Fixed**: the training dashboard stayed at 0 % for fine-tuned models; a memory pause was shown as a frozen training.
-- **Fixed**: in the app, "Stop" lost the AI being created and left up to 250 MB of hidden files. It now saves the AI first; if there is nothing to save yet, the leftovers go to the Recycle Bin.
-- **Fixed**: the training screen only moved at each test. Progress, speed and pauses now update live, a safety stop is shown as a pause with what to do, and the remaining time no longer starts at "1s".
-- **Fixed**: after closing the app during a start, the next launch showed "Preparing data" although nothing was running.
-- **Fixed**: a stop asked while a fine-tuning was still loading was ignored.
-- **Fixed**: the chat could open half loaded ("No model loaded", broken layout) while the AI was loading.
 
-### 🟪 Models as tiles
+### 🏠 Home and look
 
-- Home screen: one colored square per model, with appearance animations.
-- **SFT settings**: batch up to 16 depending on the graphics card, learning rate 1e-4, number of steps chosen from the number of examples; shuffled and complete validation.
-- New example file `english_basics.json` (250 simple questions and answers).
+- **All your AIs on the home screen**, each in a colored square: chat, fine-tune, rename (the folder and files follow) and delete (to the Recycle Bin). A welcome screen appears when there is none yet.
+- **One color per AI**, picked from eleven when you create or fine-tune it, and kept when you rename it. The background, the logo, the buttons and their glow follow it, and so do the training and fine-tuning screens.
+- **Dashboard rebuilt**: one main status, the metrics, an LED progress bar, and a report that explains the state of the model and what to do in plain questions and answers.
+- **One color rule**: green = all good, yellow = watch, orange = act soon, red = stop, blue = information.
+- **Animated AI states**: an atom while the model thinks, a network while it loads, and a thermometer when the GPU reaches 80 °C. Animations are gentler when the system asks for reduced motion.
+- New application icon and new font, Geist (SIL OFL), bundled and usable offline. The "WishAI" titles lead back home, and AIs without fine-tuning are labelled "Writer".
 
-### 💬 Chat answers
+### 🧠 Create and train
 
-- **Fewer repetitions**: the chat now uses top-p (0.9) and a light repetition penalty (1.1).
-- **KV cache** during generation: about 3x faster on CPU, no measurable gain on GPU for current model sizes.
+- **Create an AI from the home screen**, with the name, size (four choices) and texts you want (any file in `data/`). The training time is estimated for your PC and replaces the fixed 30 minutes.
+- **Simple and advanced modes**: advanced lets you set layers, width, heads, context, batch, dropout, learning rate and number of reads.
+- **Verdict before you start** (🟢 🟡 🔴): tells whether it fits your graphics card, in the app, the command line, `go.py` and fine-tuning.
+- **Pause and resume**: pause from the app or the icon (the pause does not count in the training time), and resume an interrupted training or fine-tuning from the home screen or with `wishai resume`.
+- **At the end, keep the best moment, the end, or both**; the state you do not pick is deleted, and the `best_model.pt` copy goes away once the AI is saved (about 80 MB less per AI).
+- **A real report**: progress curve, best and worst moment, biggest leap, first and last texts. Open it for any AI from its card, with "Discuter avec lui" and "L'affiner (SFT)" right there.
+- **Faster attention** (PyTorch SDPA): on a 10 M model (RTX 3050 Ti), about 13% more training steps per second and 14% less GPU memory.
+- Each model now keeps its own tokenizer.
+
+### 🎯 Fine-tuning (SFT)
+
+- **Teach an AI to answer**: question/answer files teach it to answer; plain text files fine-tune on the text only. It all happens in the `ui/affiner/` page, or with `./wish sft` (`src/sft_train.py`, `src/sft_pipeline.py`).
+- **A complete page**: starting AI, examples (existing file, import or built-in editor), name, steps, stop and result.
+- **Followed on the dashboard**, with its own figures and trial answers. Fine-tuning stops on its own, and the command line sends a notification.
+- **Detailed prompt by category** to have an AI write your examples.
+- **Two example files in English**: `english_basics.json` (250 simple questions and answers) and `histoires.json` (5,250 story requests with their answers).
+- **Automatic settings**: batch up to 16 depending on the graphics card, learning rate 1e-4 with cosine decay, number of steps chosen from the number of examples, shuffled and complete validation, best model restored at the end.
+- Technical format: special tokens (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), prompt-masked loss, gradient clipping. The web and terminal chats recognise these models and stop on `<|end|>`.
+
+### 📚 Text library
+
+- **Library redesigned**: publisher logos, live download state on each card, and a "My texts" tab to see and delete your files. Tap a card to flip it and read what your AI learns from it.
+- **More sources**: it also lists those found by `src/chercher_sources.py` (declared licences, unverified). Filter by publisher, or use the "All" button to see the whole library.
+- **Licences**: only sources with a known licence can be downloaded; non-commercial ones are offered for personal use only. Credits are written to `data/CREDITS.md`.
+- **Download everything**: each card shows the maximum size and word count, with a "download all" button.
+- **Papers with Code removed** (the service was shut down); the `/api/pwc` route is gone.
+
+### 💬 Chat
+
+- **Interface redesigned** (dark theme only): new message box, model menu, search window, collapsible sidebar and SVG icons. The chat takes the color of the loaded AI and links to Home, Data and Fine-tune.
+- **Fewer repetitions**: top-p (0.9) and a light repetition penalty (1.1).
+- **KV cache**: about 3x faster on CPU, no measurable gain on GPU for current model sizes.
+- Deleted text dissolves into a mist of particles; a regenerated answer fades out.
+- Removed: the "Effets" button, and the "light theme" setting, which did nothing.
+- `/api/status` now also returns the GPU temperature (`temp`).
+
+### ✨ Word map
+
+- **Rebuilt as a full-screen page** (`ui/mots/`): every whole word your AI knows is a point of light, close to the words the AI finds similar.
+- Zoom, drag, search, groups in six colors, filters by family and by how common a word is, links between words, and a card for each word.
+- Opens from each AI, works for fine-tuned models and needs no Internet. It replaces the old point cloud; training no longer writes `embeddings.json`.
 
 ### 🧰 `wishai` command line
 
-- **One command for everything**: `wishai list | check | train | sft | chat | status | stop | rename | delete | bench`. `--json` and fixed exit codes for scripts and AI agents.
-- **Verdict before training** (🟢 🟡 🔴): tells whether it fits your graphics card, in the CLI, `go.py`, SFT and the app.
-- **Faster attention** (PyTorch SDPA): on a 10 M model (RTX 3050 Ti), about 13 % more training steps per second and 14 % less GPU memory.
-- Each model now keeps its own tokenizer.
-
-### 📄 License & repository
-
-- **New license: Apache License 2.0**, which replaces the previous WishAI license. WishAI can now be used, modified, shared, and sold under the terms of `LICENSE`. A `NOTICE` file was added.
-- Repository moved to `github.com/DevLiamDb/WishAi` (clone URL updated in both READMEs).
-
-### 🖥️ Desktop app (Tauri 2)
-
-- **New WishAI desktop app** (`app/`, Windows): opens the dashboard in its own window, no browser needed. Build with `cargo build --release` in `app/`; keep the executable inside the WishAI folder. Python and its modules are still required.
-- **Model list** on the home screen: chat, fine-tune (SFT), rename (updates the folder and the model files) and delete (to the Recycle Bin). A button creates your first model.
-- **SFT without commands**: pick or add an example file and start. Question/answer files teach the model to answer; plain text files fine-tune on the text only.
-
-### 🎨 New design
-
-- **New font: Geist** (SIL OFL), bundled, works offline.
-- **Chat interface redesigned** (dark theme only): new message box, model menu, search window, collapsible sidebar and SVG icons. Deleted text dissolves into a mist of particles.
-- **Dashboard rebuilt in the same design**: one main status, the metrics, and a report that explains the state of the model and what to do in plain questions and answers. When no training is running, a home screen gives access to the dashboard, the library, the chat, and the effects page.
-- **One color rule**: green = all good, yellow = watch, orange = act soon, red = stop, blue = information. A soft glow highlights what needs attention.
-- **Animated AI states**: an atom while the model thinks, a network while it loads, and a thermometer when the GPU reaches 80 °C.
-- Animations are gentler when the system asks for reduced motion.
-- **Design trailer**: `assets/trailer_design.mp4` (16 s, no sound).
+- **One command for everything**: `wishai` alone shows the essentials, then `list | check | train | resume | sft | chat | status | stop | rename | delete | bench | data | download | help`.
+- `wishai data` lists and searches sources, `download` fetches them, and `train --size/--data` picks the size and texts.
+- `--json` and fixed exit codes for scripts and AI agents. Errors and status are clearer.
 
 ### 🔒 Security
 
-- **Local servers hardened** (dashboard, monitor, chat, visual): they still bind to localhost (`./wish visual` now goes through `dashboard.py` instead of `python -m http.server`) and refuse any request whose `Host` or `Origin` is not local (CSRF / DNS rebinding), no longer send `Access-Control-Allow-Origin: *`, serve only a static whitelist of files (never `system/`, tokens, sources or checkpoints), validate model names / paths / dataset ids (path traversal in `/api/load` fixed, argument injection in the downloader fixed), limit request bodies to 1 MB and add `nosniff` / `X-Frame-Options` / `Referrer-Policy` headers. New module `src/core/web_security.py`.
-- **Safe checkpoint loading**: every `.pt` is now loaded with `weights_only=True` through `src/core/safe_load.py`, so a malicious checkpoint can no longer execute code. Old checkpoints that need the unsafe mode can opt in with `WISHAI_UNSAFE_LOAD=1`.
-- **XSS fixed** in the dataset library, the dashboard event log/params and the visualizer tooltip (all external text is escaped; links validated; `rel="noopener noreferrer"`).
+- **Local servers hardened** (`src/core/web_security.py`): they stay on localhost and refuse any request whose `Host` or `Origin` is not local (CSRF / DNS rebinding). A page served by another server on the same computer cannot drive WishAI either (`Origin` must use the same port as `Host`).
+- **Limited access**: no more `Access-Control-Allow-Origin: *`, a static whitelist of files (never `system/`, tokens, sources or checkpoints), request bodies limited to 1 MB, and `nosniff` / `X-Frame-Options` / `Referrer-Policy` headers. `./wish visual` goes through `dashboard.py` instead of `python -m http.server`.
+- **Checked inputs**: model names, paths and dataset ids are validated (path traversal in `/api/load` and argument injection in the downloader fixed).
+- **Safe checkpoint loading**: every `.pt` is loaded with `weights_only=True` through `src/core/safe_load.py`, so a malicious checkpoint can no longer execute code. Old checkpoints that need the unsafe mode can opt in with `WISHAI_UNSAFE_LOAD=1`.
+- **XSS fixed** in the library, the dashboard event log and parameters, and the visualizer tooltip (external text escaped, links validated, `rel="noopener noreferrer"`).
+- **Stricter pages**: a Content-Security-Policy blocks any script written inside a page and limits connections to this server, Hugging Face and GitHub. Every command sent to the servers must be JSON.
+- **Dependencies**: `datasets` 5.0.1 or later (older versions could read files outside the dataset). The installer uses fixed versions.
+- **`SECURITY.md`**: how to report a vulnerability privately.
 - Optional Julia install and virtual-env creation now require explicit confirmation (non-interactive runs answer "no").
 
 ### 🐛 Fixed
 
+**Training**
+
 - **Automatic resume after a critical stop never worked**: `go.py` read `control.json` once, before the monitor could write `reprendre`. Training now exits with code 3, the launcher waits (`src/core/reprise.py`), then relaunches with `--resume` (max 8 restarts). Same logic in `quick.py`, which restarts from scratch.
-- The library always showed the "Python server not running" banner, even when the server was running.
-- The chat could stay stuck on "Préparation…". Chat errors now say what happened and what to do.
-- **Protection levels were ignored**: the level is now chosen from total RAM, or forced with `WISHAI_PROTECTION` / `system/protection.json`. VRAM overflow now writes a real critical stop, and protection is re-checked every ≥ 5 s.
-- **Training reliability**: single shared training step (gradient accumulation, `clip_grad_norm_`, NaN/inf guard, divergence exit after 20 invalid steps); timed runs plan 90% of the requested duration with a hard deadline; `best_model.pt` saved in every mode and restored at the end if better; atomic checkpoint writes; corrupt checkpoints renamed `.corrompu` instead of crashing; stable train/validation split when data is appended; chunked BPE encoding with a warning for unknown characters.
-- `go.py` / `quick.py` now stop the dashboard and monitor they started when they exit (no orphan processes).
-- Broken links between `dashboard.html` and the library, wrong `session.json` path, missing `import sys` in `scripts/Config/utils.py`, chat server crash when the client disconnects mid-stream, whitespace mismatch between chat and training tokenization.
+- **Protection levels were ignored**: the level is now chosen from total RAM, or forced with `WISHAI_PROTECTION` / `system/protection.json`. VRAM overflow now triggers a real critical stop, and protection is re-checked every ≥ 5 s.
+- **More reliable steps**: single shared training step (gradient accumulation, `clip_grad_norm_`, NaN/inf guard, divergence exit after 20 invalid steps); stable train/validation split when data is appended; chunked BPE encoding with a warning for unknown characters.
+- **More reliable saves**: atomic checkpoint writes; corrupt checkpoints renamed `.corrompu` instead of crashing; best model saved in every mode and restored at the end if better. Timed runs plan 90% of the requested duration, with a hard deadline.
+- **Live tracking**: progress, speed and pauses only moved at each test. A safety stop is shown as a pause with what to do, and the remaining time no longer starts at "1s".
+- The dashboard stayed at 0% for fine-tuned models; a memory pause was shown as a frozen training.
+- "Stop" lost the AI being created and left up to 250 MB of hidden files. It now saves the AI first; if there is nothing to save yet, the leftovers go to the Recycle Bin.
+- A stop asked while a fine-tuning was still loading was ignored; after closing during a start, the next launch showed "Preparing data" although nothing was running.
+- `go.py` / `quick.py` now stop the dashboard and monitor they started (no orphan processes).
+
+**Chat**
+
+- When several AIs are requested in a row, the last one is now the one loaded.
+- With two dashboards open, the chat's links lead back to the one that opened it.
+- The chat could stay stuck on "Préparation…" or open half loaded ("No model loaded"). Its errors now say what happened and what to do.
+- Server crash when the client disconnects mid-stream; whitespace mismatch between chat and training tokenization.
+
+**Library and installation**
+
+- Most sources can finally be downloaded (they were rejected), including those in languages other than French and English.
+- A second source no longer crashes the merge, the page shows the real result, and your `data/data.txt` is no longer overwritten.
+- The library always showed "Python server not running", even when the server was running; its links with the dashboard were broken.
 - `require.py`: ONNX export dependency (`onnxscript`) added; PyTorch CUDA build picked automatically (with CPU fallback, `WISHAI_TORCH_INDEX` override); no more `torchvision` / `torchaudio` download.
+- Wrong `session.json` path; missing `import sys` in `scripts/Config/utils.py`.
 
-### ♻️ Changed
+### 📦 License, repository and tools
 
-- `/api/status` in the chat server now also returns the GPU temperature (`temp`).
-- **Papers with Code removed** from the dataset library (the service was shut down); the `/api/pwc` route is gone.
-
-### ✨ Added
-
-- **Supervised Fine-Tuning (`./wish sft`)**: `src/sft_train.py` and `src/sft_pipeline.py` to fine-tune any pretrained WishAI model on prompt/response JSON datasets (`exemples/`), with special tokens (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), prompt-masked next-token loss, cosine LR schedule, gradient clipping, `best_model.pt` restoration, and automatic SFT prompt formatting + stop-token handling in both web and terminal chat.
-- **Improved ONNX/GGUF export (`scripts/export.py`)**: reads model architecture directly from `modele.pt` (fallback to `log_active.json`), embeds BPE tokenizer metadata (`tokenizer.ggml.*`) into GGUF files, and validates model names.
-- **Unit tests**: 155 tests in `tests/`, CPU only, no download. Run with `python -m unittest discover -s tests`.
-- **Redesigned `README.md` with custom visuals & real live GIF**: new dark-mode hero banner (`assets/banner.png`), animated terminal workflow GIF (`assets/demo_workflow.gif`), architecture pipeline diagram (`assets/architecture.png`), side-by-side layouts, and a **real live recording of `dashboard.html`** (`assets/dashboard_live.gif`) captured via Playwright while training a real tiny `WishAI_BPE` model on GPU.
-- **GitHub Actions** workflow (`.github/workflows/tests.yml`) running the test suite on every push and pull request.
+- **New license: Apache License 2.0**, which replaces the previous WishAI license. WishAI can now be used, modified, shared, and sold under the terms of `LICENSE`. A `NOTICE` file was added.
+- **Repository moved** to `github.com/DevLiamDb/WishAi` (clone URL updated in both READMEs).
+- **Files reorganised**: all pages in `ui/` (the home page is `ui/index.html`), the Python engine in `src/` (fine-tuning included), example datasets in `exemples/`, documentation in `docs/` (French in `docs/fr/`). The old addresses `/index.html` and `/dashboard.html` redirect there.
+- **Improved ONNX/GGUF export** (`scripts/export.py`): architecture read directly from `modele.pt` (fallback to `log_active.json`), BPE tokenizer metadata (`tokenizer.ggml.*`) in `.gguf` files, model names validated.
+- **Tests**: 168 tests in `tests/`, on CPU and without download (`python -m unittest discover -s tests`), run by GitHub Actions on every push and pull request.
+- **Automatic releases**: a `v*` tag runs the tests, builds and tries the installer, then prepares a draft release with its SHA256 and proof of origin.
+- **READMEs redone**, in English and French: new banner, trailer preview, screenshots of the current app and up-to-date figures.
+- **Command-line guide**: [`docs/CLI.md`](CLI.md), with every command, option and exit code.
 
 ---
 
-## [1.5.3] — 2026-08-11
+## [1.5.3] - 2026-08-11
 
 Internal refactor, security hardening, and dataset library fixes.
 
@@ -166,7 +173,7 @@ Internal refactor, security hardening, and dataset library fixes.
 
 ---
 
-## [1.5.2] — 2026-06-25
+## [1.5.2] - 2026-06-25
 
 Major update improving training reliability, logging, and internal architecture.
 
@@ -193,7 +200,7 @@ Major update improving training reliability, logging, and internal architecture.
 
 ---
 
-## [1.5.1] — 2026-06-25
+## [1.5.1] - 2026-06-25
 
 ### ✨ Added
 
@@ -219,7 +226,7 @@ Major update improving training reliability, logging, and internal architecture.
 
 ---
 
-## [1.5.0] — 2026-06-24
+## [1.5.0] - 2026-06-24
 
 ### ✨ Added
 
@@ -243,7 +250,7 @@ Major update improving training reliability, logging, and internal architecture.
 
 ---
 
-## [1.4.0] — 2026-06-24
+## [1.4.0] - 2026-06-24
 
 ### ✨ Added
 
@@ -267,7 +274,7 @@ Major update improving training reliability, logging, and internal architecture.
 
 ---
 
-## [1.3.3] — 2026-06-24
+## [1.3.3] - 2026-06-24
 
 ### ✨ Added
 
@@ -276,7 +283,7 @@ Major update improving training reliability, logging, and internal architecture.
 
 ---
 
-## [1.3.2] — 2026-06-24
+## [1.3.2] - 2026-06-24
 
 ### ♻️ Changed
 
@@ -289,7 +296,7 @@ Major update improving training reliability, logging, and internal architecture.
 
 ---
 
-## [1.3.1] — 2026-06-23
+## [1.3.1] - 2026-06-23
 
 ### ♻️ Changed
 
@@ -301,7 +308,7 @@ Major update improving training reliability, logging, and internal architecture.
 
 ---
 
-## [1.3.0] — 2026-06-23
+## [1.3.0] - 2026-06-23
 
 ### ✨ Added
 
@@ -326,7 +333,7 @@ Major update improving training reliability, logging, and internal architecture.
 
 ---
 
-## [1.2.0] — 2026-06-21
+## [1.2.0] - 2026-06-21
 
 ### ✨ Added
 
@@ -351,7 +358,7 @@ Major update improving training reliability, logging, and internal architecture.
 
 ---
 
-## [1.1.0] — 2026-06-21
+## [1.1.0] - 2026-06-21
 
 ### ♻️ Changed
 
@@ -376,7 +383,7 @@ Major update improving training reliability, logging, and internal architecture.
 
 ---
 
-## [1.0.0] — 2026-06-21
+## [1.0.0] - 2026-06-21
 
 First stable version. Code review, bug fixes and safety net (tests).
 

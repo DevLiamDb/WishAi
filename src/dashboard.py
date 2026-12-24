@@ -11,9 +11,10 @@ if SRC not in sys.path:
 
 import re
 import app_api
+import langue
 from core import licences
 from core.web_security import (
-    requete_locale_ok, chemin_statique_ok, nom_modele_valide,
+    requete_locale_ok, chemin_statique_ok, nom_modele_valide, entetes_securite, est_json,
 )
 
 _ID_DATASET = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:/\-]{0,199}$")
@@ -52,11 +53,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         pass  # Silencieux
 
     def end_headers(self):
-        # Durcissement : pas de sniffing, pas d'affichage dans une iframe tierce
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Cache-Control", "no-cache")   # pas d'interface périmée après une mise à jour
+        entetes_securite(self)
         super().end_headers()
 
     def _garde(self, lecture_libre=False):
@@ -89,8 +86,11 @@ class WishAIHandler(SimpleHTTPRequestHandler):
             self.end_headers()
         elif path == "/api/ping":
             self._json({"ok": True, "version": "wishai-2"})
+        elif path == "/langue.js":
+            langue.envoyer_script(self)
         elif path == "/api/downloads":
-            self._json(_downloads_en_cours)
+            self._json({cle: "error:" + langue.traduire(etat[6:]) if etat.startswith("error:") else etat
+                        for cle, etat in list(_downloads_en_cours.items())})
         elif path == "/api/events":
             self._handle_sse()
         elif path == "/api/models":
@@ -124,12 +124,10 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         except Exception:
             payload = {}
 
-        if path in app_api.POST:
-            # JSON obligatoire : un formulaire d'un autre site ne peut pas l'envoyer
-            if self.headers.get("Content-Type", "").startswith("application/json"):
-                self._app(app_api.POST[path], payload)
-            else:
-                self._error(415, "JSON attendu")
+        if not est_json(self.headers):
+            self._error(415, "JSON attendu")
+        elif path in app_api.POST:
+            self._app(app_api.POST[path], payload)
         elif path == "/api/download":
             self._handle_download(payload)
         else:
@@ -157,7 +155,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         if not dataset_id:
             self._error(400, "dataset_id manquant")
             return
-        if not _ID_DATASET.match(dataset_id):
+        if not _ID_DATASET.fullmatch(dataset_id):
             self._error(400, "dataset_id invalide")
             return
         if lang not in _LANGUES:
@@ -320,7 +318,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _error(self, code, msg):
-        self._json({"error": msg}, code)
+        self._json({"error": langue.traduire(msg)}, code)
 
 
 def _port_libre():
@@ -333,6 +331,7 @@ def main():
     if os.environ.get("WISHAI_APP"):
         app_api.oublier_session()             # l'application a pu être fermée en plein démarrage
 
+    langue.activer()
     # Port fixe pour l'application : les brouillons du navigateur survivent au redemarrage
     port = int(os.environ.get("WISHAI_PORT") or 0) or _port_libre()
     srv  = ThreadingHTTPServer(("localhost", port), WishAIHandler)

@@ -72,6 +72,7 @@ tmp/
 *.tmp
 
 system/hf_token.txt
+system/langue.json
 system/pause
 system/stop
 system/sft_stop
@@ -88,3 +89,6 @@ model/**/embeddings.json
 .claude/
 data/CREDITS.md
 data/recherche/
+
+# Installateur construit (installateur/construire.py)
+dist/

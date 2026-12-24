@@ -7,10 +7,11 @@
 #[cfg_attr(windows, path = "windows.rs")]
 #[cfg_attr(not(windows), path = "autres.rs")]
 mod systeme;
+mod langue;
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering::SeqCst};
 use std::sync::Mutex;
@@ -19,6 +20,7 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use langue::{tr, trf};
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, Wry};
 
 #[derive(Default)]
@@ -51,6 +53,16 @@ fn racine() -> Option<PathBuf> {
         .find(|d| d.join("src").join("dashboard.py").is_file())
 }
 
+/// Le Python de WishAI (installateur ou premier lancement), sinon celui de l'ordinateur.
+fn python(dossier: &Path) -> PathBuf {
+    let local = dossier.join(if cfg!(windows) { ".venv/Scripts/python.exe" } else { ".venv/bin/python" });
+    match std::env::var_os("WISHAI_PYTHON") {
+        Some(choisi) => choisi.into(),
+        None if local.is_file() => local,
+        None => "python".into(),
+    }
+}
+
 fn port_libre() -> u16 {
     // Port fixe de préférence : le navigateur intégré garde ainsi ses brouillons.
     TcpListener::bind(("127.0.0.1", 8763))
@@ -75,10 +87,9 @@ fn lancer_serveur(etat: &Etat) -> Result<(), String> {
     if serveur.as_mut().is_some_and(|s| matches!(s.try_wait(), Ok(None))) {
         return Ok(());
     }
-    let dossier = racine().ok_or("Dossier WishAI introuvable. Garde l'application dans le dossier WishAI.")?;
-    let python = std::env::var("WISHAI_PYTHON").unwrap_or_else(|_| "python".into());
+    let dossier = racine().ok_or_else(|| tr("Dossier WishAI introuvable. Garde l'application dans le dossier WishAI."))?;
     let port = port_libre();
-    let mut cmd = Command::new(python);
+    let mut cmd = Command::new(python(&dossier));
     cmd.args(["-u", "src/dashboard.py"])
         .current_dir(dossier)
         .env("WISHAI_APP", "1")
@@ -87,7 +98,7 @@ fn lancer_serveur(etat: &Etat) -> Result<(), String> {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let enfant = sans_fenetre(&mut cmd).spawn().map_err(|e| format!("Python est introuvable : {e}"))?;
+    let enfant = sans_fenetre(&mut cmd).spawn().map_err(|e| trf("Python est introuvable : {0}", &[&e.to_string()]))?;
     *serveur = Some(enfant);
     etat.port.store(port, SeqCst);
     Ok(())
@@ -127,8 +138,8 @@ fn entrainement_en_cours(etat: &Etat) -> bool {
 
 fn nom_ia(statut: &Value) -> String {
     match statut["nom"].as_str() {
-        Some(nom) if !nom.is_empty() => format!("« {nom} »"),
-        _ => "Ton IA".into(),
+        Some(nom) if !nom.is_empty() => trf("« {0} »", &[nom]),
+        _ => tr("Ton IA"),
     }
 }
 
@@ -153,17 +164,21 @@ fn ouvrir(app: &AppHandle, page: Option<&str>) {
         return;
     }
     let creer = || -> tauri::Result<_> {
-        let bouton = MenuItem::with_id(app, "accueil", "Accueil", true, None::<&str>)?;
-        WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+        let bouton = MenuItem::with_id(app, "accueil", tr("Accueil"), true, None::<&str>)?;
+        WebviewWindowBuilder::new(app, "main", WebviewUrl::App(format!("index.html#{}", langue::courante()).into()))
             .title("WishAI")
             .inner_size(1200.0, 820.0)
             .min_inner_size(420.0, 560.0)
             .menu(Menu::with_items(app, &[&bouton])?)
+            // La langue se change dans la page, qui se recharge ensuite
+            .on_page_load(move |_, _| {
+                let _ = bouton.set_text(tr("Accueil"));
+            })
             .build()
     };
     let fenetre = match creer() {
         Ok(f) => f,
-        Err(e) => return systeme::erreur(&format!("Impossible d'ouvrir la fenêtre : {e}")),
+        Err(e) => return systeme::erreur(&trf("Impossible d'ouvrir la fenêtre : {0}", &[&e.to_string()])),
     };
     etat.fond.store(false, SeqCst);
     let finie = std::mem::take(&mut *etat.finie.lock().unwrap());
@@ -176,7 +191,7 @@ fn ouvrir(app: &AppHandle, page: Option<&str>) {
     let debut = Instant::now();
     while TcpStream::connect(("127.0.0.1", port)).is_err() {
         if debut.elapsed() > Duration::from_secs(60) {
-            systeme::erreur("Le serveur de WishAI n'a pas démarré. Vérifie que Python et ses modules sont installés.");
+            systeme::erreur(&tr("Le serveur de WishAI n'a pas démarré. Vérifie que Python et ses modules sont installés."));
             return;
         }
         std::thread::sleep(Duration::from_millis(200));
@@ -204,9 +219,9 @@ fn ligne(app: &AppHandle, id: &str, texte: &str) -> tauri::Result<MenuItem<Wry>>
 fn menu_en_cours(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let etat = app.state::<Etat>();
     let lignes = Lignes {
-        titre: MenuItem::with_id(app, "titre", "Entraînement en cours", false, None::<&str>)?,
-        pause: MenuItem::with_id(app, "pause", "Mettre en pause", false, None::<&str>)?,
-        arreter: ligne(app, "arreter", "Arrêter l'entraînement")?,
+        titre: MenuItem::with_id(app, "titre", tr("Entraînement en cours"), false, None::<&str>)?,
+        pause: MenuItem::with_id(app, "pause", tr("Mettre en pause"), false, None::<&str>)?,
+        arreter: ligne(app, "arreter", &tr("Arrêter l'entraînement"))?,
     };
     let trait_ = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(
@@ -214,12 +229,12 @@ fn menu_en_cours(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         &[
             &lignes.titre,
             &trait_,
-            &ligne(app, "ouvrir", "Ouvrir WishAI")?,
+            &ligne(app, "ouvrir", &tr("Ouvrir WishAI"))?,
             &lignes.pause,
             &lignes.arreter,
-            &CheckMenuItem::with_id(app, "eveille", "Garder le PC éveillé", true, etat.eveille.load(SeqCst), None::<&str>)?,
+            &CheckMenuItem::with_id(app, "eveille", tr("Garder le PC éveillé"), true, etat.eveille.load(SeqCst), None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
-            &ligne(app, "quitter", "Arrêter et quitter")?,
+            &ligne(app, "quitter", &tr("Arrêter et quitter"))?,
         ],
     )?;
     *etat.lignes.lock().unwrap() = Some(lignes);
@@ -237,13 +252,13 @@ fn menu_fini(app: &AppHandle, titre: &str, prete: bool) -> tauri::Result<()> {
         ],
     )?;
     if prete {
-        menu.append(&ligne(app, "bilan", "Voir le bilan")?)?;
-        menu.append(&ligne(app, "discuter", "Discuter avec elle")?)?;
+        menu.append(&ligne(app, "bilan", &tr("Voir le bilan"))?)?;
+        menu.append(&ligne(app, "discuter", &tr("Discuter avec elle"))?)?;
     }
     menu.append_items(&[
-        &ligne(app, "ouvrir", "Ouvrir WishAI")?,
+        &ligne(app, "ouvrir", &tr("Ouvrir WishAI"))?,
         &PredefinedMenuItem::separator(app)?,
-        &ligne(app, "quitter", "Quitter")?,
+        &ligne(app, "quitter", &tr("Quitter"))?,
     ])?;
     icone.set_menu(Some(menu))
 }
@@ -254,22 +269,22 @@ fn afficher(app: &AppHandle, s: &Value) {
     let Some(lignes) = etat.lignes.lock().unwrap().clone() else { return };
     let voulue = s["pause_voulue"] == true;
     let suite = if s["arret"] == true {
-        "enregistrement…".into()
+        tr("enregistrement…")
     } else if voulue {
-        "en pause".into()
+        tr("en pause")
     } else if s["pause"] == true {
-        "en pause, le PC manque de mémoire ou chauffe".into()
+        tr("en pause, le PC manque de mémoire ou chauffe")
     } else {
-        s["progression"].as_f64().map_or("préparation…".to_string(), |p| format!("{} %", p.floor()))
+        s["progression"].as_f64().map_or_else(|| tr("préparation…"), |p| format!("{} %", p.floor()))
     };
-    let titre = format!("{} : {suite}", nom_ia(s));
+    let titre = trf("{0} : {1}", &[&nom_ia(s), &suite]);
     if lignes.titre.text().is_ok_and(|t| t != titre) {
         let _ = lignes.titre.set_text(&titre);
         if let Some(icone) = app.tray_by_id("wishai") {
             let _ = icone.set_tooltip(Some(format!("WishAI, {titre}")));
         }
     }
-    let _ = lignes.pause.set_text(if voulue { "Reprendre" } else { "Mettre en pause" });
+    let _ = lignes.pause.set_text(tr(if voulue { "Reprendre" } else { "Mettre en pause" }));
     let _ = lignes.pause.set_enabled(voulue || s["peut_pauser"] == true);
     let _ = lignes.arreter.set_enabled(s["arret"] != true);
 }
@@ -315,7 +330,7 @@ fn icone(app: &AppHandle) -> tauri::Result<TrayIcon> {
 
 fn annoncer(app: &AppHandle, titre: &str, texte: &str) {
     let Some(icone) = app.tray_by_id("wishai") else { return };
-    let _ = icone.set_tooltip(Some(format!("WishAI : {titre}")));
+    let _ = icone.set_tooltip(Some(trf("{0} : {1}", &["WishAI", titre])));
     let _ = icone.set_visible(true);
     systeme::notifier(&icone, titre, texte);
 }
@@ -331,7 +346,7 @@ fn passer_en_fond(app: &AppHandle) {
     }
     let app = app.clone();
     std::thread::spawn(move || {
-        annoncer(&app, "l'entraînement continue", "Tu peux laisser WishAI fermé. Clique sur son icône près de l'horloge pour revenir.");
+        annoncer(&app, &tr("l'entraînement continue"), &tr("Tu peux laisser WishAI fermé. Clique sur son icône près de l'horloge pour revenir."));
         let etat = app.state::<Etat>();
         appeler(etat.port.load(SeqCst), "POST", "/api/app/background", 10);
         surveiller(&app, &etat);
@@ -369,15 +384,15 @@ fn surveiller(app: &AppHandle, etat: &Etat) {
             *etat.finie.lock().unwrap() = s["nom"].as_str().unwrap_or_default().into();
         }
         let titre = match code {
-            Some(0) => format!("{nom} est prête"),
-            Some(4) => format!("{nom} est arrêtée"),
-            _ => "L'entraînement n'a pas abouti".into(),
+            Some(0) => trf("{0} est prête", &[&nom]),
+            Some(4) => trf("{0} est arrêtée", &[&nom]),
+            _ => tr("L'entraînement n'a pas abouti"),
         };
         let _ = menu_fini(app, &titre, code == Some(0));
         match code {
-            Some(0) => annoncer(app, &titre, "Clique sur l'icône pour voir son bilan."),
-            Some(4) => annoncer(app, &titre, "Ce qu'elle a appris est enregistré."),
-            _ => annoncer(app, "l'entraînement n'a pas abouti", s["derniere_ligne"].as_str().unwrap_or("Le serveur s'est arrêté.")),
+            Some(0) => annoncer(app, &titre, &tr("Clique sur l'icône pour voir son bilan.")),
+            Some(4) => annoncer(app, &titre, &tr("Ce qu'elle a appris est enregistré.")),
+            _ => annoncer(app, &titre, s["derniere_ligne"].as_str().unwrap_or(&tr("Le serveur s'est arrêté."))),
         }
         return;
     }
@@ -398,7 +413,7 @@ fn arreter_et_quitter(app: &AppHandle) {
     }
     if entrainement_en_cours(&etat) {
         if let Some(icone) = app.tray_by_id("wishai") {
-            let _ = icone.set_tooltip(Some("WishAI : enregistrement de ton IA…"));
+            let _ = icone.set_tooltip(Some(tr("WishAI : enregistrement de ton IA…")));
         }
         appeler(etat.port.load(SeqCst), "POST", "/api/app/stop", 30);
         let debut = Instant::now(); // le serveur force lui-même l'arrêt au bout de 90 s

@@ -69,7 +69,7 @@
       const mini = el('span', { className: 'lettre mini' }, el('b', { textContent: lettreDe(m.nom) }));
       mini.style.setProperty('--h', teintes.get(m.nom));
       return option({ visuel: mini, titre: m.nom, coche: m === base,
-        aide: (m.type === 'assistant' ? 'Assistant' : 'Remplisseur') + (m.params ? ' · ' + fr(Math.round(m.params / 1e5) / 10) + ' M' : ''),
+        aide: (m.type === 'assistant' ? tr('Assistant') : tr('Remplisseur')) + (m.params ? ' · ' + fr(Math.round(m.params / 1e5) / 10) + ' M' : ''),
         onclick: () => choisirBase(m) });
     }));
   }
@@ -78,20 +78,20 @@
     base = m;
     history.replaceState(null, '', '?base=' + encodeURIComponent(m.nom));
     identite(m.nom, teintes.get(m.nom));
-    $('titre').textContent = 'Affiner ' + m.nom;
-    document.title = `Affiner ${m.nom} — WishAI`;
+    $('titre').textContent = tr`Affiner ${m.nom}`;
+    document.title = tr`Affiner ${m.nom} — WishAI`;
     if (!nomChoisi) nom.value = nomLibre(m.nom.slice(0, 57) + '-sft', modeles.map(x => x.nom));
     dessinerBases();
     resumer();
   }
 
-  const compte = i => !i ? 'Fichier' : pluriel(i.nombre, i.genre === 'qa' ? 'question' : 'texte');
+  const compte = i => !i ? tr('Fichier') : pluriel(i.nombre, i.genre === 'qa' ? 'question' : 'texte');
   function dessinerSources() {
     const rond = n => { const r = el('span', { className: 'rond' }); r.innerHTML = svg(n); return r; };
     remplir($('sources'), [
       ...fichiers.map(f => option({ visuel: rond('fichier'), titre: f, aide: compte(infos[f]), coche: source === f, onclick: () => choisirSource(f) })),
-      option({ visuel: rond('crayon'), titre: 'Mes exemples', aide: pluriel(prets().length, 'question') + ' à toi', coche: source === MES, onclick: () => choisirSource(MES) }),
-      option({ visuel: rond('plus'), titre: 'Importer', aide: 'Fichier .json ou .txt', onclick: () => $('fichier').click() }),
+      option({ visuel: rond('crayon'), titre: tr('Mes exemples'), aide: tr`${pluriel(prets().length, 'question')} à toi`, coche: source === MES, onclick: () => choisirSource(MES) }),
+      option({ visuel: rond('plus'), titre: tr('Importer'), aide: tr('Fichier .json ou .txt'), onclick: () => $('fichier').click() }),
     ]);
   }
   function choisirSource(f) {
@@ -105,11 +105,11 @@
     const i = infos[source];
     if (!i?.apercu?.length) return $('sous').replaceChildren();
     $('sous').replaceChildren(
-      el('div', { className: 'sous-titre' }, el('h3', { textContent: 'Aperçu' })),
+      el('div', { className: 'sous-titre' }, el('h3', { textContent: tr('Aperçu') })),
       el('div', { className: 'exemples' }, ...i.apercu.map(x => typeof x === 'string'
         ? el('div', { className: 'apercu' }, el('p', { className: 'r', textContent: x }))
         : el('div', { className: 'apercu' }, el('p', { className: 'q', textContent: x.prompt }), el('p', { className: 'r', textContent: x.response })))));
-    if (i.genre === 'texte') $('sous').append(el('p', { className: 'aide', textContent: 'Du texte seul : l’IA apprend ce style d’écriture, pas à répondre à des questions.' }));
+    if (i.genre === 'texte') $('sous').append(el('p', { className: 'aide', textContent: tr('Du texte seul : l’IA apprend ce style d’écriture, pas à répondre à des questions.') }));
   }
 
   /* ── Éditeur : le brouillon reste dans le navigateur, le fichier est écrit au lancement ── */
@@ -126,7 +126,7 @@
   function garder() {
     try { localStorage.setItem(CLE, JSON.stringify(miens)); } catch {}
     const aide = $('sources').querySelector('[aria-checked=true] small');
-    if (source === MES && aide) aide.textContent = pluriel(prets().length, 'question') + ' à toi';
+    if (source === MES && aide) aide.textContent = tr`${pluriel(prets().length, 'question')} à toi`;
     resumer();
   }
   function dessinerEditeur() {
@@ -134,25 +134,25 @@
     miens.slice(0, vus).forEach((x, i) => {
       const zone = (cle, texte) => {
         const t = el('textarea', { value: x[cle], placeholder: texte, oninput: () => { x[cle] = t.value; garder(); } });
-        t.setAttribute('aria-label', `${texte}, exemple ${i + 1}`);
+        t.setAttribute('aria-label', tr`${texte}, exemple ${i + 1}`);
         return t;
       };
-      const retirer = el('button', { type: 'button', className: 'retirer', title: 'Retirer', onclick: () => { miens.splice(i, 1); garder(); dessinerEditeur(); } });
+      const retirer = el('button', { type: 'button', className: 'retirer', title: tr('Retirer'), onclick: () => { miens.splice(i, 1); garder(); dessinerEditeur(); } });
       retirer.innerHTML = svg('croix');
-      retirer.setAttribute('aria-label', 'Retirer l’exemple ' + (i + 1));
-      liste.append(el('div', { className: 'exemple' }, zone('prompt', 'Question'), zone('response', 'Réponse attendue'), retirer));
+      retirer.setAttribute('aria-label', tr`Retirer l’exemple ${i + 1}`);
+      liste.append(el('div', { className: 'exemple' }, zone('prompt', tr('Question')), zone('response', tr('Réponse attendue')), retirer));
     });
-    const ajouter = bouton('Ajouter un exemple', () => {
+    const ajouter = bouton(tr('Ajouter un exemple'), () => {
       miens.push({ prompt: '', response: '' });
       vus = Math.max(vus, miens.length);
       garder(); dessinerEditeur();
       $('sous').querySelector('.exemple:last-child textarea').focus();
     });
     let sur;
-    const vider = bouton('Tout effacer', () => {
+    const vider = bouton(tr('Tout effacer'), () => {
       if (!sur) {                                       // un premier clic prévient, le second efface
-        vider.textContent = 'Effacer pour de bon ?';
-        sur = setTimeout(() => { sur = null; vider.textContent = 'Tout effacer'; }, 3000);
+        vider.textContent = tr('Effacer pour de bon ?');
+        sur = setTimeout(() => { sur = null; vider.textContent = tr('Tout effacer'); }, 3000);
         return;
       }
       clearTimeout(sur);
@@ -160,8 +160,8 @@
       garder(); dessinerEditeur();
     }, 'pill nu');
     const reste = miens.length - vus;
-    $('sous').replaceChildren(el('div', { className: 'sous-titre' }, el('h3', { textContent: 'Tes exemples' }), vider, ajouter), liste,
-      ...(reste > 0 ? [bouton(`Afficher la suite (${reste})`, () => { vus += 50; dessinerEditeur(); }, 'pill nu')] : []));
+    $('sous').replaceChildren(el('div', { className: 'sous-titre' }, el('h3', { textContent: tr('Tes exemples') }), vider, ajouter), liste,
+      ...(reste > 0 ? [bouton(tr`Afficher la suite (${reste})`, () => { vus += 50; dessinerEditeur(); }, 'pill nu')] : []));
   }
 
   $('fichier').onchange = async () => {
@@ -169,14 +169,14 @@
     $('fichier').value = '';
     if (!f) return;
     try {
-      dire('Import du fichier…');
+      dire(tr('Import du fichier…'));
       // Jamais par-dessus un fichier déjà là
       const [, debut, ext] = f.name.match(/^(.*?)(\.[^.]*)?$/), pris = [...fichiers, MES].map(n => n.replace(/\.[^.]*$/, ''));
       const propre = debut.normalize('NFD').replace(/[^\w.\- ]/g, '').replace(/^[^\w-]+/, '').slice(0, 50) || 'exemples';
       const r = await api('/api/app/dataset', { fichier: nomLibre(propre, pris) + (ext || '').toLowerCase(), contenu: await f.text() });
       await lireFichiers();
       choisirSource(r.fichier);
-      dire('Fichier ajouté.');
+      dire(tr('Fichier ajouté.'));
     } catch (e) { dire(e.message, true); }
   };
 
@@ -187,24 +187,24 @@
 ]`;
   /* Catégories toutes prêtes : ce que l'IA doit faire, et comment répartir les exemples */
   const CATEGORIES = [
-    { nom: 'Assistant', role: 'un assistant qui répond clairement à des questions simples',
-      parts: ['35 % questions de culture générale très connues', '20 % conseils pratiques du quotidien', '15 % définitions', '15 % salutations et questions sur lui-même', '15 % demandes hors de ses capacités, avec une réponse honnête du type « je ne sais pas »'] },
-    { nom: 'Conteur', role: 'un conteur qui écrit de courtes histoires à la demande',
-      parts: ['50 % « raconte-moi une histoire sur… » (animaux, enfants, objets)', '20 % histoires avec une émotion ou une leçon', '15 % suite d’une histoire commencée', '15 % histoires avec un lieu ou un objet imposé'] },
-    { nom: 'Questions fréquentes', role: 'un service d’aide qui répond aux questions fréquentes sur un sujet précis',
-      parts: ['60 % questions courantes, chacune posée de plusieurs façons différentes', '15 % problèmes et leur solution pas à pas', '15 % salutations, remerciements, au revoir', '10 % questions hors sujet, refusées poliment'] },
-    { nom: 'Professeur', role: 'un professeur patient qui explique des notions simplement',
-      parts: ['45 % « explique-moi… » avec une explication courte et un exemple', '25 % définitions', '15 % questions « pourquoi »', '15 % petits exercices corrigés'] },
-    { nom: 'Compagnon', role: 'un compagnon de discussion chaleureux, avec une personnalité constante',
-      parts: ['35 % petites conversations (humeur, journée, loisirs)', '25 % encouragements et soutien', '20 % questions sur sa personnalité, toujours les mêmes réponses', '20 % relances avec une question en retour'] },
-    { nom: 'Reformulation', role: 'un outil qui reformule, corrige et résume de courts textes',
-      parts: ['35 % reformuler plus poliment ou plus simplement', '30 % corriger les fautes', '25 % résumer en une phrase', '10 % proposer des titres'] },
+    { nom: tr('Assistant'), role: tr('un assistant qui répond clairement à des questions simples'),
+      parts: [tr('35 % questions de culture générale très connues'), tr('20 % conseils pratiques du quotidien'), tr('15 % définitions'), tr('15 % salutations et questions sur lui-même'), tr('15 % demandes hors de ses capacités, avec une réponse honnête du type « je ne sais pas »')] },
+    { nom: tr('Conteur'), role: tr('un conteur qui écrit de courtes histoires à la demande'),
+      parts: [tr('50 % « raconte-moi une histoire sur… » (animaux, enfants, objets)'), tr('20 % histoires avec une émotion ou une leçon'), tr('15 % suite d’une histoire commencée'), tr('15 % histoires avec un lieu ou un objet imposé')] },
+    { nom: tr('Questions fréquentes'), role: tr('un service d’aide qui répond aux questions fréquentes sur un sujet précis'),
+      parts: [tr('60 % questions courantes, chacune posée de plusieurs façons différentes'), tr('15 % problèmes et leur solution pas à pas'), tr('15 % salutations, remerciements, au revoir'), tr('10 % questions hors sujet, refusées poliment')] },
+    { nom: tr('Professeur'), role: tr('un professeur patient qui explique des notions simplement'),
+      parts: [tr('45 % « explique-moi… » avec une explication courte et un exemple'), tr('25 % définitions'), tr('15 % questions « pourquoi »'), tr('15 % petits exercices corrigés')] },
+    { nom: tr('Compagnon'), role: tr('un compagnon de discussion chaleureux, avec une personnalité constante'),
+      parts: [tr('35 % petites conversations (humeur, journée, loisirs)'), tr('25 % encouragements et soutien'), tr('20 % questions sur sa personnalité, toujours les mêmes réponses'), tr('20 % relances avec une question en retour')] },
+    { nom: tr('Reformulation'), role: tr('un outil qui reformule, corrige et résume de courts textes'),
+      parts: [tr('35 % reformuler plus poliment ou plus simplement'), tr('30 % corriger les fautes'), tr('25 % résumer en une phrase'), tr('10 % proposer des titres')] },
   ];
   let categorie = CATEGORIES[0];
   const choisirCategorie = c => {
     categorie = c;
     for (const b of $('categories').children) b.setAttribute('aria-checked', String(b.textContent === c.nom));
-    $('copier-prompt').textContent = 'Copier le prompt';
+    $('copier-prompt').textContent = tr('Copier le prompt');
     if (!$('modele-texte').hidden && $('modele-texte').value !== FORMAT) montrerModele(consigne());
   };
   $('categories').replaceChildren(...CATEGORIES.map(c => {
@@ -215,19 +215,19 @@
   }));
 
   const consigne = () => {
-    const p = base?.params, contexte = base?.contexte, langue = $('langue').value, precisions = $('but').value.trim();
-    const longueur = !p || p < 8e6 ? '1 phrase de 15 mots au plus' : p < 30e6 ? '1 à 3 phrases courtes (50 mots au plus)'
-      : p < 80e6 ? '2 à 5 phrases (90 mots au plus)' : 'jusqu’à 150 mots';
-    return `# Mission
+    const p = base?.params, contexte = base?.contexte, langue = tr($('langue').value), precisions = $('but').value.trim();
+    const longueur = !p || p < 8e6 ? tr('1 phrase de 15 mots au plus') : p < 30e6 ? tr('1 à 3 phrases courtes (50 mots au plus)')
+      : p < 80e6 ? tr('2 à 5 phrases (90 mots au plus)') : tr('jusqu’à 150 mots');
+    return tr`# Mission
 Tu es un spécialiste de la préparation de données d'affinage (SFT) pour de très petits modèles de langage.
 Tu vas écrire le jeu d'exemples d'un modèle créé de zéro, qui doit devenir ${categorie.role}.
 
 # Le modèle
-- Nombre exact de paramètres : ${p ? fr(p) : 'inconnu (quelques dizaines de millions)'}.
-- Fenêtre de contexte : ${contexte ? fr(contexte) + ' tokens' : 'petite'}. Question et réponse ensemble doivent tenir largement dedans.
+- Nombre exact de paramètres : ${p ? fr(p) : tr('inconnu (quelques dizaines de millions)')}.
+- Fenêtre de contexte : ${contexte ? tr`${fr(contexte)} tokens` : tr('petite')}. Question et réponse ensemble doivent tenir largement dedans.
 - Il a appris à compléter du texte, pas à raisonner. Il retient des formes et des tournures, très peu de faits.
 - Langue : ${langue} uniquement, vocabulaire courant.
-${precisions ? `\n# Précisions du créateur\n${precisions}\n` : ''}
+${precisions ? tr`\n# Précisions du créateur\n${precisions}\n` : ''}
 # Répartition des exemples
 ${categorie.parts.map(x => '- ' + x).join('\n')}
 
@@ -254,8 +254,8 @@ ${FORMAT}`;
   $('voir-format').onclick = () => montrerModele(FORMAT);
   $('copier-prompt').onclick = async () => {
     montrerModele(consigne());
-    try { await navigator.clipboard.writeText(consigne()); $('copier-prompt').textContent = 'Prompt copié'; }
-    catch { $('modele-texte').select(); $('copier-prompt').textContent = 'Sélectionné : Ctrl+C'; }
+    try { await navigator.clipboard.writeText(consigne()); $('copier-prompt').textContent = tr('Prompt copié'); }
+    catch { $('modele-texte').select(); $('copier-prompt').textContent = tr('Sélectionné : Ctrl+C'); }
   };
 
   /* ── Résumé et lancement ── */
@@ -263,21 +263,21 @@ ${FORMAT}`;
   nom.oninput = () => { nomChoisi = nom.value.trim() !== ''; resumer(); };
   function resumer() {
     $('r-base').textContent = base ? base.nom : '—';
-    $('r-ex').textContent = source === MES ? pluriel(prets().length, 'question') + ' à toi' : source ? `${source}${infos[source] ? ' · ' + compte(infos[source]) : ''}` : '—';
+    $('r-ex').textContent = source === MES ? tr`${pluriel(prets().length, 'question')} à toi` : source ? `${source}${infos[source] ? ' · ' + compte(infos[source]) : ''}` : '—';
     $('r-nom').textContent = nom.value.trim() || '—';
     $('r-verdict').replaceChildren(...(base?.verdict ? [verdict(base.verdict, 'etat')] : []));
     const pris = modeles.some(m => m.nom.toLowerCase() === nom.value.trim().toLowerCase());
-    if (!occupe) dire(!departs().length ? 'Il te faut d’abord une IA de départ. Tu peux déjà préparer tes exemples.'
-      : pris ? 'Ce nom est déjà pris.' : '', pris);
+    if (!occupe) dire(!departs().length ? tr('Il te faut d’abord une IA de départ. Tu peux déjà préparer tes exemples.')
+      : pris ? tr('Ce nom est déjà pris.') : '', pris);
     $('lancer').disabled = occupe || !base || !source || !nom.value.trim() || pris || base.verdict?.niveau === 'rouge' || (source === MES && !prets().length);
-    if (!departs().length && !$('creer')) $('info').after(Object.assign(lien('Créer ma nouvelle IA', '../index.html#accueil'), { id: 'creer' }));
+    if (!departs().length && !$('creer')) $('info').after(Object.assign(lien(tr('Créer ma nouvelle IA'), '../index.html#accueil'), { id: 'creer' }));
   }
 
   form.onsubmit = async ev => {
     ev.preventDefault();
     if ($('lancer').disabled) return;
     occupe = true; $('lancer').disabled = true;
-    dire('Démarrage…');
+    dire(tr('Démarrage…'));
     try {
       if (source === MES) await api('/api/app/dataset', { fichier: MES, contenu: JSON.stringify(prets(), null, 2) });
       await api('/api/app/sft', { base: base.nom, donnees: source, nom: nom.value.trim(), etapes: $('etapes').value, teinte });
@@ -326,55 +326,54 @@ ${FORMAT}`;
     const j = await journal(s.nom);
     if (j && (j.status === 'en cours' || j.status.startsWith('pause'))) return location.replace('../index.html#dashboard');
     identite(s.nom, s.teinte ?? teintes.get(base?.nom));
-    $('titre').textContent = s.nom || 'Affinage en cours';
-    montrer('cours', el('h2', { textContent: 'Préparation de l’affinage…' }),
-      el('p', { className: 'aide', textContent: 'Chargement de l’IA de départ et des exemples.' }),
-      el('div', { className: 'actions' }, lien('Accueil', '../index.html#accueil')));
+    $('titre').textContent = s.nom || tr('Affinage en cours');
+    montrer('cours', el('h2', { textContent: tr('Préparation de l’affinage…') }),
+      el('p', { className: 'aide', textContent: tr('Chargement de l’IA de départ et des exemples.') }),
+      el('div', { className: 'actions' }, lien(tr('Accueil'), '../index.html#accueil')));
   }
   function chiffres(j) {
     const der = j?.steps?.at(-1), une = (t, v) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v }));
     if (!der) return;
     const meilleur = j.steps.reduce((a, b) => (b.val_loss < a.val_loss ? b : a));
     const garde = j.etat_garde || { etape: meilleur.step, erreur: meilleur.val_loss };
-    $('p-chiffres').replaceChildren(une('Erreur, exemples appris', fr(der.train_loss)), une('Erreur, exemples nouveaux', fr(der.val_loss)),
-      une(j.etat_garde ? 'État gardé' : 'Meilleur moment', `étape ${fr(garde.etape)} · ${fr(Math.round(garde.erreur * 100) / 100)}`));
+    $('p-chiffres').replaceChildren(une(tr('Erreur, exemples appris'), fr(der.train_loss)), une(tr('Erreur, exemples nouveaux'), fr(der.val_loss)),
+      une(j.etat_garde ? tr('État gardé') : tr('Meilleur moment'), tr`étape ${fr(garde.etape)} · ${fr(Math.round(garde.erreur * 100) / 100)}`));
   }
 
   function attente(s) {
-    montrer('attente', el('h2', { textContent: 'Un entraînement est déjà en cours' }),
-      el('p', { className: 'aide', textContent: `${s.nom ? `« ${s.nom} »` : 'Une IA'} utilise la carte graphique. Tu pourras affiner dès que ce sera fini.` }),
-      el('div', { className: 'actions' }, lien('Voir l’entraînement', '../index.html#dashboard', 'pill primary')));
+    montrer('attente', el('h2', { textContent: tr('Un entraînement est déjà en cours') }),
+      el('p', { className: 'aide', textContent: tr`${s.nom ? tr`« ${s.nom} »` : tr('Une IA')} utilise la carte graphique. Tu pourras affiner dès que ce sera fini.` }),
+      el('div', { className: 'actions' }, lien(tr('Voir l’entraînement'), '../index.html#dashboard', 'pill primary')));
   }
 
   async function fini(s) {
     if (s.genre !== 'sft') { genreScene = null; return demarrer(); }
     const retour = texte => bouton(texte, () => { nomChoisi = true; montrer(null); demarrer(s.nom); });
     if (s.code === 0) {
-      const info = el('p', { className: 'aide', textContent: 'Elle a appris tes exemples. Pose-lui une question pour voir la différence.' });
-      const parler = bouton('Discuter', async () => {
-        parler.disabled = true; info.textContent = 'Ouverture du chat…';
+      const info = el('p', { className: 'aide', textContent: tr('Elle a appris tes exemples. Pose-lui une question pour voir la différence.') });
+      const parler = bouton(tr('Discuter'), async () => {
+        parler.disabled = true; info.textContent = tr('Ouverture du chat…');
         try { location.href = (await api('/api/app/chat', { nom: s.nom })).url; }
         catch (e) { info.textContent = e.message; parler.disabled = false; }
       }, 'pill primary');
-      montrer('fini', el('h2', { textContent: `« ${s.nom} » est prête` }), info, el('dl', { className: 'chiffres', id: 'p-chiffres' }),
-        el('div', { className: 'actions' }, parler, lien('Voir le bilan', '../index.html#bilan=' + encodeURIComponent(s.nom)), lien('Accueil', '../index.html#accueil')));
+      montrer('fini', el('h2', { textContent: tr`« ${s.nom} » est prête` }), info, el('dl', { className: 'chiffres', id: 'p-chiffres' }),
+        el('div', { className: 'actions' }, parler, lien(tr('Voir le bilan'), '../index.html#bilan=' + encodeURIComponent(s.nom)), lien(tr('Accueil'), '../index.html#accueil')));
       chiffres(await journal(s.nom));
     } else if (s.code === 4 || s.code === 3) {
-      montrer('arret', el('h2', { textContent: s.code === 4 ? 'Affinage arrêté' : 'Affinage mis en pause' }),
-        el('p', { className: 'aide', textContent: (s.code === 3 ? 'Le PC manquait de mémoire ou chauffait trop. ' : '') +
-          `La progression est gardée. Relance avec le nom « ${s.nom} » pour reprendre où tu en étais, avec les mêmes exemples. Pour repartir de zéro, choisis un autre nom.` }),
-        el('div', { className: 'actions' }, retour('Reprendre les réglages'), lien('Accueil', '../index.html#accueil')));
+      montrer('arret', el('h2', { textContent: s.code === 4 ? tr('Affinage arrêté') : tr('Affinage mis en pause') }),
+        el('p', { className: 'aide', textContent: tr`${s.code === 3 ? tr('Le PC manquait de mémoire ou chauffait trop. ') : ''}La progression est gardée. Relance avec le nom « ${s.nom} » pour reprendre où tu en étais, avec les mêmes exemples. Pour repartir de zéro, choisis un autre nom.` }),
+        el('div', { className: 'actions' }, retour(tr('Reprendre les réglages')), lien(tr('Accueil'), '../index.html#accueil')));
     } else {
-      montrer('echec', el('h2', { textContent: 'L’affinage n’a pas abouti' }),
-        el('p', { className: 'aide', textContent: s.derniere_ligne || 'Détails dans system/logs/app_train.log.' }),
-        el('div', { className: 'actions' }, retour('Revoir les réglages'), lien('Accueil', '../index.html#accueil')));
+      montrer('echec', el('h2', { textContent: tr('L’affinage n’a pas abouti') }),
+        el('p', { className: 'aide', textContent: s.derniere_ligne || tr('Détails dans system/logs/app_train.log.') }),
+        el('div', { className: 'actions' }, retour(tr('Revoir les réglages')), lien(tr('Accueil'), '../index.html#accueil')));
     }
   }
 
   function horsLigne(e) {
-    montrer('hors-ligne', el('h2', { textContent: 'WishAI ne répond pas' }),
-      el('p', { className: 'aide', textContent: 'Le programme est peut-être fermé ou en train de redémarrer. Tes exemples sont gardés ici.' }),
-      el('div', { className: 'actions' }, bouton('Réessayer', () => demarrer(), 'pill primary')));
+    montrer('hors-ligne', el('h2', { textContent: tr('WishAI ne répond pas') }),
+      el('p', { className: 'aide', textContent: tr('Le programme est peut-être fermé ou en train de redémarrer. Tes exemples sont gardés ici.') }),
+      el('div', { className: 'actions' }, bouton(tr('Réessayer'), () => demarrer(), 'pill primary')));
     clearTimeout(timer);
     timer = setTimeout(() => demarrer(), 4000);
     if (!e.horsLigne) console.error(e);

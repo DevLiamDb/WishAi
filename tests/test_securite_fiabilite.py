@@ -83,7 +83,7 @@ class TestWebSecurity(unittest.TestCase):
     def test_model_names(self):
         for bon in ("monIA", "GPT_v1", "swift-2", "a.b"):
             self.assertTrue(web_security.nom_modele_valide(bon), bon)
-        for mauvais in ("", "..", "../x", "a/b", "a\\b", ".cache", "x" * 100, None, 3):
+        for mauvais in ("", "..", "../x", "a/b", "a\\b", ".cache", "x" * 100, None, 3, "ia\n", "CON", "nul", "com1.x"):
             self.assertFalse(web_security.nom_modele_valide(mauvais), repr(mauvais))
 
     def test_chemin_dans_stays_inside(self):
@@ -291,6 +291,25 @@ class TestDashboardServer(unittest.TestCase):
         _, entetes, _ = self.get("/ui/index.html")
         self.assertEqual(entetes.get("x-content-type-options"), "nosniff")
         self.assertEqual(entetes.get("x-frame-options"), "DENY")
+        csp = entetes["content-security-policy"]
+        self.assertIn("default-src 'self'", csp)
+        self.assertNotIn("script-src", csp)           # les scripts suivent default-src : jamais de script intégré
+
+    def test_pages_have_no_inline_script(self):
+        """La CSP les bloquerait."""
+        for dossier, _, noms in os.walk(os.path.join(ROOT, "ui")):
+            for nom in (n for n in noms if n.endswith(".html")):
+                with open(os.path.join(dossier, nom), encoding="utf-8") as f:
+                    page = f.read()
+                self.assertIsNone(re.search(r"<script(?![^>]*\bsrc=)|\son[a-z]+=[\"']", page), nom)
+
+    def test_post_requires_json(self):
+        """Un formulaire HTML d'un autre site ne peut pas lancer un téléchargement."""
+        conn = http.client.HTTPConnection("127.0.0.1", self.s.port, timeout=10)
+        conn.request("POST", "/api/download", '{"dataset_id": "fr_wiki"}',
+                     {"Host": f"localhost:{self.s.port}", "Content-Type": "text/plain"})
+        self.assertEqual(conn.getresponse().status, 415)
+        conn.close()
 
     def test_papers_with_code_route_is_gone(self):
         statut, _, _ = self.get("/api/pwc?q=x")
@@ -851,9 +870,10 @@ class TestDependencies(unittest.TestCase):
 
     def test_require_py_and_requirements_txt_list_the_same_packages(self):
         d = self._dicts_require()
-        attendus = {v.lower() for dico in d.values() for v in dico.values()} | {"torch"}
+        nom = lambda exigence: re.split(r"[<>=!~ ]", exigence, maxsplit=1)[0].lower()
+        attendus = {nom(v) for dico in d.values() for v in dico.values()} | {"torch"}
         with open(os.path.join(ROOT, "requirements.txt"), encoding="utf-8") as f:
-            reels = {re.split(r"[<>=!~ ]", l.strip(), maxsplit=1)[0].lower()
+            reels = {nom(l.strip())
                      for l in f if l.strip() and not l.lstrip().startswith("#")}
         self.assertEqual(attendus, reels)
 

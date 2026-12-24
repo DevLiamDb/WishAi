@@ -6,37 +6,37 @@
 
 <div align="center">
 
-<img src="assets/banner.png" alt="WishAI — Train, Fine-Tune & Chat with Your Own Local LLM" width="100%" />
+<img src="assets/banner.png" alt="WishAI" width="100%" />
 
-<br><br>
+<h3>Train, fine-tune and chat with your own AI. On your PC.</h3>
 
-<!-- Stack & Compatibility -->
+[![Version](https://img.shields.io/badge/Version-1.6.0-368AFD)](docs/CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20MPS%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
-![Cross-Platform](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)
-
-[![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-API_Ready-FFD21E)](https://huggingface.co/)
-[![Datasets](https://img.shields.io/badge/Datasets-109_curated_%2B_100k%2B-blue)](docs/DATASETS.md)
-[![Safetensors](https://img.shields.io/badge/Save-Safetensors_%7C_ONNX_%7C_GGUF-green)](https://huggingface.co/docs/safetensors/index)
-[![Tests](https://img.shields.io/badge/Tests-152_passing-brightgreen)](tests/)
+![OS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)
+[![Tests](https://img.shields.io/badge/Tests-168_passing-brightgreen)](tests/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-8b5cf6)](LICENSE)
-
-<br>
 
 **nanoGPT is great. But you get no dashboard, no VRAM protection, and your PC can die in 4 minutes.**
 
 **WishAI fixes that.**
 
 <p>
-  <a href="#-quickstart">Quickstart</a> •
-  <a href="#-real-time-dashboard--auto-protection">Dashboard</a> •
-  <a href="#-sft--local-chat">SFT & Chat</a> •
-  <a href="#-dataset-library">Datasets</a> •
-  <a href="#-export-onnx--gguf">Export</a> •
-  <a href="#-architecture">Architecture</a> •
-  <a href="#-faq">FAQ</a>
+  <a href="#start">Start</a> •
+  <a href="#create">Create</a> •
+  <a href="#dashboard">Dashboard</a> •
+  <a href="#sft">Fine-tune & chat</a> •
+  <a href="#map">Word map</a> •
+  <a href="#library">Library</a> •
+  <a href="#cli">Command line</a> •
+  <a href="#architecture">Architecture</a> •
+  <a href="#faq">FAQ</a>
 </p>
+
+<a href="assets/video/English/trailer_wishai.mp4"><img src="assets/video/English/trailer_apercu.webp" alt="Preview of the WishAI trailer" width="100%" /></a>
+
+**[▶ Watch the WishAI trailer](assets/video/English/trailer_wishai.mp4)** (1 min, 1080p, with music)
 
 *Built by Liam — with the help of AI.*
 
@@ -44,153 +44,169 @@
 
 ---
 
-> **WishAI** lets you **pretrain**, **instruction fine-tune (SFT)**, **chat with**, and **export (ONNX / GGUF)** a modern LLaMA-style Transformer on your own machine — 100% locally, with automatic hardware protection and a real-time web dashboard.
+> **WishAI** is a local app to **create** a small language model from scratch, **watch it learn**, **teach it to answer**, **chat with it** and **export it** (ONNX / GGUF). Your models, texts and conversations stay on your machine.
 
 <div align="center">
 <table>
 <tr>
-<td align="center" width="16.6%"><b>📊 Live Dashboard</b><br><sub>SSE real-time UI<br>~60 MB RAM</sub></td>
-<td align="center" width="16.6%"><b>🛡️ Auto Protection</b><br><sub>RAM, VRAM & Temp<br>auto-resume</sub></td>
-<td align="center" width="16.6%"><b>📚 109+ Datasets</b><br><sub>Curated + 100k+<br>HF & GitHub</sub></td>
-<td align="center" width="16.6%"><b>🎓 Built-in SFT</b><br><sub>Turn base models<br>into chat assistants</sub></td>
-<td align="center" width="16.6%"><b>💬 Local Chat</b><br><sub>Web & Terminal<br>SSE streaming</sub></td>
-<td align="center" width="16.6%"><b>📦 Export Ready</b><br><sub>Safetensors, ONNX<br>& GGUF + tokenizer</sub></td>
+<td align="center" width="16.6%"><b>🖥️ Desktop app</b><br><sub>One double-click<br>on Windows</sub></td>
+<td align="center" width="16.6%"><b>📊 Live dashboard</b><br><sub>Progress, health<br>and a clear report</sub></td>
+<td align="center" width="16.6%"><b>🛡️ Auto protection</b><br><sub>RAM, VRAM, heat<br>and auto-resume</sub></td>
+<td align="center" width="16.6%"><b>📚 Text library</b><br><sub>6,000+ sources<br>with their licence</sub></td>
+<td align="center" width="16.6%"><b>🎓 Fine-tuning</b><br><sub>Turn a model into<br>an assistant (SFT)</sub></td>
+<td align="center" width="16.6%"><b>🧰 Command line</b><br><sub>Everything, scriptable<br>with <code>wishai</code></sub></td>
 </tr>
 </table>
 </div>
 
----
-
+<a id="start"></a>
 ## 🚀 Start in 3 steps (Windows)
+
+1. Download **`WishAI-Setup`** from the [latest release](https://github.com/DevLiamDb/WishAi/releases/latest).
+2. Open it and choose **English** or **French**. It installs everything, Python included, without administrator rights.
+3. Open **WishAI** from the Start menu.
+
+The installer downloads its components: allow about 2.5 GB with an NVIDIA card. It is not signed yet, so Windows may show "Windows protected your PC": **More info**, then **Run anyway**.
+
+Then press **New AI** to create your first model. The interface is in English or French: the installer asks you, and **FR / EN** at the top of the home screen changes it.
+
+<div align="center">
+<img src="assets/screenshot_home.png" alt="WishAI home screen: every AI in a coloured square" width="92%" />
+<br>
+<sub><i>Home: all your AIs in one place. The names shown are examples.</i></sub>
+</div>
+
+<details>
+<summary><b>Windows, without the installer</b></summary>
+<br>
 
 1. Install [Python 3.12](https://www.python.org/downloads/release/python-31210/) and tick **Add python.exe to PATH**.
 2. Download WishAI: green **Code** button, then **Download ZIP**, and unzip it.
-3. Double-click **`Lancer WishAI.bat`**.
+3. Double-click **`Lancer WishAI.bat`**. The first launch installs what is missing.
 
-The first launch installs what is missing (it can take a few minutes). Then WishAI opens: press **Nouvelle IA** to create your first model. The interface is in French.
+</details>
 
----
+<details>
+<summary><b>Linux, macOS, or from a terminal</b></summary>
+<br>
 
-## ⚡ Quickstart
-
-> Requirements: **Python 3.8+**, **pip**, **git**
-
-<table>
-<tr>
-<td width="48%" valign="top">
-
-### One command to start everything
+You need **Python 3.8+**, **pip** and **git**.
 
 ```bash
 git clone https://github.com/DevLiamDb/WishAi
 cd WishAi
-./wish go
+python go.py
 ```
 
-`go.py` automatically installs dependencies (matching your CUDA GPU or Apple Silicon MPS), trains the BPE tokenizer, opens the live dashboard, starts the hardware watchdog, and launches training.
+`go.py` installs the dependencies, prepares the tokenizer, opens the dashboard and starts training. It asks you a few questions first. To skip them all and train a ~20M model on TinyStories, use `python scripts/quick.py`.
 
-**Just want to test with zero configuration?**
+**GPU:** with an NVIDIA card, `src/require.py` picks the right PyTorch build (override it with `WISHAI_TORCH_INDEX=cu126`). On Apple Silicon, MPS is used automatically. Without a GPU, WishAI runs on the CPU, slowly: choose the smallest size.
 
-```bash
-./wish quick
-```
-
-Downloads **TinyStories**, trains the tokenizer, opens the dashboard, and starts a ~20M parameter model — no questions asked.
-
-</td>
-<td width="52%" valign="middle" align="center">
-
-<img src="assets/demo_workflow.gif" alt="WishAI Terminal Workflow — Pretrain, SFT, Chat" width="100%" />
-<sub><i>From zero to a fine-tuned local assistant in 3 commands: <code>./wish quick</code> → <code>./wish sft</code> → <code>./wish chat</code></i></sub>
-
-</td>
-</tr>
-</table>
-
-### All `./wish` shortcuts
-
-| Command | What it does |
-|---------|--------------|
-| `./wish go` | Full interactive launcher (data, tokenizer, dashboard, monitor, training) |
-| `./wish quick` | Zero-config fast training on TinyStories |
-| `./wish sft` | Supervised Fine-Tuning on prompt/response JSON datasets (`exemples/`) |
-| `./wish chat` | Local web chat UI (`--terminal` for CLI mode) |
-| `./wish export <name>` | Export a trained model to **ONNX** and **GGUF** (with BPE tokenizer) |
-| `./wish serve [library\|visual]` | Start the local server for the dashboard, dataset library, or word map |
-| `./wish visual` | Open the word map: which words an AI finds close to each other |
-| `./wish config` | Interactive model, dataset, cache & GPU manager |
-| `./wish token` / `repair` / `logs` | Reset tokenizer / verify dependencies / inspect recent bot logs |
-
-> **GPU support:** On NVIDIA GPUs, `src/require.py` detects your card and installs the right PyTorch CUDA wheel automatically (override with `WISHAI_TORCH_INDEX=cu126`). On **Apple Silicon (M1–M4)**, MPS is enabled automatically. Without a GPU, WishAI still runs smoothly on CPU (`NANO` preset).
+</details>
 
 ---
 
-## 📊 Real-Time Dashboard & Auto Protection
+<a id="create"></a>
+## 🧠 Create your AI
 
 <table>
 <tr>
-<td width="52%" valign="middle" align="center">
+<td width="46%" valign="top">
 
-<img src="assets/dashboard_live.gif" alt="WishAI Real Live Dashboard Recording" width="100%" />
-<sub><i>Real WishAI dashboard recorded live while training a tiny <code>WishAI_BPE</code> model on GPU</i></sub>
+Press **New AI**, then choose:
+
+- **a size**, from 2 to 43 million parameters
+- **the texts** it will read
+- **a colour and a name**
+
+WishAI estimates the training time on **your** PC, and tells you before you start whether it fits your graphics card: 🟢 fine, 🟡 tight, 🔴 impossible.
+
+The **Advanced** mode opens every setting: layers, width, heads, context, batch, dropout, learning rate and number of reads.
+
+You can **pause**, close the window and come back: training continues behind an icon near the clock. An interrupted training can be resumed.
 
 </td>
-<td width="48%" valign="top">
-
-The dashboard opens automatically with `./wish go` and streams metrics in real time via **Server-Sent Events** (zero polling):
-
-- **Live loss curves** (`train_loss` & `val_loss`) + multi-model overlay (**📊 Compare models**)
-- **System telemetry** — RAM, VRAM, GPU temperature & CPU usage
-- **Julia analytics** — exponential convergence plateau & Chinchilla overfitting risk
-- **3-phase hardware shield** — alerts & slows down, pauses safely, or saves a checkpoint and **auto-resumes** once your PC cools down
-
-**4 collapsible panels:** Trends & Convergence • Real Performance (tokens/s, MB processed) • Model Analysis • Event Log.
-
+<td width="54%" valign="middle" align="center">
+<img src="assets/screenshot_create.png" alt="Creating a new AI: size, texts, estimated time, colour and name" width="100%" />
 </td>
 </tr>
 </table>
+
+---
+
+<a id="dashboard"></a>
+## 📊 Watch it learn
 
 <div align="center">
-<img src="assets/screenshot_dashboard.png" alt="WishAI Dashboard Real Screenshot" width="92%" />
+<img src="assets/screenshot_dashboard.png" alt="WishAI dashboard during training" width="92%" />
 <br>
-<sub><i>Actual WishAI dashboard running locally in the browser</i></sub>
+<sub><i>Example of a training run, on a laptop with an RTX 3050 Ti</i></sub>
 </div>
+
+- **One clear status**: is everything fine, and how long is left?
+- **What it writes right now**: a sample at each test, more readable as it learns.
+- **A report in plain words**: is it learning well, is it memorising, what should you do?
+- **The details if you want them**: loss curves, model comparison, speed, memory, temperature and event log.
+- **Automatic protection**: if the PC runs short of memory or gets too hot, WishAI slows down, pauses, or saves and resumes later.
+
+At the end, you choose which state to keep: the best moment, the final one, or both.
 
 ---
 
-## 🎓 SFT & Local Chat
+<a id="sft"></a>
+## 🎓 Fine-tune, then chat
+
+A new model only continues texts. **Fine-tuning (SFT)** shows it questions and answers, so that it learns to reply.
 
 <table>
 <tr>
-<td width="48%" valign="top">
-
-### 1. Turn a base model into an assistant (`./wish sft`)
-
-Pretrained models complete text. **Supervised Fine-Tuning** teaches them to follow instructions using simple JSON pairs (`exemples/exemple.json`):
-
-```bash
-./wish sft
-```
-
-- Automatically adds `<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>` and expands embeddings while preserving pretrained weights
-- Masks the prompt (`ignore_index=-100`) with proper causal next-token shifting
-- Includes cosine LR schedule, gradient clipping, NaN guard, hardware protection & `best_model.pt` restoration
-
-### 2. Chat locally (`./wish chat`)
-
-```bash
-./wish chat              # Modern web interface (streaming SSE)
-./wish chat --terminal   # Fast interactive CLI
-```
-
-- **Auto-detects SFT models**, formats prompts with `<|prompt|>...<|response|>`, and stops cleanly on `<|end|>`
-- Persistent conversation history in **IndexedDB**, in-bar model switcher with **✓ Cached** indicator, live temperature & max-token controls, copy & regenerate buttons
-
+<td width="50%" valign="top" align="center">
+<img src="assets/screenshot_finetune.png" alt="Fine-tuning page: starting AI, examples and summary" width="100%" />
+<sub><b>Affiner</b>: pick an AI, pick examples, start. The original AI is not modified.</sub>
 </td>
-<td width="52%" valign="middle" align="center">
+<td width="50%" valign="top" align="center">
+<img src="assets/screenshot_chat.png" alt="Local chat with a fine-tuned model" width="100%" />
+<sub><b>Discuter</b>: real answers from a 20M model fine-tuned on 250 examples.</sub>
+</td>
+</tr>
+</table>
 
-<img src="assets/screenshot_chat.png" alt="WishAI Web Chat Interface" width="100%" />
-<sub><i>WishAI local web chat with SSE streaming, model selector & IndexedDB history</i></sub>
+- **Your examples**: use the files in [`exemples/`](exemples/), import a `.json` or `.txt`, or write them in the page.
+- **Automatic settings**: number of steps, batch and learning rate adapt to your examples and graphics card.
+- **Chat**: answers appear as they are written, history stays in your browser, and you can copy, regenerate or switch model.
+
+These are small models: they are great for learning how an AI works, not for replacing ChatGPT.
+
+---
+
+<a id="map"></a>
+## ✨ See the words it knows
+
+<div align="center">
+<img src="assets/screenshot_wordmap.png" alt="Word map: each point of light is a word, coloured by group" width="100%" />
+</div>
+
+Each light is a word. The closer two words are, the more similar the AI finds them. Zoom, search and filter, or click a word to see its neighbours. No Internet needed.
+
+---
+
+<a id="library"></a>
+## 📚 Choose what it reads
+
+<table>
+<tr>
+<td width="54%" valign="middle" align="center">
+<img src="assets/screenshot_library.png" alt="Text library with source cards and filters" width="100%" />
+</td>
+<td width="46%" valign="top">
+
+- **A catalogue of 6,000+ sources**, including **[109 selected ones](docs/DATASETS.md)**
+- **HuggingFace and GitHub search**
+- **Filters** by field, language, publisher and use (personal or commercial)
+- **Licences shown**: a source without a known licence cannot be downloaded, and credits are written for you in `data/CREDITS.md`
+- **Your own texts**: put UTF-8 `.txt` files in `data/en/` or `data/fr/`
+
+Licences are the ones declared by the authors. Check them before you publish or sell a model.
 
 </td>
 </tr>
@@ -198,36 +214,40 @@ Pretrained models complete text. **Supervised Fine-Tuning** teaches them to foll
 
 ---
 
-## 📚 Dataset Library
+<a id="cli"></a>
+## 🧰 Everything from the command line
+
+<div align="center">
+<img src="assets/cli.png" alt="Examples of wishai commands and their output" width="92%" />
+</div>
+
+<br>
 
 ```bash
-./wish serve library
+wishai                                              # overview: PC, models, texts
+wishai train my-ai --size MINI                      # create and train
+wishai sft my-ai --data english_basics.json         # teach it to answer
+wishai chat my-ai-sft "What is a flower?"           # ask it something
+wishai status                                       # where is the training?
 ```
 
-Or click **📚 Open Library** in the dashboard. Filter in real time across **3 unified sources**:
+`wishai` never asks a question and speaks JSON with `--json`, so scripts and AI agents can use it too. From the WishAI folder, type `.\wishai` in PowerShell and `./wishai` on Linux or macOS.
 
-- **📌 Curated Selection** — **109 verified datasets** across 19 domains (Encyclopedias in 29 languages, Web, Literature, Instructions, Code, Math, Science, Medicine, Law, Finance, Dialogues, etc.)
-- **🤗 HuggingFace Hub** — live search across **150,000+ datasets** with automatic config/split/text-column detection
-- **🐙 GitHub** — search public dataset repositories sorted by stars
-
-Downloads run **in the background** without blocking training, and you can always drop your own UTF-8 `.txt` files into `data/en/` or `data/fr/`.
-
-👉 **[Browse all 109 curated datasets](docs/DATASETS.md)**
+👉 **[Full command-line guide](docs/CLI.md)**: every command, option, exit code and the interactive `wish` shortcuts.
 
 ---
 
 ## 📦 Export (ONNX & GGUF)
 
-Every training run saves both `modele.pt` and `modele.safetensors`. To run your model in external runtimes (`llama.cpp`, Ollama, ONNX Runtime):
-
 ```bash
 ./wish export <model_name>
 ```
 
-Generates `modele.onnx` and `modele.gguf` directly inside `model/<model_name>/` — including embedded **BPE tokenizer metadata** (`tokenizer.ggml.tokens`, `merges`, `eos`/`pad` IDs) so the GGUF file is self-contained.
+Creates `modele.onnx` and `modele.gguf` in `model/<model_name>/`. The GGUF file includes the tokenizer. Every training also saves `modele.pt` and `modele.safetensors`.
 
 ---
 
+<a id="architecture"></a>
 ## 🔬 Architecture
 
 <div align="center">
@@ -236,17 +256,19 @@ Generates `modele.onnx` and `modele.gguf` directly inside `model/<model_name>/` 
 
 <br>
 
-### Hardware presets (`./wish go`)
+### Sizes
 
-| Preset | GPU required | Parameters | Recommended for |
-|--------|--------------|------------|-----------------|
-| 🐢 **NANO** | CPU or < 4 GB | ~2M | Quick tests & CPU-only machines |
-| 🚀 **SMALL** | 4–6 GB | ~10M | Balanced speed & quality |
-| ⚡ **MEDIUM** | 6–8 GB | ~40M | Best quality / time ratio |
-| 🧠 **LARGE** | 12+ GB | ~85M | Longer runs & richer datasets |
-| 🔧 **CUSTOM** | Any | Your choice | Full control with inline explanations |
+| Size | Name in the app | Parameters | Suggested graphics card |
+|------|-----------------|------------|-------------------------|
+| **NANO** | Très petite | ~2M | None, or less than 4 GB |
+| **SMALL** | Petite | ~7M | 4–6 GB |
+| **MINI** | Normale *(default)* | ~21M | 4–8 GB |
+| **MEDIUM** | Grande | ~43M | 6–8 GB |
+| **LARGE** | `./wish go` only | ~119M | 12 GB or more |
 
-### Interpreting your validation loss
+Counted with a vocabulary of 4,000 tokens. `./wish go` offers NANO, SMALL, MEDIUM, LARGE and a custom size.
+
+### Reading the validation loss
 
 | Val Loss | Perplexity | What it means |
 |----------|------------|---------------|
@@ -259,15 +281,13 @@ Generates `modele.onnx` and `modele.gguf` directly inside `model/<model_name>/` 
 
 ---
 
-## 🧪 Tests & CI
-
-Run the full CPU-only unit test suite (**152 tests**, no downloads required):
+## 🧪 Tests
 
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests
 ```
 
-Covers the BPE tokenizer, dataset change detection, Transformer forward/causality/generation, SFT causal shift & prompt masking, local server security (`Host`/`Origin`, static whitelist, anti-path-traversal), safe `.pt` loading, hardware protection levels, and auto-resume. Runs automatically on every push & PR via [`.github/workflows/tests.yml`](.github/workflows/tests.yml).
+**168 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 ---
 
@@ -279,11 +299,11 @@ Covers the BPE tokenizer, dataset change detection, Transformer forward/causalit
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Goal** | Learning + Local UI | Educational | Edu / Full-stack | Engineering | Industrial scale | LoRA fine-tuning | Distributed Multi-GPU |
 | **Real-time dashboard** | ✅ Local SSE | ❌ Terminal | ⚠️ Basic UI | ⚠️ Paid cloud | ❌ | ❌ External W&B | ❌ External W&B |
-| **Dataset library** | ✅ 109 curated + 100k+ | ❌ | ❌ | ❌ | ❌ | ⚠️ Manual | ❌ |
+| **Dataset library** | ✅ 6,000+ with licences | ❌ | ❌ | ❌ | ❌ | ⚠️ Manual | ❌ |
 | **VRAM & OOM protection** | ✅ Auto + Resume | ❌ Crash | ❌ Crash | ✅ CLI | ❌ | ⚠️ Manual | ⚠️ Manual |
 | **Background downloads** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Early stopping** | ✅ Auto | ❌ Fixed time | ❌ Fixed time | ❌ Manual | ❌ | ⚠️ YAML config | ❌ |
-| **Fine-tuning (SFT)** | ✅ Built-in (`./wish sft`) | ⚠️ Basic | ✅ Yes | ✅ Yes | ❌ | ✅ QLoRA | ✅ Yes |
+| **Fine-tuning (SFT)** | ✅ Built-in | ⚠️ Basic | ✅ Yes | ✅ Yes | ❌ | ✅ QLoRA | ✅ Yes |
 | **Model Export (GGUF/ONNX)** | ✅ ONNX & GGUF | ⚠️ Custom scripts | ❌ | ✅ Yes | ❌ | ✅ Yes | ❌ |
 | **Required level** | Beginners | Developers | Developers | ML Engineers | Research labs | ML practitioners | Researchers |
 | **Multi-GPU / Cluster** | ❌ Single GPU | ✅ Basic (DDP) | ❌ Single node | ✅ FSDP/DDP | ✅ Megatron | ✅ FSDP | ✅ Native |
@@ -330,9 +350,12 @@ WishAi/
 │   └── commun/         ← colours, icons, fonts, animations
 ├── src/                ← the Python engine (training, fine-tuning, servers)
 ├── app/                ← desktop window (Tauri)
+├── installateur/       ← builds WishAI-Setup
 ├── exemples/           ← question/answer examples for fine-tuning
 ├── data/               ← your training texts (.txt)
 ├── model/              ← your AIs
+├── wishai, wishai.bat  ← main command line (docs/CLI.md)
+├── wish, wish.bat      ← interactive shortcuts
 ├── scripts/            ← terminal commands
 ├── tests/              ← automated checks
 ├── docs/               ← documentation (French: docs/fr/)
@@ -345,34 +368,49 @@ WishAi/
 <summary><b>🔒 Security</b></summary>
 <br>
 
-- **Localhost-only hardened servers** (`dashboard`, `monitor`, `chat`, `visual`): refuse non-local `Host`/`Origin` headers (blocks CSRF & DNS rebinding), enforce a strict static file whitelist (never serving `system/`, tokens, source code, or checkpoints), cap request bodies at 1 MB, and send `nosniff` / `X-Frame-Options: DENY` / `Referrer-Policy: no-referrer`.
+- **Localhost-only hardened servers** (`dashboard`, `monitor`, `chat`): refuse non-local `Host`/`Origin` headers (blocks CSRF & DNS rebinding), enforce a strict static file whitelist (never serving `system/`, tokens, source code, or checkpoints), cap request bodies at 1 MB, and send `nosniff` / `X-Frame-Options: DENY` / `Referrer-Policy: no-referrer`.
 - **Safe checkpoint loading**: every `.pt` file is loaded with `weights_only=True` via `src/core/safe_load.py`. Never load untrusted `.pt` files; legacy personal checkpoints can opt in with `WISHAI_UNSAFE_LOAD=1`.
 - **Local secrets**: Hugging Face tokens stay in `system/hf_token.txt` (gitignored and never served).
 
 </details>
 
+<a id="faq"></a>
 <details>
 <summary><b>❓ FAQ</b></summary>
 <br>
 
 **Training stopped on its own — is it broken?**
+
 No. In auto duration mode, early stopping triggers when `val_loss` stops improving for 5 consecutive evaluations.
 
 **How do I resume a stopped run?**
-Run `./wish go` with the same model name — the checkpoint is detected automatically.
+
+From the home screen, or with `wishai resume <name>`.
 
 **The generated text looks random at first.**
+
 Normal when `val_loss > 4`. Let training run longer or use a slightly larger dataset/preset.
 
 **Can I add my own text data?**
-Yes — place any UTF-8 `.txt` file inside `data/en/` or `data/fr/`. The BPE tokenizer detects dataset changes automatically and retrains itself.
+
+Yes — place any UTF-8 `.txt` file inside `data/en/` or `data/fr/`. Then pick it when you create an AI. The tokenizer retrains itself when the texts change.
 
 **Can I sell or publish models I train with WishAI?**
+
 WishAI claims no rights over your models. The datasets you train on keep their own licenses, so check them before you publish or sell a model.
 
 </details>
 
 ---
+
+## 📖 Documentation
+
+- [Command line](docs/CLI.md)
+- [Training settings explained](docs/PARAMETRES.md)
+- [Fine-tuning (SFT)](docs/SFT.md) *(in French)*
+- [The 109 selected datasets](docs/DATASETS.md)
+- [Changelog](docs/CHANGELOG.md)
+- [Contributing](docs/CONTRIBUTING.md)
 
 ## 📄 License
 

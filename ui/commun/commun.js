@@ -11,21 +11,21 @@ const Wish = (() => {
     let options;
     if (body) {
       options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-      if (new Blob([options.body]).size > 1e6) throw new Error('Fichier trop gros : 1 Mo maximum. Copie-le plutôt dans le dossier exemples.');
+      if (new Blob([options.body]).size > 1e6) throw new Error(tr('Fichier trop gros : 1 Mo maximum. Copie-le plutôt dans le dossier exemples.'));
     }
     let r, d;
     try {
       r = await fetch(path, options);
       d = await r.json();
     } catch {
-      throw Object.assign(new Error('WishAI ne répond pas. Vérifie que le programme est bien ouvert.'), { horsLigne: true });
+      throw Object.assign(new Error(tr('WishAI ne répond pas. Vérifie que le programme est bien ouvert.')), { horsLigne: true });
     }
-    if (!r.ok) throw new Error(d.error || 'Une erreur est survenue.');
+    if (!r.ok) throw new Error(d.error || tr('Une erreur est survenue.'));
     return d;
   }
 
-  const fr = x => x.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
-  const pluriel = (n, mot) => `${n.toLocaleString('fr-FR')} ${mot}${n > 1 ? 's' : ''}`;
+  const fr = x => x.toLocaleString(LOCALE, { maximumFractionDigits: 2 });
+  const pluriel = (n, mot) => `${n.toLocaleString(LOCALE)} ${tr(mot)}${(LANGUE === 'en' ? n !== 1 : n > 1) ? 's' : ''}`;
 
   // Une couleur différente par IA. De la menthe à la framboise : vert vif, jaune, orange
   // et rouge restent réservés aux états. Les couleurs automatiques restent les six premières,
@@ -33,7 +33,7 @@ const Wish = (() => {
   // prise, on passe à la suivante. Les plus anciens d'abord, pour qu'ajouter un modèle
   // ne recolore pas les autres.
   const TEINTES = [158, 174, 190, 212, 234, 256, 267, 278, 300, 318, 336], AUTO = [190, 212, 234, 256, 278, 300];
-  const NOMS = ['Menthe', 'Turquoise', 'Cyan', 'Azur', 'Bleu', 'Indigo', 'Lavande', 'Violet', 'Rose', 'Magenta', 'Framboise'];
+  const NOMS = [tr('Menthe'), tr('Turquoise'), tr('Cyan'), tr('Azur'), tr('Bleu'), tr('Indigo'), tr('Lavande'), tr('Violet'), tr('Rose'), tr('Magenta'), tr('Framboise')];
   function couleurs(modeles) {
     const choisies = modeles.filter(m => m.teinte), res = new Map(choisies.map(m => [m.nom, m.teinte]));
     const prises = new Set(choisies.map(m => AUTO.indexOf(m.teinte)).filter(i => i >= 0));
@@ -55,7 +55,7 @@ const Wish = (() => {
   }
   // Choix de la couleur d'une IA : de vrais boutons radio, donc utilisables au clavier
   function palette(choisie, onchange) {
-    return el('fieldset', { className: 'palette' }, el('legend', { textContent: 'Sa couleur' }), ...TEINTES.map((t, i) => {
+    return el('fieldset', { className: 'palette' }, el('legend', { textContent: tr('Sa couleur') }), ...TEINTES.map((t, i) => {
       const r = el('input', { type: 'radio', name: 'teinte', value: t, checked: t === choisie, title: NOMS[i], onchange: () => onchange(t) });
       r.setAttribute('aria-label', NOMS[i]);
       r.style.setProperty('--h', t);

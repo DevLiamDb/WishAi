@@ -14,7 +14,7 @@ PAQUETS_BASE = {
     "numpy"          : "numpy",
     "safetensors"    : "safetensors",
     "requests"       : "requests",
-    "datasets"       : "datasets",
+    "datasets"       : "datasets>=5.0.1",   # avant : lecture de fichiers hors du jeu téléchargé
     "huggingface_hub": "huggingface_hub",
     "gguf"           : "gguf",
     "onnx"           : "onnx",
@@ -27,7 +27,7 @@ TORCH_CPU  = TORCH_PKGS
 # Index CUDA essayés du plus récent au plus ancien : un index qui ne publie plus de
 # roues pour ta version de Python échoue vite, on passe au suivant. Pour forcer :
 #   WISHAI_TORCH_INDEX=cu126  python go.py
-TORCH_INDEX_CUDA = ["cu128", "cu126", "cu124", "cu121"]
+TORCH_INDEX_CUDA = ["cu132", "cu130", "cu128", "cu126", "cu124", "cu121"]
 TORCH_URL        = "https://download.pytorch.org/whl/"
 
 PAQUETS_GPU = {

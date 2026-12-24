@@ -7,7 +7,7 @@ window.BarreLed = function (el) {
 
   el.classList.add('leds');
   el.setAttribute('role', 'progressbar');
-  el.setAttribute('aria-label', 'Avancement de l’entraînement');
+  el.setAttribute('aria-label', tr('Avancement de l’entraînement'));
 
   function construire() {
     const n = Math.floor(el.clientWidth / PAS);

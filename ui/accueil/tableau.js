@@ -53,7 +53,7 @@ function setVerdict(level, text) {
 }
 
 // ── Bilan : traduit les chiffres en réponses simples ──────────────
-const num = v => v.toFixed(2).replace('.', ',');
+const num = v => v.toFixed(2).replace('.', VIRGULE);
 
 // Sens de l'erreur sur les textes nouveaux. Elle « remonte » aussi quand le record date d'au moins 3 tests.
 function direction(steps) {
@@ -68,56 +68,56 @@ function heart(steps) {
   const last = steps[steps.length - 1], gap = last.val_loss - last.train_loss, dir = direction(steps);
   const from = steps[Math.max(0, steps.length - 11)], learning = last.train_loss - from.train_loss < -TREND;
   if (gap >= 0.3 && (dir === 'up' || (dir === 'flat' && learning)))
-    return ['co', 'Oui', 'Il réussit bien mieux sur les textes qu’il étudie que sur des textes nouveaux : il récite.'];
-  if (gap >= 0.3 && dir === 'down') return ['cy', 'Un peu', 'L’écart est grand, mais il progresse encore sur des textes nouveaux.'];
-  if (gap >= 0.1 && dir === 'up') return ['cy', 'Un peu', 'L’écart se creuse et il ne progresse plus sur des textes nouveaux.'];
-  if (gap >= 0.3) return ['cy', 'Un peu', 'L’écart est grand, mais il ne se creuse plus.'];
-  return ['cg', 'Non', 'Il se débrouille presque aussi bien sur des textes qu’il n’a jamais vus.'];
+    return ['co', tr('Oui'), tr('Il réussit bien mieux sur les textes qu’il étudie que sur des textes nouveaux : il récite.')];
+  if (gap >= 0.3 && dir === 'down') return ['cy', tr('Un peu'), tr('L’écart est grand, mais il progresse encore sur des textes nouveaux.')];
+  if (gap >= 0.1 && dir === 'up') return ['cy', tr('Un peu'), tr('L’écart se creuse et il ne progresse plus sur des textes nouveaux.')];
+  if (gap >= 0.3) return ['cy', tr('Un peu'), tr('L’écart est grand, mais il ne se creuse plus.')];
+  return ['cg', tr('Non'), tr('Il se débrouille presque aussi bien sur des textes qu’il n’a jamais vus.')];
 }
 
 function progress(steps) {
   const last = steps[steps.length - 1].val_loss, from = steps[Math.max(0, steps.length - 11)].val_loss;
   const best = steps.reduce((a, b) => b.val_loss < a.val_loss ? b : a), n = Math.min(10, steps.length - 1);
-  const over = n > 1 ? `Sur les ${n} derniers tests` : 'Depuis le test précédent';
+  const over = n > 1 ? tr`Sur les ${n} derniers tests` : tr('Depuis le test précédent');
   const dir = direction(steps);
-  if (dir === 'down') return ['cg', 'Oui', `${over}, son erreur est passée de ${num(from)} à ${num(last)}. Plus bas, c’est mieux.`];
-  if (dir === 'up') return ['cy', 'Non, il recule', `Son erreur est remontée à ${num(last)}. Son record est ${num(best.val_loss)}, à l’étape ${best.step.toLocaleString('fr')}.`];
-  return ['cb', 'Presque plus', `${over}, son erreur ne bouge presque pas (${num(last)}).`];
+  if (dir === 'down') return ['cg', tr('Oui'), tr`${over}, son erreur est passée de ${num(from)} à ${num(last)}. Plus bas, c’est mieux.`];
+  if (dir === 'up') return ['cy', tr('Non, il recule'), tr`Son erreur est remontée à ${num(last)}. Son record est ${num(best.val_loss)}, à l’étape ${best.step.toLocaleString(LOCALE)}.`];
+  return ['cb', tr('Presque plus'), tr`${over}, son erreur ne bouge presque pas (${num(last)}).`];
 }
 
 function writing(steps) {
-  const v = steps[steps.length - 1].val_loss, n = Math.round(Math.exp(v)).toLocaleString('fr');
-  const why = `Pour chaque morceau de mot, il hésite entre environ ${n} choix.`;
-  return v < 2 ? ['cg', 'Oui', why] : v < 3 ? ['cb', 'Moyennement', why] : ['cb', 'Pas encore', why + ' C’est normal au début.'];
+  const v = steps[steps.length - 1].val_loss, n = Math.round(Math.exp(v)).toLocaleString(LOCALE);
+  const why = tr`Pour chaque morceau de mot, il hésite entre environ ${n} choix.`;
+  return v < 2 ? ['cg', tr('Oui'), why] : v < 3 ? ['cb', tr('Moyennement'), why] : ['cb', tr('Pas encore'), tr`${why} C’est normal au début.`];
 }
 
 function machine() {
   const on = [...document.querySelectorAll('.alertbox.on')], text = on.map(e => e.textContent).join('. ') + '.';
-  if (on.some(e => e.classList.contains('ab-danger'))) return ['cr', 'Non', text];
-  if (on.length) return ['co', 'Il force un peu', text];
-  return ['cg', 'Oui', 'Mémoire et température sont normales.'];
+  if (on.some(e => e.classList.contains('ab-danger'))) return ['cr', tr('Non'), text];
+  if (on.length) return ['co', tr('Il force un peu'), text];
+  return ['cg', tr('Oui'), tr('Mémoire et température sont normales.')];
 }
 
 // ── Bilan d'un entraînement fini : le parcours, ses moments forts, ses textes ──
-const choix = v => Math.max(1, Math.round(Math.exp(v))).toLocaleString('fr');
-const etapeDe = s => 'Étape ' + s.step.toLocaleString('fr');
+const choix = v => Math.max(1, Math.round(Math.exp(v))).toLocaleString(LOCALE);
+const etapeDe = s => tr`Étape ${s.step.toLocaleString(LOCALE)}`;
 
 function moments(steps) {
   const best = steps.reduce((a, b) => b.val_loss < a.val_loss ? b : a);
   const pas = steps.slice(1).map((s, i) => ({ s, de: steps[i], d: s.val_loss - steps[i].val_loss }));
   const bond = pas.reduce((a, b) => b.d < a.d ? b : a);
-  const res = [{ nom: 'Meilleur moment', c: 'var(--green)', s: best, titre: etapeDe(best),
-    texte: `Son erreur n’a jamais été aussi basse : ${num(best.val_loss)}.` }];
+  const res = [{ nom: tr('Meilleur moment'), c: 'var(--green)', s: best, titre: etapeDe(best),
+    texte: tr`Son erreur n’a jamais été aussi basse : ${num(best.val_loss)}.` }];
   const autres = pas.filter(p => p.s !== best && p !== bond);
   if (autres.length) {
     const pire = autres.reduce((a, b) => b.d > a.d ? b : a), de = num(pire.de.val_loss), a = num(pire.s.val_loss);
-    res.push({ nom: 'Pire moment', c: 'var(--orange)', s: pire.s, titre: etapeDe(pire.s),
-      texte: de === a ? `Il a fait du surplace : son erreur est restée à ${a}.`
-        : pire.d > 0 ? `Il a reculé : son erreur est remontée de ${de} à ${a}.`
-        : `Son passage le plus lent : son erreur est seulement passée de ${de} à ${a}.` });
+    res.push({ nom: tr('Pire moment'), c: 'var(--orange)', s: pire.s, titre: etapeDe(pire.s),
+      texte: de === a ? tr`Il a fait du surplace : son erreur est restée à ${a}.`
+        : pire.d > 0 ? tr`Il a reculé : son erreur est remontée de ${de} à ${a}.`
+        : tr`Son passage le plus lent : son erreur est seulement passée de ${de} à ${a}.` });
   }
-  if (bond.d < 0) res.push({ nom: 'Plus grand bond', c: 'var(--ia-doux)', s: bond.s, titre: `${bond.de.step.toLocaleString('fr')} à ${bond.s.step.toLocaleString('fr')}`,
-    texte: `En un seul test, son erreur est passée de ${num(bond.de.val_loss)} à ${num(bond.s.val_loss)}.` });
+  if (bond.d < 0) res.push({ nom: tr('Plus grand bond'), c: 'var(--ia-doux)', s: bond.s, titre: tr`${bond.de.step.toLocaleString(LOCALE)} à ${bond.s.step.toLocaleString(LOCALE)}`,
+    texte: tr`En un seul test, son erreur est passée de ${num(bond.de.val_loss)} à ${num(bond.s.val_loss)}.` });
   return res;
 }
 
@@ -129,7 +129,7 @@ function courbe(steps, points) {
   const trait = steps.map((s, i) => (i ? 'L' : 'M') + X(s).toFixed(2) + ' ' + Y(s).toFixed(2)).join('');
   box.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${trait}" fill="none" stroke="var(--ia-vif)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
   for (const p of points) {
-    const i = Wish.el('i', { title: `${p.nom} : ${p.titre}` });
+    const i = Wish.el('i', { title: tr`${p.nom} : ${p.titre}` });
     i.style.cssText = `--c:${p.c};left:${X(p.s)}%;top:${Y(p.s)}%`;
     box.append(i);
   }
@@ -148,28 +148,27 @@ function recit(data, steps) {
   const [avant, apres] = [choix(premier.val_loss), choix(best.val_loss)];
   const res = [];
   if (avant !== apres) res.push(el('div', { className: 'b-choix' }, el('b', { textContent: avant }), el('span', { textContent: '→' }), el('b', { textContent: apres }),
-    el('p', { textContent: `Pour deviner le morceau de mot suivant, il hésitait entre environ ${avant} choix au premier test. À son meilleur moment, il n’hésite plus qu’entre ${apres}.` })));
+    el('p', { textContent: tr`Pour deviner le morceau de mot suivant, il hésitait entre environ ${avant} choix au premier test. À son meilleur moment, il n’hésite plus qu’entre ${apres}.` })));
   res.push(courbe(steps, forts), el('div', { className: 'b-axe' }, el('span', { textContent: etapeDe(premier) }),
-    el('span', { textContent: 'Son erreur sur des textes nouveaux. Plus bas, c’est mieux.' }), el('span', { textContent: etapeDe(dernier) })));
+    el('span', { textContent: tr('Son erreur sur des textes nouveaux. Plus bas, c’est mieux.') }), el('span', { textContent: etapeDe(dernier) })));
   res.push(el('div', { className: 'b-moments' }, ...forts.map(m => {
     const c = el('div', { className: 'b-moment' }, el('h3', { textContent: m.nom }), el('strong', { textContent: m.titre }), el('p', { textContent: m.texte.replaceAll(' :', '\u00a0:') }));
     c.style.setProperty('--c', m.c);
     return c;
   })));
   const ecrits = steps.filter(s => extrait(s.exemple));
-  if (ecrits.length > 1) res.push(el('div', { className: 'b-textes' }, ...[['Ce qu’il écrivait au début', ecrits[0]], ['Ce qu’il écrit à la fin', ecrits.at(-1)]]
-    .map(([t, s]) => el('div', {}, el('small', { textContent: `${t} (étape ${s.step.toLocaleString('fr')})` }), el('p', { textContent: extrait(s.exemple) })))));
+  if (ecrits.length > 1) res.push(el('div', { className: 'b-textes' }, ...[[tr('Ce qu’il écrivait au début'), ecrits[0]], [tr('Ce qu’il écrit à la fin'), ecrits.at(-1)]]
+    .map(([t, s]) => el('div', {}, el('small', { textContent: tr`${t} (étape ${s.step.toLocaleString(LOCALE)})` }), el('p', { textContent: extrait(s.exemple) })))));
   const garde = data.etat_garde;
-  if (garde) res.push(el('p', { className: 'b-garde', textContent: `État gardé : étape ${garde.etape.toLocaleString('fr')}, erreur ${num(garde.erreur)}.`
-    + (data.arret_auto ? ' L’affinage s’est arrêté tout seul : l’erreur ne baissait plus.' : '') }));
-  if (ecrits.length > 2) res.push(el('details', { className: 'b-phrases' }, el('summary', { textContent: `Toutes ses phrases (${ecrits.length})` }),
-    el('ol', {}, ...ecrits.map(s => el('li', {}, el('small', { textContent: `étape ${s.step.toLocaleString('fr')}` }), el('p', { textContent: s.exemple }))))));
+  if (garde) res.push(el('p', { className: 'b-garde', textContent: tr`État gardé : étape ${garde.etape.toLocaleString(LOCALE)}, erreur ${num(garde.erreur)}.${data.arret_auto ? tr(' L’affinage s’est arrêté tout seul : l’erreur ne baissait plus.') : ''}` }));
+  if (ecrits.length > 2) res.push(el('details', { className: 'b-phrases' }, el('summary', { textContent: tr`Toutes ses phrases (${ecrits.length})` }),
+    el('ol', {}, ...ecrits.map(s => el('li', {}, el('small', { textContent: tr`étape ${s.step.toLocaleString(LOCALE)}` }), el('p', { textContent: s.exemple }))))));
   const n = data.iteration_courante || dernier.step, sft = data.mode === 'sft';
-  const stats = [['Durée', fmtSec(dernier.temps || 0)], ['Étapes', n.toLocaleString('fr')],
-    sft ? ['IA de départ', data.modele_base || '—']
-      : ['Texte lu', `${Wish.fr(Math.round(n * (hp.batch_size || 0) * (hp.block_size || 0) * (hp.grad_accum_steps || 1) / 1e5) / 10)} M de morceaux`],
-    ['Erreur finale', num(dernier.val_loss)]];
-  if (sft && data.n_exemples) stats.push(['Exemples', data.n_exemples.toLocaleString('fr')]);
+  const stats = [[tr('Durée'), fmtSec(dernier.temps || 0)], [tr('Étapes'), n.toLocaleString(LOCALE)],
+    sft ? [tr('IA de départ'), data.modele_base || '—']
+      : [tr('Texte lu'), tr`${Wish.fr(Math.round(n * (hp.batch_size || 0) * (hp.block_size || 0) * (hp.grad_accum_steps || 1) / 1e5) / 10)} M de morceaux`],
+    [tr('Erreur finale'), num(dernier.val_loss)]];
+  if (sft && data.n_exemples) stats.push([tr('Exemples'), data.n_exemples.toLocaleString(LOCALE)]);
   res.push(el('dl', { className: 'b-stats' }, ...stats.map(([t, v]) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v })))));
   return res;
 }
@@ -208,56 +207,56 @@ document.getElementById('etats').addEventListener('click', async ev => {
 });
 document.getElementById('fin-chat').addEventListener('click', async ev => {
   const b = ev.currentTarget;
-  b.disabled = true; b.textContent = 'Ouverture du chat…';
+  b.disabled = true; b.textContent = tr('Ouverture du chat…');
   try { location.href = (await Wish.api('/api/app/chat', { nom: finVue })).url; }
   catch (e) { const a = document.getElementById('hero-alert'); a.textContent = e.message; a.hidden = false; }
-  b.disabled = false; b.textContent = 'Discuter avec lui';
+  b.disabled = false; b.textContent = tr('Discuter avec lui');
 });
 
 let run = null;                               // dernier état reçu : { data, stopped, old, done, measured }
 function renderReport() {
   if (!run) return;
   const { data, stopped, old, done, measured } = run, steps = data.steps || [];
-  const wait = ['cb', 'Trop tôt', 'Il faut au moins deux tests pour le dire.'], ready = steps.length > 1;
+  const wait = ['cb', tr('Trop tôt'), tr('Il faut au moins deux tests pour le dire.')], ready = steps.length > 1;
   const adv = ready ? progress(steps) : wait, mem = ready ? heart(steps) : wait;
   const sft = data.mode === 'sft';
-  const wr = steps.length ? writing(steps) : ['cb', 'Trop tôt', 'Il n’a pas encore passé de test.'];
-  const pc = measured ? machine() : ['cb', 'Pas de mesure', 'La mémoire et la température ne sont pas encore connues.'];
+  const wr = steps.length ? writing(steps) : ['cb', tr('Trop tôt'), tr('Il n’a pas encore passé de test.')];
+  const pc = measured ? machine() : ['cb', tr('Pas de mesure'), tr('La mémoire et la température ne sont pas encore connues.')];
   const live = !stopped && !done, past = done || old;
   const rows = [
-    [past ? 'Progressait-il encore à la fin ?' : 'Est-ce qu’il avance bien ?', adv],
-    [past ? 'A-t-il appris par cœur ?' : 'Est-ce qu’il apprend par cœur ?', mem],
-    [sft ? 'Est-ce qu’il répond bien ?' : 'Est-ce qu’il écrit bien ?', wr],
+    [past ? tr('Progressait-il encore à la fin ?') : tr('Est-ce qu’il avance bien ?'), adv],
+    [past ? tr('A-t-il appris par cœur ?') : tr('Est-ce qu’il apprend par cœur ?'), mem],
+    [sft ? tr('Est-ce qu’il répond bien ?') : tr('Est-ce qu’il écrit bien ?'), wr],
   ];
-  if (live) rows.push(['Est-ce que le PC tient le coup ?', pc]);
+  if (live) rows.push([tr('Est-ce que le PC tient le coup ?'), pc]);
 
   // La phrase du haut et le conseil suivent le problème le plus grave
   const [level, text, todo] =
-    old ? ['cb', 'Voici les chiffres du dernier entraînement.', 'Pour continuer, reviens à l’accueil.']
-    : estArrete(data) ? ['cb', 'L’entraînement est arrêté.', 'Pour continuer, reviens à l’accueil.']
-    : stopped ? ['cr', 'L’entraînement ne répond plus.', 'Regarde le terminal, il est peut-être arrêté ou bloqué.']
-    : done ? ['cg', 'C’est fini. Il est prêt à discuter.', mem[0] === 'co'
-      ? 'Essaie-le dans le chat. Pour l’améliorer, ajoute des textes plus variés.' : 'Essaie-le dans le chat.']
-    : data.status === 'pause_voulue' ? ['cb', 'En pause, comme tu l’as demandé.', 'Clique sur « Reprendre » quand tu veux continuer.']
-    : data.status === 'pause_thermique' ? ['cr', 'Ton PC refroidit, l’entraînement est en pause.', 'Rien : il reprendra tout seul.']
-    : data.status === 'pause' ? ['cy', 'En pause : la mémoire du PC est presque pleine.', 'Ferme quelques applications, il reprendra tout seul.']
+    old ? ['cb', tr('Voici les chiffres du dernier entraînement.'), tr('Pour continuer, reviens à l’accueil.')]
+    : estArrete(data) ? ['cb', tr('L’entraînement est arrêté.'), tr('Pour continuer, reviens à l’accueil.')]
+    : stopped ? ['cr', tr('L’entraînement ne répond plus.'), tr('Regarde le terminal, il est peut-être arrêté ou bloqué.')]
+    : done ? ['cg', tr('C’est fini. Il est prêt à discuter.'), mem[0] === 'co'
+      ? tr('Essaie-le dans le chat. Pour l’améliorer, ajoute des textes plus variés.') : tr('Essaie-le dans le chat.')]
+    : data.status === 'pause_voulue' ? ['cb', tr('En pause, comme tu l’as demandé.'), tr('Clique sur « Reprendre » quand tu veux continuer.')]
+    : data.status === 'pause_thermique' ? ['cr', tr('Ton PC refroidit, l’entraînement est en pause.'), tr('Rien : il reprendra tout seul.')]
+    : data.status === 'pause' ? ['cy', tr('En pause : la mémoire du PC est presque pleine.'), tr('Ferme quelques applications, il reprendra tout seul.')]
     : data.status === 'arret_critique' ? (pauseMemoire(data)
-      ? ['cr', 'En pause : la mémoire du PC est pleine.', 'Ferme des applications, il reprendra tout seul quand il y aura assez de place.']
-      : ['cr', 'En pause : la carte graphique est trop chaude ou pleine.', 'Laisse le PC refroidir et ferme les jeux ou vidéos. Il reprendra tout seul.'])
-    : pc[0] === 'cr' ? ['cr', 'Problème : ton PC est en difficulté.', 'Ferme les autres applications et laisse le PC refroidir.']
-    : mem[0] === 'co' ? ['co', 'Problème : il apprend par cœur.', 'Continuer ne l’aidera sans doute plus. Ajoute des textes plus variés, puis relance.']
-    : pc[0] === 'co' ? ['co', 'Il apprend, mais ton PC chauffe.', 'Laisse de l’air autour du PC. L’entraînement ralentit tout seul.']
-    : !ready ? ['cb', 'Il vient de commencer.', 'Rien, attends les premiers tests.']
-    : adv[0] === 'cy' ? ['cy', 'À surveiller : son erreur remonte.', 'Attends encore quelques tests. Si ça continue, tu peux arrêter : sa meilleure version est gardée.']
-    : adv[0] === 'cb' ? ['cb', 'Aucun problème, mais il ne progresse presque plus.', 'Tu peux le laisser finir. Pour aller plus loin, ajoute des textes ou prends un modèle plus grand.']
-    : mem[0] === 'cy' ? ['cy', 'Il progresse, mais commence à apprendre par cœur.', 'Laisse-le tourner et surveille les prochains tests.']
-    : ['cg', 'Aucun problème : il progresse bien.', 'Rien, laisse-le tourner.'];
-  const mots = t => !sft ? t : t.replaceAll('L’entraînement', 'L’affinage').replaceAll('l’entraînement', 'l’affinage')
-    .replaceAll('des textes plus variés', 'des exemples plus variés').replaceAll('des textes ou', 'des exemples ou');
+      ? ['cr', tr('En pause : la mémoire du PC est pleine.'), tr('Ferme des applications, il reprendra tout seul quand il y aura assez de place.')]
+      : ['cr', tr('En pause : la carte graphique est trop chaude ou pleine.'), tr('Laisse le PC refroidir et ferme les jeux ou vidéos. Il reprendra tout seul.')])
+    : pc[0] === 'cr' ? ['cr', tr('Problème : ton PC est en difficulté.'), tr('Ferme les autres applications et laisse le PC refroidir.')]
+    : mem[0] === 'co' ? ['co', tr('Problème : il apprend par cœur.'), tr('Continuer ne l’aidera sans doute plus. Ajoute des textes plus variés, puis relance.')]
+    : pc[0] === 'co' ? ['co', tr('Il apprend, mais ton PC chauffe.'), tr('Laisse de l’air autour du PC. L’entraînement ralentit tout seul.')]
+    : !ready ? ['cb', tr('Il vient de commencer.'), tr('Rien, attends les premiers tests.')]
+    : adv[0] === 'cy' ? ['cy', tr('À surveiller : son erreur remonte.'), tr('Attends encore quelques tests. Si ça continue, tu peux arrêter : sa meilleure version est gardée.')]
+    : adv[0] === 'cb' ? ['cb', tr('Aucun problème, mais il ne progresse presque plus.'), tr('Tu peux le laisser finir. Pour aller plus loin, ajoute des textes ou prends un modèle plus grand.')]
+    : mem[0] === 'cy' ? ['cy', tr('Il progresse, mais commence à apprendre par cœur.'), tr('Laisse-le tourner et surveille les prochains tests.')]
+    : ['cg', tr('Aucun problème : il progresse bien.'), tr('Rien, laisse-le tourner.')];
+  const mots = t => !sft ? t : t.replaceAll(tr('L’entraînement'), tr('L’affinage')).replaceAll(tr('l’entraînement'), tr('l’affinage'))
+    .replaceAll(tr('des textes plus variés'), tr('des exemples plus variés')).replaceAll(tr('des textes ou'), tr('des exemples ou'));
   setVerdict(level, mots(text));
 
-  const few = live && ready && steps.length < 5 ? ' Il y a encore peu de tests, ce bilan peut changer.' : '';
-  set('todo', 'À faire : ' + mots(todo[0].toLowerCase() + todo.slice(1)) + few);
+  const few = live && ready && steps.length < 5 ? tr(' Il y a encore peu de tests, ce bilan peut changer.') : '';
+  set('todo', tr`À faire : ${mots(todo[0].toLowerCase() + todo.slice(1))}${few}`);
   const box = document.getElementById('qa'), key = JSON.stringify(rows);
   if (box.dataset.key !== key) {              // on ne redessine que si une réponse change
     box.dataset.key = key;
@@ -266,13 +265,13 @@ function renderReport() {
       const an = document.createElement('div'), wy = document.createElement('div');
       dt.textContent = q; an.textContent = a; wy.textContent = why;
       an.className = 'answer ' + c; wy.className = 'why';
-      if (sft) wy.textContent = why.replaceAll('textes', 'exemples');
+      if (sft) wy.textContent = why.replaceAll(tr('textes'), tr('exemples'));
       dd.append(an, wy); row.append(dt, dd);
       return row;
     }));
   }
   const raconte = (done || old || estArrete(data)) && ready, hist = document.getElementById('recit'), titre = document.getElementById('report-title');
-  titre.textContent = raconte ? `Le bilan de ${data.nom_modele || 'ton IA'}` : 'Bilan';
+  titre.textContent = raconte ? tr`Le bilan de ${data.nom_modele || tr('ton IA')}` : tr('Bilan');
   titre.classList.toggle('grand', raconte);
   const cleHist = raconte ? `${data.nom_modele}|${data.last_update}|${steps.length}` : '';
   if (hist.dataset.cle !== cleHist) {
@@ -364,7 +363,7 @@ function makeChart(canvas, readout) {
   const ctx = canvas.getContext('2d');
   const PAD = { l: 40, r: 8, t: 8, b: 24 };
   let series = [], hover = null;
-  const fr = n => Math.round(n).toLocaleString('fr');
+  const fr = n => Math.round(n).toLocaleString(LOCALE);
 
   function draw() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -421,7 +420,7 @@ function makeChart(canvas, readout) {
       ctx.beginPath(); ctx.arc(X(step), Y(p[1]), 3.5, 0, 7); ctx.fill();
       parts.push(s.name + ' ' + p[1].toFixed(4));
     }
-    readout.textContent = 'Étape ' + fr(step) + ' · ' + parts.join(' · ');
+    readout.textContent = tr`Étape ${fr(step)} · ${parts.join(' · ')}`;
   }
 
   canvas.addEventListener('pointermove', e => { hover = e.offsetX; draw(); });
@@ -439,16 +438,16 @@ const chart = makeChart(document.getElementById('loss-chart'), document.getEleme
 
 // ── Métadonnées hyperparamètres ────────────────────────────────────
 const PARAM_META = {
-  nb_params:     { label:'Paramètres',          desc:'La taille du cerveau du modèle.' },
-  n_layer:       { label:'Couches',             desc:'Blocs de réflexion empilés.' },
-  n_head:        { label:'Têtes d’attention',   desc:'Regards différents sur le texte.' },
-  n_embd:        { label:'Largeur',             desc:'Nombres qui décrivent un token.' },
-  block_size:    { label:'Mémoire de lecture',  desc:'Tokens lus d’un coup (contexte).' },
-  batch_size:    { label:'Exemples par étape',  desc:'Appelé « batch ».' },
-  dropout:       { label:'Oubli volontaire',    desc:'Dropout : évite le par cœur.' },
-  learning_rate: { label:'Taille des pas',      desc:'Learning rate de départ.' },
-  taille_vocab:  { label:'Vocabulaire',         desc:'Tokens différents connus.' },
-  max_iters:     { label:'Étapes prévues',      desc:'Durée de l’entraînement.' },
+  nb_params:     { label:tr('Paramètres'),          desc:tr('La taille du cerveau du modèle.') },
+  n_layer:       { label:tr('Couches'),             desc:tr('Blocs de réflexion empilés.') },
+  n_head:        { label:tr('Têtes d’attention'),   desc:tr('Regards différents sur le texte.') },
+  n_embd:        { label:tr('Largeur'),             desc:tr('Nombres qui décrivent un token.') },
+  block_size:    { label:tr('Mémoire de lecture'),  desc:tr('Tokens lus d’un coup (contexte).') },
+  batch_size:    { label:tr('Exemples par étape'),  desc:tr('Appelé « batch ».') },
+  dropout:       { label:tr('Oubli volontaire'),    desc:tr('Dropout : évite le par cœur.') },
+  learning_rate: { label:tr('Taille des pas'),      desc:tr('Learning rate de départ.') },
+  taille_vocab:  { label:tr('Vocabulaire'),         desc:tr('Tokens différents connus.') },
+  max_iters:     { label:tr('Étapes prévues'),      desc:tr('Durée de l’entraînement.') },
 };
 // Echappe tout texte issu des logs/checkpoints avant de l'insérer en HTML
 function escHtml(v) {
@@ -460,7 +459,7 @@ function fmtParam(k, v) {
   if (k === 'nb_params')     return (v / 1e6).toFixed(1) + 'M';
   if (k === 'learning_rate') return v.toExponential(0);
   if (k === 'max_iters' && v >= 999_999_000) return '∞';
-  return typeof v === 'number' && v >= 10000 ? v.toLocaleString('fr') : v;
+  return typeof v === 'number' && v >= 10000 ? v.toLocaleString(LOCALE) : v;
 }
 
 // ── État global ────────────────────────────────────────────────────
@@ -489,11 +488,11 @@ function fmtToks(n) {
   return String(n);
 }
 const LOSS_SCALE = [          // [sous ce seuil, couleur, mot]
-  [1.5, 'g', 'Très bon'],
-  [2.0, 'g', 'Bon'],
-  [3.0, 'b', 'Moyen'],              // étape normale : ce n'est pas un problème
-  [5.0, 'b', 'En apprentissage'],   // normal au démarrage : une information, pas une alerte
-  [Infinity, 'b', 'Début'],
+  [1.5, 'g', tr('Très bon')],
+  [2.0, 'g', tr('Bon')],
+  [3.0, 'b', tr('Moyen')],              // étape normale : ce n'est pas un problème
+  [5.0, 'b', tr('En apprentissage')],   // normal au démarrage : une information, pas une alerte
+  [Infinity, 'b', tr('Début')],
 ];
 const lossLevel = v => LOSS_SCALE.find(l => v < l[0]) || LOSS_SCALE[LOSS_SCALE.length - 1];
 function lossColor(v) { return 'c' + lossLevel(v)[1]; }
@@ -543,7 +542,7 @@ function applyState(newState) {
   const show = newState !== 'idle';
   idle.classList.toggle('hidden', show);
   dash.classList.toggle('show', show);
-  if (newState === 'starting') setState('tokenizer', 'Préparation des données…');
+  if (newState === 'starting') setState('tokenizer', tr('Préparation des données…'));
 }
 
 // ── Reset dashboard ────────────────────────────────────────────────
@@ -558,24 +557,24 @@ function resetDash() {
   ['val-loss','train-loss','speed-val','eta-val','perp-val','best-val','gap-val','tok-val']
     .forEach(id => set(id, '—'));
   ['val-tag','train-tag','record-tag','perp-tag'].forEach(id => document.getElementById(id).style.display = 'none');
-  set('best-step', 'à l\'étape —');
-  set('elapsed', '—'); set('prog-eta', '—'); set('eta-sub', 'Fin prévue : —');
+  set('best-step', tr('à l’étape —'));
+  set('elapsed', '—'); set('prog-eta', '—'); set('eta-sub', tr('Fin prévue : —'));
   shownSample = null; sampleRun++;
-  set('gen-text', 'Le modèle n’a pas encore généré de texte.');
+  set('gen-text', tr('Le modèle n’a pas encore généré de texte.'));
   document.getElementById('gen-q').hidden = document.getElementById('gen-r').hidden = true;
-  setVerdict('cb', 'En attente du premier test.');
+  setVerdict('cb', tr('En attente du premier test.'));
   run = null; document.getElementById('report').hidden = true; finActions('', false);
   set('gap-num', '—');
   lastCkpt = Infinity; stateKey = '';
   _lastBestForEvent = Infinity; _events.length = 0;
-  document.getElementById('param-grid').innerHTML = '<div class="helper">En attente…</div>';
+  document.getElementById('param-grid').innerHTML = `<div class="helper">${tr('En attente…')}</div>`;
   barreLed.set(0);
   set('prog-pct', '0%'); set('iter-cur', '0'); set('iter-max', '/ —');
   // Reset sections collapsibles
   _lastBestForEvent = Infinity;
   _events.length = 0;
   const _evLog = document.getElementById('event-log');
-  if (_evLog) _evLog.innerHTML = '<div class="event-item"><span class="event-step">—</span><span class="event-text">Aucun événement pour l\'instant</span></div>';
+  if (_evLog) _evLog.innerHTML = `<div class="event-item"><span class="event-step">—</span><span class="event-text">${tr('Aucun événement pour l’instant')}</span></div>`;
   ['delta-val','trend-txt','descent-rate','plateau-est',
    'toks-s','data-mo','eff-batch','ckpt-count',
    'params-per-layer','vram-theory','head-size','learn-state'].forEach(function(id) {
@@ -613,33 +612,33 @@ function updateMem(mem, temp, vramLimitGo, ramLimitGo) {
   if (!mem) return;
   // VRAM
   const vu = mem.vram_go || 0, vt = mem.vram_total_go || 0, vp = mem.vram_pct || 0;
-  set('vram-val',   vu.toFixed(2) + ' Go');
-  set('vram-total', '/ ' + vt.toFixed(1) + ' Go');
+  set('vram-val',   tr`${vu.toFixed(2)} Go`);
+  set('vram-total', tr`/ ${vt.toFixed(1)} Go`);
   set('vram-pct',   vp.toFixed(1) + '%');
   const vb = document.getElementById('vram-bar');
   vb.style.width = Math.min(vp, 100) + '%';
   vb.className   = gaugeClass(vp, 70, 80, 85);
   if (vramLimitGo && vt > 0) {
     document.getElementById('vram-lim').style.left = (vramLimitGo/vt*100) + '%';
-    set('vram-hint', 'arrêt auto à ' + vramLimitGo + ' Go');
+    set('vram-hint', tr`arrêt auto à ${vramLimitGo} Go`);
   }
   document.getElementById('vram-alert').classList.toggle('on', vp > 85);
   // RAM
   const ru = mem.ram_go || 0, rt = mem.ram_total_go || 0, rp = mem.ram_pct || 0;
-  set('ram-val',   ru.toFixed(1) + ' Go');
-  set('ram-total', '/ ' + rt.toFixed(1) + ' Go');
+  set('ram-val',   tr`${ru.toFixed(1)} Go`);
+  set('ram-total', tr`/ ${rt.toFixed(1)} Go`);
   set('ram-pct',   rp.toFixed(1) + '%');
   const rb = document.getElementById('ram-bar');
   rb.style.width = Math.min(rp, 100) + '%';
   rb.className   = gaugeClass(rp, 60, 70, 80);
   if (ramLimitGo && rt > 0) {
     document.getElementById('ram-lim').style.left = (ramLimitGo/rt*100) + '%';
-    set('ram-hint', 'arrêt auto à ' + ramLimitGo + ' Go');
+    set('ram-hint', tr`arrêt auto à ${ramLimitGo} Go`);
   }
   document.getElementById('ram-alert').classList.toggle('on', rp > 80);
   // CPU
   const cp = mem.cpu_pct || 0;
-  set('cpu-val', cp.toFixed(0)); set('cpu-pct', 'Charge actuelle');
+  set('cpu-val', cp.toFixed(0)); set('cpu-pct', tr('Charge actuelle'));
   const cb = document.getElementById('cpu-bar');
   cb.style.width = Math.min(cp, 100) + '%';
   cb.className   = gaugeClass(cp, 70, 90);
@@ -650,7 +649,7 @@ function updateMem(mem, temp, vramLimitGo, ramLimitGo) {
     const te = document.getElementById('temp-val');
     te.className = t >= 87 ? 'cr' : t >= 80 ? 'co' : t >= 65 ? 'cy' : '';
     set('temp-pct',    t + '°C / 100°C');
-    set('temp-status', t >= 87 ? 'Pause thermique' : t >= 80 ? 'Chaud' : t >= 65 ? 'Tiède' : 'Normale');
+    set('temp-status', t >= 87 ? tr('Pause thermique') : t >= 80 ? tr('Chaud') : t >= 65 ? tr('Tiède') : tr('Normale'));
     const tb = document.getElementById('temp-bar');
     tb.style.width = Math.min(t, 100) + '%';
     tb.className   = gaugeClass(t, 64, 79, 86);
@@ -690,10 +689,7 @@ function addEvent(step, icon, text) {
   const log = document.getElementById('event-log');
   if (!log) return;
   log.innerHTML = _events.map((e, i) =>
-    '<div class="event-item' + (i === 0 && rendered ? ' new' : '') + '">' +
-    '<span class="event-step">Étape ' + escHtml(Number(e.step).toLocaleString('fr')) + '</span>' +
-    '<span>' + escHtml(e.text) + '</span>' +
-    '</div>'
+    `<div class="event-item${i === 0 && rendered ? ' new' : ''}"><span class="event-step">${escHtml(tr`Étape ${Number(e.step).toLocaleString(LOCALE)}`)}</span><span>${escHtml(e.text)}</span></div>`
   ).join('');
 }
 
@@ -706,14 +702,14 @@ function chiffresCles(data, hp, fini) {
   const debit = its * parPas, attendu = data.debit_attendu || 0, part = attendu ? debit / attendu : 0;
   set('v-its', Wish.fr(its) + ' it/s');
   set('v-tok', fmtToks(Math.round(debit)) + '/s');
-  set('v-avis', !part ? '' : part >= 1.15 ? 'Rapide pour ce PC' : part >= .8 ? 'Normale pour ce PC'
-    : part >= .6 ? 'Un peu lente pour ce PC' : 'Lente : ferme d’autres programmes');
-  set('v-attendu', attendu ? `habituel ici : environ ${fmtToks(attendu)}/s` : '');
+  set('v-avis', !part ? '' : part >= 1.15 ? tr('Rapide pour ce PC') : part >= .8 ? tr('Normale pour ce PC')
+    : part >= .6 ? tr('Un peu lente pour ce PC') : tr('Lente : ferme d’autres programmes'));
+  set('v-attendu', attendu ? tr`habituel ici : environ ${fmtToks(attendu)}/s` : '');
   if (data.mode === 'sft') {
     set('v-its', Wish.fr(Math.round(its * (hp.batch_size || 0))));
     set('v-tok', passages(data, hp));
     set('v-avis', '');
-    set('v-attendu', data.n_exemples ? `sur ${data.n_exemples.toLocaleString('fr')} exemples` : '');
+    set('v-attendu', data.n_exemples ? tr`sur ${data.n_exemples.toLocaleString(LOCALE)} exemples` : '');
   }
   set('v-temp', data.temp_gpu ? data.temp_gpu + ' °C' : '—');
   set('v-err', data.meilleure_val ? num(data.meilleure_val) : '—');
@@ -740,7 +736,7 @@ function updateDetails(data, hp) {
     const deltaEl = document.getElementById('delta-val');
     deltaEl.textContent = (delta >= 0 ? '+' : '') + delta.toFixed(4);
     deltaEl.className = 'info-val ' + (delta < -TREND ? 'cg' : delta > TREND ? 'cy' : 'cb');
-    set('delta-sub', delta < -TREND ? '↓ En amélioration' : delta > TREND ? '↑ En hausse' : '→ Stable');
+    set('delta-sub', delta < -TREND ? tr('↓ En amélioration') : delta > TREND ? tr('↑ En hausse') : tr('→ Stable'));
 
     const rateEl = document.getElementById('descent-rate');
     rateEl.textContent = (rate >= 0 ? '+' : '') + rate.toFixed(4);
@@ -749,69 +745,69 @@ function updateDetails(data, hp) {
     const trendEl  = document.getElementById('trend-txt');
     const dir = direction(steps);
     if (dir === 'down') {
-      trendEl.textContent = '↓ Descend'; trendEl.className = 'info-val cg';
-      set('trend-sub', "L'IA apprend bien");
+      trendEl.textContent = tr('↓ Descend'); trendEl.className = 'info-val cg';
+      set('trend-sub', tr("L'IA apprend bien"));
     } else if (dir === 'up') {
-      trendEl.textContent = '↑ Remonte'; trendEl.className = 'info-val cy';
-      set('trend-sub', 'Val Loss remonte — attention');
+      trendEl.textContent = tr('↑ Remonte'); trendEl.className = 'info-val cy';
+      set('trend-sub', tr('Val Loss remonte — attention'));
     } else {
-      trendEl.textContent = '→ Plateau'; trendEl.className = 'info-val cb';
-      set('trend-sub', 'Convergence proche');
+      trendEl.textContent = tr('→ Plateau'); trendEl.className = 'info-val cb';
+      set('trend-sub', tr('Convergence proche'));
     }
 
     // -- Intégration Julia Insights --
     if (data.insights && data.insights.convergence && data.insights.convergence.status === "succès") {
       const conv = data.insights.convergence;
-      set('plateau-est', 'Valeur ~' + conv.plateau.toFixed(4));
+      set('plateau-est', tr`Valeur ~${conv.plateau.toFixed(4)}`);
       if (conv.etapes_restantes > 0) {
-        set('plateau-sub', 'dans ~' + conv.etapes_restantes.toLocaleString('fr') + ' étapes (' + conv.confiance + ')');
+        set('plateau-sub', tr`dans ~${conv.etapes_restantes.toLocaleString(LOCALE)} étapes (${tr(conv.confiance)})`);
       } else {
-        set('plateau-sub', 'plateau atteint (' + conv.confiance + ')');
+        set('plateau-sub', tr`plateau atteint (${tr(conv.confiance)})`);
       }
     } else if (data.insights && data.insights.convergence) {
-      set('plateau-est', '?'); set('plateau-sub', 'données insuffisantes');
+      set('plateau-est', '?'); set('plateau-sub', tr('données insuffisantes'));
     } else {
-      set('plateau-est', '—'); set('plateau-sub', 'en attente de Julia...');
+      set('plateau-est', '—'); set('plateau-sub', tr('en attente de Julia...'));
     }
   }
 
   // Chinchilla Overfitting Risk
   if (data.insights && data.insights.chinchilla) {
     const chin = data.insights.chinchilla;
-    set('chinchilla-risque', chin.risque.toUpperCase());
-    set('chinchilla-sub', 'Ratio: ' + chin.ratio + ' (cible 20)');
+    set('chinchilla-risque', tr(chin.risque).toUpperCase());
+    set('chinchilla-sub', tr`Ratio: ${chin.ratio} (cible 20)`);
     const chEl = document.getElementById('chinchilla-risque');
     chEl.className = 'info-val ' + ({ critique: 'cr', 'élevé': 'co', 'modéré': 'cy' }[chin.risque] || 'cg');
   } else {
     set('chinchilla-risque', '—');
-    set('chinchilla-sub', 'calcul...');
+    set('chinchilla-sub', tr('calcul...'));
   }
   
   if (data.lr_actuel) {
     set('lr-val', data.lr_actuel.toExponential(2));
-    set('lr-sub', data.lr_actuel < hp.learning_rate * 0.99 ? "Cosine decay" : "Warmup ou stable");
+    set('lr-sub', data.lr_actuel < hp.learning_rate * 0.99 ? tr("Cosine decay") : tr("Warmup ou stable"));
   } else {
     set('lr-val', hp.learning_rate || '—');
-    set('lr-sub', 'Fixe');
+    set('lr-sub', tr('Fixe'));
   }
 
   // ── Performance ───────────────────────────────────────────────────────
   if (speed > 0) set('toks-s', fmtToks(Math.round(speed * batch * block * ga)) + '/s');
   const toksTotal = iter * batch * block * ga;
-  set('data-mo', (toksTotal * 4 / 1_000_000).toFixed(1) + ' Mo');
+  set('data-mo', tr`${(toksTotal * 4 / 1_000_000).toFixed(1)} Mo`);
   set('eff-batch', String(batch * ga));
-  set('sft-ex', data.n_exemples ? data.n_exemples.toLocaleString('fr') : '—');
-  set('sft-val', data.n_val ? data.n_val.toLocaleString('fr') : '—');
+  set('sft-ex', data.n_exemples ? data.n_exemples.toLocaleString(LOCALE) : '—');
+  set('sft-val', data.n_val ? data.n_val.toLocaleString(LOCALE) : '—');
   set('sft-pass', passages(data, hp));
   set('ckpt-count', String(Math.floor(iter / Math.max(ckptI, 1))));
-  set('ckpt-sub', 'toutes les ' + ckptI + ' étapes');
+  set('ckpt-sub', tr`toutes les ${ckptI} étapes`);
 
   // ── Modèle ────────────────────────────────────────────────────────────
   const nE = hp.n_embd || 0, nH = hp.n_head || 1, nL = hp.n_layer || 0;
   if (nE && nL) {
     set('params-per-layer', ((12 * nE * nE) / 1e6).toFixed(2) + 'M');
     const tot = hp.nb_params || (12 * nL * nE * nE + 32000 * nE);
-    set('vram-theory', (tot * 4 / 1024 / 1024 / 1024).toFixed(2) + ' Go');
+    set('vram-theory', tr`${(tot * 4 / 1024 / 1024 / 1024).toFixed(2)} Go`);
   }
   if (nE && nH) set('head-size', String(Math.floor(nE / nH)));
   if (steps.length > 0) {
@@ -820,7 +816,7 @@ function updateDetails(data, hp) {
     const learnEl = document.getElementById('learn-state');
     learnEl.textContent = ltxt;
     learnEl.className = 'info-val ' + lossColor(vl);
-    const tip = vl > 5 ? 'Patience — apprentissage des bases' : vl > 3 ? 'Structures acquises' : vl > 2 ? 'Texte cohérent, continue !' : 'Excellent niveau !';
+    const tip = vl > 5 ? tr('Patience — apprentissage des bases') : vl > 3 ? tr('Structures acquises') : vl > 2 ? tr('Texte cohérent, continue !') : tr('Excellent niveau !');
     set('learn-sub', tip);
   }
 
@@ -829,15 +825,15 @@ function updateDetails(data, hp) {
     const last = steps[steps.length-1];
     if (last.val_loss < _lastBestForEvent - 0.001) {
       _lastBestForEvent = last.val_loss;
-      addEvent(last.step, '', 'Nouveau meilleur résultat : ' + last.val_loss.toFixed(4));
+      addEvent(last.step, '', tr`Nouveau meilleur résultat : ${last.val_loss.toFixed(4)}`);
     }
   }
   const statusMap = {
-    pause_thermique: ['', 'Pause thermique déclenchée'],
-    pause:           ['', 'Pause : mémoire presque pleine'],
-    arret_critique:  ['', 'Pause de sécurité'],
-    converge:        ['', 'Convergence atteinte !'],
-    termine:         ['', 'Entraînement terminé !'],
+    pause_thermique: ['', tr('Pause thermique déclenchée')],
+    pause:           ['', tr('Pause : mémoire presque pleine')],
+    arret_critique:  ['', tr('Pause de sécurité')],
+    converge:        ['', tr('Convergence atteinte !')],
+    termine:         ['', tr('Entraînement terminé !')],
   };
   if (statusMap[data.status]) {
     const [ico, txt] = statusMap[data.status];
@@ -891,7 +887,7 @@ function modeSft(sft) {
     el.dataset.base ??= el.textContent;
     el.textContent = sft ? el.dataset.sft : el.dataset.base;
   }
-  document.querySelector('#sample-tile .sec-title').textContent = sft ? 'Ce qu’il répond en ce moment' : 'Ce qu’il écrit en ce moment';
+  document.querySelector('#sample-tile .sec-title').textContent = sft ? tr('Ce qu’il répond en ce moment') : tr('Ce qu’il écrit en ce moment');
 }
 const passages = (data, hp) => data.n_exemples ? Wish.fr(Math.round((data.iteration_courante || 0) * (hp.batch_size || 0) / data.n_exemples * 10) / 10) : '—';
 
@@ -909,7 +905,7 @@ async function update(injectedData) {
     document.getElementById('dashboard').classList.remove('vide');
     applyState('starting');
     set('b-model', sessionNom);
-    setState('tokenizer', 'Préparation des données…');
+    setState('tokenizer', tr('Préparation des données…'));
     window.WishTeinte?.(sessionNom);
     return;
   }
@@ -965,49 +961,49 @@ async function update(injectedData) {
 
   const modeEl  = document.getElementById('b-mode');
   const modeVal = data.mode || 'auto';
-  modeEl.textContent = modeVal === 'sft' ? 'Affinage de ' + (data.modele_base || '—') : modeVal === 'auto' ? 'Mode auto' : 'Mode ' + modeVal;
+  modeEl.textContent = modeVal === 'sft' ? tr`Affinage de ${data.modele_base || '—'}` : modeVal === 'auto' ? tr('Mode auto') : tr`Mode ${modeVal}`;
   modeSft(modeVal === 'sft');
 
   set('b-gpu',   hp.gpu || hp.device || '—');
-  set('b-clock', 'Démarré ' + (data.debut || '—'));
+  set('b-clock', tr`Démarré ${data.debut || '—'}`);
   // Une info inconnue est masquée plutôt qu'affichée en « — »
   for (const el of document.querySelectorAll('.meta > span')) el.hidden = /—$/.test(el.textContent.trim());
 
   // ── Statut ────────────────────────────────────────────────────
   const inf = hp.max_iters >= 999_999_000;
   const ckpts = Math.floor((data.iteration_courante || 0) / (hp.checkpoint_interval || 500));
-  if (estArrete(data)) setState('off', 'Entraînement arrêté');
-  else if (stopped) setState('bad', 'Sans nouvelles depuis ' + fmtSec((Date.now() - lastUpdateMs) / 1000));
-  else if (isDone) setState('ok', data.status === 'converge' ? 'Convergence atteinte' : 'Terminé');
-  else if (data.status === 'pause_voulue') setState('cool', 'En pause');
-  else if (data.status === 'pause_thermique') setState('cool', 'Pause : le PC refroidit…');
-  else if (data.status === 'pause') setState('cool', 'Pause : mémoire presque pleine');
-  else if (data.status === 'arret_critique') setState('cool', pauseMemoire(data) ? 'Pause : mémoire pleine' : 'Pause : carte graphique saturée');
+  if (estArrete(data)) setState('off', tr('Entraînement arrêté'));
+  else if (stopped) setState('bad', tr`Sans nouvelles depuis ${fmtSec((Date.now() - lastUpdateMs) / 1000)}`);
+  else if (isDone) setState('ok', data.status === 'converge' ? tr('Convergence atteinte') : tr('Terminé'));
+  else if (data.status === 'pause_voulue') setState('cool', tr('En pause'));
+  else if (data.status === 'pause_thermique') setState('cool', tr('Pause : le PC refroidit…'));
+  else if (data.status === 'pause') setState('cool', tr('Pause : mémoire presque pleine'));
+  else if (data.status === 'arret_critique') setState('cool', pauseMemoire(data) ? tr('Pause : mémoire pleine') : tr('Pause : carte graphique saturée'));
   else {
     if (rendered && ckpts > lastCkpt) savingUntil = Date.now() + 4000;
-    if (Date.now() < savingUntil) setState('save', 'Sauvegarde du modèle…');
+    if (Date.now() < savingUntil) setState('save', tr('Sauvegarde du modèle…'));
     else setState('train', '');   // la vague de la barre suffit à dire que ça tourne
   }
   lastCkpt = ckpts;
-  if (old) setState('off', 'Aucun entraînement en cours');
+  if (old) setState('off', tr('Aucun entraînement en cours'));
 
   // ── Architecture ──────────────────────────────────────────────
-  if (hp.n_layer) set('arch-loop', `${hp.n_layer} blocs Transformer`);
+  if (hp.n_layer) set('arch-loop', tr`${hp.n_layer} blocs Transformer`);
 
   // ── Hyperparams ───────────────────────────────────────────────
   if (Object.keys(hp).length > 2) renderParams(hp);
   updateDetails(data, hp);
-  set('device-tag', 'Itérations par seconde');
+  set('device-tag', tr('Itérations par seconde'));
 
   // ── Progression ───────────────────────────────────────────────
   const iter = data.iteration_courante || 0;
   const maxI = hp.max_iters || 0;
   const inf2 = maxI >= 999_999_000;
-  set('iter-cur', iter.toLocaleString('fr'));
-  set('iter-max', inf2 ? '/ ∞ (auto)' : `/ ${maxI.toLocaleString('fr')}`);
+  set('iter-cur', iter.toLocaleString(LOCALE));
+  set('iter-max', inf2 ? '/ ∞ (auto)' : `/ ${maxI.toLocaleString(LOCALE)}`);
   const pct = data.progression || 0;
   const sansFin = inf2 && !isDone;
-  set('prog-pct', sansFin ? 'Auto' : pct + '%');
+  set('prog-pct', sansFin ? tr('Auto') : pct + '%');
   // La vague ne tourne que pendant un vrai entraînement, effets activés
   const enCours = !stopped && !isDone && !estArrete(data) && !/^(pause|arret)/.test(data.status || '');
   barreLed.set(pct, { sansFin, vague: enCours && !matchMedia('(prefers-reduced-motion: reduce)').matches });
@@ -1015,15 +1011,15 @@ async function update(injectedData) {
   // ── Vitesse + ETA ─────────────────────────────────────────────
   if (data.vitesse_its) set('speed-val', data.vitesse_its + ' it/s');
   chiffresCles(data, hp, stopped || isDone);
-  if (stopped) { set('eta-val', '—'); set('eta-sub', 'Arrêté'); }
+  if (stopped) { set('eta-val', '—'); set('eta-sub', tr('Arrêté')); }
   else if (!inf2 && data.eta_secondes != null) {
     setMetric('eta-val', fmtSec(data.eta_secondes));
     if (data.eta_secondes > 0) {
       const fin = new Date(Date.now() + data.eta_secondes * 1000);
-      set('eta-sub', 'Fin prévue : ' + fin.toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'}));
+      set('eta-sub', tr`Fin prévue : ${fin.toLocaleTimeString(LOCALE,{hour:'2-digit',minute:'2-digit'})}`);
     }
   } else if (inf2) {
-    set('eta-val', '∞'); set('eta-sub', 'Jusqu\'à convergence');
+    set('eta-val', '∞'); set('eta-sub', tr('Jusqu\'à convergence'));
   }
 
   // ── Dernier step ─────────────────────────────────────────────
@@ -1060,17 +1056,17 @@ async function update(injectedData) {
     updatePerp(perp);
 
     // Temps écoulé
-    set('elapsed',   fmtSec(last.temps) + ' écoulées');
-    set('prog-eta',  'Dernière éval : étape ' + step.toLocaleString('fr'));
+    set('elapsed',   tr`${fmtSec(last.temps)} écoulées`);
+    set('prog-eta',  tr`Dernière éval : étape ${step.toLocaleString(LOCALE)}`);
 
     // Meilleure val loss
     if (vl < bestVal) {
       const wasRecord = bestVal < Infinity;
       bestVal = vl; bestStep = step;
       set('best-val',  vl.toFixed(4));
-      set('best-step', 'à l\'étape ' + step.toLocaleString('fr'));
+      set('best-step', tr`à l’étape ${step.toLocaleString(LOCALE)}`);
       if (wasRecord) {
-        setTag('record-tag', 'tg', 'Nouveau record');
+        setTag('record-tag', 'tg', tr('Nouveau record'));
         vaporIn(document.getElementById('best-val'));
         const bc = document.getElementById('best-card');
         bc.classList.add('flashing');
@@ -1080,13 +1076,13 @@ async function update(injectedData) {
 
     // Apprend-il par cœur ? La réponse d'abord, le chiffre ensuite
     set('gap-num', (gap >= 0 ? '+' : '') + num(gap));
-    const [hc, ha] = data.steps.length > 1 ? heart(data.steps) : ['cb', 'Trop tôt'];
+    const [hc, ha] = data.steps.length > 1 ? heart(data.steps) : ['cb', tr('Trop tôt')];
     set('gap-val', ha);
     cls('gap-val', 'mval ' + hc);
 
     // Tokens
     setMetric('tok-val', fmtToks(toks));
-    set('tok-sub', `batch ${hp.batch_size||'?'} × ${hp.grad_accum_steps||1} × bloc ${hp.block_size||'?'} × ${step.toLocaleString('fr')} étapes`);
+    set('tok-sub', tr`batch ${hp.batch_size||'?'} × ${hp.grad_accum_steps||1} × bloc ${hp.block_size||'?'} × ${step.toLocaleString(LOCALE)} étapes`);
 
     // Texte généré
     if (last.exemple || last.question) {
@@ -1096,7 +1092,7 @@ async function update(injectedData) {
       const bulle = document.getElementById('gen-q');
       bulle.hidden = document.getElementById('gen-r').hidden = !q;
       bulle.lastElementChild.textContent = q || '';
-      showSample(r || '(rien pour l’instant)');
+      showSample(r || tr('(rien pour l’instant)'));
     }
     document.getElementById('sample-tile').hidden = !last.exemple && !last.question && data.mode === 'sft';
 
@@ -1118,10 +1114,10 @@ async function update(injectedData) {
   if (stopped || isDone) document.getElementById('hero-alert').hidden = true;
   renderReport();
 
-  if (isDone) { set('eta-val', 'Fini'); set('eta-sub', ''); }
+  if (isDone) { set('eta-val', tr('Fini')); set('eta-sub', ''); }
   else if (old) { set('eta-val', '—'); set('eta-sub', ''); }
   else if (document.getElementById('eta-val').textContent === 'Fini') set('eta-val', '—');   // relancé après une fin
-  set('last-ref', new Date().toLocaleTimeString('fr'));
+  set('last-ref', new Date().toLocaleTimeString(LOCALE));
   rendered = true;
 }
 
@@ -1205,6 +1201,7 @@ function _applySession(s) {
 let compareChart = null;
 let compareOpen  = false;
 
+document.getElementById('btn-compare').addEventListener('click', toggleCompare);
 function toggleCompare() {
   compareOpen = !compareOpen;
   const panel = document.getElementById('compare-panel');
@@ -1213,20 +1210,20 @@ function toggleCompare() {
   if (compareOpen) panel.style.display = 'block';
   else vaporOut(panel).then(() => { if (!compareOpen) panel.style.display = 'none'; });
   document.getElementById('btn-compare').setAttribute('aria-expanded', compareOpen);
-  document.getElementById('btn-compare').textContent = compareOpen ? 'Fermer la comparaison' : 'Comparer les modèles';
+  document.getElementById('btn-compare').textContent = compareOpen ? tr('Fermer la comparaison') : tr('Comparer les modèles');
   if (compareOpen) loadCompare();
 }
 
 async function loadCompare() {
   const status = document.getElementById('compare-status');
-  status.textContent = 'Chargement…';
+  status.textContent = tr('Chargement…');
   try {
     const r = await fetch('/api/models');
-    if (!r.ok) { status.textContent = 'Impossible de charger les modèles.'; return; }
+    if (!r.ok) { status.textContent = tr('Impossible de charger les modèles.'); return; }
     const modeles = await r.json();
     const noms = Object.keys(modeles);
-    if (noms.length === 0) { status.textContent = 'Aucun modèle trouvé dans model/.'; return; }
-    status.textContent = (noms.length > 1 ? noms.length + ' modèles' : '1 modèle') + '. Texte appris en trait plein, texte nouveau en pointillés.';
+    if (noms.length === 0) { status.textContent = tr('Aucun modèle trouvé dans model/.'); return; }
+    status.textContent = tr`${noms.length > 1 ? tr`${noms.length} modèles` : tr('1 modèle')}. Texte appris en trait plein, texte nouveau en pointillés.`;
 
     const COLORS = ['#4c8dff','#a970ff','#62d6e8','#d7e3ff','#7c6cff','#e2c6ff','#2f86a8','#8db4ff'];
     const series = [];
@@ -1242,6 +1239,6 @@ async function loadCompare() {
     compareChart = compareChart || makeChart(document.getElementById('compare-chart'), document.getElementById('compare-readout'));
     compareChart.set(series);
   } catch (err) {
-    status.textContent = 'WishAI ne répond pas. Réessaie dans un instant.';
+    status.textContent = tr('WishAI ne répond pas. Réessaie dans un instant.');
   }
 }

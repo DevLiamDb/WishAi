@@ -5,7 +5,7 @@
   const ciel = $('ciel'), g = ciel.getContext('2d'), aurore = $('aurore'), a = aurore.getContext('2d');
   const calme = matchMedia('(prefers-reduced-motion: reduce)');
   const borne = (v, min, max) => Math.max(min, Math.min(max, v));
-  const NIVEAUX = ['', 'Un peu proche', 'Proche', 'Très proche'];
+  const NIVEAUX = ['', tr('Un peu proche'), tr('Proche'), tr('Très proche')];
   const ZOOM_MAX = 14, FIN = 6;                   // FIN : résolution de l'aurore, un pixel pour six
 
   let D = null, pts = [], groupes = [];
@@ -219,7 +219,7 @@
       cam.x += (but.x - cam.x) * v; cam.y += (but.y - cam.y) * v; cam.z *= Math.pow(but.z / cam.z, v);
       ox += (cx - ox) * v; oy += (cy - oy) * v;
       if (D) peindre(t);
-      $('recentrer').textContent = Math.round(cam.z * 100) + ' %';
+      $('recentrer').textContent = Math.round(cam.z * 100) + (LANGUE === 'en' ? '%' : ' %');
       $('moins').disabled = but.z <= .71; $('plus').disabled = but.z >= ZOOM_MAX - .01;
     }
     if (actif || t - derniere > 66) { derniere = t; peindreAurore(t); }
@@ -322,9 +322,9 @@
     survol = -1;
   }
   function entete(titre, long) {
-    const retour = icone('M15 5l-7 7 7 7', 'Mot précédent', () => { if (passes.length) choisir(passes.pop(), true); });
+    const retour = icone('M15 5l-7 7 7 7', tr('Mot précédent'), () => { if (passes.length) choisir(passes.pop(), true); });
     retour.disabled = !passes.length;
-    return el('div', { className: 'f-haut' }, el('h2', { textContent: titre, className: long ? 'long' : '' }), retour, icone('M6 6l12 12M18 6L6 18', 'Fermer', () => fermer(true)));
+    return el('div', { className: 'f-haut' }, el('h2', { textContent: titre, className: long ? 'long' : '' }), retour, icone('M6 6l12 12M18 6L6 18', tr('Fermer'), () => fermer(true)));
   }
   function choisir(i, enArriere) {
     if (i === choisi) return;
@@ -333,7 +333,7 @@
     const p = pts[i], q = groupes[p.g], gras = k => el('b', { textContent: pts[k].m });
     const lien = el('button', { type: 'button', className: 'f-groupe', onclick: () => ouvrirGroupe(p.g) }, el('span', { className: 'puce' }), q.titre);
     ouvrirFiche(p.h, entete(p.m), lien,
-      el('p', { className: 'f-texte' }, 'Pour ton IA, ', gras(i), ' ressemble surtout à ', gras(p.v[0]), ', ', gras(p.v[1]), ' et ', gras(p.v[2]), '.'),
+      el('p', { className: 'f-texte' }, tr('Pour ton IA, '), gras(i), tr(' ressemble surtout à '), gras(p.v[0]), ', ', gras(p.v[1]), tr(' et '), gras(p.v[2]), '.'),
       el('ol', { className: 'f-liste' }, ...p.v.map((v, k) => {
         const n = D.niveaux[i][k], jauge = el('span', {}, ...[1, 2, 3].map(x => el('b', { className: x <= n ? 'oui' : '' })));
         jauge.setAttribute('aria-hidden', 'true');
@@ -348,7 +348,7 @@
     if (k === groupe) return fermer(true);
     groupe = k; choisi = -1; passes.length = 0;
     const q = groupes[k], mots = q.mots.filter(i => pts[i].f);
-    ouvrirFiche(q.h, entete(q.titre, true), el('p', { className: 'f-texte', textContent: `${pluriel(mots.length, 'mot')} que ton IA range ensemble.` }),
+    ouvrirFiche(q.h, entete(q.titre, true), el('p', { className: 'f-texte', textContent: tr`${pluriel(mots.length, 'mot')} que ton IA range ensemble.` }),
       el('div', { className: 'f-mots' }, ...mots.map(i => boutonMot(i, pts[i].m))));
     marquerGroupe();
     cadrer(mots, 5);
@@ -385,7 +385,7 @@
     for (const b of $('frequence').children) b.setAttribute('aria-pressed', String(+b.dataset.f === frequence));
     const restent = pts.flatMap((p, i) => p.f ? [i] : []);
     $('nb-groupes').textContent = groupes.filter(q => q.reste).length;
-    $('bilan').textContent = filtre() ? `${fr(restent.length)} mots sur ${fr(n)}` : `${pluriel(n, 'mot')}`;
+    $('bilan').textContent = filtre() ? tr`${fr(restent.length)} mots sur ${fr(n)}` : `${pluriel(n, 'mot')}`;
     $('tout').hidden = !filtre();
     if (actives.size && restent.length) cadrer(restent, 3); else viser(0, 0, 1);
   }
@@ -436,7 +436,7 @@
       const li = el('li', { id: 'p' + k, onpointerdown: e => { e.preventDefault(); prendre(i); } }, pts[i].m, el('small', { textContent: groupes[pts[i].g].titre }));
       li.setAttribute('role', 'option');
       return li;
-    }), ...(m && !trouves.length ? [el('li', { className: 'rien', textContent: `Ton IA ne connaît pas « ${q.value.trim().slice(0, 40)} » comme mot entier.` })] : []));
+    }), ...(m && !trouves.length ? [el('li', { className: 'rien', textContent: tr`Ton IA ne connaît pas « ${q.value.trim().slice(0, 40)} » comme mot entier.` })] : []));
     liste.hidden = !m;
     q.setAttribute('aria-expanded', String(!!m));
     pointer();
@@ -486,7 +486,7 @@
       // Une famille porte le premier mot de son plus grand groupe
       const siens = groupes.filter(q => q.famille === k), titre = siens[0].titre.split(' · ')[0];
       const b = el('button', { type: 'button', title: siens.map(q => q.titre).join('\n'), onclick: () => { actives.has(k) ? actives.delete(k) : actives.add(k); filtrer(); } }, el('span', { textContent: titre }), el('small', { textContent: f.n }));
-      b.setAttribute('aria-label', `${f.couleur} : ${titre}, ${pluriel(f.n, 'mot')}`);
+      b.setAttribute('aria-label', `${tr(f.couleur)} : ${titre}, ${pluriel(f.n, 'mot')}`);
       b.style.setProperty('--g', f.h);
       return b;
     }));
@@ -509,19 +509,19 @@
     g.clearRect(0, 0, ciel.width, ciel.height);
     $('groupes').hidden = $('bas').hidden = $('chercher').hidden = $('infos').hidden = true;
     reveiller();
-    avis(window.WishState ? WishState.create('think', { label: 'Lecture de ses mots…' }) : 'Lecture de ses mots…',
-      el('p', { textContent: 'La première fois, il faut placer chaque mot. Compte une dizaine de secondes.' }));
+    avis(window.WishState ? WishState.create('think', { label: tr('Lecture de ses mots…') }) : tr('Lecture de ses mots…'),
+      el('p', { textContent: tr('La première fois, il faut placer chaque mot. Compte une dizaine de secondes.') }));
     const accueil = texte => el('a', { className: 'bouton', href: '../index.html#accueil', textContent: texte });
     try {
       const { modeles } = await api('/api/app/models');
       if (moi !== tour) return;
-      if (!modeles.length) return panne('Pas encore d’IA', 'Crée ta première IA pour voir comment elle range ses mots.', accueil('Créer ma nouvelle IA'));
+      if (!modeles.length) return panne(tr('Pas encore d’IA'), tr('Crée ta première IA pour voir comment elle range ses mots.'), accueil(tr('Créer ma nouvelle IA')));
       const m = nom ? modeles.find(x => x.nom === nom) : modeles[0];
-      $('ia').replaceChildren(...(m ? [] : [new Option('Choisir une IA', '')]), ...modeles.map(x => new Option(x.nom, x.nom, false, x === m)));
-      if (!m) return panne('IA introuvable', `« ${nom.slice(0, 64)} » n’est plus sur ce PC.`, accueil('Voir mes IA'));
+      $('ia').replaceChildren(...(m ? [] : [new Option(tr('Choisir une IA'), '')]), ...modeles.map(x => new Option(x.nom, x.nom, false, x === m)));
+      if (!m) return panne(tr('IA introuvable'), tr`« ${nom.slice(0, 64)} » n’est plus sur ce PC.`, accueil(tr('Voir mes IA')));
       document.body.style.setProperty('--h', couleurs(modeles).get(m.nom));
       $('lettre').textContent = [...m.nom][0].toUpperCase();
-      document.title = `Les mots de ${m.nom} — WishAI`;
+      document.title = tr`Les mots de ${m.nom} — WishAI`;
       history.replaceState(null, '', '?ia=' + encodeURIComponent(m.nom));
       const d = await api('/api/app/words', { nom: m.nom });
       await document.fonts.load('700 20px Geist');
@@ -529,12 +529,12 @@
       preparer(d);
       actives.clear(); frequence = 0; filtrer();
       const info = (t, v) => el('div', {}, el('dt', { textContent: t }), el('dd', { textContent: v }));
-      $('infos').replaceChildren(info('Mots', fr(pts.length)), info('Groupes', groupes.length), ...(m.erreur != null ? [info('Erreur', fr(m.erreur))] : []));
+      $('infos').replaceChildren(info(tr('Mots'), fr(pts.length)), info(tr('Groupes'), groupes.length), ...(m.erreur != null ? [info(tr('Erreur'), fr(m.erreur))] : []));
       D = d;
     } catch (e) {
       if (moi !== tour) return;
-      return panne(e.horsLigne ? 'WishAI ne répond pas' : 'Carte indisponible', e.horsLigne ? 'Le programme est peut-être fermé ou en train de redémarrer.' : e.message,
-        el('button', { type: 'button', className: 'bouton', textContent: 'Réessayer', onclick: () => demarrer(nom) }));
+      return panne(e.horsLigne ? tr('WishAI ne répond pas') : tr('Carte indisponible'), e.horsLigne ? tr('Le programme est peut-être fermé ou en train de redémarrer.') : e.message,
+        el('button', { type: 'button', className: 'bouton', textContent: tr('Réessayer'), onclick: () => demarrer(nom) }));
     }
     avis();
     $('bas').hidden = $('chercher').hidden = $('infos').hidden = false;

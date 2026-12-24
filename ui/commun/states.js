@@ -105,10 +105,10 @@
   }
 
   const KINDS = {
-    think:  { draw: think,  w: 30, h: 30, label: 'Réflexion…' },
-    web:    { draw: web,    w: 32, h: 32, label: 'Recherche sur le web…' },
-    memory: { draw: memory, w: 32, h: 32, label: 'Recherche dans la mémoire…' },
-    cool:   { draw: cool,   w: 32, h: 32, label: 'Pause : le PC refroidit…' },
+    think:  { draw: think,  w: 30, h: 30, label: tr('Réflexion…') },
+    web:    { draw: web,    w: 32, h: 32, label: tr('Recherche sur le web…') },
+    memory: { draw: memory, w: 32, h: 32, label: tr('Recherche dans la mémoire…') },
+    cool:   { draw: cool,   w: 32, h: 32, label: tr('Pause : le PC refroidit…') },
   };
 
   const live = new Set();

@@ -21,6 +21,7 @@ WishAi/
 │   └── commun/         ← colours, icons, fonts, animations
 ├── src/                ← the Python engine (training, fine-tuning, servers)
 ├── app/                ← desktop window (Tauri)
+├── installateur/       ← builds WishAI-Setup
 ├── exemples/           ← question/answer examples for fine-tuning
 ├── data/               ← your training texts (.txt)
 ├── model/              ← your AIs
@@ -79,18 +80,32 @@ WishAi/
 
 ## Making a Pull Request
 
-1. Make sure syntax is valid:
+1. Run the tests:
    ```bash
-   python -c "import ast; ast.parse(open('src/model.py').read()); print('OK')"
+   python -m unittest discover -s tests
    ```
 2. Run a quick training to verify nothing breaks:
    ```bash
-   python quick.py
+   python scripts/quick.py
    ```
 3. Describe in the PR:
    - **What**: what you're changing
    - **Why**: the problem it solves
    - **How to test**: steps to verify it works
+
+---
+
+## Releasing a version (maintainer)
+
+1. Put the same version in `app/Cargo.toml` and `app/tauri.conf.json`, and write its section in both changelogs.
+2. Merge into `main`, then push the tag:
+   ```bash
+   git tag v1.6.0
+   git push origin v1.6.0
+   ```
+3. GitHub runs the tests, builds `WishAI-Setup`, tries it, and prepares a **draft** in Releases. Read it, then press **Publish**.
+
+To build the installer on your PC ([NSIS 3](https://nsis.sourceforge.io) and [uv](https://docs.astral.sh/uv/) needed): `cargo build --release` in `app/`, then `python installateur/construire.py --uv path/to/uv.exe`. The result goes to `dist/`.
 
 ---
 
@@ -100,7 +115,6 @@ WishAi/
 - Multi-GPU support (`torch.nn.DataParallel`)
 - HuggingFace export (config.json + HF tokenizer)
 - Streaming output in terminal mode (`./wish chat --terminal`)
-- Unit tests (still few of them)
 - Comment / doc translation
 
 ---

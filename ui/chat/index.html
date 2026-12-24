@@ -6,6 +6,8 @@
   <meta name="color-scheme" content="dark light">
   <title>WishAI — Chat</title>
   <link rel="icon" href="data:,">
+<script src="/langue.js"></script>
+<script src="../commun/langue.js"></script>
 <link rel="stylesheet" href="../commun/geist.css">
 <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="theme.css">
@@ -109,7 +111,7 @@
         <a data-page="ui/affiner/index.html">Affiner</a>
       </nav>
 
-      <button class="icon-btn" id="settings-btn" type="button" aria-label="Paramètres" aria-expanded="false" aria-controls="settings">
+      <button class="icon-btn" id="settings-btn" type="button" aria-label="Paramètres du chat" aria-expanded="false" aria-controls="settings">
         <svg class="icon"><use href="#i-tune"/></svg>
       </button>
 
@@ -175,7 +177,7 @@
   <!-- ═══ Panneau d'appui : paramètres (immédiats, sans bouton Enregistrer) ═══ -->
   <aside class="settings" id="settings" aria-labelledby="settings-title" inert>
     <div class="sheet-head">
-      <h2 class="t-title-large" id="settings-title">Paramètres</h2>
+      <h2 class="t-title-large" id="settings-title" data-tr="Paramètres du chat">Paramètres</h2>
       <button class="icon-btn" id="settings-close" type="button" aria-label="Fermer les paramètres">
         <svg class="icon"><use href="#i-close"/></svg>
       </button>
@@ -359,6 +361,7 @@
 
 <input type="file" id="file-input" hidden>
 
+<script src="../commun/traduire.js"></script>
 <script src="../commun/vaporize.js"></script>
 <script src="../commun/states.js"></script>
 <script src="../commun/commun.js"></script>

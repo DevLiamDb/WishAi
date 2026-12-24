@@ -6,32 +6,37 @@
 
 <div align="center">
 
-# 🧠 WishAI
+<img src="../../assets/banner.png" alt="WishAI" width="100%" />
 
+<h3>Crée, entraîne et affine ta propre IA. Sur ton PC.</h3>
+
+[![Version](https://img.shields.io/badge/Version-1.6.0-368AFD)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20MPS%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
-![Cross-Platform](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)
-
-<br>
-
-[![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97_HuggingFace-API_Ready-FFD21E)](https://huggingface.co/)
-[![Datasets](https://img.shields.io/badge/Datasets-109_curated_%2B_100k%2B-blue)](DATASETS.md)
-[![Safetensors](https://img.shields.io/badge/Save-Safetensors-green)](https://huggingface.co/docs/safetensors/index)
-![Dashboard](https://img.shields.io/badge/UI-HTML5_%7C_Vanilla_JS-E34F26?logo=html5&logoColor=white)
-
-<br>
-
-![Version](https://img.shields.io/badge/Version-1.5.3-success)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](../../LICENSE)
-
-<br>
+![OS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)
+[![Tests](https://img.shields.io/badge/Tests-168_r%C3%A9ussis-brightgreen)](../../tests/)
+[![Licence](https://img.shields.io/badge/Licence-Apache%202.0-8b5cf6)](../../LICENSE)
 
 **nanoGPT c'est bien. Mais t'as pas de dashboard, pas de protection VRAM, et ton PC peut mourir en 4 minutes.**
 
 **WishAI règle ça.**
 
-**🎉 Version 1.5.3 — Refactor, sécurité renforcée, fix de la bibliothèque de datasets (109 sources vérifiées).**
+<p>
+  <a href="#demarrer">Démarrer</a> •
+  <a href="#creer">Créer</a> •
+  <a href="#tableau">Tableau de bord</a> •
+  <a href="#sft">Affiner et discuter</a> •
+  <a href="#carte">Carte des mots</a> •
+  <a href="#bibliotheque">Bibliothèque</a> •
+  <a href="#cli">Ligne de commande</a> •
+  <a href="#architecture">Architecture</a> •
+  <a href="#faq">FAQ</a>
+</p>
+
+<a href="../../assets/video/Francais/trailer_wishai.mp4"><img src="../../assets/video/Francais/trailer_apercu.webp" alt="Aperçu du trailer de WishAI" width="100%" /></a>
+
+**[▶ Regarder le trailer de WishAI](../../assets/video/Francais/trailer_wishai.mp4)** (1 min, 1080p, avec musique)
 
 *Construit par Liam — avec l'aide de l'IA.*
 
@@ -39,80 +44,53 @@
 
 ---
 
-<!-- 📸 AJOUTE TON GIF ICI — enregistre le dashboard avec ScreenToGif puis décommente : -->
-<!-- ![WishAI Dashboard](../../assets/dashboard_live.gif) -->
-
----
-
-> WishAI te permet d'entraîner un vrai GPT sur ta machine locale, depuis zéro, sans config compliquée.
-> Télécharge des données, lance une commande, et regarde ton IA apprendre en temps réel dans un dashboard natif.
-
----
+> **WishAI** est une application locale pour **créer** un petit modèle de langage à partir de zéro, **le regarder apprendre**, **lui apprendre à répondre**, **discuter avec lui** et **l'exporter** (ONNX / GGUF). Tes modèles, tes textes et tes conversations restent sur ta machine.
 
 <div align="center">
 <table>
 <tr>
-<td align="center" width="16%">
-
-**📊 Dashboard natif**<br>
-Fenêtre locale<br>
-~60 Mo de RAM
-
-</td>
-<td align="center" width="16%">
-
-**🛡️ Protection auto**<br>
-VRAM, RAM, temp<br>
-jamais de crash
-
-</td>
-<td align="center" width="16%">
-
-**📚 Bibliothèque**<br>
-109 curatés +<br>
-100k+ accessibles
-
-</td>
-<td align="center" width="16%">
-
-**🔋 Accumulation**<br>
-Gros modèles sur<br>
-petites VRAM
-
-</td>
-<td align="center" width="16%">
-
-**🔄 Early stopping**<br>
-S'arrête tout seul<br>
-à convergence
-
-</td>
-<td align="center" width="16%">
-
-**🧠 BPE from scratch**<br>
-3× plus de contexte<br>
-que char-level
-
-</td>
+<td align="center" width="16.6%"><b>🖥️ Application</b><br><sub>Un double-clic<br>sous Windows</sub></td>
+<td align="center" width="16.6%"><b>📊 Suivi en direct</b><br><sub>Progression, santé<br>et bilan clair</sub></td>
+<td align="center" width="16.6%"><b>🛡️ Protection auto</b><br><sub>RAM, VRAM, chaleur<br>et reprise seule</sub></td>
+<td align="center" width="16.6%"><b>📚 Bibliothèque</b><br><sub>Plus de 6 000 sources<br>avec leur licence</sub></td>
+<td align="center" width="16.6%"><b>🎓 Affinage</b><br><sub>Fais d'un modèle<br>un assistant (SFT)</sub></td>
+<td align="center" width="16.6%"><b>🧰 Terminal</b><br><sub>Tout faire avec<br>la commande <code>wishai</code></sub></td>
 </tr>
 </table>
 </div>
 
----
-
+<a id="demarrer"></a>
 ## 🚀 Démarrer en 3 étapes (Windows)
+
+1. Télécharge **`WishAI-Setup`** depuis la [dernière version](https://github.com/DevLiamDb/WishAi/releases/latest).
+2. Ouvre-le et choisis **français** ou **anglais**. Il installe tout, Python compris, sans droits administrateur.
+3. Ouvre **WishAI** depuis le menu Démarrer.
+
+L'installateur télécharge ses composants : prévois environ 2,5 Go avec une carte NVIDIA. Il n'est pas encore signé, donc Windows peut afficher « Windows a protégé votre ordinateur » : **Informations complémentaires**, puis **Exécuter quand même**.
+
+Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface est en français ou en anglais : l'installateur te le demande, et **FR / EN** en haut de l'accueil la change.
+
+<div align="center">
+<img src="../../assets/screenshot_home.png" alt="Accueil de WishAI : chaque IA dans un carré de couleur" width="92%" />
+<br>
+<sub><i>L'accueil : toutes tes IA au même endroit. Les noms affichés sont des exemples.</i></sub>
+</div>
+
+<details>
+<summary><b>Windows, sans l'installateur</b></summary>
+<br>
 
 1. Installe [Python 3.12](https://www.python.org/downloads/release/python-31210/) en cochant **Add python.exe to PATH**.
 2. Télécharge WishAI : bouton vert **Code**, puis **Download ZIP**, et décompresse le dossier.
-3. Double-clique sur **`Lancer WishAI.bat`**.
+3. Double-clique sur **`Lancer WishAI.bat`**. Le premier lancement installe ce qui manque.
 
-Au premier lancement, ce qui manque est installé (quelques minutes). WishAI s'ouvre ensuite : appuie sur **Nouvelle IA** pour créer ton premier modèle.
+</details>
 
----
+<details>
+<summary><b>Linux, macOS, ou depuis un terminal</b></summary>
+<br>
 
-## Installation
-
-> Prérequis : **Python 3.8+**, **pip**, **git**
+Il te faut **Python 3.8+**, **pip** et **git**.
 
 ```bash
 git clone https://github.com/DevLiamDb/WishAi
@@ -120,208 +98,177 @@ cd WishAi
 python go.py
 ```
 
-`go.py` installe les dépendances, vérifie le tokenizer, ouvre le dashboard, lance le moniteur en arrière-plan et démarre l'entraînement — tout en une commande.
+`go.py` installe les dépendances, prépare le tokenizer, ouvre le tableau de bord et lance l'entraînement, après quelques questions. Pour n'en avoir aucune et entraîner un modèle d'environ 20 M sur TinyStories, utilise `python scripts/quick.py`.
 
-**Tu veux tester sans rien configurer ?**
-
-```bash
-./wish quick
-```
-
-Mode zéro-config : télécharge TinyStories, entraîne le tokenizer, ouvre le dashboard et démarre un modèle de ~20M paramètres — aucune question posée.
-
-**GPU (optionnel mais recommandé) :** Si tu as une carte NVIDIA, `src/require.py` la détecte et installe automatiquement la bonne version de PyTorch CUDA (repli sur CPU si ça ne marche pas ; force un index avec `WISHAI_TORCH_INDEX=cu126`, ou installe à la main depuis [pytorch.org/get-started/locally](https://pytorch.org/get-started/locally/)). Sur **Apple Silicon (M1/M2/M3)**, WishAI utilise automatiquement le backend **MPS**. Sans GPU, il tourne quand même sur CPU (preset NANO recommandé).
-
----
-
-## Utilisation
-
-### 1. Télécharge des données
-
-```bash
-./wish serve library
-```
-
-Ou clique sur **📚 Ouvrir la Bibliothèque** dans le dashboard. La **Bibliothèque de Datasets** s'ouvre dans ton navigateur. Interface unifiée avec 4 sources filtrables :
-
-- **📌 Notre Sélection** — **109 datasets** testés et organisés en 19 domaines : Encyclopédies (29 langues), Web, Littérature, Instructions, Code, Maths, Science, Médecine, Dialogues, Traduction, Droit, Finance, Éducation, et plus.
-- **🤗 HuggingFace** — accès direct aux **150 000+ datasets** du Hub. Recherche en temps réel avec debounce.
-- **🐙 GitHub** — recherche de dépôts datasets sur GitHub (triés par étoiles).
-
-Filtre par source, langue ou domaine en temps réel. Total accessible : **+100k datasets**.
-
-Les téléchargements tournent **en arrière-plan** : tu peux en lancer plusieurs à la fois et suivre leur statut dans l'interface sans bloquer quoi que ce soit.
-
-👉 **[Voir la liste complète des Datasets disponibles](DATASETS.md)**
-
-Tu peux aussi **ajouter tes propres textes** : mets n'importe quel fichier `.txt` dans `data/en/` ou `data/fr/`.
-
----
-
-### 2. Lance tout
-
-```bash
-./wish go
-```
-
-> Le tokenizer BPE s'entraîne automatiquement au premier lancement et se réentraîne dès que le dataset change — rien à faire manuellement.
-
-Le programme détecte ton matériel et propose une config :
-
-| Preset | GPU requis | Params | |
-|--------|-----------|--------|-|
-| 🐢 NANO | CPU ou < 4 Go | ~2M | pour commencer |
-| 🚀 SMALL | 4–6 Go | ~10M | bon équilibre |
-| ⚡ MEDIUM | 6–8 Go | ~40M | rapport qualité/temps optimal |
-| 🧠 LARGE | 12+ Go | ~85M | pour les patients |
-| 🔧 CUSTOM | — | toi qui choisis | avec explications à chaque param |
-
-Puis tu choisis la durée :
-
-```
-Minutes [auto] >
-```
-
-- **Entrée** → s'arrête tout seul à convergence
-- **Un nombre** → calcule les étapes, affiche l'heure de fin
-
-Pendant l'entraînement, suis la progression en direct dans le **dashboard** (il s'ouvre tout seul) — modèle en cours, étape, courbes de loss et métriques système, le tout en temps réel.
-
----
-
-### 3. Parle avec ton IA
-
-**Mode terminal :**
-
-```bash
-./wish chat --terminal
-```
-
-```
-Toi > The future of artificial intelligence
-IA  > The future of artificial intelligence is now being explored...
-
-t=0.5 → prévisible    t=1.5 → créatif    n=200 → longueur    q → quitter
-```
-
-**Interface de chat (UI web) :**
-
-```bash
-./wish chat
-```
-
-Ouvre une interface de chat entièrement repensée dans le navigateur :
-
-- Layout fullscreen sans barre de navigation — sidebar flottante (☰) pour l'historique des conversations
-- Barre de saisie pill centrée au chargement, qui se fixe en bas au premier message
-- Sélecteur de modèle intégré à la zone d'input — trié par taille, chargement automatique à la sélection, affiche **✓ En cache** si le modèle est déjà en mémoire (pas de rechargement inutile)
-- Température et longueur max cachées derrière **⚙ Plus d'options** avec une animation fade fluide
-- Chaque réponse IA affiche au survol : un bouton **Copier**, le temps de réponse en ms, le nombre de tokens, et un bouton **↺ Régénérer**
-- Historique des conversations persisté dans IndexedDB, restauré à l'ouverture suivante
-- Fond avec glow violet aux bords (dégradés radiaux Canvas 2D)
-
-Ou utilise `./wish serve` pour ouvrir le dashboard sans démarrer l'entraînement.
-
----
-
-### 4. Lance les tests *(optionnel)*
-
-Un petit filet de sécurité pour vérifier que rien n'est cassé après une modif du code :
-
-```bash
-python -m unittest discover -s tests
-```
-
-`OK` = tout va bien. Couvre le round-trip du tokenizer, la détection de changement de dataset, le modèle (forward / save-load / génération) et un test de compilation sur chaque fichier Python, plus la sécurité (serveurs locaux, chargement sûr des `.pt`), les niveaux de protection, la reprise automatique et la fiabilité de l'entraînement (92 tests).
-
----
-
-### 5. Gérer tes modèles *(optionnel)*
-
-```bash
-./wish config
-```
-
-<details>
-<summary><b>⚙️ Menu complet de config.py</b></summary>
-<br>
-
-```
-  ╔══════════════════════════════════════════════╗
-  ║           WishAI  —  Configuration          ║
-  ╚══════════════════════════════════════════════╝
-
-  ── MODELES ─────────────────────────────────────
-  [ 1]  Lister les modeles
-  [ 2]  Supprimer un modele
-  [ 3]  Supprimer TOUS les modeles
-  [ 4]  Voir les hyperparametres
-  [ 5]  Renommer un modele
-  [ 6]  Dupliquer un modele
-  [ 7]  Exporter un modele
-
-  ── DONNEES ─────────────────────────────────────
-  [ 8]  Voir les donnees disponibles
-  [ 9]  Supprimer les donnees de demo
-  [10]  Supprimer le cache BPE
-  [11]  Regenerer le tokenizer
-
-  ── SYSTEME ─────────────────────────────────────
-  [12]  Infos PC / GPU
-  [13]  Tester PyTorch + GPU
-  [14]  Logs du dernier entrainement
-  [15]  Reinitialiser les dependances (suppr. deps.lock)
-  [16]  Desinstaller les dependances (pip uninstall)
-  [17]  Reset complet (tout effacer)
-
-  [ 0]  Quitter
-```
-
-Chaque option est interactive — elle demande confirmation avant toute suppression.
-
-**Les options les plus utiles :**
-- **[1]** — voir tous tes modèles entraînés avec leur val loss, taille et date
-- **[4]** — inspecter l'architecture et les hyperparamètres d'un modèle
-- **[12]** — vérifier ton GPU, VRAM, RAM, versions Python et PyTorch
-- **[13]** — lancer un benchmark rapide de multiplication matricielle sur GPU
-- **[14]** — voir les 5 dernières évaluations (train loss / val loss) dans le terminal
+**GPU :** avec une carte NVIDIA, `src/require.py` choisit la bonne version de PyTorch (pour l'imposer : `WISHAI_TORCH_INDEX=cu126`). Sur Apple Silicon, MPS est utilisé automatiquement. Sans GPU, WishAI tourne sur le processeur, lentement : choisis la plus petite taille.
 
 </details>
 
 ---
 
-## Le Dashboard
+<a id="creer"></a>
+## 🧠 Crée ton IA
 
-Le dashboard s'ouvre automatiquement au lancement de `go.py`.
+<table>
+<tr>
+<td width="46%" valign="top">
 
-Il affiche en temps réel via **Server-Sent Events** (pas de polling) :
+Appuie sur **Nouvelle IA**, puis choisis :
 
-- RAM utilisée / totale, VRAM GPU, température, CPU
-- Courbes de `train_loss` et `val_loss`
-- Étape actuelle, vitesse d'entraînement, niveau de protection actif
+- **sa taille**, de 2 à 43 millions de paramètres
+- **les textes** qu'elle va lire
+- **sa couleur et son nom**
 
-**Quand aucun entraînement ne tourne :** écran idle animé avec particules flottantes et cerveau en lévitation — auto-redirect de `file://` vers `localhost` si le serveur est trouvé.
+WishAI estime la durée sur **ton** PC et te dit avant de commencer si ça passe sur ta carte graphique : 🟢 ça passe, 🟡 c'est juste, 🔴 impossible.
 
-**Quand l'entraînement se termine :** bannière verte "Entraînement terminé" avec les stats finales.
+Le mode **Avancé** ouvre tous les réglages : couches, largeur, têtes, contexte, batch, dropout, vitesse d'apprentissage et nombre de lectures.
 
-**4 sections dépliables** avec état mémorisé entre les rechargements :
+Tu peux mettre en **pause**, fermer la fenêtre et revenir : l'entraînement continue derrière une icône près de l'horloge. Un entraînement interrompu peut être repris.
 
-| Section | Ce qu'elle affiche |
-|---------|-------------------|
-| 📈 Tendances & Convergence | Δ val loss, direction, vitesse de descente, plateau estimé |
-| ⚡ Performance réelle | Tokens/s, Mo traités, batch effectif, nombre de checkpoints |
-| 🧠 Analyse du modèle | Params/couche, VRAM théorique, head size, état + conseil |
-| 📋 Journal des événements | Records val_loss, pauses thermiques/RAM, alertes convergence |
-
-Le bouton **📊 Comparer les modèles** superpose les courbes de loss de tous les modèles entraînés sur un seul graphe.
-
-Le bouton **📚 Ouvrir la Bibliothèque** du dashboard ouvre `library.html` — la bibliothèque complète de datasets avec téléchargements en arrière-plan.
-
-> `monitor.py` tourne silencieusement. L'affichage terminal en boucle est désactivé pour ne pas entrer en conflit avec les logs de l'entraînement — tout est visible dans le dashboard.
+</td>
+<td width="54%" valign="middle" align="center">
+<img src="../../assets/screenshot_create.png" alt="Création d'une IA : taille, textes, durée estimée, couleur et nom" width="100%" />
+</td>
+</tr>
+</table>
 
 ---
 
-## Interpréter tes résultats
+<a id="tableau"></a>
+## 📊 Regarde-la apprendre
+
+<div align="center">
+<img src="../../assets/screenshot_dashboard.png" alt="Tableau de bord de WishAI pendant un entraînement" width="92%" />
+<br>
+<sub><i>Exemple d'entraînement, sur un portable avec une RTX 3050 Ti</i></sub>
+</div>
+
+- **Un état clair** : est-ce que tout va bien, et combien de temps reste-t-il ?
+- **Ce qu'elle écrit en ce moment** : un essai à chaque test, de plus en plus lisible.
+- **Un bilan en mots simples** : apprend-elle bien, apprend-elle par cœur, que faire ?
+- **Le détail si tu le veux** : courbes d'erreur, comparaison des modèles, vitesse, mémoire, température et journal.
+- **Une protection automatique** : si le PC manque de mémoire ou chauffe trop, WishAI ralentit, se met en pause, ou sauvegarde puis reprend plus tard.
+
+À la fin, tu choisis l'état à garder : le meilleur moment, la fin, ou les deux.
+
+---
+
+<a id="sft"></a>
+## 🎓 Affine-la, puis discute
+
+Une IA neuve ne fait que continuer des textes. **L'affinage (SFT)** lui montre des questions et des réponses, pour qu'elle apprenne à répondre.
+
+<table>
+<tr>
+<td width="50%" valign="top" align="center">
+<img src="../../assets/screenshot_finetune.png" alt="Page d'affinage : IA de départ, exemples et résumé" width="100%" />
+<sub><b>Affiner</b> : choisis une IA, des exemples, et lance. L'IA de départ n'est pas modifiée.</sub>
+</td>
+<td width="50%" valign="top" align="center">
+<img src="../../assets/screenshot_chat.png" alt="Chat local avec un modèle affiné" width="100%" />
+<sub><b>Discuter</b> : vraies réponses d'un modèle de 20 M affiné sur 250 exemples.</sub>
+</td>
+</tr>
+</table>
+
+- **Tes exemples** : prends ceux du dossier [`exemples/`](../../exemples/), importe un `.json` ou un `.txt`, ou écris-les dans la page.
+- **Réglages automatiques** : le nombre d'étapes, le batch et la vitesse d'apprentissage s'adaptent à tes exemples et à ta carte graphique.
+- **Chat** : la réponse s'affiche au fur et à mesure, l'historique reste dans ton navigateur, et tu peux copier, régénérer ou changer de modèle.
+
+Ce sont de petits modèles : parfaits pour comprendre comment une IA fonctionne, pas pour remplacer ChatGPT.
+
+---
+
+<a id="carte"></a>
+## ✨ Vois les mots qu'elle connaît
+
+<div align="center">
+<img src="../../assets/screenshot_wordmap.png" alt="Carte des mots : chaque point de lumière est un mot, coloré par groupe" width="100%" />
+</div>
+
+Chaque lumière est un mot. Plus deux mots sont proches, plus l'IA les trouve semblables. Zoome, cherche, filtre, ou clique sur un mot pour voir ses voisins. Pas besoin d'Internet.
+
+---
+
+<a id="bibliotheque"></a>
+## 📚 Choisis ce qu'elle lit
+
+<table>
+<tr>
+<td width="54%" valign="middle" align="center">
+<img src="../../assets/screenshot_library.png" alt="Bibliothèque de textes, avec cartes et filtres" width="100%" />
+</td>
+<td width="46%" valign="top">
+
+- **Un catalogue de plus de 6 000 sources**, dont **[109 sélectionnées](DATASETS.md)**
+- **La recherche HuggingFace et GitHub**
+- **Des filtres** par domaine, langue, éditeur et usage (personnel ou commercial)
+- **La licence affichée** : une source sans licence connue ne se télécharge pas, et les crédits sont notés pour toi dans `data/CREDITS.md`
+- **Tes propres textes** : mets des fichiers `.txt` en UTF-8 dans `data/en/` ou `data/fr/`
+
+Les licences sont celles déclarées par les auteurs. Vérifie-les avant de publier ou de vendre un modèle.
+
+</td>
+</tr>
+</table>
+
+---
+
+<a id="cli"></a>
+## 🧰 Tout faire depuis le terminal
+
+<div align="center">
+<img src="../../assets/cli.png" alt="Exemples de commandes wishai et leur résultat" width="92%" />
+</div>
+
+<br>
+
+```bash
+wishai                                              # tout voir : PC, modèles, textes
+wishai train mon-ia --size MINI                     # créer et entraîner
+wishai sft mon-ia --data english_basics.json        # lui apprendre à répondre
+wishai chat mon-ia-sft "What is a flower?"          # lui poser une question
+wishai status                                       # où en est l'entraînement ?
+```
+
+`wishai` ne pose jamais de question et répond en JSON avec `--json` : un script ou une IA peut donc s'en servir. Depuis le dossier de WishAI, tape `.\wishai` dans PowerShell et `./wishai` sous Linux ou macOS.
+
+👉 **[Guide complet de la ligne de commande](CLI.md)** : chaque commande, chaque option, les codes de sortie et les raccourcis interactifs `wish`.
+
+---
+
+## 📦 Exporter (ONNX et GGUF)
+
+```bash
+./wish export <nom_du_modele>
+```
+
+Crée `modele.onnx` et `modele.gguf` dans `model/<nom_du_modele>/`. Le fichier GGUF contient aussi le tokenizer. Chaque entraînement enregistre déjà `modele.pt` et `modele.safetensors`.
+
+---
+
+<a id="architecture"></a>
+## 🔬 Architecture
+
+<div align="center">
+<img src="../../assets/architecture.png" alt="Les étapes de WishAI, des textes à l'export" width="100%" />
+</div>
+
+<br>
+
+### Les tailles
+
+| Taille | Nom dans l'application | Paramètres | Carte graphique conseillée |
+|--------|------------------------|------------|----------------------------|
+| **NANO** | Très petite | ~2 M | Aucune, ou moins de 4 Go |
+| **SMALL** | Petite | ~7 M | 4 à 6 Go |
+| **MINI** | Normale *(par défaut)* | ~21 M | 4 à 8 Go |
+| **MEDIUM** | Grande | ~43 M | 6 à 8 Go |
+| **LARGE** | `./wish go` seulement | ~119 M | 12 Go ou plus |
+
+Compté avec un vocabulaire de 4 000 tokens. `./wish go` propose NANO, SMALL, MEDIUM, LARGE et une taille sur mesure.
+
+### Lire l'erreur (val loss)
 
 | Val Loss | Perplexité | Ce que ça veut dire |
 |----------|-----------|---------------------|
@@ -332,7 +279,17 @@ Le bouton **📚 Ouvrir la Bibliothèque** du dashboard ouvre `library.html` —
 
 > Si `val_loss` monte alors que `train_loss` descend : **overfitting** — l'IA mémorise au lieu de comprendre. Solution : augmente `dropout` ou ajoute des données.
 
-👉 **[Guide complet des paramètres](../PARAMETRES.md)**
+👉 **[Guide complet des paramètres](PARAMETRES.md)**
+
+---
+
+## 🧪 Tests
+
+```bash
+python -m unittest discover -s tests
+```
+
+**168 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
 
 ---
 
@@ -344,22 +301,22 @@ Le bouton **📚 Ouvrir la Bibliothèque** du dashboard ouvre `library.html` —
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Objectif** | Apprentissage + UI | Éducatif | Édu / Full-stack | Ingénierie | Échelle industrielle | Fine-tuning LoRA | Distribué multi-GPU |
 | **Dashboard temps réel** | ✅ Local | ❌ Terminal | ⚠️ Basic UI | ⚠️ Cloud payant | ❌ | ❌ W&B externe | ❌ W&B externe |
-| **Bibliothèque de datasets** | ✅ 109 curatés + 100k+ (HF/GitHub) | ❌ | ❌ | ❌ | ❌ | ⚠️ Manuel | ❌ |
+| **Bibliothèque de datasets** | ✅ Plus de 6 000, avec licences | ❌ | ❌ | ❌ | ❌ | ⚠️ Manuel | ❌ |
 | **Protection VRAM & OOM** | ✅ Auto + Accumulation | ❌ Crash | ❌ Crash | ✅ CLI | ❌ | ⚠️ Manuel | ⚠️ Manuel |
 | **Téléchargements en arrière-plan** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Early stopping** | ✅ Auto | ❌ Temps fixe | ❌ Temps fixe | ❌ Manuel | ❌ | ⚠️ Config YAML | ❌ |
 | **Niveau requis** | Débutants | Développeurs | Développeurs | Ingénieurs ML | Labos de recherche | Praticiens ML | Chercheurs |
 | **Multi-GPU / Cluster** | ❌ Solo (1 GPU) | ✅ Basique (DDP) | ❌ Solo | ✅ FSDP/DDP | ✅ Megatron | ✅ FSDP | ✅ Natif |
-| **LoRA / Fine-tuning** | ❌ Entraînement 0 | ⚠️ Basique | ✅ Oui | ✅ Oui | ❌ | ✅ QLoRA | ✅ Oui |
+| **Affinage (SFT / LoRA)** | ✅ SFT intégré | ⚠️ Basique | ✅ Oui | ✅ Oui | ❌ | ✅ QLoRA | ✅ Oui |
 | **API Prod / Serving** | ❌ Usage local | ❌ | ⚠️ API Minime | ✅ vLLM/LitServe | ❌ | ❌ | ✅ Oui |
 | **Quantification (4/8-bit)** | ❌ FP16/BF16 | ❌ FP16/BF16 | ❌ FP16/BF16 | ✅ Oui | ❌ | ✅ Oui | ✅ Oui |
-| **Exportation (GGUF/ONNX)** | ❌ PyTorch unique | ⚠️ Scripts persos | ❌ | ✅ Oui | ❌ | ✅ Oui | ❌ |
+| **Exportation (GGUF/ONNX)** | ✅ ONNX et GGUF | ⚠️ Scripts persos | ❌ | ✅ Oui | ❌ | ✅ Oui | ❌ |
 | **Poids pré-entraînés** | ❌ Entraînement de 0 | ✅ GPT-2 | ❌ | ✅ Nombreux | ✅ EleutherAI | ✅ Tout HuggingFace | ⚠️ Selon framework |
 | **Architectures Custom** | ❌ Fixe (Style LLaMA) | ✅ Code modifiable | ✅ Code modifiable | ✅ Modulaire | ✅ Modulaire | ❌ Config YAML | ✅ Flexible |
 
 **[nanoGPT](https://github.com/karpathy/nanoGPT)** — parfait pour comprendre les maths d'un Transformer. Pas d'interface, aucune protection VRAM ni d'accumulation de gradients par défaut, pas d'early stopping. **WishAI** s'inspire grandement de son moteur.
 
-**[nanochat](https://github.com/karpathy/nanochat)** — "le meilleur ChatGPT pour 100$" (par Andrej Karpathy, 2025/2026). Couvre tout le pipeline (pré-entraînement, finetuning, UI). Génial pour avoir la stack complète la plus minimale possible, mais manque de protections matérielles et de datasets automatiques par rapport à WishAI.
+**[nanochat](https://github.com/karpathy/nanochat)** — "le meilleur ChatGPT pour 100$" (par Andrej Karpathy, 2025/2026). Couvre tout le pipeline (pré-entraînement, finetuning, UI). Génial pour avoir la stack complète la plus minimale possible, mais manque de protections matérielles et de bibliothèque de textes par rapport à WishAI.
 
 **LitGPT** — optimisations de pointe, pensé CLI. Pour un dashboard il faut leur cloud payant.
 
@@ -370,8 +327,6 @@ Le bouton **📚 Ouvrir la Bibliothèque** du dashboard ouvre `library.html` —
 **DeepSpeed** — entraînement distribué à très grande échelle. Configs JSON complexes, clusters multi-GPU requis.
 
 </details>
-
----
 
 <details>
 <summary><b>🛡️ Protections automatiques — la feature que personne n'a</b></summary>
@@ -408,8 +363,6 @@ Pour changer de niveau : définis `WISHAI_PROTECTION` ou édite `system/protecti
 
 </details>
 
----
-
 <details>
 <summary><b>🔬 Architecture Transformer</b></summary>
 <br>
@@ -436,8 +389,6 @@ Architecture style LLaMA/Mistral (RoPE + RMSNorm + SwiGLU). Tout est commenté l
 
 </details>
 
----
-
 <details>
 <summary><b>🗂️ Structure des fichiers</b></summary>
 <br>
@@ -455,9 +406,12 @@ WishAi/
 │   └── commun/         ← couleurs, icônes, polices, animations
 ├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
 ├── app/                ← la fenêtre de bureau (Tauri)
+├── installateur/       ← construit WishAI-Setup
 ├── exemples/           ← exemples de questions/réponses pour l'affinage
 ├── data/               ← tes textes d'entraînement (.txt)
 ├── model/              ← tes IA
+├── wishai, wishai.bat  ← ligne de commande principale (docs/fr/CLI.md)
+├── wish, wish.bat      ← raccourcis interactifs
 ├── scripts/            ← commandes du terminal
 ├── tests/              ← vérifications automatiques
 ├── docs/               ← documentation (version française : docs/fr/)
@@ -465,8 +419,6 @@ WishAi/
 ```
 
 </details>
-
----
 
 <details>
 <summary><b>⚙️ Architecture interne — comment les composants communiquent</b></summary>
@@ -477,7 +429,7 @@ Quand tu lances `python go.py`, trois processus démarrent :
 ```
 go.py (chef d'orchestre)
   ├── monitor.py        → port auto  (métriques système en temps réel)
-  ├── dashboard.py      → port auto  (sert index.html + library.html + API REST)
+  ├── dashboard.py      → port auto  (sert les pages de ui/ + API REST)
   └── nanogpt_bpe.py   → terminal   (l'entraînement lui-même)
 ```
 
@@ -485,13 +437,14 @@ go.py (chef d'orchestre)
 
 | Route | Méthode | Description |
 |-------|---------|-------------|
-| `/index.html` | GET | Interface de monitoring |
-| `/library.html` | GET | Bibliothèque de datasets |
+| `/ui/index.html` | GET | Accueil et tableau de bord |
+| `/ui/donnees/library.html` | GET | Bibliothèque de textes |
 | `/api/ping` | GET | Vérifie que le serveur est en ligne |
 | `/api/events` | GET | Flux SSE — logs d'entraînement + session + métriques système |
 | `/api/models` | GET | Historiques de tous les modèles pour la comparaison |
 | `/api/downloads` | GET | Statut de tous les téléchargements en cours |
 | `/api/download` | POST | Lance un téléchargement en arrière-plan |
+| `/api/app/…` | GET, POST | Actions de l'application : créer, affiner, pause, reprise, renommer, supprimer |
 
 **`system/control.json` — communication inter-processus**
 
@@ -503,8 +456,6 @@ go.py (chef d'orchestre)
 
 </details>
 
----
-
 <details>
 <summary><b>🔒 Sécurité</b></summary>
 <br>
@@ -515,41 +466,57 @@ go.py (chef d'orchestre)
 
 </details>
 
----
-
+<a id="faq"></a>
 <details>
 <summary><b>❓ FAQ</b></summary>
 <br>
 
 **L'entraînement s'arrête tout seul, c'est cassé ?**
+
 Non. En mode automatique, il s'arrête quand la val_loss ne bouge plus depuis 5 évaluations. C'est la convergence.
 
 **Je veux reprendre un entraînement arrêté.**
-Relance `python go.py` avec le même nom de modèle. Le checkpoint est détecté automatiquement.
+
+Depuis l'accueil, ou avec `wishai resume <nom>`.
 
 **Le texte généré est du charabia.**
+
 C'est normal au début. Avec val_loss > 4, l'IA apprend encore les structures de base. Laisse tourner.
 
 **Je peux ajouter mes propres données ?**
+
 Oui. N'importe quel fichier `.txt` UTF-8 dans `data/en/` ou `data/fr/`. Une phrase par ligne c'est bien, pas obligatoire.
 
 **Je veux changer le niveau de protection.**
+
 C'est automatique (selon ta RAM). Pour en forcer un : `WISHAI_PROTECTION=max` (ou `minim` / `standard` / `protection`), ou crée `system/protection.json` avec `{"niveau": "max"}`.
 
 **Dois-je réentraîner le tokenizer quand je change mes données ?**
-Non. WishAI détecte le changement automatiquement (via une signature dans `tokenizer.json`) et le réentraîne au prochain lancement de `go.py`.
+
+Non. WishAI détecte le changement automatiquement (via une signature dans `tokenizer.json`) et le réentraîne au prochain entraînement.
 
 **Je veux télécharger un dataset HuggingFace que je ne trouve pas dans la liste.**
-Ouvre la bibliothèque (bouton dans le dashboard ou `python src/telecharger.py`), onglet **Recherche HuggingFace**, tape un mot-clé. Tu as accès aux 150 000+ datasets du Hub en direct.
+
+Ouvre la bibliothèque (**Données** dans l'application), choisis **HuggingFace** et tape un mot-clé.
 
 **Est-ce que je peux vendre le modèle que j'ai entraîné ?**
+
 WishAI ne revendique aucun droit sur tes modèles. Les données d'entraînement gardent leur propre licence : vérifie-la avant de publier ou de vendre un modèle.
 
 </details>
 
 ---
 
-## Licence
+## 📖 Documentation
+
+- [Ligne de commande](CLI.md)
+- [Les réglages d'entraînement expliqués](PARAMETRES.md)
+- [Affinage (SFT)](../SFT.md)
+- [Les 109 sources sélectionnées](DATASETS.md)
+- [Notes de version](CHANGELOG.md)
+- [Contribuer](CONTRIBUTING.md)
+
+## 📄 Licence
 
 WishAI est distribué sous la **licence Apache 2.0**. Tu peux l'utiliser, le modifier, le partager et le vendre, même dans un produit commercial. Si tu le redistribues, garde la licence et les mentions de copyright, joins le fichier [NOTICE](../../NOTICE) et signale les fichiers modifiés.
 

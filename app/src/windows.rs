@@ -3,6 +3,7 @@ use std::ptr::null;
 
 use tauri::tray::TrayIcon;
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HANDLE, WAIT_OBJECT_0};
+use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_SYSTEM_REQUIRED};
 use windows_sys::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObject, INFINITE};
 use windows_sys::Win32::UI::Shell::{
@@ -37,6 +38,10 @@ pub fn premiere_instance() -> Option<Appel> {
         }
         Some(Appel(evenement))
     }
+}
+
+pub fn en_francais() -> bool {
+    unsafe { GetUserDefaultUILanguage() & 0x3ff == 0x0c }
 }
 
 pub fn erreur(texte: &str) {

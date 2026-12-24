@@ -7,33 +7,28 @@ Merci de vouloir améliorer WishAI ! Ce guide explique comment contribuer de man
 ## Structure du projet
 
 ```
-AI/
-├── go.py               # Point d'entrée principal (menu interactif)
-├── quick.py            # Mode rapide 20M params, zéro question
-├── config.py           # Gestion des modèles / données / système
-├── CONTRIBUTING.md     # Ce fichier
-│
-├── src/
-│   ├── model.py        # Architecture du modèle (RoPE + RMSNorm + SwiGLU)
-│   ├── nanogpt_bpe.py  # Point d'entrée de l'entraînement (orchestre core/)
-│   ├── core/           # Boucle d'entraînement découpée en modules
-│   │   ├── presets.py             # Presets matériels + détection du PC
-│   │   ├── protection_runtime.py  # Surveillance RAM/VRAM/température
-│   │   ├── config_wizard.py       # Assistant de configuration interactif
-│   │   ├── data_pipeline.py       # Tokenizer + encodage BPE + cache
-│   │   └── checkpoints.py         # Reprise, fine-tuning, sauvegarde
-│   ├── tokenizer.py    # Tokenizer BPE from scratch
-│   ├── telecharger.py  # Téléchargement et nettoyage des données
-│   ├── dashboard.py    # Serveur HTTP + API + SSE
-│   ├── monitor.py      # Surveillance mémoire / GPU (port dynamique)
-│   ├── chat_server.py  # Serveur web + génération terminal
-│   ├── require.py      # Gestion des dépendances avec lock file
-│   └── protection.py   # Seuils de sécurité mémoire / température
-│
-├── data/               # Données d'entraînement (.txt)
-├── model/              # Modèles sauvegardés (modele.pt + .safetensors)
-├── index.html          # Interface de surveillance
-└── library.html        # Bibliothèque de datasets
+WishAi/
+├── Lancer WishAI.bat   ← COMMENCE ICI (Windows : double-clic)
+├── ui/                 ← ce que tu vois : les pages de l'application
+│   ├── index.html      ← accueil et entraînement
+│   ├── affiner/        ← affinage (SFT)
+│   ├── chat/           ← discuter avec ton IA
+│   ├── mots/           ← carte des mots
+│   ├── donnees/        ← bibliothèque de textes
+│   ├── accueil/        ← liste de tes IA
+│   └── commun/         ← couleurs, icônes, polices, animations
+├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
+├── app/                ← la fenêtre de bureau (Tauri)
+├── installateur/       ← construit WishAI-Setup
+├── exemples/           ← exemples de questions/réponses pour l'affinage
+├── data/               ← tes textes d'entraînement (.txt)
+├── model/              ← tes IA
+├── wishai, wishai.bat  ← ligne de commande principale (docs/fr/CLI.md)
+├── wish, wish.bat      ← raccourcis interactifs
+├── scripts/            ← commandes du terminal
+├── tests/              ← vérifications automatiques
+├── docs/               ← documentation (version française : docs/fr/)
+└── system/             ← fichiers créés pendant l'exécution, ne pas modifier
 ```
 
 ---
@@ -86,16 +81,30 @@ AI/
 
 1. Assure-toi que la syntaxe est valide :
    ```bash
-   python -c "import ast; ast.parse(open('src/model.py').read()); print('OK')"
+   python -m unittest discover -s tests
    ```
 2. Lance un entraînement rapide pour vérifier que rien ne casse :
    ```bash
-   python quick.py
+   python scripts/quick.py
    ```
 3. Décris dans la PR :
    - **Quoi** : ce que tu changes
    - **Pourquoi** : le problème que ça résout
    - **Comment tester** : les étapes pour vérifier que ça marche
+
+---
+
+## Publier une version (responsable du projet)
+
+1. Mets la même version dans `app/Cargo.toml` et `app/tauri.conf.json`, et écris sa section dans les deux changelogs.
+2. Fusionne dans `main`, puis pousse le tag :
+   ```bash
+   git tag v1.6.0
+   git push origin v1.6.0
+   ```
+3. GitHub lance les tests, construit `WishAI-Setup`, l'essaie, et prépare un **brouillon** dans Releases. Relis-le, puis appuie sur **Publish**.
+
+Pour construire l'installateur sur ton PC ([NSIS 3](https://nsis.sourceforge.io) et [uv](https://docs.astral.sh/uv/) nécessaires) : `cargo build --release` dans `app/`, puis `python installateur/construire.py --uv chemin/vers/uv.exe`. Le résultat va dans `dist/`.
 
 ---
 
@@ -105,7 +114,6 @@ AI/
 - Support multi-GPU (`torch.nn.DataParallel`)
 - Export HuggingFace (config.json + tokenizer HF)
 - Streaming dans le mode terminal (`./wish chat --terminal`)
-- Tests unitaires (il n'en existe pas encore)
 - Traduction de commentaires / docs
 
 ---

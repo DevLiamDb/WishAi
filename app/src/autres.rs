@@ -13,6 +13,10 @@ pub fn premiere_instance() -> Option<Appel> {
     Some(Appel)
 }
 
+pub fn en_francais() -> bool {
+    std::env::var("LANG").is_ok_and(|l| l.starts_with("fr"))
+}
+
 pub fn erreur(texte: &str) {
     eprintln!("{texte}");
 }

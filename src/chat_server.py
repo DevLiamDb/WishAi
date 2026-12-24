@@ -20,8 +20,9 @@ from model import REGLAGES_CHAT, WishAI_BPE, ConfigModele
 from core.safe_load import charger_checkpoint
 from protection import lire_nvidia
 import gestion_modeles
+import langue
 from core.web_security import (
-    requete_locale_ok, chemin_statique_ok, nom_modele_valide, chemin_dans,
+    requete_locale_ok, chemin_statique_ok, nom_modele_valide, chemin_dans, entetes_securite, est_json,
 )
 
 _MAX_BODY   = 1_000_000     # 1 Mo
@@ -234,10 +235,7 @@ class ChatHandler(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
     def end_headers(self):
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Cache-Control", "no-cache")   # pas d'interface périmée après une mise à jour
+        entetes_securite(self)
         super().end_headers()
 
     def _garde(self):
@@ -280,6 +278,8 @@ class ChatHandler(SimpleHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", "/ui/chat/index.html")
             self.end_headers()
+        elif p == "/langue.js":
+            langue.envoyer_script(self)
         elif _statique_chat_ok(self.path):
             super().do_GET()
         else:
@@ -300,6 +300,8 @@ class ChatHandler(SimpleHTTPRequestHandler):
                 raise ValueError("objet JSON attendu")
         except Exception:
             self._json({"error": "JSON invalide"}, 400); return
+        if not est_json(self.headers):
+            self._json({"error": "JSON attendu"}, 415); return
         p = urlparse(self.path).path.rstrip("/")
 
         if p == "/api/load":
@@ -383,6 +385,7 @@ def _port_libre():
 
 def main():
     os.chdir(ROOT)
+    langue.activer()
     port = _port_libre()
     srv  = ThreadingHTTPServer(("localhost", port), ChatHandler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()

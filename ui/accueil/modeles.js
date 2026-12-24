@@ -19,12 +19,12 @@
 
   function renommer(card, m) {
     const input = el('input', { value: m.nom, maxLength: 64 });
-    input.setAttribute('aria-label', 'Nouveau nom');
+    input.setAttribute('aria-label', tr('Nouveau nom'));
     const form = el('form', { className: 'model-form' }, input,
-      el('button', { className: 'pill primary', textContent: 'Enregistrer' }), button('Annuler', charger));
+      el('button', { className: 'pill primary', textContent: tr('Enregistrer') }), button(tr('Annuler'), charger));
     form.onsubmit = ev => {
       ev.preventDefault();
-      agir(() => api('/api/app/rename', { nom: m.nom, nouveau: input.value.trim() }), 'Changement du nom…');
+      agir(() => api('/api/app/rename', { nom: m.nom, nouveau: input.value.trim() }), tr('Changement du nom…'));
     };
     card.querySelector('.model-panel').replaceChildren(form);
     input.select();
@@ -32,13 +32,13 @@
 
   function supprimer(card, m) {
     card.querySelector('.model-panel').replaceChildren(el('div', { className: 'model-form' },
-      el('span', { textContent: `Mettre « ${m.nom} » à la Corbeille ?` }),
-      button('Oui, supprimer', () => agir(() => api('/api/app/delete', { nom: m.nom }), 'Suppression…'), 'pill danger'),
-      button('Annuler', charger)));
+      el('span', { textContent: tr`Mettre « ${m.nom} » à la Corbeille ?` }),
+      button(tr('Oui, supprimer'), () => agir(() => api('/api/app/delete', { nom: m.nom }), tr('Suppression…')), 'pill danger'),
+      button(tr('Annuler'), charger)));
   }
 
   async function discuter(m) {
-    say('Démarrage du chat…');
+    say(tr('Démarrage du chat…'));
     try { location.href = (await api('/api/app/chat', { nom: m.nom })).url; }
     catch (e) { say(e.message, true); }
   }
@@ -48,45 +48,45 @@
     const vide = !modeles.length;
     const nom = el('input', { value: nomLibre(vide ? 'mon-ia' : 'nouvelle-ia', modeles.map(m => m.nom)), maxLength: 64, spellcheck: false, autocomplete: 'off' });
     let teinte = teinteLibre(modeles);
-    const go = el('button', { className: 'pill primary', textContent: 'Créer ma nouvelle IA', disabled: avis?.niveau === 'rouge' });
+    const go = el('button', { className: 'pill primary', textContent: tr('Créer ma nouvelle IA'), disabled: avis?.niveau === 'rouge' });
     const info = el('p', { className: 'helper new-info' });
     info.setAttribute('role', 'status');
     const fait = (t, a) => el('div', { className: 'home-stat' }, el('b', { textContent: t }), el('span', { textContent: a }));
     // Taille et textes au choix : la durée se calcule toute seule
     const taille = el('select', {}), textes = el('select', {});
-    const duree = fait('…', 'de préparation et d’entraînement'), params = fait('…', 'de paramètres'), lu = fait('…', 'de textes');
+    const duree = fait('…', tr('de préparation et d’entraînement')), params = fait('…', tr('de paramètres')), lu = fait('…', tr('de textes'));
     const chiffres = el('div', { className: 'home-stats' }, duree, params, lu);
-    const choix = el('div', { className: 'new-form new-choix' }, el('label', {}, 'Sa taille', taille), el('label', {}, 'Ses textes', textes));
+    const choix = el('div', { className: 'new-form new-choix' }, el('label', {}, tr('Sa taille'), taille), el('label', {}, tr('Ses textes'), textes));
     let etat = avis ? verdict(avis) : el('span');
     const ecrire = (bloc, t) => { bloc.querySelector('b').textContent = t; };
-    const temps = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+    const temps = m => m < 60 ? tr`${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
     // Mode avancé : chaque réglage du modèle, avec une phrase pour dire à quoi il sert
     let avance = false, demande = 0;
     const REGLAGES = [
-      ['n_layer', 'Couches', 'Plus il y en a, plus elle raisonne en profondeur.'],
-      ['n_embd', 'Largeur', 'La place donnée à chaque mot.'],
-      ['n_head', 'Têtes d’attention', 'Les façons différentes de relire la phrase.'],
-      ['block_size', 'Mémoire de lecture', 'Nombre de morceaux de mots lus d’un coup.'],
-      ['batch_size', 'Exemples à la fois', 'Plus grand : plus stable, plus de mémoire.'],
-      ['grad_accum_steps', 'Paquets par correction', 'Imite un lot plus grand sans mémoire en plus.'],
-      ['dropout', 'Anti par cœur', 'Part des neurones éteints au hasard.'],
-      ['learning_rate', 'Vitesse d’apprentissage', 'Trop haute, elle apprend mal.'],
-      ['lectures', 'Lectures des textes', 'Plus de lectures, plus long.'],
+      ['n_layer', tr('Couches'), tr('Plus il y en a, plus elle raisonne en profondeur.')],
+      ['n_embd', tr('Largeur'), tr('La place donnée à chaque mot.')],
+      ['n_head', tr('Têtes d’attention'), tr('Les façons différentes de relire la phrase.')],
+      ['block_size', tr('Mémoire de lecture'), tr('Nombre de morceaux de mots lus d’un coup.')],
+      ['batch_size', tr('Exemples à la fois'), tr('Plus grand : plus stable, plus de mémoire.')],
+      ['grad_accum_steps', tr('Paquets par correction'), tr('Imite un lot plus grand sans mémoire en plus.')],
+      ['dropout', tr('Anti par cœur'), tr('Part des neurones éteints au hasard.')],
+      ['learning_rate', tr('Vitesse d’apprentissage'), tr('Trop haute, elle apprend mal.')],
+      ['lectures', tr('Lectures des textes'), tr('Plus de lectures, plus long.')],
     ];
     const champs = Object.fromEntries(REGLAGES.map(([c]) => [c, el('select', {})]));
     const detail = el('div', { className: 'new-reglages', hidden: true }, ...REGLAGES.map(([c, titre, aide]) =>
       el('label', {}, titre, champs[c], el('small', { textContent: aide }))));
-    const onglets = ['Simple', 'Avancé'].map((t, i) => el('button', { type: 'button', textContent: t, onclick: () => basculer(i === 1) }));
+    const onglets = [tr('Simple'), tr('Avancé')].map((t, i) => el('button', { type: 'button', textContent: t, onclick: () => basculer(i === 1) }));
     const mode = el('div', { className: 'new-mode' }, ...onglets);
     let basculer = () => {};
     const reglages = () => Object.fromEntries(REGLAGES.slice(0, -1).map(([c]) => [c, Number(champs[c].value)]));
     const demandeAvancee = () => avance ? { reglages: reglages(), lectures: Number(champs.lectures.value) } : {};
     api('/api/app/options').then(o => {
       taille.replaceChildren(...o.tailles.map(t => el('option', { value: t.id, textContent: `${t.nom} · ${fr(Math.round(t.params / 1e6))} M`, selected: t.id === 'MINI' })));
-      textes.replaceChildren(...o.donnees.map(d => el('option', { value: d.fichier, textContent: d.fichier ? `${d.fichier.replace('data/', '')} · ${fr(d.mo)} Mo` : `TinyStories, à télécharger · ${fr(d.mo)} Mo` })));
+      textes.replaceChildren(...o.donnees.map(d => el('option', { value: d.fichier, textContent: d.fichier ? tr`${d.fichier.replace('data/', '')} · ${fr(d.mo)} Mo` : tr`TinyStories, à télécharger · ${fr(d.mo)} Mo` })));
       const choisie = () => o.tailles.find(x => x.id === taille.value);
       for (const [c] of REGLAGES) {
-        champs[c].replaceChildren(...(c === 'lectures' ? o.lectures : o.choix[c]).map(v => el('option', { value: v, textContent: c === 'learning_rate' ? v.toLocaleString('fr-FR', { maximumFractionDigits: 4 }) : fr(v) })));
+        champs[c].replaceChildren(...(c === 'lectures' ? o.lectures : o.choix[c]).map(v => el('option', { value: v, textContent: c === 'learning_rate' ? v.toLocaleString(LOCALE, { maximumFractionDigits: 4 }) : fr(v) })));
       }
       champs.lectures.value = 3;
       const remplir = () => { for (const [c, v] of Object.entries(choisie().reglages)) champs[c].value = v; };
@@ -96,10 +96,10 @@
         if (tetes.selectedOptions[0]?.disabled) tetes.value = [...tetes.options].find(op => !op.disabled).value;
       };
       const afficher = (minutes, nbParams, v, mo) => {
-        ecrire(duree, 'Environ ' + temps(minutes));
-        duree.querySelector('span').textContent = 'préparation comprise';
+        ecrire(duree, tr`Environ ${temps(minutes)}`);
+        duree.querySelector('span').textContent = tr('préparation comprise');
         ecrire(params, fr(Math.round(nbParams / 1e6)) + ' M');
-        ecrire(lu, fr(mo) + ' Mo');
+        ecrire(lu, tr`${fr(mo)} Mo`);
         const neuf = verdict(v);
         etat.replaceWith(neuf); etat = neuf;
         go.disabled = v.niveau === 'rouge';
@@ -117,7 +117,7 @@
         avance = oui;
         onglets.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 1) === oui)));
         detail.hidden = !oui;
-        taille.parentElement.firstChild.textContent = oui ? 'Partir de la taille' : 'Sa taille';
+        taille.parentElement.firstChild.textContent = oui ? tr('Partir de la taille') : tr('Sa taille');
         calculer();
       };
       taille.onchange = () => { remplir(); calculer(); };
@@ -126,11 +126,11 @@
       remplir();
       basculer(false);
     }).catch(e => { info.textContent = e.message; info.classList.add('bad'); });
-    const form = el('form', { className: 'new-form' }, el('label', {}, 'Son nom', nom), go);
+    const form = el('form', { className: 'new-form' }, el('label', {}, tr('Son nom'), nom), go);
     form.onsubmit = async ev => {
       ev.preventDefault();
       go.disabled = true;
-      info.classList.remove('bad'); info.textContent = 'Démarrage…';
+      info.classList.remove('bad'); info.textContent = tr('Démarrage…');
       try {
         await api('/api/app/first', { nom: nom.value.trim(), teinte, taille: taille.value, donnees: textes.value, ...demandeAvancee() });
         ouvertCreation = false;
@@ -144,8 +144,8 @@
     const couleur = palette(teinte, t => { teinte = t; colorer(panneau, t); });
     const panneau = el('section', { className: 'new-ai teinte' + (vide ? ' vide' : '') },
       el('div', { className: 'new-head' }, plus, el('div', {},
-        el('h2', { textContent: vide ? 'Crée ta première IA' : 'Créer une nouvelle IA' }),
-        el('p', { className: 'helper', textContent: 'Elle part de zéro et apprend à écrire en lisant des textes, directement sur ton PC.' }))),
+        el('h2', { textContent: vide ? tr('Crée ta première IA') : tr('Créer une nouvelle IA') }),
+        el('p', { className: 'helper', textContent: tr('Elle part de zéro et apprend à écrire en lisant des textes, directement sur ton PC.') }))),
       mode, choix, detail, chiffres, couleur, form, info, etat);
     creation.replaceChildren(panneau);
     colorer(panneau, teinte);
@@ -153,32 +153,32 @@
     if (!vide) nom.select();
   }
 
-  const PAUSE = 'En pause : ton PC manque de mémoire ou chauffe trop. Ferme des applications, ça reprendra tout seul.';
-  const VOULUE = 'En pause, comme tu l’as demandé. Rien ne calcule pour l’instant.';
-  const ARRET = 'Arrêt en cours : ton IA enregistre ce qu’elle a appris.';
-  const ETAPES = ['Textes', 'Vocabulaire', 'Entraînement'];
+  const PAUSE = tr('En pause : ton PC manque de mémoire ou chauffe trop. Ferme des applications, ça reprendra tout seul.');
+  const VOULUE = tr('En pause, comme tu l’as demandé. Rien ne calcule pour l’instant.');
+  const ARRET = tr('Arrêt en cours : ton IA enregistre ce qu’elle a appris.');
+  const ETAPES = [tr('Textes'), tr('Vocabulaire'), tr('Entraînement')];
   const duree = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}`
-    : s >= 60 ? `${Math.round(s / 60)} min` : 'moins d’une minute';
+    : s >= 60 ? tr`${Math.round(s / 60)} min` : tr('moins d’une minute');
   // Ce que fait l'IA, en un mot et une couleur
-  const bandeau = s => s.arret ? ['pause', 'Arrêt en cours'] : s.pause_voulue ? ['pause', 'En pause']
-    : s.pause && s.etape === 2 ? ['pause', 'En pause'] : s.etape !== 2 ? ['preparation', 'Préparation']
-    : s.reprise ? ['reprise', 'Reprise de l’entraînement'] : ['apprentissage', 'Apprentissage'];
-  const RAISON = 'Une IA à la fois : tu pourras en créer une autre quand celle-ci sera finie.';
+  const bandeau = s => s.arret ? ['pause', tr('Arrêt en cours')] : s.pause_voulue ? ['pause', tr('En pause')]
+    : s.pause && s.etape === 2 ? ['pause', tr('En pause')] : s.etape !== 2 ? ['preparation', tr('Préparation')]
+    : s.reprise ? ['reprise', tr('Reprise de l’entraînement')] : ['apprentissage', tr('Apprentissage')];
+  const RAISON = tr('Une IA à la fois : tu pourras en créer une autre quand celle-ci sera finie.');
   function panneauEnCours(s) {
     if (creation.dataset.etat !== 'cours') {
       creation.dataset.etat = 'cours';
       const panneau = el('section', { className: 'new-ai teinte en-cours' },
         el('p', { className: 'new-bandeau' }),
-        el('div', { className: 'new-run' }, window.WishState ? WishState.create('think', { label: 'Création en cours…' }) : 'Création en cours…'),
-        el('h2', { textContent: s.nom ? `« ${s.nom} » prend forme` : 'Ton IA prend forme' }),
+        el('div', { className: 'new-run' }, window.WishState ? WishState.create('think', { label: tr('Création en cours…') }) : tr('Création en cours…')),
+        el('h2', { textContent: s.nom ? tr`« ${s.nom} » prend forme` : tr('Ton IA prend forme') }),
         el('ol', { className: 'new-steps' }, ...ETAPES.map(t => el('li', { textContent: t }))),
         el('p', { className: 'helper new-phase' }),
         el('div', { className: 'new-leds' }),
         el('p', { className: 'helper new-chiffres' }),
         el('p', { className: 'new-phrase' }),
         el('p', { className: 'helper', textContent: RAISON }),
-        el('div', { className: 'new-acts' }, el('button', { type: 'button', className: 'pill tonal new-voir', textContent: 'Voir l’entraînement', onclick: () => document.getElementById('open-dash').click() }),
-          button('', () => pauseBtn.onclick(), 'pill tonal new-pause'), button('Arrêter', () => stopBtn.onclick(), 'pill danger')));
+        el('div', { className: 'new-acts' }, el('button', { type: 'button', className: 'pill tonal new-voir', textContent: tr('Voir l’entraînement'), onclick: () => document.getElementById('open-dash').click() }),
+          button('', () => pauseBtn.onclick(), 'pill tonal new-pause'), button(tr('Arrêter'), () => stopBtn.onclick(), 'pill danger')));
       creation.replaceChildren(panneau);
       colorer(panneau, s.teinte ?? 219);
       barre = window.BarreLed?.(panneau.querySelector('.new-leds'));
@@ -196,11 +196,11 @@
     const apprend = i === 2 && s.etapes > 0 && s.etape_n != null;
     $$('.new-leds').hidden = !apprend;
     if (apprend) barre?.set(s.etape_n / s.etapes * 100, { vague: etat !== 'pause' && !calme.matches });
-    $$('.new-chiffres').textContent = !apprend ? '' : [`Étape ${fr(s.etape_n)} sur ${fr(s.etapes)}`,
-      s.eta > 0 && `encore ${duree(s.eta)}`, s.temperature > 0 && `carte graphique ${Math.round(s.temperature)} °C`].filter(Boolean).join(' · ');
-    $$('.new-phrase').textContent = apprend && s.phrase ? `Ce qu’elle écrit : « ${s.phrase} »` : '';
-    creation.querySelector('.new-phase').textContent = s.arret ? ARRET : s.pause_voulue ? VOULUE : s.pause && i === 2 ? PAUSE : ['Le premier téléchargement peut prendre quelques minutes.',
-      'Elle découpe les textes en morceaux de mots.', 'Elle apprend. Tu peux suivre ses progrès en direct.'][i];
+    $$('.new-chiffres').textContent = !apprend ? '' : [tr`Étape ${fr(s.etape_n)} sur ${fr(s.etapes)}`,
+      s.eta > 0 && tr`encore ${duree(s.eta)}`, s.temperature > 0 && tr`carte graphique ${Math.round(s.temperature)} °C`].filter(Boolean).join(' · ');
+    $$('.new-phrase').textContent = apprend && s.phrase ? tr`Ce qu’elle écrit : « ${s.phrase} »` : '';
+    creation.querySelector('.new-phase').textContent = s.arret ? ARRET : s.pause_voulue ? VOULUE : s.pause && i === 2 ? PAUSE : [tr('Le premier téléchargement peut prendre quelques minutes.'),
+      tr('Elle découpe les textes en morceaux de mots.'), tr('Elle apprend. Tu peux suivre ses progrès en direct.')][i];
   }
   let barre = null;
   function fermerCreation() { creation.replaceChildren(); delete creation.dataset.etat; eclairer(); }
@@ -209,13 +209,13 @@
 
   function horsLigne() {
     zone.replaceChildren(); say('');
-    sousTitre('Connexion perdue');
+    sousTitre(tr('Connexion perdue'));
     creerBtn.hidden = true;
     creation.dataset.etat = 'hors-ligne';
     creation.replaceChildren(el('section', { className: 'new-ai vide' },
-      el('h2', { textContent: 'WishAI ne répond pas' }),
-      el('p', { className: 'helper', textContent: 'Le programme est peut-être fermé ou en train de redémarrer. Tes IA sont toujours sur ton PC.' }),
-      el('div', { className: 'new-acts' }, button('Réessayer', reprendre, 'pill primary'))));
+      el('h2', { textContent: tr('WishAI ne répond pas') }),
+      el('p', { className: 'helper', textContent: tr('Le programme est peut-être fermé ou en train de redémarrer. Tes IA sont toujours sur ton PC.') }),
+      el('div', { className: 'new-acts' }, button(tr('Réessayer'), reprendre, 'pill primary'))));
     clearTimeout(timer);
     timer = setTimeout(reprendre, 4000);
   }
@@ -232,16 +232,16 @@
   // Les IA coupées avant la fin : on les reprend ou on les jette
   function interrompues(liste) {
     if (!liste.length) return [];
-    return [el('section', { className: 'ai-restes' }, el('h3', { textContent: 'À reprendre' }), ...liste.map(m => {
+    return [el('section', { className: 'ai-restes' }, el('h3', { textContent: tr('À reprendre') }), ...liste.map(m => {
       let sur = false;
-      const jeter = button('Supprimer', async () => {
-        if (!sur) { sur = true; jeter.textContent = 'Confirmer la suppression'; return; }
+      const jeter = button(tr('Supprimer'), async () => {
+        if (!sur) { sur = true; jeter.textContent = tr('Confirmer la suppression'); return; }
         try { await api('/api/app/delete', { nom: m.nom }); charger(); } catch (e) { say(e.message, true); }
       }, 'pill tonal');
       return el('div', { className: 'ai-reste' },
         el('div', {}, el('strong', { textContent: m.nom }),
-          el('p', { className: 'helper', textContent: `${m.genre === 'sft' ? 'Affinage' : 'Entraînement'} interrompu à l’étape ${fr(m.etape)}${m.etapes ? ` sur ${fr(m.etapes)}` : ''}.` })),
-        el('div', { className: 'new-acts' }, button('Reprendre', async () => {
+          el('p', { className: 'helper', textContent: tr`${m.genre === 'sft' ? tr('Affinage') : tr('Entraînement')} interrompu à l’étape ${fr(m.etape)}${m.etapes ? tr` sur ${fr(m.etapes)}` : ''}.` })),
+        el('div', { className: 'new-acts' }, button(tr('Reprendre'), async () => {
           try { await api('/api/app/continue', { nom: m.nom }); suivre(); } catch (e) { say(e.message, true); }
         }, 'pill primary'), jeter));
     }))];
@@ -254,13 +254,13 @@
     catch (e) { e.horsLigne ? horsLigne() : say(e.message, true); return false; }
     connus = modeles;
     creerBtn.hidden = !modeles.length;
-    document.getElementById('home-title').textContent = modeles.length ? 'Mes IA' : 'Bienvenue';
+    document.getElementById('home-title').textContent = modeles.length ? tr('Mes IA') : tr('Bienvenue');
     if (!enCreation) {
       if (!modeles.length || ouvertCreation) { if (creation.dataset.etat !== 'form') panneauCreation(modeles, avisCreation); }
       else fermerCreation();
     }
     if (!modeles.length) {
-      sousTitre('Tu n’as pas encore d’IA. On commence ?');
+      sousTitre(tr('Tu n’as pas encore d’IA. On commence ?'));
       zone.replaceChildren(...interrompues(restes));
       return true;
     }
@@ -292,10 +292,10 @@
     const carte = (titre, valeur, aide) => el('div', { className: 'home-stat' }, el('small', { textContent: titre }), el('b', { textContent: valeur }), el('span', { textContent: aide }));
     const assistants = modeles.filter(m => m.type === 'assistant').length;
     const resume = el('div', { className: 'home-stats' },
-      carte('Modèles', String(modeles.length), assistants ? 'dont ' + pluriel(assistants, 'assistant') : 'aucun assistant'),
-      carte('Espace utilisé', total >= 1000 ? fr(total / 1000) + ' Go' : fr(Math.round(total)) + ' Mo', 'sur le disque'),
-      carte('Meilleure erreur', meilleur ? fr(meilleur.erreur) : '—', meilleur ? meilleur.nom : 'aucun entraînement'));
-    sousTitre(modeles.length === 1 ? '1 modèle, prêt à discuter.' : `${modeles.length} modèles, rangés par taille.`);
+      carte(tr('Modèles'), String(modeles.length), assistants ? tr`dont ${pluriel(assistants, 'assistant')}` : tr('aucun assistant')),
+      carte(tr('Espace utilisé'), total >= 1000 ? tr`${fr(total / 1000)} Go` : tr`${fr(Math.round(total))} Mo`, tr('sur le disque')),
+      carte(tr('Meilleure erreur'), meilleur ? fr(meilleur.erreur) : '—', meilleur ? meilleur.nom : tr('aucun entraînement')));
+    sousTitre(modeles.length === 1 ? tr('1 modèle, prêt à discuter.') : tr`${modeles.length} modèles, rangés par taille.`);
     zone.replaceChildren(...interrompues(restes), resume, liste, detail);
     const i = tuiles.findIndex(t => t.modele.nom === choisi);
     if (i >= 0 || tuiles.length === 1) ouvrir(tuiles[Math.max(i, 0)], liste, detail, true);
@@ -305,10 +305,10 @@
   }
 
   const CATEGORIES = [
-    { nom: 'Mini', aide: 'moins de 15 M paramètres', min: 0, max: 15 },
-    { nom: 'Petits', aide: '15 à 50 M paramètres', min: 15, max: 50 },
-    { nom: 'Moyens', aide: '50 à 150 M paramètres', min: 50, max: 150 },
-    { nom: 'Grands', aide: '150 M paramètres et plus', min: 150, max: Infinity },
+    { nom: tr('Mini'), aide: tr('moins de 15 M paramètres'), min: 0, max: 15 },
+    { nom: tr('Petits'), aide: tr('15 à 50 M paramètres'), min: 15, max: 50 },
+    { nom: tr('Moyens'), aide: tr('50 à 150 M paramètres'), min: 50, max: 150 },
+    { nom: tr('Grands'), aide: tr('150 M paramètres et plus'), min: 150, max: Infinity },
   ];
 
   const COTE = 300;
@@ -367,13 +367,13 @@
     return b;
   }
   function tuile(m, i, teinte, liste, detail) {
-    const type = m.type === 'assistant' ? 'Assistant' : 'Remplisseur';
-    const taille = m.params ? fr(m.params / 1e6) + ' M' : m.mo + ' Mo';
+    const type = m.type === 'assistant' ? tr('Assistant') : tr('Remplisseur');
+    const taille = m.params ? fr(m.params / 1e6) + ' M' : tr`${m.mo} Mo`;
     const t = el('div', { className: 'ai-tile teinte' });
     t.style.setProperty('--h', teinte);
     t.style.setProperty('--i', i);
     const hit = el('button', { type: 'button', className: 'ai-hit', onclick: () => t.classList.contains('open') ? fermer(liste, detail) : ouvrir(t, liste, detail) });
-    hit.setAttribute('aria-label', 'Ouvrir ' + m.nom);
+    hit.setAttribute('aria-label', tr`Ouvrir ${m.nom}`);
     hit.setAttribute('aria-expanded', 'false');
 
     const stat = (nom, valeur, extra) => el('div', {}, el('dt', { textContent: nom }), el('dd', { textContent: valeur }), ...(extra ? [extra] : []));
@@ -385,19 +385,19 @@
     const v = m.verdict;
     // Le verdict : court quand tout va bien, sinon la vraie raison (texte complet au survol)
     const ok = verdict(v);
-    if (v?.niveau === 'vert') ok.textContent = 'Compatible avec ce PC' + (v.besoin_mo ? ' · environ ' + fr(Math.round(v.besoin_mo / 100) / 10) + ' Go' : '');
+    if (v?.niveau === 'vert') ok.textContent = tr`Compatible avec ce PC${v.besoin_mo ? tr` · environ ${fr(Math.round(v.besoin_mo / 100) / 10)} Go` : ''}`;
     const panneau = el('div', { className: 'ai-panel' },
       el('div', { className: 'ai-head' }, el('strong', { textContent: m.nom }), ok),
       el('dl', { className: 'ai-stats' },
-        stat('Type', type), stat('Paramètres', taille), stat('Taille', fr(m.mo) + ' Mo'),
-        stat('Erreur', m.erreur != null ? fr(m.erreur) : '—', jauge)),
+        stat(tr('Type'), type), stat(tr('Paramètres'), taille), stat(tr('Taille'), tr`${fr(m.mo)} Mo`),
+        stat(tr('Erreur'), m.erreur != null ? fr(m.erreur) : '—', jauge)),
       el('div', { className: 'ai-acts' },
-        action('Discuter', 'chat', () => discuter(m), 'main'),
-        ...(m.affine ? [] : [action('Affiner (SFT)', 'sft', () => { location.href = 'affiner/index.html?base=' + encodeURIComponent(m.nom); })]),
-        ...(m.erreur != null ? [action('Bilan', 'bilan', () => { location.hash = '#bilan=' + encodeURIComponent(m.nom); })] : []),
-        action('Carte des mots', 'mots', () => { location.href = 'mots/index.html?ia=' + encodeURIComponent(m.nom); }),
-        action('Renommer', 'ren', () => renommer(detail, m)),
-        action('Supprimer', 'del', () => supprimer(detail, m), 'danger')));
+        action(tr('Discuter'), 'chat', () => discuter(m), 'main'),
+        ...(m.affine ? [] : [action(tr('Affiner (SFT)'), 'sft', () => { location.href = 'affiner/index.html?base=' + encodeURIComponent(m.nom); })]),
+        ...(m.erreur != null ? [action(tr('Bilan'), 'bilan', () => { location.hash = '#bilan=' + encodeURIComponent(m.nom); })] : []),
+        action(tr('Carte des mots'), 'mots', () => { location.href = 'mots/index.html?ia=' + encodeURIComponent(m.nom); }),
+        action(tr('Renommer'), 'ren', () => renommer(detail, m)),
+        action(tr('Supprimer'), 'del', () => supprimer(detail, m), 'danger')));
     t.append(initiale([...m.nom][0].toUpperCase()), el('div', { className: 'ai-fog' }),
       el('span', { className: 'ai-name', textContent: m.nom }), el('span', { className: 'ai-meta', textContent: type + ' · ' + taille }),
       panneau, hit);
@@ -438,7 +438,7 @@
       x.classList.toggle('open', x === ouverte);
       const hit = x.querySelector('.ai-hit');
       hit.setAttribute('aria-expanded', String(x === ouverte));
-      hit.setAttribute('aria-label', (x === ouverte ? 'Refermer ' : 'Ouvrir ') + x.modele.nom);
+      hit.setAttribute('aria-label', (x === ouverte ? tr('Refermer ') : tr('Ouvrir ')) + x.modele.nom);
     }
     eclairer(ouverte);
   }
@@ -470,28 +470,28 @@
     encours = s;
     WishTeinte();
     stopBtn.hidden = !s.en_cours;
-    stopBtn.textContent = s.genre === 'sft' ? 'Arrêter l’affinage' : 'Arrêter l’entraînement';
+    stopBtn.textContent = s.genre === 'sft' ? tr('Arrêter l’affinage') : tr('Arrêter l’entraînement');
     boutonPause(pauseBtn, s);
     enCreation = s.en_cours && s.genre === 'premier';
     creerBtn.disabled = s.en_cours;
-    creerBtn.title = s.en_cours ? 'Une IA s’entraîne déjà : attends la fin ou arrête-la.' : '';
+    creerBtn.title = s.en_cours ? tr('Une IA s’entraîne déjà : attends la fin ou arrête-la.') : '';
     if (s.en_cours) {
       if (!actif) { actif = true; charger(); }
-      if (enCreation) { say(''); panneauEnCours(s); if (!connus.length) sousTitre('Encore un peu de patience.'); }
+      if (enCreation) { say(''); panneauEnCours(s); if (!connus.length) sousTitre(tr('Encore un peu de patience.')); }
       else {
         fermerCreation();
-        say((s.nom ? `« ${s.nom} » : ` : '') + (s.arret ? ARRET : s.pause_voulue ? VOULUE : s.pause ? PAUSE : s.phase));
-        if (s.pause_voulue) msg.append(' ', button('Reprendre', () => pauseBtn.onclick()));
-        if (s.genre === 'sft') msg.append(' ', button('Voir l’affinage', () => { location.hash = '#dashboard'; }));
-        msg.append(' Tu pourras créer une nouvelle IA quand ce sera fini.');
+        say((s.nom ? tr`« ${s.nom} » : ` : '') + (s.arret ? ARRET : s.pause_voulue ? VOULUE : s.pause ? PAUSE : s.phase));
+        if (s.pause_voulue) msg.append(' ', button(tr('Reprendre'), () => pauseBtn.onclick()));
+        if (s.genre === 'sft') msg.append(' ', button(tr('Voir l’affinage'), () => { location.hash = '#dashboard'; }));
+        msg.append(tr(' Tu pourras créer une nouvelle IA quand ce sera fini.'));
       }
       timer = setTimeout(suivre, 2000);
     } else if (actif) {
       actif = false;
       delete creation.dataset.etat;
-      const n = s.nom ? `« ${s.nom} »` : 'Ton IA';
-      say(s.code === 0 ? n + ' est prête.' : s.code === 4 ? 'Entraînement arrêté.' : 'L’entraînement n’a pas abouti : ' + s.derniere_ligne, s.code !== 0 && s.code !== 4);
-      if (s.code === 0 && s.nom) msg.append(' ', button('Voir le bilan', () => { location.hash = '#bilan=' + encodeURIComponent(s.nom); }));
+      const n = s.nom ? tr`« ${s.nom} »` : tr('Ton IA');
+      say(s.code === 0 ? tr`${n} est prête.` : s.code === 4 ? tr('Entraînement arrêté.') : tr`L’entraînement n’a pas abouti : ${s.derniere_ligne}`, s.code !== 0 && s.code !== 4);
+      if (s.code === 0 && s.nom) msg.append(' ', button(tr('Voir le bilan'), () => { location.hash = '#bilan=' + encodeURIComponent(s.nom); }));
       charger();
     } else {
       timer = setTimeout(surveiller, 5000);       // un entraînement lancé d'une autre fenêtre
@@ -505,12 +505,22 @@
 
   function boutonPause(b, s) {
     b.hidden = !s.peut_pauser && !s.pause_voulue;
-    b.textContent = s.pause_voulue ? 'Reprendre' : 'Mettre en pause';
+    b.textContent = s.pause_voulue ? tr('Reprendre') : tr('Mettre en pause');
   }
   pauseBtn.onclick = async () => {
     try { await api(encours.pause_voulue ? '/api/app/resume' : '/api/app/pause', {}); suivre(); }
     catch (e) { say(e.message, true); }
   };
+
+  // Langue : enregistrée par le serveur, pour que le chat et l'icône près de l'horloge la suivent
+  for (const b of document.querySelectorAll('#langues button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.langue === LANGUE));
+    b.onclick = async () => {
+      if (b.dataset.langue === LANGUE) return;
+      try { await api('/api/app/lang', { langue: b.dataset.langue }); location.reload(); }
+      catch (e) { say(e.message, true); }
+    };
+  }
 
   // « Discuter » depuis l'icône près de l'horloge : #discuter=nom
   reprendre().then(() => {

@@ -42,7 +42,7 @@ function loadSettings() {
 function saveSettings() {
   try { localStorage.setItem('wishai.chat.settings', JSON.stringify(settings)); } catch { /* ignoré */ }
 }
-function fmt1(n) { return Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+function fmt1(n) { return Number(n).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
 
 function paintSlider(el) {
   const min = +el.min, max = +el.max;
@@ -68,8 +68,8 @@ function applyFx() {
   window.__vapSpeed = f.speed / 100;
   document.querySelectorAll('[data-fx]').forEach(el => { el.checked = Boolean(f[el.dataset.fx]); });
   document.querySelectorAll('[data-del]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.del === f.del)));
-  $('fx-int').value = f.intensity; $('fx-int-v').textContent = f.intensity + ' %'; paintSlider($('fx-int'));
-  $('fx-spd').value = f.speed;     $('fx-spd-v').textContent = f.speed + ' %';     paintSlider($('fx-spd'));
+  $('fx-int').value = f.intensity; $('fx-int-v').textContent = f.intensity + (LANGUE === 'en' ? '%' : ' %'); paintSlider($('fx-int'));
+  $('fx-spd').value = f.speed;     $('fx-spd-v').textContent = f.speed + (LANGUE === 'en' ? '%' : ' %');     paintSlider($('fx-spd'));
 }
 
 // Effet de sortie d'un élément selon le réglage choisi
@@ -218,17 +218,20 @@ async function deleteConv(id, wrap) {
   }
   if (currentConv && currentConv.id === id) newConv();
   renderConvList();
-  showSnackbar('Discussion supprimée', 'Annuler', async () => {
+  showSnackbar(tr('Discussion supprimée'), tr('Annuler'), async () => {
     await dbPut(conv);
     renderConvList();
   });
 }
 
+// « Nouvelle conversation » est enregistré tel quel : il se traduit seulement à l'affichage
+const titreDe = c => !c.title ? tr('Sans titre') : c.title === 'Nouvelle conversation' ? tr('Nouvelle conversation') : c.title;
+
 function _dateBucket(iso) {
   const diffDays = (Date.now() - new Date(iso).getTime()) / 86400000;
-  if (diffDays < 1) return "Aujourd'hui";
-  if (diffDays < 7) return '7 derniers jours';
-  return 'Plus ancien';
+  if (diffDays < 1) return tr("Aujourd'hui");
+  if (diffDays < 7) return tr('7 derniers jours');
+  return tr('Plus ancien');
 }
 
 async function renderConvList() {
@@ -245,7 +248,7 @@ async function renderConvList() {
   if (!items.length) {
     const p = document.createElement('p');
     p.className = 'conv-empty t-body-medium';
-    p.textContent = query ? 'Aucun résultat. Essaie un autre mot.' : 'Aucune discussion enregistrée pour le moment.';
+    p.textContent = query ? tr('Aucun résultat. Essaie un autre mot.') : tr('Aucune discussion enregistrée pour le moment.');
     list.appendChild(p);
     return;
   }
@@ -273,14 +276,14 @@ async function renderConvList() {
       open.className = 'list-item t-label-large';
       if (selected) open.setAttribute('aria-current', 'true');
       const span = document.createElement('span');
-      span.textContent = c.title;
+      span.textContent = titreDe(c);
       open.appendChild(span);
       open.addEventListener('click', () => switchConv(c.id));
 
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'icon-btn list-del';
-      del.setAttribute('aria-label', 'Supprimer la discussion « ' + c.title + ' »');
+      del.setAttribute('aria-label', tr`Supprimer la discussion « ${titreDe(c)} »`);
       del.innerHTML = '<span class="icon ico ico-delete" aria-hidden="true"></span>';
       del.addEventListener('click', () => deleteConv(c.id, wrap));
 
@@ -328,7 +331,7 @@ function buildModelMenu() {
   if (!_models.length) {
     const li = document.createElement('li');
     li.className = 'menu-empty t-body-medium';
-    li.textContent = 'Aucun modèle trouvé. Entraîne un modèle avec WishAI, puis actualise.';
+    li.textContent = tr('Aucun modèle trouvé. Entraîne un modèle avec WishAI, puis actualise.');
     ul.appendChild(li);
   }
   for (const m of _models) {
@@ -339,10 +342,10 @@ function buildModelMenu() {
     li.setAttribute('aria-selected', String(m.name === _cachedModelName));
     li.innerHTML = '<span class="opt-main"><span class="t-label-large"></span><span class="opt-sub t-body-small"></span></span>';
     li.querySelector('.t-label-large').textContent = m.name;
-    li.querySelector('.opt-sub').textContent = m.size_mb.toLocaleString('fr-FR') + ' Mo';
+    li.querySelector('.opt-sub').textContent = tr`${m.size_mb.toLocaleString(LOCALE)} Mo`;
     if (m.name === _topModel) {
       li.classList.add('opt-top');
-      li.insertAdjacentHTML('beforeend', '<span class="opt-badge">Le plus puissant</span>');
+      li.insertAdjacentHTML('beforeend', `<span class="opt-badge">${tr('Le plus puissant')}</span>`);
     }
     if (m.name === _cachedModelName) {
       li.insertAdjacentHTML('beforeend', '<svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>');
@@ -355,7 +358,7 @@ function buildModelMenu() {
   refresh.tabIndex = -1;
   refresh.dataset.action = 'refresh';
   refresh.setAttribute('aria-selected', 'false');
-  refresh.innerHTML = '<span class="opt-main"><span class="t-label-large">Actualiser la liste</span></span>';
+  refresh.innerHTML = `<span class="opt-main"><span class="t-label-large">${tr('Actualiser la liste')}</span></span>`;
   refresh.addEventListener('click', async () => { await refreshModels(); toggleModelMenu(true); });
   ul.appendChild(refresh);
   syncTopBtn();
@@ -393,14 +396,14 @@ function chooseModel(name) {
 async function loadModel(name) {
   if (!name) return;
   _loadingName = name;
-  setStatus('load', 'Chargement de ' + name + '…', false);
+  setStatus('load', tr`Chargement de ${name}…`, false);
   try {
     const r = await apiFetch('/api/load', { method: 'POST', body: JSON.stringify({ name }) });
     if (r && r.error) throw new Error(r.error);
   } catch (e) {
     _loadingName = null;
     setStatus('err', explain(e.message)[0], false);
-    showSnackbar('Le modèle n’a pas pu être chargé');
+    showSnackbar(tr('Le modèle n’a pas pu être chargé'));
   }
 }
 
@@ -419,18 +422,18 @@ async function checkStatus() {
   try {
     const s = await apiFetch('/api/status');
     suivreAppli(s);
-    if (s.device) $('device-label').textContent = '100 % local · ' + String(s.device).toUpperCase();
+    if (s.device) $('device-label').textContent = tr`100 % local · ${String(s.device).toUpperCase()}`;
 
     _gpuTemp = s.temp || 0;
     if (s.loading) {
-      setStatus('load', _loadingName ? 'Chargement de ' + _loadingName + '…' : 'Chargement…', false);
+      setStatus('load', _loadingName ? tr`Chargement de ${_loadingName}…` : tr('Chargement…'), false);
       modelLoaded = false;
     } else if (s.error) {
       setStatus('err', explain(s.error)[0], false);
       _cachedModelName = null; _loadingName = null; modelLoaded = false;
     } else if (s.loaded) {
-      const p = s.params >= 1e6 ? (s.params / 1e6).toFixed(1).replace('.', ',') + ' M' : Math.round(s.params / 1e3) + ' k';
-      setStatus('ok', 'Prêt · ' + p + ' paramètres', Boolean(s.sft));
+      const p = s.params >= 1e6 ? (s.params / 1e6).toFixed(1).replace('.', VIRGULE) + ' M' : Math.round(s.params / 1e3) + ' k';
+      setStatus('ok', tr`Prêt · ${p} paramètres`, Boolean(s.sft));
       if (_cachedModelName !== s.name) {
         _cachedModelName = s.name; _loadingName = null;
         $('model-name').textContent = s.name; syncTopBtn(); nameArrive();
@@ -438,13 +441,13 @@ async function checkStatus() {
       }
       modelLoaded = true;
     } else {
-      setStatus('', 'Aucun modèle chargé', false);
-      $('model-name').textContent = _loadingName || 'Aucun modèle';
+      setStatus('', tr('Aucun modèle chargé'), false);
+      $('model-name').textContent = _loadingName || tr('Aucun modèle');
       _cachedModelName = null; modelLoaded = false; syncTopBtn();
     }
   } catch {
     _gpuTemp = 0;
-    setStatus('err', 'Serveur injoignable', false);
+    setStatus('err', tr('Serveur injoignable'), false);
     modelLoaded = false;
   }
   updateSendBtn();
@@ -465,11 +468,11 @@ function showLive(kind, label) {
 // Traduit une erreur technique en [ce qui se passe, quoi faire]
 function explain(message) {
   const m = String(message);
-  if (/failed to fetch|networkerror|load failed/i.test(m)) return ['Le serveur ne répond plus.', 'Relance le chat depuis le terminal, puis réessaie.'];
-  if (/aucun mod[eè]le/i.test(m)) return ['Aucun modèle n’est chargé.', 'Choisis un modèle à côté du bouton d’envoi, puis réessaie.'];
-  if (/out of memory|alloc/i.test(m)) return ['Le modèle ne tient pas dans la mémoire.', 'Ferme d’autres applications ou choisis un modèle plus petit.'];
-  if (/introuvable|not found/i.test(m)) return ['Le fichier du modèle est introuvable.', 'Vérifie qu’il est bien dans le dossier « model », ou choisis-en un autre.'];
-  return ['Quelque chose n’a pas marché.', 'Réessaie. Si ça recommence, recharge le modèle.'];
+  if (/failed to fetch|networkerror|load failed/i.test(m)) return [tr('Le serveur ne répond plus.'), tr('Relance le chat depuis le terminal, puis réessaie.')];
+  if (/aucun mod[eè]le/i.test(m)) return [tr('Aucun modèle n’est chargé.'), tr('Choisis un modèle à côté du bouton d’envoi, puis réessaie.')];
+  if (/out of memory|alloc/i.test(m)) return [tr('Le modèle ne tient pas dans la mémoire.'), tr('Ferme d’autres applications ou choisis un modèle plus petit.')];
+  if (/introuvable|not found/i.test(m)) return [tr('Le fichier du modèle est introuvable.'), tr('Vérifie qu’il est bien dans le dossier « model », ou choisis-en un autre.')];
+  return [tr('Quelque chose n’a pas marché.'), tr('Réessaie. Si ça recommence, recharge le modèle.')];
 }
 
 function setStatus(cls, text, isSft) {
@@ -481,11 +484,11 @@ function setStatus(cls, text, isSft) {
   $('status-icon').style.display = (cls === 'ok' || cls === 'err') ? '' : 'none';
   $('load-progress').hidden = cls !== 'load';
   $('model-btn').classList.toggle('loading', cls === 'load');
-  if (cls === 'load') $('model-name').textContent = 'Préparation…';
-  else if ($('model-name').textContent === 'Préparation…') $('model-name').textContent = cls === 'ok' && _cachedModelName || 'Aucun modèle';
+  if (cls === 'load') $('model-name').textContent = tr('Préparation…');
+  else if ($('model-name').textContent === tr('Préparation…')) $('model-name').textContent = cls === 'ok' && _cachedModelName || tr('Aucun modèle');
   // Animation à la place du texte : le réseau pendant un chargement, le thermomètre si le PC chauffe
   if (cls === 'load') showLive('memory', text);
-  else if (_gpuTemp >= HOT_GPU) showLive('cool', 'Ton PC chauffe (' + _gpuTemp + ' °C)');
+  else if (_gpuTemp >= HOT_GPU) showLive('cool', tr`Ton PC chauffe (${_gpuTemp} °C)`);
   else showLive('', '');
   $('sft-tag').hidden = !isSft;
 }
@@ -508,7 +511,7 @@ function useStarter(btn) {
 async function send() {
   if (isGenerating) return;
   if (!modelLoaded) {
-    if ($('input').value.trim()) showSnackbar('Choisis d’abord un modèle, à gauche du bouton d’envoi.');
+    if ($('input').value.trim()) showSnackbar(tr('Choisis d’abord un modèle, à gauche du bouton d’envoi.'));
     return;
   }
   const inputEl = $('input');
@@ -567,7 +570,7 @@ async function _doGenerate(prompt) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt, temperature, max_tokens }), signal: _abortCtrl.signal,
     });
-    if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).error || 'Erreur HTTP ' + resp.status);
+    if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).error || tr`Erreur HTTP ${resp.status}`);
 
     const reader = resp.body.getReader();
     const tdec = new TextDecoder();
@@ -593,11 +596,11 @@ async function _doGenerate(prompt) {
         if (d.done) break;
       }
     }
-    if (!started) body.textContent = '(réponse vide)';
+    if (!started) body.textContent = tr('(réponse vide)');
   } catch (e) {
     if (e.name === 'AbortError') {
       stopped = true;
-      if (!aiText) body.textContent = '(génération interrompue)';
+      if (!aiText) body.textContent = tr('(génération interrompue)');
     } else {
       failed = e.message;
     }
@@ -652,9 +655,7 @@ function mdBlocks(src) {
       const code = []; i++;
       while (i < lines.length && !/^```\s*$/.test(lines[i])) code.push(lines[i++]);
       i++;
-      out.push('<div class="md-code"><div class="md-code-head"><span class="md-lang">' + mdEsc(m[1] || 'code') +
-        '</span><button class="md-copy" type="button" aria-label="Copier le code"><span class="icon ico ico-copy" aria-hidden="true"></span></button></div><pre><code>' +
-        mdEsc(code.join('\n')) + '</code></pre></div>');
+      out.push(`<div class="md-code"><div class="md-code-head"><span class="md-lang">${mdEsc(m[1] || 'code')}</span><button class="md-copy" type="button" aria-label="${tr('Copier le code')}"><span class="icon ico ico-copy" aria-hidden="true"></span></button></div><pre><code>${mdEsc(code.join('\n'))}</code></pre></div>`);
     } else if ((m = l.match(/^(#{1,3})\s+(.*)$/))) {
       out.push('<h' + (m[1].length + 2) + ' class="md-h">' + mdInline(m[2]) + '</h' + (m[1].length + 2) + '>'); i++;
     } else if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) {
@@ -709,17 +710,17 @@ function techLabel(meta) {
   if (!meta) return '';
   const parts = [];
   if (meta.tps) parts.push(fmt1(meta.tps) + ' tokens/s');
-  if (meta.tokens != null) parts.push(meta.tokens + ' tokens');
+  if (meta.tokens != null) parts.push(tr`${meta.tokens} tokens`);
   if (meta.model) parts.push(meta.model);
-  if (meta.stopped) parts.push('interrompu');
+  if (meta.stopped) parts.push(tr('interrompu'));
   return parts.join(' · ');
 }
 
 function attachActions(row, meta, withRegen = true) {
   const actions = document.createElement('div');
   actions.className = 'msg-actions';
-  actions.appendChild(_btn('Copier la réponse', 'i-copy', () => copyMessage(row)));
-  if (withRegen) actions.appendChild(_btn('Régénérer la réponse', 'i-refresh', regenerate));
+  actions.appendChild(_btn(tr('Copier la réponse'), 'i-copy', () => copyMessage(row)));
+  if (withRegen) actions.appendChild(_btn(tr('Régénérer la réponse'), 'i-refresh', regenerate));
   const tech = document.createElement('span');
   tech.className = 'tech t-label-medium';
   tech.textContent = techLabel(meta);
@@ -770,12 +771,12 @@ function renderError(row, message) {
   box.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-error"/></svg><div><strong></strong><p></p><small></small></div>';
   const [what, todo] = explain(message);
   box.querySelector('strong').textContent = what;
-  box.querySelector('p').textContent = 'À faire : ' + todo[0].toLowerCase() + todo.slice(1);
-  box.querySelector('small').textContent = 'Détail : ' + message;
+  box.querySelector('p').textContent = tr`À faire : ${todo[0].toLowerCase()}${todo.slice(1)}`;
+  box.querySelector('small').textContent = tr`Détail : ${tr(message)}`;
   const retry = document.createElement('button');
   retry.type = 'button';
   retry.className = 'btn-text';
-  retry.innerHTML = '<span class="t-label-large">Réessayer</span>';
+  retry.innerHTML = `<span class="t-label-large">${tr('Réessayer')}</span>`;
   retry.addEventListener('click', () => regenerate());
   box.appendChild(retry);
   row.appendChild(box);
@@ -785,8 +786,8 @@ function copyMessage(row) {
   const text = (row.dataset.raw || row.querySelector('.msg-body')?.textContent || '').trim();
   if (!text) return;
   navigator.clipboard.writeText(text)
-    .then(() => showSnackbar('Réponse copiée'))
-    .catch(() => showSnackbar('Copie impossible : sélectionne le texte à la main'));
+    .then(() => showSnackbar(tr('Réponse copiée')))
+    .catch(() => showSnackbar(tr('Copie impossible : sélectionne le texte à la main')));
 }
 
 function clearMessages(showEmpty = true) {
@@ -854,14 +855,14 @@ async function renderSearch() {
   if (!found.length) {
     const p = document.createElement('p');
     p.className = 'sr-empty';
-    p.textContent = q ? 'Aucune discussion ne contient « ' + $('sr-input').value.trim() + ' ».' : 'Aucune discussion enregistrée pour le moment.';
+    p.textContent = q ? tr`Aucune discussion ne contient « ${$('sr-input').value.trim()} ».` : tr('Aucune discussion enregistrée pour le moment.');
     list.appendChild(p);
     return;
   }
   found.forEach(({ c, hit }, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sr-item'; b.style.setProperty('--i', Math.min(i, 9));
-    const t = document.createElement('span'); t.className = 'sr-title'; t.appendChild(srMark(c.title || 'Sans titre', q));
+    const t = document.createElement('span'); t.className = 'sr-title'; t.appendChild(srMark(titreDe(c), q));
     const firstText = hit ? hit.text : ((c.messages || [])[0] || {}).text || '';
     b.appendChild(t);
     if (firstText) {
@@ -940,15 +941,15 @@ function pickFile(accept) {
   input.click();
 }
 
-const KIND_LABEL = { image: 'Image', video: 'Vidéo', audio: 'Audio', file: 'Fichier' };
+const KIND_LABEL = { image: tr('Image'), video: tr('Vidéo'), audio: tr('Audio'), file: tr('Fichier') };
 function fileKind(f) {
   const t = f.type || '';
   return t.startsWith('image/') ? 'image' : t.startsWith('video/') ? 'video' : t.startsWith('audio/') ? 'audio' : 'file';
 }
 function fmtSize(b) {
-  if (b < 1024) return b + ' o';
-  if (b < 1048576) return Math.round(b / 1024) + ' Ko';
-  return (b / 1048576).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' Mo';
+  if (b < 1024) return tr`${b} o`;
+  if (b < 1048576) return tr`${Math.round(b / 1024)} Ko`;
+  return tr`${(b / 1048576).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mo`;
 }
 function fileExt(name) { const m = /\.([a-z0-9]{1,5})$/i.exec(name || ''); return m ? m[1].toUpperCase() : ''; }
 
@@ -989,11 +990,11 @@ function attCard(att, opts = {}) {
   if (kind === 'image' && att.thumb) {            // image : juste un aperçu, rien d'autre
     const ph = document.createElement('div');
     ph.className = 'att-photo' + (opts.big ? ' att-photo-msg' : '') + (opts.still ? ' att-still' : '');
-    const im = document.createElement('img'); im.alt = att.name || 'Image'; im.src = att.thumb; ph.appendChild(im);
+    const im = document.createElement('img'); im.alt = att.name || tr('Image'); im.src = att.thumb; ph.appendChild(im);
     if (opts.removable) {
       const rm = document.createElement('button');
       rm.type = 'button'; rm.className = 'att-rm';
-      rm.setAttribute('aria-label', 'Retirer l’image ' + att.name);
+      rm.setAttribute('aria-label', tr`Retirer l’image ${att.name}`);
       rm.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>';
       ph.appendChild(rm);
     }
@@ -1021,7 +1022,7 @@ function attCard(att, opts = {}) {
   if (opts.removable) {
     const rm = document.createElement('button');
     rm.type = 'button'; rm.className = 'att-rm';
-    rm.setAttribute('aria-label', 'Retirer le fichier ' + att.name);
+    rm.setAttribute('aria-label', tr`Retirer le fichier ${att.name}`);
     rm.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>';
     card.appendChild(rm);
   }
@@ -1060,7 +1061,7 @@ function toggleNav() {
   } else {
     const collapsed = app.classList.toggle('nav-collapsed');
     $('nav-toggle').setAttribute('aria-expanded', String(!collapsed));
-    $('nav-toggle').setAttribute('aria-label', collapsed ? 'Développer le menu' : 'Réduire le menu');
+    $('nav-toggle').setAttribute('aria-label', collapsed ? tr('Développer le menu') : tr('Réduire le menu'));
   }
   updateScrim();
 }
@@ -1125,12 +1126,12 @@ function updateSendBtn() {
     btn.disabled = false;
     btn.classList.remove('lit');
     btn.classList.add('stopping');
-    btn.setAttribute('aria-label', 'Arrêter la génération');
+    btn.setAttribute('aria-label', tr('Arrêter la génération'));
   } else {
     btn.disabled = !hasText;
     btn.classList.toggle('lit', hasText);
     btn.classList.remove('stopping');
-    btn.setAttribute('aria-label', 'Envoyer');
+    btn.setAttribute('aria-label', tr('Envoyer'));
   }
 }
 
@@ -1210,7 +1211,7 @@ function bindEvents() {
     const b = e.target.closest('.md-copy');
     if (!b) return;
     const code = b.closest('.md-code').querySelector('code').textContent;
-    navigator.clipboard.writeText(code).then(() => showSnackbar('Code copié'), () => showSnackbar('Copie impossible'));
+    navigator.clipboard.writeText(code).then(() => showSnackbar(tr('Code copié')), () => showSnackbar(tr('Copie impossible')));
   });
   $('scroll-down').addEventListener('click', () => scrollBottom(true));
   $('chat-scroll').addEventListener('scroll', _updateScrollBtn, { passive: true });
@@ -1232,7 +1233,7 @@ function bindEvents() {
   $('reset-settings').addEventListener('click', () => {
     settings = { ...DEFAULTS, fx: settings.fx };
     applySettingsToUI(); saveSettings();
-    showSnackbar('Valeurs par défaut rétablies');
+    showSnackbar(tr('Valeurs par défaut rétablies'));
   });
 
 
@@ -1252,7 +1253,7 @@ function bindEvents() {
   document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { settings.fx.del = b.dataset.del; applyFx(); saveSettings(); }));
   $('fx-int').addEventListener('input', e => { settings.fx.intensity = +e.target.value; applyFx(); saveSettings(); });
   $('fx-spd').addEventListener('input', e => { settings.fx.speed = +e.target.value; applyFx(); saveSettings(); });
-  $('fx-reset').addEventListener('click', () => { settings.fx = { ...FX_DEFAULTS }; applyFx(); saveSettings(); showSnackbar('Effets rétablis'); });
+  $('fx-reset').addEventListener('click', () => { settings.fx = { ...FX_DEFAULTS }; applyFx(); saveSettings(); showSnackbar(tr('Effets rétablis')); });
   $('fx-demo-send').addEventListener('click', () => rippleSend($('fx-demo-send')));
   const demoCap = async (fn, btn) => {
     const cap = $('fx-demo-cap'), bs = [$('fx-demo-in'), $('fx-demo-out')];
@@ -1290,7 +1291,7 @@ function bindEvents() {
 // ── INIT ───────────────────────────────────────────────────────
 async function init() {
   loadSettings();
-  if (!mqNarrow.matches) { $('nav-toggle').setAttribute('aria-expanded', 'false'); $('nav-toggle').setAttribute('aria-label', 'Développer le menu'); }
+  if (!mqNarrow.matches) { $('nav-toggle').setAttribute('aria-expanded', 'false'); $('nav-toggle').setAttribute('aria-label', tr('Développer le menu')); }
   applySettingsToUI();
   bindEvents();
   await initDB();
@@ -1302,7 +1303,7 @@ async function init() {
   setInterval(checkStatus, 2000);
   // Sur téléphone, le champ est étroit : une invite courte tient sur une ligne
   const narrow = matchMedia('(max-width: 480px)');
-  const fitHint = () => { $('input').placeholder = narrow.matches ? 'Message…' : 'Pose-moi une question…'; };
+  const fitHint = () => { $('input').placeholder = narrow.matches ? tr('Message…') : tr('Pose-moi une question…'); };
   fitHint(); narrow.addEventListener('change', fitHint);
 }
 

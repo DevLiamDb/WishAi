@@ -6,6 +6,8 @@
 <meta name="color-scheme" content="dark">
 <title>WishAI — Entraînement</title>
 <link rel="icon" href="data:,">
+<script src="/langue.js"></script>
+<script src="commun/langue.js"></script>
 <link rel="stylesheet" href="commun/geist.css">
 <link rel="stylesheet" href="commun/icons.css">
 <link rel="stylesheet" href="commun/states.css">
@@ -25,6 +27,9 @@
         <a class="home-link" href="donnees/library.html">Données</a>
         <a class="home-link" href="affiner/index.html">Affiner</a>
         <button type="button" class="home-link" id="open-dash">Entraînement</button>
+        <div class="langues" id="langues" role="group" aria-label="Langue / Language">
+          <button type="button" lang="fr" data-langue="fr" title="Français">FR</button><button type="button" lang="en" data-langue="en" title="English">EN</button>
+        </div>
       </nav>
     </header>
     <div class="home-head">
@@ -169,7 +174,7 @@
       <div class="sec-head">
         <h2 class="sec-title">Évolution de l’erreur</h2>
         <div class="legend"><span><i style="color:#4c8dff"></i><b data-sft="Exemples appris">Texte appris</b></span><span><i class="dash" style="color:#a970ff"></i><b data-sft="Exemples nouveaux">Texte nouveau</b></span></div>
-        <button type="button" class="pill tonal" id="btn-compare" aria-expanded="false" onclick="toggleCompare()">Comparer les modèles</button>
+        <button type="button" class="pill tonal" id="btn-compare" aria-expanded="false">Comparer les modèles</button>
       </div>
       <p class="helper">Les deux courbes doivent descendre ensemble. Survole la courbe pour lire une étape.</p>
       <canvas class="chart" id="loss-chart" role="img" aria-label="Évolution des erreurs sur texte appris et texte nouveau"></canvas>
@@ -358,6 +363,7 @@
   <div class="refresh-info">Dernière actualisation : <span id="last-ref">—</span></div>
 </main>
 
+<script src="commun/traduire.js"></script>
 <script src="commun/vaporize.js"></script>
 <script src="commun/states.js"></script>
 <script src="commun/barre-led.js"></script>

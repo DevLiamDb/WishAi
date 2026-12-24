@@ -41,7 +41,37 @@ _EXT_STATIQUES = {
     ".ico", ".gif", ".webp", ".woff", ".woff2", ".map",
 }
 
-_NOM_MODELE = re.compile(r"^[\w\-][\w.\- ]{0,63}$")
+_NOM_MODELE = re.compile(r"[\w\-][\w.\- ]{0,63}")
+# Windows réserve ces noms, même suivis d'une extension
+_NOM_RESERVE = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", re.IGNORECASE)
+
+# Aucun script intégré aux pages, et des connexions limitées à ce serveur et aux trois
+# services interrogés par la bibliothèque : un texte piégé ne peut rien exécuter ni envoyer.
+_CSP = "; ".join((
+    "default-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "connect-src 'self' https://huggingface.co https://datasets-server.huggingface.co https://api.github.com",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+))
+
+
+def entetes_securite(handler):
+    """En-têtes communs à toutes les réponses du tableau de bord et du chat."""
+    handler.send_header("Content-Security-Policy", _CSP)
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.send_header("X-Frame-Options", "DENY")
+    handler.send_header("Referrer-Policy", "no-referrer")
+    handler.send_header("Cache-Control", "no-cache")   # pas d'interface périmée après une mise à jour
+
+
+def est_json(headers):
+    """Un formulaire d'un autre site ne peut pas envoyer ce type : seules nos pages le peuvent."""
+    return headers.get("Content-Type", "").split(";")[0].strip().lower() == "application/json"
 
 
 def _host_sans_port(host):
@@ -115,7 +145,7 @@ def chemin_statique_ok(chemin_url):
 
 def nom_modele_valide(nom):
     """True si nom est un nom de dossier simple (pas de séparateur, pas de « .. »)."""
-    return (isinstance(nom, str) and bool(_NOM_MODELE.match(nom))
+    return (isinstance(nom, str) and bool(_NOM_MODELE.fullmatch(nom)) and not _NOM_RESERVE.fullmatch(nom)
             and ".." not in nom and nom != "." and not nom.endswith((" ", ".")))
 
 

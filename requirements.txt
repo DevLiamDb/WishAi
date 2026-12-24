@@ -5,7 +5,7 @@ numpy
 safetensors
 psutil
 requests
-datasets
+datasets>=5.0.1
 huggingface_hub
 
 # Exportation

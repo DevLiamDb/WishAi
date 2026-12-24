@@ -18,6 +18,7 @@ import urllib.request
 
 import carte_mots
 import gestion_modeles as gm
+import langue
 from core import estimation
 from core import licences
 from core import verdict as vd
@@ -99,7 +100,7 @@ def options(_=None):
     textes = estimation.sources() or [{"fichier": "", "mo": estimation.TELECHARGEMENT_MO}]
     for t in textes:
         t["minutes"] = {n: estimation.minutes(n, t["mo"], facteur) for n in estimation.TAILLES}
-    tailles = [{"id": n, "nom": nom, "verdict": _verdict_premier(gpu, n),
+    tailles = [{"id": n, "nom": langue.traduire(nom), "verdict": _verdict_premier(gpu, n),
                 "params": vd.compter_params(PRESETS[n]["n_embd"], PRESETS[n]["n_layer"], 4000)}
                for n, nom in estimation.TAILLES.items()]
     for t in tailles:
@@ -132,9 +133,13 @@ def estimer(d=None):
             "params": estimation.parametres(p), "verdict": _verdict_premier(taille=p)}
 
 
+def _traduit(verdict):
+    return {**verdict, "texte": langue.traduire(verdict["texte"])}
+
+
 def _verdict_premier(gpu=None, taille="MINI"):
     p = PRESETS[taille] if isinstance(taille, str) else taille
-    return vd.verdict(p["n_embd"], p["n_layer"], p["block_size"], p["batch_size"], gpu=gpu)
+    return _traduit(vd.verdict(p["n_embd"], p["n_layer"], p["block_size"], p["batch_size"], gpu=gpu))
 
 
 def _verdict_sft(nom, gpu=None):
@@ -144,7 +149,7 @@ def _verdict_sft(nom, gpu=None):
             h = json.load(f)["hyperparams"]
         forme = (h["n_embd"], h["n_layer"], h["block_size"])
         vocab, gpu = h.get("taille_vocab", 4000), gpu or vd.carte_graphique()
-        return vd.verdict(*forme, vd.batch_sft(*forme, vocab, gpu=gpu), vocab, gpu=gpu)
+        return _traduit(vd.verdict(*forme, vd.batch_sft(*forme, vocab, gpu=gpu), vocab, gpu=gpu))
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -499,14 +504,14 @@ def statut(_=None):
     if code and _arret_demande:               # arrêt forcé (premier modèle) : pas une erreur
         code = 4
     etape, phase = _phase(texte)
-    return {"en_cours": _en_cours("train"), "genre": _genre, "nom": _nom, "phase": phase, "etape": etape,
+    return {"en_cours": _en_cours("train"), "genre": _genre, "nom": _nom, "phase": langue.traduire(phase), "etape": etape,
             "reprise": _reprise,
             "teinte": gm.teinte(_nom) if _nom else None,
             "pause": _en_cours("train") and _commande() in ("pause", "arret_critique"),
             "arret": _en_cours("train") and _arret_demande,
             "pause_voulue": _en_cours("train") and _pause_voulue(), "peut_pauser": _peut_pauser(),
             "progression": _progression() if _en_cours("train") else None,
-            "code": code, "derniere_ligne": fin if p else "",
+            "code": code, "derniere_ligne": langue.traduire(fin) if p else "",
             **(_details() if _en_cours("train") else {})}
 
 
@@ -602,7 +607,7 @@ def arriere_plan(_=None):
 GET = {"/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/status": statut,
        "/api/app/options": options, "/api/app/texts": textes,
        "/api/app/sources": sources_info}
-POST = {"/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
+POST = {"/api/app/lang": langue.choisir, "/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
         "/api/app/sft": lancer_sft, "/api/app/first": premier_modele, "/api/app/stop": arreter,
         "/api/app/continue": continuer, "/api/app/keep": garder_etat,
         "/api/app/pause": pause, "/api/app/estimate": estimer, "/api/app/text-delete": supprimer_texte, "/api/app/resume": reprendre,
