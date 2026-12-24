@@ -41,7 +41,7 @@ requests==2.34.2
 safetensors==0.8.0
 setuptools==84.2.1
 sympy==1.14.0
-torch>=2.9
+torch>=2.16.0
 tqdm==4.70.2
 truststore==0.10.5
 typing-extensions==4.16.0
