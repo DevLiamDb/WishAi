@@ -15,7 +15,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20MPS%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
 ![OS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-168_passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-169_passing-brightgreen)](tests/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-8b5cf6)](LICENSE)
 
 **nanoGPT is great. But you get no dashboard, no VRAM protection, and your PC can die in 4 minutes.**
@@ -287,7 +287,7 @@ Counted with a vocabulary of 4,000 tokens. `./wish go` offers NANO, SMALL, MEDIU
 python -m unittest discover -s tests
 ```
 
-**168 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
+**169 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 ---
 
@@ -351,6 +351,7 @@ WishAi/
 ├── src/                ← the Python engine (training, fine-tuning, servers)
 ├── app/                ← desktop window (Tauri)
 ├── installateur/       ← builds WishAI-Setup
+├── outils/             ← maintainer scripts, not in WishAI-Setup
 ├── exemples/           ← question/answer examples for fine-tuning
 ├── data/               ← your training texts (.txt)
 ├── model/              ← your AIs

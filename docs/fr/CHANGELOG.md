@@ -22,7 +22,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ### 🖥️ Application et démarrage
 
-- **Installateur `WishAI-Setup`** : en français ou en anglais, sans droits administrateur, avec Python et la version de PyTorch adaptée à ta carte graphique. Une mise à jour garde tes IA et tes textes, et la désinstallation demande avant de les supprimer.
+- **Installateur `WishAI-Setup`** : en français ou en anglais, sans droits administrateur, avec Python et la version de PyTorch adaptée à ta carte graphique. Relancé, il vérifie les fichiers et répare ceux qui manquent ou sont abîmés, sans toucher à tes IA ni à tes textes. À la fin, tu peux ouvrir WishAI directement. La désinstallation demande avant de supprimer tes IA et tes textes.
 - **Nouvelle application de bureau** (`app/`, Tauri 2, Windows) : WishAI s'ouvre dans sa propre fenêtre, sans navigateur. Compilation avec `cargo build --release` dans `app/` ; l'exécutable doit rester dans le dossier WishAI. Elle utilise le Python installé avec WishAI, sinon celui de ton PC.
 - **Sans l'installateur** : `Lancer WishAI.bat` installe ce qui manque, puis ouvre WishAI (Python nécessaire).
 - **L'entraînement continue quand tu fermes l'application** : la fenêtre et le chat sont retirés de la mémoire, il ne reste qu'une icône près de l'horloge. Clique dessus, ou rouvre WishAI, pour retrouver le même entraînement. Une notification te prévient quand l'IA est prête.
@@ -64,7 +64,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 ### 📚 Bibliothèque de textes
 
 - **Bibliothèque refaite** : logos des éditeurs, état du téléchargement sur chaque carte, et un onglet « Mes textes » pour voir et supprimer tes fichiers. Touche une carte pour la retourner et lire ce que ton IA y apprend.
-- **Plus de sources** : elle affiche aussi celles trouvées par `src/chercher_sources.py` (licences déclarées, non vérifiées). Filtre par source, ou bouton « Tout » pour voir toute la bibliothèque.
+- **Plus de sources** : elle affiche aussi celles trouvées par `outils/chercher_sources.py` (licences déclarées, non vérifiées). Filtre par source, ou bouton « Tout » pour voir toute la bibliothèque.
 - **Licences** : seules les sources à licence connue se téléchargent ; le non commercial est réservé à l'usage personnel. Les crédits sont notés dans `data/CREDITS.md`.
 - **Tout télécharger** : chaque carte affiche la taille et le nombre de mots maximum, avec un bouton pour tout prendre.
 - **Papers with Code retiré** (le service est fermé) ; la route `/api/pwc` a disparu.
@@ -137,7 +137,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Dépôt déplacé** vers `github.com/DevLiamDb/WishAi` (URL de clone mise à jour dans les deux README).
 - **Fichiers réorganisés** : toutes les pages dans `ui/` (l'accueil est `ui/index.html`), le moteur Python dans `src/` (affinage compris), les jeux d'exemples dans `exemples/`, la documentation dans `docs/` (français dans `docs/fr/`). Les anciennes adresses `/index.html` et `/dashboard.html` y redirigent.
 - **Export ONNX/GGUF fiabilisé** (`scripts/export.py`) : architecture lue directement depuis `modele.pt` (repli sur `log_active.json`), métadonnées du tokenizer BPE (`tokenizer.ggml.*`) dans les fichiers `.gguf`, nom de modèle validé.
-- **Tests** : 168 tests dans `tests/`, sur processeur et sans téléchargement (`python -m unittest discover -s tests`), lancés par GitHub Actions à chaque push et pull request.
+- **Tests** : 169 tests dans `tests/`, sur processeur et sans téléchargement (`python -m unittest discover -s tests`), lancés par GitHub Actions à chaque push et pull request.
 - **Releases automatiques** : un tag `v*` lance les tests, construit et essaie l'installateur, puis prépare un brouillon de version avec son SHA256 et sa preuve d'origine.
 - **README refaits**, en français et en anglais : nouvelle bannière, aperçu du trailer, captures de l'application actuelle et chiffres à jour.
 - **Guide de la ligne de commande** : [`docs/fr/CLI.md`](CLI.md), avec chaque commande, option et code de sortie.

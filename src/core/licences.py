@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def catalogue(racine=ROOT):
-    """Les sources trouvées par `chercher_sources.py`, en plus de la sélection."""
+    """Les sources trouvées par `outils/chercher_sources.py`, en plus de la sélection."""
     try:
         with open(os.path.join(racine, "src", "catalogue.json"), encoding="utf-8") as f:
             return json.load(f)

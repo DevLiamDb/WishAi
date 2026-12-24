@@ -3,11 +3,13 @@
 import os
 import re
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "installateur"))
 
+import composants
 import construire
 
 
@@ -24,7 +26,7 @@ class TestInstallateur(unittest.TestCase):
         self.assertIn("src/dashboard.py", noms)
         self.assertIn("src/langues/en.json", noms)
         for nom in noms:
-            self.assertNotRegex(nom, r"^(model|data|system|TEMP)/|token\.txt|my_dataset|\.pt$|\.git")
+            self.assertNotRegex(nom, r"^(model|data|system|TEMP|tests|outils|docs|assets|app)/|token\.txt|my_dataset|\.pt$|\.git")
 
     def test_notes_avec_les_deux_langues(self):
         notes = construire.notes()
@@ -42,6 +44,22 @@ class TestInstallateur(unittest.TestCase):
             demandes = {re.split(r"[<>=]", l.strip())[0].lower().replace("_", "-")
                         for l in f if l.strip() and not l.startswith("#")}
         self.assertEqual(demandes - figes, {"torch"})
+
+    def test_reperer_les_composants_abimes(self):
+        with tempfile.TemporaryDirectory() as site:
+            def ecrire(nom, texte):
+                os.makedirs(os.path.dirname(os.path.join(site, nom)), exist_ok=True)
+                with open(os.path.join(site, nom), "w", encoding="utf-8", newline="") as f:
+                    f.write(texte)
+            for nom in ("bon", "change", "manquant", "sans_liste"):
+                ecrire(f"{nom}/a.py", "x = 1")
+                ecrire(f"{nom}-1.0.dist-info/METADATA", "")
+                if nom != "sans_liste":
+                    e = composants.empreinte(os.path.join(site, nom, "a.py"))
+                    ecrire(f"{nom}-1.0.dist-info/RECORD", f"{nom}/a.py,sha256={e},5\n{nom}-1.0.dist-info/RECORD,,\n")
+            ecrire("change/a.py", "x = 2")
+            os.remove(os.path.join(site, "manquant", "a.py"))
+            self.assertEqual(composants.abimes(site), ["change", "manquant", "sans_liste"])
 
 
 if __name__ == "__main__":

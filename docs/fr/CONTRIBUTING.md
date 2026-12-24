@@ -20,6 +20,7 @@ WishAi/
 ├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
 ├── app/                ← la fenêtre de bureau (Tauri)
 ├── installateur/       ← construit WishAI-Setup
+├── outils/             ← scripts internes, absents de WishAI-Setup
 ├── exemples/           ← exemples de questions/réponses pour l'affinage
 ├── data/               ← tes textes d'entraînement (.txt)
 ├── model/              ← tes IA

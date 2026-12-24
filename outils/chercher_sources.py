@@ -3,7 +3,7 @@
 Seules les fiches sont lues : aucun jeu n'est téléchargé, rien n'est ajouté à la bibliothèque.
 La licence est celle que déclare l'auteur : elle reste à vérifier avant usage.
 
-    python src/chercher_sources.py --minutes 30
+    python outils/chercher_sources.py --minutes 30
 """
 
 import argparse

@@ -24,7 +24,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### 🖥️ App and startup
 
-- **`WishAI-Setup` installer**: English or French, no administrator rights, Python and PyTorch included and matched to your graphics card. An update keeps your AIs and texts, and uninstalling asks before deleting them.
+- **`WishAI-Setup` installer**: English or French, no administrator rights, Python and PyTorch included and matched to your graphics card. Run again, it checks the files and repairs missing or damaged ones, without touching your AIs or texts. At the end, you can open WishAI right away. Uninstalling asks before deleting your AIs and texts.
 - **New desktop app** (`app/`, Tauri 2, Windows): WishAI opens in its own window, no browser needed. Build with `cargo build --release` in `app/`; keep the executable inside the WishAI folder. It uses the Python installed with WishAI, otherwise the one on your PC.
 - **Without the installer**: `Lancer WishAI.bat` installs what is missing, then opens WishAI (Python required).
 - **Training goes on when you close the app**: the window and the chat are removed from memory, only an icon near the clock stays. Click it, or open WishAI again, to come back to the same training. A notification tells you when the AI is ready.
@@ -66,7 +66,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### 📚 Text library
 
 - **Library redesigned**: publisher logos, live download state on each card, and a "My texts" tab to see and delete your files. Tap a card to flip it and read what your AI learns from it.
-- **More sources**: it also lists those found by `src/chercher_sources.py` (declared licences, unverified). Filter by publisher, or use the "All" button to see the whole library.
+- **More sources**: it also lists those found by `outils/chercher_sources.py` (declared licences, unverified). Filter by publisher, or use the "All" button to see the whole library.
 - **Licences**: only sources with a known licence can be downloaded; non-commercial ones are offered for personal use only. Credits are written to `data/CREDITS.md`.
 - **Download everything**: each card shows the maximum size and word count, with a "download all" button.
 - **Papers with Code removed** (the service was shut down); the `/api/pwc` route is gone.
@@ -139,7 +139,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Repository moved** to `github.com/DevLiamDb/WishAi` (clone URL updated in both READMEs).
 - **Files reorganised**: all pages in `ui/` (the home page is `ui/index.html`), the Python engine in `src/` (fine-tuning included), example datasets in `exemples/`, documentation in `docs/` (French in `docs/fr/`). The old addresses `/index.html` and `/dashboard.html` redirect there.
 - **Improved ONNX/GGUF export** (`scripts/export.py`): architecture read directly from `modele.pt` (fallback to `log_active.json`), BPE tokenizer metadata (`tokenizer.ggml.*`) in `.gguf` files, model names validated.
-- **Tests**: 168 tests in `tests/`, on CPU and without download (`python -m unittest discover -s tests`), run by GitHub Actions on every push and pull request.
+- **Tests**: 169 tests in `tests/`, on CPU and without download (`python -m unittest discover -s tests`), run by GitHub Actions on every push and pull request.
 - **Automatic releases**: a `v*` tag runs the tests, builds and tries the installer, then prepares a draft release with its SHA256 and proof of origin.
 - **READMEs redone**, in English and French: new banner, trailer preview, screenshots of the current app and up-to-date figures.
 - **Command-line guide**: [`docs/CLI.md`](CLI.md), with every command, option and exit code.

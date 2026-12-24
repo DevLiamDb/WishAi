@@ -402,25 +402,6 @@ class TokenizerBPE:
                 ajoutes += 1
         return ajoutes
 
-    def encoder_avec_speciaux(self, texte, tokens_speciaux):
-        """Encode un texte qui contient des marqueurs spéciaux (ex: '<|prompt|>').
-
-        Les marqueurs sont traités comme des unités atomiques (jamais
-        découpés par le BPE) — le reste du texte passe par l'encodage
-        BPE normal via self.encoder()."""
-        import re
-        motif   = "(" + "|".join(re.escape(t) for t in tokens_speciaux) + ")"
-        morceaux = re.split(motif, texte)
-        ids = []
-        for morceau in morceaux:
-            if not morceau:
-                continue
-            if morceau in tokens_speciaux:
-                ids.append(self.token_vers_id[morceau])
-            else:
-                ids.extend(self.encoder(morceau))
-        return ids
-
 
 def trouver_sources_donnees():
     """Recherche tous les manifests et tous les dossiers contenant des .txt dans data/"""

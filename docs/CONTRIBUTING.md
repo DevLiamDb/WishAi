@@ -22,6 +22,7 @@ WishAi/
 ├── src/                ← the Python engine (training, fine-tuning, servers)
 ├── app/                ← desktop window (Tauri)
 ├── installateur/       ← builds WishAI-Setup
+├── outils/             ← maintainer scripts, not in WishAI-Setup
 ├── exemples/           ← question/answer examples for fine-tuning
 ├── data/               ← your training texts (.txt)
 ├── model/              ← your AIs

@@ -52,13 +52,23 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !define MUI_LANGDLL_WINDOWTITLE "WishAI"
 !define MUI_LANGDLL_INFO "Choisis ta langue / Choose your language"
 
-!define MUI_WELCOMEPAGE_TEXT "$(T_BIENVENUE)"
+Var Accueil
+Var Bravo
+Var Deja          ; 1 quand WishAI est déjà dans le dossier choisi
+
+!define MUI_WELCOMEPAGE_TEXT "$Accueil"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE PreparerAccueil
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "..\LICENSE"
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE VerifierDossier
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_TITLE "$(T_BRAVO_TITRE)"
+!define MUI_FINISHPAGE_TEXT "$Bravo"
+!define MUI_FINISHPAGE_BUTTON "$(T_TERMINER)"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\wishai.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "$(T_OUVRIR)"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE PreparerFin
 !define MUI_FINISHPAGE_SHOWREADME ""
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(T_BUREAU)"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION RaccourciBureau
@@ -73,6 +83,18 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 
 LangString T_BIENVENUE ${LANG_FRENCH} "Crée et entraîne ta propre IA, sur ton PC.$\r$\n$\r$\nCet assistant installe WishAI et tout ce qu'il lui faut, Python compris. Une connexion Internet est nécessaire : environ 2,5 Go à télécharger avec une carte graphique NVIDIA, beaucoup moins sinon.$\r$\n$\r$\nClique sur Suivant pour continuer."
 LangString T_BIENVENUE ${LANG_ENGLISH} "Create and train your own AI, on your PC.$\r$\n$\r$\nThis wizard installs WishAI and everything it needs, Python included. An Internet connection is required: about 2.5 GB to download with an NVIDIA graphics card, much less without one.$\r$\n$\r$\nClick Next to continue."
+LangString T_DEJA ${LANG_FRENCH} "WishAI est déjà installé sur ce PC.$\r$\n$\r$\nCet assistant va vérifier ses fichiers, réparer ceux qui manquent ou qui sont abîmés, et le mettre à jour si besoin. Seul ce qui manque est téléchargé.$\r$\n$\r$\nTes IA et tes textes sont gardés.$\r$\n$\r$\nClique sur Suivant pour continuer."
+LangString T_DEJA ${LANG_ENGLISH} "WishAI is already installed on this PC.$\r$\n$\r$\nThis wizard will check its files, repair missing or damaged ones, and update it if needed. Only what is missing gets downloaded.$\r$\n$\r$\nYour AIs and texts are kept.$\r$\n$\r$\nClick Next to continue."
+LangString T_BRAVO_TITRE ${LANG_FRENCH} "Bravo, WishAI est prêt !"
+LangString T_BRAVO_TITRE ${LANG_ENGLISH} "Well done, WishAI is ready!"
+LangString T_BRAVO ${LANG_FRENCH} "L'installation est terminée. Tu peux créer ta première IA dès maintenant.$\r$\n$\r$\nClique sur Terminer pour fermer cet assistant."
+LangString T_BRAVO ${LANG_ENGLISH} "The installation is complete. You can create your first AI right now.$\r$\n$\r$\nClick Finish to close this wizard."
+LangString T_BRAVO_DEJA ${LANG_FRENCH} "Les fichiers ont été vérifiés, et réparés si besoin. Tes IA et tes textes sont toujours là.$\r$\n$\r$\nClique sur Terminer pour fermer cet assistant."
+LangString T_BRAVO_DEJA ${LANG_ENGLISH} "The files were checked, and repaired if needed. Your AIs and texts are still there.$\r$\n$\r$\nClick Finish to close this wizard."
+LangString T_TERMINER ${LANG_FRENCH} "Terminer"
+LangString T_TERMINER ${LANG_ENGLISH} "Finish"
+LangString T_OUVRIR ${LANG_FRENCH} "Ouvrir WishAI"
+LangString T_OUVRIR ${LANG_ENGLISH} "Open WishAI"
 LangString T_BUREAU ${LANG_FRENCH} "Créer un raccourci sur le Bureau"
 LangString T_BUREAU ${LANG_ENGLISH} "Create a Desktop shortcut"
 LangString T_OUVERT ${LANG_FRENCH} "WishAI est ouvert. Ferme-le, y compris son icône près de l'horloge, puis clique sur Réessayer."
@@ -81,8 +103,8 @@ LangString T_DOSSIER ${LANG_FRENCH} "Ce dossier contient déjà autre chose que 
 LangString T_DOSSIER ${LANG_ENGLISH} "This folder already contains something other than WishAI. Choose an empty or new folder."
 LangString T_WINDOWS ${LANG_FRENCH} "WishAI demande Windows 10 ou 11, en 64 bits."
 LangString T_WINDOWS ${LANG_ENGLISH} "WishAI requires 64-bit Windows 10 or 11."
-LangString T_ANCIENNE ${LANG_FRENCH} "Mise à jour : tes IA et tes textes sont gardés."
-LangString T_ANCIENNE ${LANG_ENGLISH} "Updating: your AIs and texts are kept."
+LangString T_ANCIENNE ${LANG_FRENCH} "WishAI est déjà là : vérification et réparation. Tes IA et tes textes sont gardés."
+LangString T_ANCIENNE ${LANG_ENGLISH} "WishAI is already here: checking and repairing. Your AIs and texts are kept."
 LangString T_PYTHON ${LANG_FRENCH} "Installation de Python…"
 LangString T_PYTHON ${LANG_ENGLISH} "Installing Python…"
 LangString T_COMPOSANTS ${LANG_FRENCH} "Installation des composants. La barre peut rester immobile plusieurs minutes…"
@@ -148,6 +170,21 @@ Function VerifierDossier
   ${EndIf}
 FunctionEnd
 
+Function PreparerAccueil
+  StrCpy $Accueil "$(T_BIENVENUE)"
+  ${If} ${FileExists} "$INSTDIR\wishai.exe"
+  ${AndIf} ${FileExists} "$INSTDIR\${MARQUE}"
+    StrCpy $Accueil "$(T_DEJA)"
+  ${EndIf}
+FunctionEnd
+
+Function PreparerFin
+  StrCpy $Bravo "$(T_BRAVO)"
+  ${If} $Deja == 1
+    StrCpy $Bravo "$(T_BRAVO_DEJA)"
+  ${EndIf}
+FunctionEnd
+
 Function RaccourciBureau
   SetOutPath "$INSTDIR"
   CreateShortcut "$DESKTOP\WishAI.lnk" "$INSTDIR\wishai.exe"
@@ -167,6 +204,7 @@ Section "WishAI" SecWishAI
 
   ; L'ancienne version retire ses propres fichiers ; IA, textes et composants restent
   ${If} ${FileExists} "$INSTDIR\desinstaller.exe"
+    StrCpy $Deja 1
     DetailPrint "$(T_ANCIENNE)"
     ExecWait '"$INSTDIR\desinstaller.exe" /S /MISEAJOUR _?=$INSTDIR' $0
   ${EndIf}
@@ -221,9 +259,10 @@ Section "WishAI" SecWishAI
   InitPluginsDir
   File "/oname=$PLUGINSDIR\uv.exe" "${UV}"
   StrCpy $R2 "$INSTDIR\.venv\Scripts\python.exe"
-  nsExec::Exec '"$R2" -c "import pip"'
+  nsExec::Exec '"$R2" -c "import pip, ssl, ctypes, sqlite3, lzma, bz2, asyncio, http.server, multiprocessing"'
   Pop $0
   ${If} $0 != 0
+    RMDir /r "$INSTDIR\python"        ; absent ou abîmé : uv le reprend en entier
     DetailPrint "$(T_PYTHON)"
     nsExec::ExecToLog /OEM '"$PLUGINSDIR\uv.exe" venv --no-config --no-project --no-progress --clear --force --seed --managed-python --python 3.12 "$INSTDIR\.venv"'
     Pop $0
