@@ -336,6 +336,7 @@ def main():
     # Port fixe pour l'application : les brouillons du navigateur survivent au redemarrage
     port = int(os.environ.get("WISHAI_PORT") or 0) or _port_libre()
     srv  = ThreadingHTTPServer(("localhost", port), WishAIHandler)
+    os.environ["WISHAI_DASHBOARD"] = str(port)   # le chat ouvert d'ici revient ici, même si un autre tableau de bord démarre
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
     url     = "http://localhost:" + str(port) + "/ui/index.html"

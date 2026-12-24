@@ -19,6 +19,7 @@ import json
 import os
 import pickle
 import re
+import socket
 import sys
 import tempfile
 import threading
@@ -352,6 +353,24 @@ class TestChatServer(unittest.TestCase):
         self.assertEqual(_requete(self.s.port, "GET", "/ui/chat/index.html")[0], 200)
         for chemin in ("/system/hf_token.txt", "/src/model.py", "/ui/index.html", "/ui/donnees/library.html", "/dashboard.html"):
             self.assertEqual(_requete(self.s.port, "GET", chemin)[0], 404, chemin)
+
+    def test_chat_links_to_the_dashboard_that_opened_it(self):
+        fichier = os.path.join(self.s.tmp.name, "system", "dashboard_url.json")
+
+        def adresse(ouvert_par, dernier_lance):
+            with open(fichier, "w", encoding="utf-8") as f:
+                json.dump({"port": dernier_lance}, f)
+            with unittest.mock.patch.dict(os.environ, {"WISHAI_DASHBOARD": str(ouvert_par)}):
+                return json.loads(_requete(self.s.port, "GET", "/api/status")[2])["appli"]
+
+        with socket.create_server(("localhost", 0)) as a, socket.create_server(("localhost", 0)) as b:
+            pa, pb = a.getsockname()[1], b.getsockname()[1]
+            self.assertEqual(adresse(pa, pb), f"http://localhost:{pa}/")
+            self.assertEqual(adresse("", pb), f"http://localhost:{pb}/")
+            a.close()
+            self.assertEqual(adresse(pa, pb), f"http://localhost:{pb}/")
+        self.assertIsNone(adresse(pa, pb))
+        os.remove(fichier)
 
     def test_no_cors_wildcard(self):
         for chemin in ("/api/status", "/api/models", "/ui/chat/index.html"):
@@ -760,6 +779,17 @@ class TestCheckpoints(unittest.TestCase):
                 16, 2, 1, 8, 0.0, 20, 1234, log, val_loss_finale=1.25)
         ckpt = safe_load.charger_checkpoint(os.path.join(self.tmp.name, "modele.pt"))
         self.assertEqual(ckpt["entrainement"]["val_loss"], 1.25)
+
+    def test_final_save_drops_the_best_model_copy_unless_it_is_better(self):
+        best = os.path.join(self.tmp.name, "best_model.pt")
+        m, _ = _mini_modele()
+        for val_finale, reste in ((1.0, False), (0.9, False), (2.0, True)):
+            torch.save({"modele_state": m.state_dict(), "val_loss": 1.0}, best)
+            with contextlib.redirect_stdout(io.StringIO()):
+                checkpoints.sauvegarder_modele_final(
+                    self.tmp.name, self.ckpt, "t", {}, m, "cpu", 16, 2, 1, 8, 0.0, 20, 1234, {},
+                    val_loss_finale=val_finale)
+            self.assertEqual(os.path.exists(best), reste, val_finale)
 
 
 # ─────────────────────────────────────────────────────────────────────

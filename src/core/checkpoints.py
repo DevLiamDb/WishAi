@@ -156,6 +156,19 @@ def restaurer_meilleur_modele(modele, best_file, val_courante, device):
         return None
 
 
+def _retirer_meilleur_en_double(model_dir, val_finale):
+    """best_model.pt ne sert plus une fois modele.pt écrit, sauf s'il est resté meilleur que lui."""
+    best_file = os.path.join(model_dir, "best_model.pt")
+    if val_finale is None or not os.path.exists(best_file):
+        return
+    try:
+        val_best = charger_checkpoint(best_file, map_location="cpu").get("val_loss")
+        if val_best is not None and val_finale <= val_best + 1e-4:
+            os.remove(best_file)
+    except Exception as e:
+        print(f"  ⚠️  best_model.pt conservé : {e}")
+
+
 def sauvegarder_modele_final(model_dir, checkpoint_file, nom_modele, cfg, modele, device,
                               n_embd, n_head, n_layer, block_size, dropout,
                               taille_vocab, nb_params, log_data, val_loss_finale=None):
@@ -200,6 +213,7 @@ def sauvegarder_modele_final(model_dir, checkpoint_file, nom_modele, cfg, modele
     }
     torch.save(modele_final, modele_file)
     print(f"  OK modele.pt          -> {modele_file}")
+    _retirer_meilleur_en_double(model_dir, val_finale)
 
     # modele.safetensors -- format universel avec metadonnees
     try:

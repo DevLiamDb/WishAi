@@ -73,6 +73,7 @@ class TestEtatGarde(unittest.TestCase):
                 os.makedirs(os.path.join(d, nom))
                 torch.save({"modele_state": {"w": torch.zeros(2)}, "architecture": {}}, os.path.join(d, nom, "modele.pt"))
                 torch.save({"modele_state": {"w": torch.ones(2)}, "val_loss": 2.0}, os.path.join(d, nom, "dernier.pt"))
+                torch.save({"modele_state": {"w": torch.zeros(2)}, "val_loss": 1.0}, os.path.join(d, nom, "best_model.pt"))
 
             def poids(nom):
                 return torch.load(os.path.join(d, nom, "modele.pt"), weights_only=True)["modele_state"]["w"].sum().item()
@@ -80,7 +81,7 @@ class TestEtatGarde(unittest.TestCase):
             for nom, choix in (("a", "meilleur"), ("b", "fin"), ("c", "deux")):
                 preparer(nom)
                 gm.garder(nom, choix)
-                self.assertFalse(os.path.exists(os.path.join(d, nom, "dernier.pt")))
+                self.assertEqual([f for f in os.listdir(os.path.join(d, nom)) if f.endswith(".pt")], ["modele.pt"])
             self.assertEqual((poids("a"), poids("b"), poids("c"), poids("c-fin")), (0, 2, 0, 2))
             with self.assertRaises(ValueError):
                 gm.garder("a", "fin")

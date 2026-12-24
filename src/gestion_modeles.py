@@ -174,16 +174,24 @@ def renommer(ancien, nouveau):
             _ecrire_json(autre, {**data, "modele_base": nouveau})
 
 
+def _retirer(*chemins):
+    for chemin in chemins:
+        if os.path.exists(chemin):
+            os.remove(chemin)
+
+
 def garder(nom, choix):
-    """Après un entraînement : garder le meilleur moment (déjà enregistré), la fin, ou les deux."""
+    """Après un entraînement : garder le meilleur moment (déjà enregistré), la fin, ou les deux.
+    L'état qui n'est pas choisi est supprimé."""
     dossier = _dossier(nom)
     dernier = os.path.join(dossier, "dernier.pt")
+    meilleur = os.path.join(dossier, "best_model.pt")      # même poids que modele.pt à ce moment-là
     if choix not in ("meilleur", "fin", "deux"):
         raise ValueError("Choix inconnu.")
     if not os.path.isfile(dernier):
         raise ValueError("Il n'y a plus d'autre état à garder.")
     if choix == "meilleur":
-        os.remove(dernier)
+        _retirer(dernier, meilleur)
         return
 
     cible, nom_cible = dossier, nom
@@ -219,7 +227,7 @@ def garder(nom, choix):
         if log.get("steps") and fin.get("val_loss") is not None:
             log["etat_garde"] = {"etape": log["steps"][-1]["step"], "erreur": round(fin["val_loss"], 4)}
         _ecrire_json(log_file, log)
-    os.remove(dernier)
+    _retirer(dernier, meilleur)
 
 
 def _corbeille(chemin):

@@ -17,7 +17,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 
 - **Reprendre un entraînement ou un affinage interrompu**, depuis l'accueil ou avec `wishai resume`.
 - **L'affinage se suit sur le tableau de bord**, avec ses propres chiffres et des réponses d'essai ; il s'arrête tout seul, et la ligne de commande envoie une notification.
-- **À la fin, garder le meilleur moment, la fin, ou les deux.**
+- **À la fin, garder le meilleur moment, la fin, ou les deux** ; l'état non choisi est supprimé, et la copie `best_model.pt` disparaît une fois l'IA enregistrée (environ 80 Mo de moins par IA).
 - **Prompt détaillé par catégorie** pour faire écrire tes exemples par une IA.
 - Barre d'avancement en LED ; une réponse régénérée dans le chat s'efface en fondu au lieu de se vaporiser ; le bouton « Effets » est retiré.
 
@@ -30,6 +30,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 
 - Une page servie par un autre serveur du même ordinateur ne peut plus piloter WishAI (`Origin` doit avoir le même port que `Host`).
 - **Corrigé** : quand plusieurs IA sont demandées de suite, c'est bien la dernière qui est chargée.
+- **Corrigé** : avec deux tableaux de bord ouverts, les liens du chat ramènent à celui qui l'a ouvert.
 
 ### 🪟 Page d'affinage et première IA
 
@@ -130,7 +131,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 
 - **Supervised Fine-Tuning (`./wish sft`)** : `src/sft_train.py` et `src/sft_pipeline.py` pour affiner un modèle WishAI pré-entraîné sur des datasets JSON prompt/réponse (`exemples/`), avec tokens spéciaux (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), masquage du prompt et décalage causal, décroissance cosinus du LR, gradient clipping, restauration de `best_model.pt`, et prise en charge automatique du format SFT + arrêt sur `<|end|>` dans le chat web et terminal.
 - **Export ONNX/GGUF fiabilisé (`scripts/export.py`)** : lecture de l'architecture directement depuis `modele.pt` (repli sur `log_active.json`), ajout des métadonnées du tokenizer BPE (`tokenizer.ggml.*`) dans les fichiers `.gguf` et validation du nom de modèle.
-- **Tests unitaires** : 153 tests dans `tests/`, CPU uniquement, sans téléchargement. Lancement : `python -m unittest discover -s tests`.
+- **Tests unitaires** : 155 tests dans `tests/`, CPU uniquement, sans téléchargement. Lancement : `python -m unittest discover -s tests`.
 - **`README.md` refondu avec visuels et vrai GIF en direct** : nouvelle bannière dark-mode (`assets/banner.png`), GIF animé du workflow terminal (`assets/demo_workflow.gif`), schéma d'architecture (`assets/architecture.png`), mise en page texte + visuels côte à côte, et un **vrai enregistrement en direct de `dashboard.html`** (`assets/dashboard_live.gif`) capturé via Playwright pendant l'entraînement réel d'un mini-modèle `WishAI_BPE` sur GPU.
 - **Workflow GitHub Actions** (`.github/workflows/tests.yml`) qui lance la suite de tests à chaque push et pull request.
 

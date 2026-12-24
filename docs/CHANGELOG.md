@@ -19,7 +19,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 - **Resume an interrupted training or fine-tuning**, from the home screen or with `wishai resume`.
 - **Fine-tuning is followed on the dashboard**, with its own figures and trial answers; it stops on its own, and the command line sends a notification.
-- **At the end, keep the best moment, the end, or both.**
+- **At the end, keep the best moment, the end, or both**; the state you do not pick is deleted, and the `best_model.pt` copy goes away once the AI is saved (about 80 MB less per AI).
 - **Detailed prompt by category** to have an AI write your examples.
 - LED progress bar; a regenerated chat answer now fades instead of dissolving; the "Effets" button is gone.
 
@@ -32,6 +32,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 - A page served by another server on the same computer can no longer drive WishAI (`Origin` must use the same port as `Host`).
 - **Fixed**: when several AIs were requested in a row, the last one is now the one loaded.
+- **Fixed**: with two dashboards open, the chat's links lead back to the one that opened it.
 
 ### 🪟 Fine-tuning page and first AI
 
@@ -132,7 +133,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 - **Supervised Fine-Tuning (`./wish sft`)**: `src/sft_train.py` and `src/sft_pipeline.py` to fine-tune any pretrained WishAI model on prompt/response JSON datasets (`exemples/`), with special tokens (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), prompt-masked next-token loss, cosine LR schedule, gradient clipping, `best_model.pt` restoration, and automatic SFT prompt formatting + stop-token handling in both web and terminal chat.
 - **Improved ONNX/GGUF export (`scripts/export.py`)**: reads model architecture directly from `modele.pt` (fallback to `log_active.json`), embeds BPE tokenizer metadata (`tokenizer.ggml.*`) into GGUF files, and validates model names.
-- **Unit tests**: 153 tests in `tests/`, CPU only, no download. Run with `python -m unittest discover -s tests`.
+- **Unit tests**: 155 tests in `tests/`, CPU only, no download. Run with `python -m unittest discover -s tests`.
 - **Redesigned `README.md` with custom visuals & real live GIF**: new dark-mode hero banner (`assets/banner.png`), animated terminal workflow GIF (`assets/demo_workflow.gif`), architecture pipeline diagram (`assets/architecture.png`), side-by-side layouts, and a **real live recording of `dashboard.html`** (`assets/dashboard_live.gif`) captured via Playwright while training a real tiny `WishAI_BPE` model on GPU.
 - **GitHub Actions** workflow (`.github/workflows/tests.yml`) running the test suite on every push and pull request.
 

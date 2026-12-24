@@ -199,13 +199,30 @@ def _lister_modeles():
 # Windows peut ne pas connaître .svg ; avec nosniff, un type absent bloque les icônes.
 mimetypes.add_type("image/svg+xml", ".svg")
 
+def _repond(port):
+    try:
+        socket.create_connection(("localhost", port), timeout=0.3).close()
+        return True
+    except (OSError, OverflowError):
+        return False
+
+
 def _adresse_appli():
-    """Adresse de l'application (tableau de bord), ou None si elle n'a jamais été lancée."""
+    """Adresse du tableau de bord qui a ouvert ce chat, sinon du dernier lancé. None si aucun ne répond."""
+    ports = [os.environ.get("WISHAI_DASHBOARD")]
     try:
         with open(os.path.join(ROOT, "system", "dashboard_url.json"), encoding="utf-8") as f:
-            return f"http://localhost:{int(json.load(f)['port'])}/"
+            ports.append(json.load(f)["port"])
     except (OSError, ValueError, KeyError, TypeError):
-        return None
+        pass
+    for port in ports:
+        try:
+            port = int(port)
+        except (ValueError, TypeError):
+            continue
+        if _repond(port):
+            return f"http://localhost:{port}/"
+    return None
 
 
 def _statique_chat_ok(chemin):
