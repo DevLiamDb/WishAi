@@ -6,11 +6,34 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 
 ---
 
-## [Non publié]
+## [1.6.0] - 2026-12-23
+
+### 📁 Plus simple à lancer et à parcourir
+
+- **Un double-clic pour démarrer** (Windows) : `Lancer WishAI.bat` installe ce qui manque, puis ouvre WishAI. Les deux README commencent par ces trois étapes.
+- **Fichiers réorganisés** : toutes les pages dans `ui/`, le moteur Python (affinage compris) dans `src/`, les jeux d'exemples dans `exemples/`, la documentation dans `docs/` (français dans `docs/fr/`). L'ancienne adresse `/index.html` redirige vers la nouvelle page.
+
+### ⏯️ Reprendre, suivre et garder le meilleur
+
+- **Reprendre un entraînement ou un affinage interrompu**, depuis l'accueil ou avec `wishai resume`.
+- **L'affinage se suit sur le tableau de bord**, avec ses propres chiffres et des réponses d'essai ; il s'arrête tout seul, et la ligne de commande envoie une notification.
+- **À la fin, garder le meilleur moment, la fin, ou les deux.**
+- **Prompt détaillé par catégorie** pour faire écrire tes exemples par une IA.
+- Barre d'avancement en LED ; une réponse régénérée dans le chat s'efface en fondu au lieu de se vaporiser ; le bouton « Effets » est retiré.
+
+### 🎨 Apparence
+
+- Nouvelle icône d'application ; les titres « WishAI » ramènent à l'accueil ; les IA non affinées sont marquées « Remplisseur ».
+- Le chat prend la couleur de l'IA chargée et a les liens Accueil, Données et Affiner. Le réglage « Thème clair », sans effet, est retiré.
+
+### 🔒 Sécurité et corrections
+
+- Une page servie par un autre serveur du même ordinateur ne peut plus piloter WishAI (`Origin` doit avoir le même port que `Host`).
+- **Corrigé** : quand plusieurs IA sont demandées de suite, c'est bien la dernière qui est chargée.
 
 ### 🪟 Page d'affinage et première IA
 
-- **L'affinage a sa propre page** (`chatting/affiner.html`) : IA de départ, exemples (fichier existant, import ou éditeur intégré), nom, étapes, progression en direct, arrêt et résultat. Elle remplace le petit formulaire de l'accueil et l'ancienne page `sft.html`.
+- **L'affinage a sa propre page** (`ui/affiner/`) : IA de départ, exemples (fichier existant, import ou éditeur intégré), nom, étapes, progression en direct, arrêt et résultat. Elle remplace le petit formulaire de l'accueil et l'ancienne page `sft.html`.
 - **Créer une IA depuis l'accueil**, avec le nom de ton choix, même quand tu en as déjà. Un écran de bienvenue s'affiche quand il n'y en a pas encore.
 - **Choisis sa couleur** quand tu crées ou affines une IA (six au choix). Elle est gardée quand tu changes son nom.
 - **La lumière de l'accueil suit tes IA** : survole ou ouvre une IA et le fond, le logo, les boutons et leurs lueurs prennent sa couleur. Les écrans d'affinage et d'entraînement font pareil.
@@ -31,8 +54,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 - **Bouton pause**, dans l'application et dans le menu de l'icône. La pause ne compte pas dans les 30 minutes.
 - **Menu de l'icône plus complet** : progression en direct, pause, arrêt, garder le PC éveillé ; puis bilan et chat quand l'IA est prête.
 - **Serveur de l'application plus léger** : environ 35 Mo de RAM au lieu de 480, car il ne charge plus PyTorch.
-- **Carte des mots** (`visual/`) refaite en plein écran : chaque mot entier que ton IA connaît est un point lumineux, placé près des mots qu'elle trouve proches. Zoom, déplacement, recherche, groupes en six couleurs, filtres par famille et par fréquence, liens entre les mots et fiche pour chaque mot. Elle s'ouvre depuis chaque IA, marche pour les modèles affinés et n'a pas besoin d'Internet. Elle remplace l'ancien nuage de points ; l'entraînement n'écrit plus `embeddings.json`.
-- La page d'accueil s'appelle maintenant `index.html` (`/dashboard.html` y redirige toujours).
+- **Carte des mots** (`ui/mots/`) refaite en plein écran : chaque mot entier que ton IA connaît est un point lumineux, placé près des mots qu'elle trouve proches. Zoom, déplacement, recherche, groupes en six couleurs, filtres par famille et par fréquence, liens entre les mots et fiche pour chaque mot. Elle s'ouvre depuis chaque IA, marche pour les modèles affinés et n'a pas besoin d'Internet. Elle remplace l'ancien nuage de points ; l'entraînement n'écrit plus `embeddings.json`.
+- La page d'accueil s'appelle maintenant `ui/index.html` (`/dashboard.html` y redirige toujours).
 - Quand WishAI est fermé, les pages le disent et se reconnectent toutes seules, au lieu d'afficher « Failed to fetch ».
 - **Corrigé** : le tableau de bord restait à 0 % pour les modèles affinés ; une pause mémoire s'affichait comme un entraînement bloqué.
 - **Corrigé** : dans l'application, « Arrêter » faisait perdre l'IA en cours de création et laissait jusqu'à 250 Mo de fichiers cachés. Elle est maintenant enregistrée d'abord ; s'il n'y a encore rien à enregistrer, les restes vont à la Corbeille.
@@ -77,7 +100,6 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 - **Dashboard refait dans le même design** : un état principal, les mesures, et un bilan qui explique l'état du modèle et quoi faire, sous forme de questions et réponses simples. Sans entraînement en cours, un écran d'accueil donne accès au dashboard, à la bibliothèque, au chat et à la page des effets.
 - **Une seule règle de couleurs** : vert = tout va bien, jaune = à surveiller, orange = agir bientôt, rouge = arrêt, bleu = information. Une lueur douce met en avant ce qui demande de l'attention.
 - **États animés de l'IA** : un atome pendant la réflexion, un réseau pendant le chargement du modèle, un thermomètre quand le GPU atteint 80 °C.
-- **Page des effets** (`chatting/effets.html`) : montre les couleurs, les transitions et les animations au même endroit.
 - Les animations sont plus douces quand le système demande moins de mouvement.
 - **Trailer du design** : `assets/trailer_design.mp4` (16 s, sans son).
 
@@ -106,9 +128,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/). Heu
 
 ### ✨ Ajouté
 
-- **Supervised Fine-Tuning (`./wish sft`)** : `SFT/sft_train.py` et `SFT/sft_pipeline.py` pour affiner un modèle WishAI pré-entraîné sur des datasets JSON prompt/réponse (`SFT/datasets/`), avec tokens spéciaux (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), masquage du prompt et décalage causal, décroissance cosinus du LR, gradient clipping, restauration de `best_model.pt`, et prise en charge automatique du format SFT + arrêt sur `<|end|>` dans le chat web et terminal.
+- **Supervised Fine-Tuning (`./wish sft`)** : `src/sft_train.py` et `src/sft_pipeline.py` pour affiner un modèle WishAI pré-entraîné sur des datasets JSON prompt/réponse (`exemples/`), avec tokens spéciaux (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), masquage du prompt et décalage causal, décroissance cosinus du LR, gradient clipping, restauration de `best_model.pt`, et prise en charge automatique du format SFT + arrêt sur `<|end|>` dans le chat web et terminal.
 - **Export ONNX/GGUF fiabilisé (`scripts/export.py`)** : lecture de l'architecture directement depuis `modele.pt` (repli sur `log_active.json`), ajout des métadonnées du tokenizer BPE (`tokenizer.ggml.*`) dans les fichiers `.gguf` et validation du nom de modèle.
-- **Tests unitaires** : `tests/test_wishai.py` (26 tests), `tests/test_securite_fiabilite.py` (66 tests) et `tests/test_sft.py` (8 tests) — 100 tests au total, CPU uniquement, aucun téléchargement. Lancer avec `python -m unittest discover -s tests`.
+- **Tests unitaires** : 153 tests dans `tests/`, CPU uniquement, sans téléchargement. Lancement : `python -m unittest discover -s tests`.
 - **`README.md` refondu avec visuels et vrai GIF en direct** : nouvelle bannière dark-mode (`assets/banner.png`), GIF animé du workflow terminal (`assets/demo_workflow.gif`), schéma d'architecture (`assets/architecture.png`), mise en page texte + visuels côte à côte, et un **vrai enregistrement en direct de `dashboard.html`** (`assets/dashboard_live.gif`) capturé via Playwright pendant l'entraînement réel d'un mini-modèle `WishAI_BPE` sur GPU.
 - **Workflow GitHub Actions** (`.github/workflows/tests.yml`) qui lance la suite de tests à chaque push et pull request.
 

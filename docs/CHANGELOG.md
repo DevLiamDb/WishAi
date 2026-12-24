@@ -8,11 +8,34 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 ---
 
-## [Unreleased]
+## [1.6.0] - 2026-12-23
+
+### 📁 Simpler to start and to browse
+
+- **One double-click to start** (Windows): `Lancer WishAI.bat` installs what is missing, then opens WishAI. Both READMEs begin with these three steps.
+- **Files reorganised**: all pages in `ui/`, the Python engine (fine-tuning included) in `src/`, example datasets in `exemples/`, documentation in `docs/` (French in `docs/fr/`). The old address `/index.html` redirects to the new page.
+
+### ⏯️ Resume, follow and keep the best
+
+- **Resume an interrupted training or fine-tuning**, from the home screen or with `wishai resume`.
+- **Fine-tuning is followed on the dashboard**, with its own figures and trial answers; it stops on its own, and the command line sends a notification.
+- **At the end, keep the best moment, the end, or both.**
+- **Detailed prompt by category** to have an AI write your examples.
+- LED progress bar; a regenerated chat answer now fades instead of dissolving; the "Effets" button is gone.
+
+### 🎨 Look
+
+- New application icon; the "WishAI" titles lead back home; AIs without fine-tuning are labelled "Remplisseur".
+- The chat takes the colour of the loaded AI and links to Home, Data and Fine-tune. The "light theme" setting, which did nothing, is removed.
+
+### 🔒 Security and fixes
+
+- A page served by another server on the same computer can no longer drive WishAI (`Origin` must use the same port as `Host`).
+- **Fixed**: when several AIs were requested in a row, the last one is now the one loaded.
 
 ### 🪟 Fine-tuning page and first AI
 
-- **Fine-tuning has its own page** (`chatting/affiner.html`): starting AI, examples (existing file, import or built-in editor), name, steps, live progress, stop and result. It replaces the small form on the home screen and the old `sft.html` page.
+- **Fine-tuning has its own page** (`ui/affiner/`): starting AI, examples (existing file, import or built-in editor), name, steps, live progress, stop and result. It replaces the small form on the home screen and the old `sft.html` page.
 - **Create an AI from the home screen**, with the name you want, even when you already have some. A welcome screen appears when there is none yet.
 - **Pick its colour** when you create or fine-tune an AI (six choices). The colour is kept when you rename it.
 - **The home light follows your AIs**: hover or open one and the background, the logo, the buttons and their glow take its colour. The fine-tuning and training screens do the same.
@@ -33,8 +56,8 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 - **Pause button**, in the app and in the icon menu. The pause does not count in the 30 minutes.
 - **Fuller icon menu**: live progress, pause, stop, keep the PC awake; then report and chat once the AI is ready.
 - **Lighter app server**: about 35 MB of RAM instead of 480, because it no longer loads PyTorch.
-- **Word map** (`visual/`) rebuilt as a full-screen page: every whole word your AI knows is a point of light, close to the words the AI finds similar. Zoom, drag, search, groups in six colours, filters by family and by how common a word is, links between words, and a card for each word. Opens from each AI, works for fine-tuned models and needs no Internet. It replaces the old point cloud; training no longer writes `embeddings.json`.
-- Home page is now `index.html` (`/dashboard.html` still redirects to it).
+- **Word map** (`ui/mots/`) rebuilt as a full-screen page: every whole word your AI knows is a point of light, close to the words the AI finds similar. Zoom, drag, search, groups in six colours, filters by family and by how common a word is, links between words, and a card for each word. Opens from each AI, works for fine-tuned models and needs no Internet. It replaces the old point cloud; training no longer writes `embeddings.json`.
+- Home page is now `ui/index.html` (`/dashboard.html` still redirects to it).
 - When WishAI is not running, the pages say so and reconnect on their own, instead of showing "Failed to fetch".
 - **Fixed**: the training dashboard stayed at 0 % for fine-tuned models; a memory pause was shown as a frozen training.
 - **Fixed**: in the app, "Stop" lost the AI being created and left up to 250 MB of hidden files. It now saves the AI first; if there is nothing to save yet, the leftovers go to the Recycle Bin.
@@ -79,7 +102,6 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 - **Dashboard rebuilt in the same design**: one main status, the metrics, and a report that explains the state of the model and what to do in plain questions and answers. When no training is running, a home screen gives access to the dashboard, the library, the chat, and the effects page.
 - **One color rule**: green = all good, yellow = watch, orange = act soon, red = stop, blue = information. A soft glow highlights what needs attention.
 - **Animated AI states**: an atom while the model thinks, a network while it loads, and a thermometer when the GPU reaches 80 °C.
-- **Effects page** (`chatting/effets.html`): shows the colors, transitions, and animations in one place.
 - Animations are gentler when the system asks for reduced motion.
 - **Design trailer**: `assets/trailer_design.mp4` (16 s, no sound).
 
@@ -108,9 +130,9 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Tim
 
 ### ✨ Added
 
-- **Supervised Fine-Tuning (`./wish sft`)**: `SFT/sft_train.py` and `SFT/sft_pipeline.py` to fine-tune any pretrained WishAI model on prompt/response JSON datasets (`SFT/datasets/`), with special tokens (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), prompt-masked next-token loss, cosine LR schedule, gradient clipping, `best_model.pt` restoration, and automatic SFT prompt formatting + stop-token handling in both web and terminal chat.
+- **Supervised Fine-Tuning (`./wish sft`)**: `src/sft_train.py` and `src/sft_pipeline.py` to fine-tune any pretrained WishAI model on prompt/response JSON datasets (`exemples/`), with special tokens (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), prompt-masked next-token loss, cosine LR schedule, gradient clipping, `best_model.pt` restoration, and automatic SFT prompt formatting + stop-token handling in both web and terminal chat.
 - **Improved ONNX/GGUF export (`scripts/export.py`)**: reads model architecture directly from `modele.pt` (fallback to `log_active.json`), embeds BPE tokenizer metadata (`tokenizer.ggml.*`) into GGUF files, and validates model names.
-- **Unit tests**: `tests/test_wishai.py` (26 tests), `tests/test_securite_fiabilite.py` (66 tests), and `tests/test_sft.py` (8 tests) — 100 tests in total, CPU only, no download. Run with `python -m unittest discover -s tests`.
+- **Unit tests**: 153 tests in `tests/`, CPU only, no download. Run with `python -m unittest discover -s tests`.
 - **Redesigned `README.md` with custom visuals & real live GIF**: new dark-mode hero banner (`assets/banner.png`), animated terminal workflow GIF (`assets/demo_workflow.gif`), architecture pipeline diagram (`assets/architecture.png`), side-by-side layouts, and a **real live recording of `dashboard.html`** (`assets/dashboard_live.gif`) captured via Playwright while training a real tiny `WishAI_BPE` model on GPU.
 - **GitHub Actions** workflow (`.github/workflows/tests.yml`) running the test suite on every push and pull request.
 
