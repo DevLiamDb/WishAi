@@ -235,15 +235,15 @@ Les licences sont celles déclarées par les auteurs. Vérifie-les avant de publ
 
 <br>
 
-```bash
-wishai                                              # tout voir : PC, modèles, textes
-wishai train mon-ia --size MINI                     # créer et entraîner
-wishai sft mon-ia --data english_basics.json        # lui apprendre à répondre
-wishai chat mon-ia-sft "What is a flower?"          # lui poser une question
-wishai status                                       # où en est l'entraînement ?
+```powershell
+.\wishai.bat                                              # tout voir : PC, modèles, textes
+.\wishai.bat train mon-ia --size MINI                     # créer et entraîner
+.\wishai.bat sft mon-ia --data english_basics.json        # lui apprendre à répondre
+.\wishai.bat chat mon-ia-sft "What is a flower?"          # lui poser une question
+.\wishai.bat status                                       # où en est l'entraînement ?
 ```
 
-`wishai` ne pose jamais de question et répond en JSON avec `--json` : un script ou une IA peut donc s'en servir. Depuis le dossier de WishAI, tape `.\wishai` dans PowerShell ou `wishai` dans cmd.
+`wishai` ne pose jamais de question et répond en JSON avec `--json` : un script ou une IA peut donc s'en servir. Ouvre le terminal dans le dossier de WishAI (par défaut `$env:LOCALAPPDATA\Programs\WishAI`), puis tape `.\wishai.bat` dans PowerShell, `wishai.bat` dans cmd ou `./wishai.bat` dans Git Bash. Garde le `.bat` : sans lui, Windows ouvre l'application (`wishai.exe`).
 
 👉 **[Guide complet de la ligne de commande](CLI.md)** : chaque commande, chaque option, les codes de sortie et les raccourcis interactifs `wish`.
 
@@ -357,7 +357,7 @@ Non. En mode automatique, il s'arrête quand la val_loss ne bouge plus depuis 5 
 
 **Je veux reprendre un entraînement arrêté.**
 
-Depuis l'accueil, ou avec `wishai resume <nom>`.
+Depuis l'accueil, ou avec `.\wishai.bat resume <nom>`.
 
 **Le texte généré est du charabia.**
 

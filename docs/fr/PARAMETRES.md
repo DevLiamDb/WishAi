@@ -198,7 +198,7 @@ Un checkpoint = sauvegarde complète (poids + optimiseur + étape actuelle).
 
 WishAI en enregistre un toutes les `checkpoint_interval` étapes (500 par défaut) et **au moins toutes les 5 minutes** : une coupure ne coûte jamais plus de 5 minutes.
 
-**Si ton PC s'éteint ou si tu arrêtes l'entraînement :** reprends-le depuis l'accueil de l'application, ou avec `wishai resume <nom>`.
+**Si ton PC s'éteint ou si tu arrêtes l'entraînement :** reprends-le depuis l'accueil de l'application, ou avec `.\wishai.bat resume <nom>`.
 
 ---
 

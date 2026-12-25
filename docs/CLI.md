@@ -24,19 +24,23 @@ Messages are in French, even when the app is in English.
 <a id="run"></a>
 ## Run it
 
-Install WishAI first ([3 steps](../README.md#start)), then open a terminal **in the WishAI folder**.
+Install WishAI first ([3 steps](../README.md#start)), then open a terminal **in the WishAI folder**. By default, in PowerShell:
+
+```powershell
+cd "$env:LOCALAPPDATA\Programs\WishAI"
+```
 
 | Terminal | Type |
 |----------|------|
-| PowerShell | `.\wishai list` |
-| Command Prompt (cmd) | `wishai list` |
-| Git Bash | `./wishai list` |
+| PowerShell | `.\wishai.bat list` |
+| Command Prompt (cmd) | `wishai.bat list` |
+| Git Bash | `./wishai.bat list` |
 
-The examples below are written `wishai …`: add `.\` or `./` if your terminal needs it. If a `.venv` folder exists, it is used automatically.
+Keep the `.bat`: without it, Windows opens the app (`wishai.exe`). The examples below are written for PowerShell; in another terminal, change the start as in the table. Titles and sentences say `wishai` for short. If a `.venv` folder exists, it is used automatically.
 
-```bash
-wishai --help          # all the help
-wishai train --help    # help for one command (or: wishai help train)
+```powershell
+.\wishai.bat --help          # all the help
+.\wishai.bat train --help    # help for one command (or: .\wishai.bat help train)
 ```
 
 Made a typo? WishAI suggests the closest command:
@@ -50,17 +54,17 @@ Made a typo? WishAI suggests the closest command:
 <a id="path"></a>
 ## From zero to chat
 
-```bash
-wishai check                                          # 1. will it fit on this PC?
-wishai data wiki --langue en                          # 2. look for texts
-wishai download en_wiki --mo 50                       # 3. download 50 MB of one
-wishai train my-ai --data data/en/data.txt            # 4. train on these texts
-wishai chat my-ai "Once upon a time"                  # 5. it continues your text
-wishai sft my-ai --data english_basics.json           # 6. teach it to answer
-wishai chat my-ai-sft "What is a flower?"             # 7. ask it a question
+```powershell
+.\wishai.bat check                                          # 1. will it fit on this PC?
+.\wishai.bat data wiki --langue en                          # 2. look for texts
+.\wishai.bat download en_wiki --mo 50                       # 3. download 50 MB of one
+.\wishai.bat train my-ai --data data/en/data.txt            # 4. train on these texts
+.\wishai.bat chat my-ai "Once upon a time"                  # 5. it continues your text
+.\wishai.bat sft my-ai --data english_basics.json           # 6. teach it to answer
+.\wishai.bat chat my-ai-sft "What is a flower?"             # 7. ask it a question
 ```
 
-Steps 2 and 3 are optional: if there is no text on the PC, `wishai train my-ai` downloads some (stories in English).
+Steps 2 and 3 are optional: if there is no text on the PC, `.\wishai.bat train my-ai` downloads some (stories in English).
 
 Fine-tune in the language your AI has read. The included `english_basics.json` and `histoires.json` files are in English.
 
@@ -86,8 +90,8 @@ Fine-tune in the language your AI has read. The included `english_basics.json` a
 <a id="c-overview"></a>
 ### `wishai`: see everything at once
 
-```bash
-wishai
+```powershell
+.\wishai.bat
 ```
 
 Shows the current training, the state of the PC, your models, your texts, the number of available sources and the list of commands.
@@ -95,9 +99,9 @@ Shows the current training, the state of the PC, your models, your texts, the nu
 <a id="c-check"></a>
 ### `wishai check [model]`: will it fit?
 
-```bash
-wishai check            # for a new MINI model
-wishai check my-ai      # to fine-tune this model
+```powershell
+.\wishai.bat check            # for a new MINI model
+.\wishai.bat check my-ai      # to fine-tune this model
 ```
 
 - 🟢 it fits
@@ -107,10 +111,10 @@ wishai check my-ai      # to fine-tune this model
 <a id="c-data"></a>
 ### `wishai data [word]`: search for texts
 
-```bash
-wishai data                                      # the first 20 sources
-wishai data wiki --langue fr                     # containing "wiki", in French
-wishai data code --usage commercial --limite 0   # all of them, for commercial use
+```powershell
+.\wishai.bat data                                      # the first 20 sources
+.\wishai.bat data wiki --langue fr                     # containing "wiki", in French
+.\wishai.bat data code --usage commercial --limite 0   # all of them, for commercial use
 ```
 
 | Option | Effect | Default |
@@ -126,8 +130,8 @@ Each line gives `id | licence | language | remark`. Pass the `id` to `download`.
 <a id="c-download"></a>
 ### `wishai download <id>`: download a source
 
-```bash
-wishai download fr_wiki --mo 50
+```powershell
+.\wishai.bat download fr_wiki --mo 50
 ```
 
 | Option | Effect | Default |
@@ -140,9 +144,9 @@ A source without a known licence, or not compatible with your use, is refused. T
 <a id="c-train"></a>
 ### `wishai train <name>`: create an AI
 
-```bash
-wishai train my-ai
-wishai train storyteller --size SMALL --data data/en/tales.txt
+```powershell
+.\wishai.bat train my-ai
+.\wishai.bat train storyteller --size SMALL --data data/en/tales.txt
 ```
 
 | Option | Effect | Default |
@@ -160,9 +164,9 @@ wishai train storyteller --size SMALL --data data/en/tales.txt
 <a id="c-sft"></a>
 ### `wishai sft <base> --data <file>`: teach it to answer
 
-```bash
-wishai sft my-ai --data english_basics.json
-wishai sft my-ai --data C:\texts\my-questions.json --name assistant --steps 2000
+```powershell
+.\wishai.bat sft my-ai --data english_basics.json
+.\wishai.bat sft my-ai --data C:\texts\my-questions.json --name assistant --steps 2000
 ```
 
 | Option | Effect | Default |
@@ -185,9 +189,9 @@ Learn more: [fine-tuning guide](SFT.md).
 <a id="c-status"></a>
 ### `wishai status` and `wishai stop`: follow and stop
 
-```bash
-wishai status
-wishai stop
+```powershell
+.\wishai.bat status
+.\wishai.bat stop
 ```
 
 ```text
@@ -201,8 +205,8 @@ The **error** (`erreur`) measures how wrong the AI is on new texts: the lower, t
 <a id="c-resume"></a>
 ### `wishai resume <name>`: resume
 
-```bash
-wishai resume my-ai
+```powershell
+.\wishai.bat resume my-ai
 ```
 
 Resumes an interrupted training or fine-tuning, with the same texts. If the name is wrong, the command lists what can be resumed.
@@ -210,8 +214,8 @@ Resumes an interrupted training or fine-tuning, with the same texts. If the name
 <a id="c-chat"></a>
 ### `wishai chat <model> "text"`: one answer
 
-```bash
-wishai chat my-ai-sft "Tell me a story" --tokens 200 --temperature 0.6
+```powershell
+.\wishai.bat chat my-ai-sft "Tell me a story" --tokens 200 --temperature 0.6
 ```
 
 | Option | Effect | Default |
@@ -224,10 +228,10 @@ A fine-tuned AI answers. Any other AI continues your text. Each call is independ
 <a id="c-list"></a>
 ### `wishai list`, `rename`, `delete`: manage your AIs
 
-```bash
-wishai list
-wishai rename my-ai storyteller
-wishai delete storyteller --yes
+```powershell
+.\wishai.bat list
+.\wishai.bat rename my-ai storyteller
+.\wishai.bat delete storyteller --yes
 ```
 
 `list` gives the name, type, number of parameters, size and error. `delete` moves the AI to the **Recycle Bin** and requires `--yes`, to avoid accidents. It only works on Windows: elsewhere, delete the `model/<name>/` folder yourself.
@@ -235,8 +239,8 @@ wishai delete storyteller --yes
 <a id="c-bench"></a>
 ### `wishai bench`: how fast is your PC?
 
-```bash
-wishai bench --pas 100
+```powershell
+.\wishai.bat bench --pas 100
 ```
 
 Briefly trains a model of about 10M parameters, then throws it away. `--pas` is the number of steps. Nothing is written to `model/`. You need some texts in `data/` first.
@@ -248,8 +252,8 @@ Briefly trains a model of about 10M parameters, then throws it away. `--pas` is 
 
 Add `--json` to any command. Standard output then holds **a single JSON answer**, and everything else goes to standard error.
 
-```bash
-wishai status --json
+```powershell
+.\wishai.bat status --json
 ```
 
 ```json
@@ -276,8 +280,8 @@ Careful: with `status`, `train`, `sft` and `resume`, the `erreur` field can be a
 PowerShell example:
 
 ```powershell
-$r = .\wishai train my-ai --json | ConvertFrom-Json
-if ($r.code -eq 0) { .\wishai chat my-ai "Once upon a time" }
+$r = .\wishai.bat train my-ai --json | ConvertFrom-Json
+if ($r.code -eq 0) { .\wishai.bat chat my-ai "Once upon a time" }
 ```
 
 ---
@@ -307,14 +311,14 @@ $env:WISHAI_SANS_NOTIF = "1"
 | `HF_TOKEN` | Your HuggingFace token, for sources that require it |
 | `WISHAI_UNSAFE_LOAD=1` | Accepts an old `.pt` file. **Only if it is yours**: a malicious file could run code |
 
-In PowerShell, set them before the command: `$env:WISHAI_SANS_NOTIF=1; .\wishai train my-ai`.
+In PowerShell, set them before the command: `$env:WISHAI_SANS_NOTIF=1; .\wishai.bat train my-ai`.
 
 ---
 
 <a id="wish"></a>
 ## The `wish` shortcuts
 
-Used like `wishai`: `.\wish` in PowerShell, `wish` in cmd, `./wish` in Git Bash.
+Run them from the same folder: `.\wish` in PowerShell, `wish` in cmd, `./wish.bat` in Git Bash.
 
 | Command | What it does |
 |---------|--------------|
@@ -334,7 +338,7 @@ Used like `wishai`: `.\wish` in PowerShell, `wish` in cmd, `./wish` in Git Bash.
 
 > ⚠️ `wish token` also offers to delete the tokenizers stored with your AIs. An AI cannot be read correctly without its own: answer no if you care about your models.
 
-To fine-tune with options, prefer `wishai sft`: on Windows, `wish` only passes three words after the shortcut name.
+To fine-tune with options, prefer `.\wishai.bat sft`: on Windows, `wish` only passes three words after the shortcut name.
 
 ---
 
@@ -343,7 +347,7 @@ To fine-tune with options, prefer `wishai sft`: on Windows, `wish` only passes t
 
 **"wishai is not recognized"**
 
-Open the terminal in the WishAI folder. In PowerShell, type `.\wishai`.
+Open the terminal in the WishAI folder. In PowerShell, type `.\wishai.bat`.
 
 **"ModuleNotFoundError" or a missing dependency**
 
@@ -351,8 +355,8 @@ Run `python src/require.py`, or open `Lancer WishAI.bat` once.
 
 **"est inachevée" when I run `train`**
 
-That name has an interrupted training: resume it with `wishai resume <name>`, or pick another name.
+That name has an interrupted training: resume it with `.\wishai.bat resume <name>`, or pick another name.
 
 **The answers make no sense**
 
-Look at the error with `wishai list`. Above 4, the AI is still a beginner: give it more texts or more time.
+Look at the error with `.\wishai.bat list`. Above 4, the AI is still a beginner: give it more texts or more time.
