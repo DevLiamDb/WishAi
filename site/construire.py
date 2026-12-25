@@ -27,7 +27,7 @@ ROOT = SITE.parent
 SORTIE = SITE / "dist"
 DEPOT = "https://github.com/DevLiamDb/WishAi"
 TELECHARGER = DEPOT + "/releases/latest"
-BASE = "/WishAi/"   # seule la page 404 a besoin du chemin complet
+BASE = "/"   # seule la page 404 a besoin du chemin complet
 
 # page -> (document anglais, document français, titre anglais, titre français, résumé anglais, résumé français)
 GUIDES = {
@@ -277,6 +277,7 @@ def construire():
                          ("app/icons/icon.png", "icon.png")):
         shutil.copyfile(ROOT / origine, SORTIE / nom)
     (SORTIE / ".nojekyll").write_text("", encoding="utf-8")
+    (SORTIE / "CNAME").write_text("wishai.devliam.com\n", encoding="utf-8")   # l'adresse du site, pour GitHub Pages
 
     licence = '<details class="licence"><summary>{}</summary>' + f'<pre class="texte" lang="en">{html.escape(lire("LICENSE"))}</pre></details>'
     for lang in ("fr", "en"):
