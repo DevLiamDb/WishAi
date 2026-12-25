@@ -61,7 +61,14 @@ def _ecrire_json_atomique(chemin, data):
     tmp = chemin + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
-    os.replace(tmp, chemin)
+    # Windows refuse de remplacer un fichier que la page est en train de lire : on patiente
+    for _ in range(40):
+        try:
+            return os.replace(tmp, chemin)
+        except PermissionError:
+            time.sleep(0.05)
+    with open(chemin, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
 
 
 def _get_lr(iteration, max_steps, lr_max):
@@ -356,6 +363,7 @@ def main():
         "iteration_courante": 0,
         "steps": [],
         "status": "en cours",
+        "pid": os.getpid(),
         "debut": time.strftime("%H:%M:%S"),
         "last_update": time.time(),
     }
@@ -374,6 +382,7 @@ def main():
             start_iter = ckpt["iteration"] + 1
             log_data = ckpt.get("log_data", log_data)
             log_data["status"] = "en cours"
+            log_data["pid"], log_data["last_update"] = os.getpid(), time.time()
             max_steps, batch_size, learning_rate, eval_interval = plan_de_reprise(
                 log_data, max_steps, batch_size, learning_rate, eval_interval)
             print(f"  → Reprise à l'étape {start_iter} sur {max_steps}")

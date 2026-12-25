@@ -800,6 +800,7 @@ def telecharger_hf(src, output_file, limite_chars, mode="w"):
     with open(output_file, mode, encoding="utf-8") as f:
         iter_retry = 0
         it = iter(ds)
+        lus = 0      # exemples consommés, gardés ou non : c'est ce qu'il faut sauter après une coupure
         while True:
             try:
                 exemple = next(it)
@@ -822,8 +823,8 @@ def telecharger_hf(src, output_file, limite_chars, mode="w"):
                         break
                     it = iter(ds2)
                     # Skip les articles déjà traités
-                    print(f"  ↩️  Reprise — skip {total_articles:,} articles déjà écrits...")
-                    for _ in range(total_articles):
+                    print(f"  ↩️  Reprise — skip {lus:,} exemples déjà lus...")
+                    for _ in range(lus):
                         try:
                             next(it)
                         except StopIteration:
@@ -833,6 +834,7 @@ def telecharger_hf(src, output_file, limite_chars, mode="w"):
                     print(f"  ❌ Erreur itération : {e}")
                     break
 
+            lus += 1
             texte = _extraire_texte(exemple, src)
             if not texte or len(texte) < 20:
                 continue

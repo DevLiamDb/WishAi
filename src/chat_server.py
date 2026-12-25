@@ -378,10 +378,17 @@ class ChatHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+_PORT_HABITUEL = 8764      # l'historique du chat est rangé par adresse : elle doit rester la même
+
+
 def _port_libre():
-    with socket.socket() as s:
-        s.bind(("localhost", 0))
-        return s.getsockname()[1]
+    for port in (_PORT_HABITUEL, 0):
+        with socket.socket() as s:
+            try:
+                s.bind(("localhost", port))
+            except OSError:
+                continue
+            return s.getsockname()[1]
 
 def main():
     os.chdir(ROOT)

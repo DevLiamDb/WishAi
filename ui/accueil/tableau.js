@@ -1098,8 +1098,8 @@ async function update(injectedData) {
 
     // Graphique
     chart.set([
-      { name: 'Texte appris', color: '#4c8dff', points: data.steps.map(s => [s.step, s.train_loss]) },
-      { name: 'Texte nouveau', color: '#a970ff', dash: true, points: data.steps.map(s => [s.step, s.val_loss]) },
+      { name: tr('Texte appris'), color: '#4c8dff', points: data.steps.map(s => [s.step, s.train_loss]) },
+      { name: tr('Texte nouveau'), color: '#a970ff', dash: true, points: data.steps.map(s => [s.step, s.val_loss]) },
     ]);
   }
 
@@ -1116,7 +1116,7 @@ async function update(injectedData) {
 
   if (isDone) { set('eta-val', tr('Fini')); set('eta-sub', ''); }
   else if (old) { set('eta-val', '—'); set('eta-sub', ''); }
-  else if (document.getElementById('eta-val').textContent === 'Fini') set('eta-val', '—');   // relancé après une fin
+  else if (document.getElementById('eta-val').textContent === tr('Fini')) set('eta-val', '—');   // relancé après une fin
   set('last-ref', new Date().toLocaleTimeString(LOCALE));
   rendered = true;
 }
@@ -1163,12 +1163,14 @@ function tryMonitor() {}   // remplacé par SSE ci-dessous
     } catch {}
   };
 
-  es.onerror = function() {
-    // SSE coupé → fallback polling
-    es.close();
-    setInterval(update, 3000);
-    setInterval(checkSession, 2000);
-  };
+  // Coupé, EventSource se reconnecte seul. Le direct ne dit rien quand l'entraînement
+  // plante ou que le serveur tombe : on revérifie nous-mêmes.
+  setInterval(async function() {
+    try { await fetch('/api/app/status'); }
+    catch { setState('bad', tr('WishAI ne répond pas')); return; }
+    update();
+    checkSession();
+  }, 5000);
 
   // Premier rendu immédiat
   update();

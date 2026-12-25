@@ -21,6 +21,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **A much larger text library**, with the licence of every source.
 - **Less repetitive answers**, about 3x faster on CPU.
 - **Safer and more open**: protected local servers and the Apache 2.0 license.
+- **Export your AIs** to GGUF or ONNX (Int4, Int8, FP16, FP32), add your own texts, and pick any model size your PC can handle.
 
 ### 🖥️ App and startup
 
@@ -32,6 +33,8 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Icon menu**: live progress, pause, stop, keep the PC awake, then report and chat once the AI is ready. "Stop and quit" saves the AI first.
 - **Light server**: about 35 MB of RAM instead of 480, because it no longer loads PyTorch.
 - When WishAI is not running, the pages say so and reconnect on their own, instead of showing "Failed to fetch".
+- **The server restarts by itself** if it crashes, instead of leaving "localhost refused to connect". Its errors are kept in `system/serveur.log`, and it stops with the app.
+- Closing the window during an export or a download lets it finish, with a notification at the end.
 
 ### 🏠 Home and look
 
@@ -41,6 +44,8 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **One color rule**: green = all good, yellow = watch, orange = act soon, red = stop, blue = information.
 - **Animated AI states**: an atom while the model thinks, a network while it loads, and a thermometer when the GPU reaches 80 °C. Animations are gentler when the system asks for reduced motion.
 - New application icon and new font, Geist (SIL OFL), bundled and usable offline. The "WishAI" titles lead back home, and AIs without fine-tuning are labelled "Writer".
+- **Duplicate an AI** under another name.
+- **Settings**: PC protection level and HuggingFace token, with the steps to follow.
 
 ### 🧠 Create and train
 
@@ -52,6 +57,9 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **A real report**: progress curve, best and worst moment, biggest leap, first and last texts. Open it for any AI from its card, with "Discuter avec lui" and "L'affiner (SFT)" right there.
 - **Faster attention** (PyTorch SDPA): on a 10 M model (RTX 3050 Ti), about 13% more training steps per second and 14% less GPU memory.
 - Each model now keeps its own tokenizer.
+- **Any size**: in advanced mode the numbers are free; the check refuses what the PC cannot run.
+- **Export** from the app or with `wish export`: GGUF and ONNX, in Int4, Int8, FP16 or FP32. llama.cpp and Ollama split the prompt a little differently, so answers may be worse.
+- **Cut-off training** (power cut, crash): when you come back, WishAI says so and offers to resume.
 
 ### 🎯 Fine-tuning (SFT)
 
@@ -70,6 +78,9 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Licences**: only sources with a known licence can be downloaded; non-commercial ones are offered for personal use only. Credits are written to `data/CREDITS.md`.
 - **Download everything**: each card shows the maximum size and word count, with a "download all" button.
 - **Papers with Code removed** (the service was shut down); the `/api/pwc` route is gone.
+- **Your own texts**: add `.txt` files or write information, then add them to an AI's training.
+- The catalogue shows the maximum size of each source.
+- After a network drop, a download resumes without duplicating text.
 
 ### 💬 Chat
 
@@ -132,6 +143,11 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The library always showed "Python server not running", even when the server was running; its links with the dashboard were broken.
 - `require.py`: ONNX export dependency (`onnxscript`) added; PyTorch CUDA build picked automatically (with CPU fallback, `WISHAI_TORCH_INDEX` override); no more `torchvision` / `torchaudio` download.
 - Wrong `session.json` path; missing `import sys` in `scripts/Config/utils.py`.
+- Fine-tuning no longer crashes when the page reads its log while it is being written (Windows).
+- An AI accepted by the check no longer stops in a loop for lack of graphics memory, and a text that is too short gives a clear message.
+- The chat keeps the same address from one launch to the next, so it keeps its history.
+- The dashboard says when WishAI stops answering, instead of staying on "running".
+- A pause for memory no longer makes training look stopped.
 
 ### 📦 License, repository and tools
 
@@ -139,7 +155,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Repository moved** to `github.com/DevLiamDb/WishAi` (clone URL updated in both READMEs).
 - **Files reorganised**: all pages in `ui/` (the home page is `ui/index.html`), the Python engine in `src/` (fine-tuning included), example datasets in `exemples/`, documentation in `docs/` (French in `docs/fr/`). The old addresses `/index.html` and `/dashboard.html` redirect there.
 - **Improved ONNX/GGUF export** (`scripts/export.py`): architecture read directly from `modele.pt` (fallback to `log_active.json`), BPE tokenizer metadata (`tokenizer.ggml.*`) in `.gguf` files, model names validated.
-- **Tests**: 169 tests in `tests/`, on CPU and without download (`python -m unittest discover -s tests`), run by GitHub Actions on every push and pull request.
+- **Tests**: 184 tests in `tests/`, on CPU and without download (`python -m unittest discover -s tests`), run by GitHub Actions on every push and pull request.
 - **Automatic releases**: a `v*` tag runs the tests, builds and tries the installer, then prepares a draft release with its SHA256 and proof of origin.
 - **READMEs redone**, in English and French: new banner, trailer preview, screenshots of the current app and up-to-date figures.
 - **Command-line guide**: [`docs/CLI.md`](CLI.md), with every command, option and exit code.

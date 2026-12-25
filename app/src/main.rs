@@ -30,6 +30,7 @@ struct Etat {
     fond: AtomicBool,    // la fenêtre est fermée, l'entraînement continue
     quitte: AtomicBool,  // « Arrêter et quitter » a été choisi
     ouverture: Mutex<()>,
+    pret: AtomicBool,    // le serveur a répondu : avant cela, rien ne peut s'entraîner
     eveille: AtomicBool, // « Garder le PC éveillé » est coché
     finie: Mutex<String>, // IA terminée pendant que la fenêtre était fermée
     lignes: Mutex<Option<Lignes>>,
@@ -89,6 +90,10 @@ fn lancer_serveur(etat: &Etat) -> Result<(), String> {
     }
     let dossier = racine().ok_or_else(|| tr("Dossier WishAI introuvable. Garde l'application dans le dossier WishAI."))?;
     let port = port_libre();
+    // Les erreurs de Python restent lisibles : sans ça, un serveur qui plante ne laisse aucune trace.
+    let journal = std::fs::create_dir_all(dossier.join("system"))
+        .and_then(|_| std::fs::File::create(dossier.join("system").join("serveur.log")))
+        .map_or_else(|_| Stdio::null(), Stdio::from);
     let mut cmd = Command::new(python(&dossier));
     cmd.args(["-u", "src/dashboard.py"])
         .current_dir(dossier)
@@ -97,11 +102,50 @@ fn lancer_serveur(etat: &Etat) -> Result<(), String> {
         .env("PYTHONUTF8", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .stderr(journal);
     let enfant = sans_fenetre(&mut cmd).spawn().map_err(|e| trf("Python est introuvable : {0}", &[&e.to_string()]))?;
+    systeme::lier(&enfant);
     *serveur = Some(enfant);
     etat.port.store(port, SeqCst);
+    etat.pret.store(false, SeqCst);
     Ok(())
+}
+
+fn serveur_arrete(etat: &Etat) -> bool {
+    etat.serveur.lock().unwrap().as_mut().is_some_and(|s| !matches!(s.try_wait(), Ok(None)))
+}
+
+/// Attend que le serveur réponde ; renonce s'il s'est arrêté ou au bout d'une minute.
+fn attendre_serveur(etat: &Etat) -> bool {
+    let port = etat.port.load(SeqCst);
+    let debut = Instant::now();
+    while TcpStream::connect(("127.0.0.1", port)).is_err() {
+        if serveur_arrete(etat) || debut.elapsed() > Duration::from_secs(60) {
+            systeme::erreur(&tr("Le serveur de WishAI n'a pas démarré. Vérifie que Python et ses modules sont installés."));
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    etat.pret.store(true, SeqCst);
+    true
+}
+
+/// Fenêtre ouverte et serveur tombé : on le relance, sinon la page reste « localhost a refusé de se connecter ».
+fn veiller(app: AppHandle) {
+    let mut essais = 0;
+    while essais < 3 {
+        std::thread::sleep(Duration::from_secs(2));
+        let etat = app.state::<Etat>();
+        let _une_a_la_fois = etat.ouverture.lock().unwrap();
+        let Some(fenetre) = app.get_webview_window("main") else { continue };
+        if etat.quitte.load(SeqCst) || !etat.pret.load(SeqCst) || !serveur_arrete(&etat) {
+            continue;
+        }
+        essais += 1;
+        if lancer_serveur(&etat).is_ok() && attendre_serveur(&etat) {
+            let _ = fenetre.navigate(accueil(etat.port.load(SeqCst), ""));
+        }
+    }
 }
 
 fn arreter_serveur(etat: &Etat) {
@@ -133,7 +177,57 @@ fn statut(etat: &Etat, delai: u64) -> Option<Value> {
 /// Dans le doute (serveur lent, PC saturé), on considère que oui : se tromper perdrait l'IA.
 fn entrainement_en_cours(etat: &Etat) -> bool {
     let vivant = etat.serveur.lock().unwrap().as_mut().is_some_and(|s| matches!(s.try_wait(), Ok(None)));
-    vivant && statut(etat, 5).is_none_or(|s| s["en_cours"] == true)
+    vivant && etat.pret.load(SeqCst) && statut(etat, 5).is_none_or(|s| s["en_cours"] == true)
+}
+
+/// Export ou téléchargement en cours : arrêter le serveur maintenant le couperait.
+fn tache_en_cours(etat: &Etat) -> Option<String> {
+    if !etat.pret.load(SeqCst) || serveur_arrete(etat) {
+        return None;
+    }
+    statut(etat, 5)?["tache"].as_str().map(Into::into)
+}
+
+/// Attend la fin de l'export ou du téléchargement. Faux si WishAI est rouvert ou quitté entre-temps.
+fn attendre_tache(etat: &Etat) -> bool {
+    while tache_en_cours(etat).is_some() {
+        std::thread::sleep(Duration::from_secs(3));
+        if !etat.fond.load(SeqCst) || etat.quitte.load(SeqCst) {
+            return false;
+        }
+        if etat.eveille.load(SeqCst) {
+            systeme::rester_eveille();
+        }
+    }
+    true
+}
+
+/// La fenêtre est fermée sans entraînement, mais un export ou un téléchargement n'est pas fini.
+fn finir_la_tache(app: &AppHandle, tache: &str) {
+    let etat = app.state::<Etat>();
+    if etat.fond.swap(true, SeqCst) {
+        return;
+    }
+    let titre = tr(if tache == "export" { "export en cours" } else { "téléchargement en cours" });
+    if let Err(e) = icone(app).and_then(|_| menu_fini(app, &titre, false)) {
+        eprintln!("icône : {e}");
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        annoncer(&app, &titre, &tr("WishAI reste près de l'horloge le temps de finir."));
+        let etat = app.state::<Etat>();
+        appeler(etat.port.load(SeqCst), "POST", "/api/app/background", 10);
+        if !attendre_tache(&etat) {
+            return;
+        }
+        let _une_a_la_fois = etat.ouverture.lock().unwrap();
+        if !etat.fond.load(SeqCst) {
+            return;
+        }
+        arreter_serveur(&etat);
+        let _ = menu_fini(&app, &tr("Terminé"), false);
+        annoncer(&app, &tr("Terminé"), &tr("Rouvre WishAI pour voir le résultat."));
+    });
 }
 
 fn nom_ia(statut: &Value) -> String {
@@ -178,7 +272,13 @@ fn ouvrir(app: &AppHandle, page: Option<&str>) {
     };
     let fenetre = match creer() {
         Ok(f) => f,
-        Err(e) => return systeme::erreur(&trf("Impossible d'ouvrir la fenêtre : {0}", &[&e.to_string()])),
+        Err(e) => {
+            systeme::erreur(&trf("Impossible d'ouvrir la fenêtre : {0}", &[&e.to_string()]));
+            if !etat.fond.load(SeqCst) {
+                app.exit(1); // sinon il resterait un programme invisible
+            }
+            return;
+        }
     };
     etat.fond.store(false, SeqCst);
     let finie = std::mem::take(&mut *etat.finie.lock().unwrap());
@@ -187,15 +287,10 @@ fn ouvrir(app: &AppHandle, page: Option<&str>) {
     }
     let _ = fenetre.set_focus();
 
-    let port = etat.port.load(SeqCst);
-    let debut = Instant::now();
-    while TcpStream::connect(("127.0.0.1", port)).is_err() {
-        if debut.elapsed() > Duration::from_secs(60) {
-            systeme::erreur(&tr("Le serveur de WishAI n'a pas démarré. Vérifie que Python et ses modules sont installés."));
-            return;
-        }
-        std::thread::sleep(Duration::from_millis(200));
+    if !attendre_serveur(&etat) {
+        return;
     }
+    let port = etat.port.load(SeqCst);
     // Une IA vient de finir : on montre son bilan, sauf si une autre page est demandée.
     let fragment = if finie.is_empty() { String::new() } else { format!("{}={finie}", page.unwrap_or("bilan")) };
     let _ = fenetre.navigate(accueil(port, &fragment));
@@ -372,6 +467,9 @@ fn surveiller(app: &AppHandle, etat: &Etat) {
             }
             continue;
         }
+        if !attendre_tache(etat) {
+            return; // un téléchargement lancé pendant l'entraînement doit finir avant l'arrêt
+        }
         let _une_a_la_fois = etat.ouverture.lock().unwrap();
         if !etat.fond.load(SeqCst) {
             return; // rouverte entre-temps : la page montre elle-même la fin
@@ -433,6 +531,8 @@ fn main() {
         .setup(move |app| {
             let app = app.handle().clone();
             ouvrir_a_part(&app, None);
+            let veilleur = app.clone();
+            std::thread::spawn(move || veiller(veilleur));
             std::thread::spawn(move || {
                 while appel.attendre() {
                     ouvrir(&app, None);
@@ -468,6 +568,9 @@ fn main() {
                 if entrainement_en_cours(&app.state::<Etat>()) {
                     api.prevent_exit();
                     passer_en_fond(app);
+                } else if let Some(tache) = tache_en_cours(&app.state::<Etat>()) {
+                    api.prevent_exit();
+                    finir_la_tache(app, &tache);
                 }
             }
             RunEvent::Exit => arreter_serveur(&app.state::<Etat>()),

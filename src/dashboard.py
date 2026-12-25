@@ -11,6 +11,8 @@ if SRC not in sys.path:
 
 import re
 import app_api
+import gestion_modeles
+import perso
 import langue
 from core import licences
 from core.web_security import (
@@ -44,7 +46,7 @@ class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
         super().handle_error(request, client_address)
 
 # --- Garde en memoire les telechargements en cours ---
-_downloads_en_cours = {}
+_downloads_en_cours = app_api.telechargements
 
 
 class WishAIHandler(SimpleHTTPRequestHandler):
@@ -331,6 +333,8 @@ def main():
     if os.environ.get("WISHAI_APP"):
         app_api.oublier_session()             # l'application a pu être fermée en plein démarrage
 
+    gestion_modeles.noter_coupures()
+    perso.purger()
     langue.activer()
     # Port fixe pour l'application : les brouillons du navigateur survivent au redemarrage
     port = int(os.environ.get("WISHAI_PORT") or 0) or _port_libre()

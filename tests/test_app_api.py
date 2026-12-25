@@ -163,9 +163,9 @@ class TestEstimation(unittest.TestCase):
 class TestAvance(unittest.TestCase):
     def test_reglages(self):
         from core import estimation as e
-        bon = {c: e.PRESETS["MINI"][c] for c in e.CHOIX}
+        bon = {c: e.PRESETS["MINI"][c] for c in e.BORNES}
         self.assertEqual(e.valider(dict(bon, secret=1)), bon)
-        for faux in ({"n_layer": 999}, {"n_head": "6"}, {"n_embd": 512, "n_head": 12}, {"dropout": False}):
+        for faux in ({"n_layer": 999}, {"n_layer": 2.5}, {"n_head": "6"}, {"n_embd": 512, "n_head": 12}, {"dropout": False}):
             with self.assertRaises(ValueError):
                 e.valider(dict(bon, **faux))
 
@@ -178,7 +178,7 @@ class TestAvance(unittest.TestCase):
 
     def test_estimer(self):
         from core import estimation as e
-        bon = {c: e.PRESETS["SMALL"][c] for c in e.CHOIX}
+        bon = {c: e.PRESETS["SMALL"][c] for c in e.BORNES}
         with mock.patch.object(app_api.vd, "carte_graphique", return_value=(4000, 4000)):
             r = app_api.estimer({"reglages": bon, "lectures": 5})
         self.assertGreater(r["minutes"], 0)

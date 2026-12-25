@@ -24,28 +24,31 @@ TELECHARGEMENT_MO = 50  # TinyStories, pris quand data/ est vide
 _DEBIT = {"NANO": 22_700, "SMALL": 31_900, "MINI": 17_500, "MEDIUM": 13_700}
 
 
-# Ce que le mode avancé propose. Rien d'autre n'est accepté.
-CHOIX = {
-    "n_layer": [4, 6, 8, 10, 12, 16],
-    "n_embd": [128, 256, 384, 512, 768],
-    "n_head": [4, 6, 8, 12],
-    "block_size": [128, 256, 512],
-    "batch_size": [2, 4, 8, 16],
-    "grad_accum_steps": [1, 2, 4, 8],
-    "dropout": [0.0, 0.1, 0.15, 0.2, 0.3],
-    "learning_rate": [1e-4, 3e-4, 6e-4, 1e-3],
+# Le mode avancé : n'importe quelle valeur entre ces bornes. C'est le verdict mémoire
+# qui dit ensuite si ce PC peut vraiment l'entraîner.
+BORNES = {
+    "n_layer": (1, 48),
+    "n_embd": (64, 2048),
+    "n_head": (1, 32),
+    "block_size": (32, 2048),
+    "batch_size": (1, 128),
+    "grad_accum_steps": (1, 64),
+    "dropout": (0.0, 0.5),
+    "learning_rate": (1e-6, 1e-2),
 }
+DECIMAUX = ("dropout", "learning_rate")
 LECTURES_CHOIX = [1, 2, 3, 5, 10]
 
 
 def valider(reglages):
     """Les réglages avancés, vérifiés. ValueError si l'un d'eux ne convient pas."""
     propre = {}
-    for cle, permis in CHOIX.items():
+    for cle, (mini, maxi) in BORNES.items():
         valeur = (reglages or {}).get(cle)
-        if isinstance(valeur, bool) or valeur not in permis:
+        genre = (int, float) if cle in DECIMAUX else int
+        if isinstance(valeur, bool) or not isinstance(valeur, genre) or not mini <= valeur <= maxi:
             raise ValueError(f"Réglage invalide : {cle}.")
-        propre[cle] = permis[permis.index(valeur)]
+        propre[cle] = valeur
     # chaque tête doit recevoir un nombre entier et pair de dimensions (RoPE)
     if propre["n_embd"] % (2 * propre["n_head"]):
         raise ValueError(f"{propre['n_head']} têtes ne vont pas avec une largeur de {propre['n_embd']}.")
@@ -108,10 +111,14 @@ def minutes(taille, mo, facteur=1.0, lectures=LECTURES):
 def sources(racine=ROOT):
     """Les fichiers de textes de data/ : [{"fichier": "data/…", "mo": …}], sans les copies."""
     vus = {}
+    miens = os.path.join("data", "mes_textes", "")
     for chemin in sorted(glob.glob(os.path.join(racine, "data", "**", "*.txt"), recursive=True),
                          key=lambda c: (c.count(os.sep), c)):
         octets = os.path.getsize(chemin)
-        if octets > 100_000:
+        if "_melanges" in chemin:
+            continue
+        # mes textes restent proposés même petits
+        if octets > 100_000 or miens in chemin:
             vus.setdefault(octets, {"fichier": os.path.relpath(chemin, racine).replace(os.sep, "/"),
-                                    "mo": round(octets / 1e6, 1)})
+                                    "mo": max(round(octets / 1e6, 1), 0.1)})
     return list(vus.values())

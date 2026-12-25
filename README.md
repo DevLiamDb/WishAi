@@ -11,16 +11,16 @@
 <h3>Train, fine-tune and chat with your own AI. On your PC.</h3>
 
 [![Version](https://img.shields.io/badge/Version-1.6.0-368AFD)](docs/CHANGELOG.md)
-[![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
+[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
-![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20MPS%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
-![OS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-169_passing-brightgreen)](tests/)
+![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
+![OS](https://img.shields.io/badge/OS-Windows-0078D4)
+[![Tests](https://img.shields.io/badge/Tests-184_passing-brightgreen)](tests/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-8b5cf6)](LICENSE)
 
-**nanoGPT is great. But you get no dashboard, no VRAM protection, and your PC can die in 4 minutes.**
+**nanochat is great. But its main recipe needs 8 big GPUs, you train from the terminal, and you adjust the memory by hand.**
 
-**WishAI fixes that.**
+**WishAI runs on your PC, with a live dashboard and automatic protection.**
 
 <p>
   <a href="#start">Start</a> •
@@ -71,7 +71,7 @@ The installer downloads its components: allow about 2.5 GB with an NVIDIA card. 
 Then press **New AI** to create your first model. The interface is in English or French: the installer asks you, and **FR / EN** at the top of the home screen changes it.
 
 <div align="center">
-<img src="assets/screenshot_home.png" alt="WishAI home screen: every AI in a coloured square" width="92%" />
+<img src="assets/images/English/screenshot_home.png" alt="WishAI home screen: every AI in a coloured square" width="92%" />
 <br>
 <sub><i>Home: all your AIs in one place. The names shown are examples.</i></sub>
 </div>
@@ -87,10 +87,10 @@ Then press **New AI** to create your first model. The interface is in English or
 </details>
 
 <details>
-<summary><b>Linux, macOS, or from a terminal</b></summary>
+<summary><b>Windows, from a terminal</b></summary>
 <br>
 
-You need **Python 3.8+**, **pip** and **git**.
+You need **Python 3.11 or 3.12**, **pip** and **git**. WishAI is only tested on Windows for now.
 
 ```bash
 git clone https://github.com/DevLiamDb/WishAi
@@ -100,7 +100,7 @@ python go.py
 
 `go.py` installs the dependencies, prepares the tokenizer, opens the dashboard and starts training. It asks you a few questions first. To skip them all and train a ~20M model on TinyStories, use `python scripts/quick.py`.
 
-**GPU:** with an NVIDIA card, `src/require.py` picks the right PyTorch build (override it with `WISHAI_TORCH_INDEX=cu126`). On Apple Silicon, MPS is used automatically. Without a GPU, WishAI runs on the CPU, slowly: choose the smallest size.
+**GPU:** with an NVIDIA card, `src/require.py` picks the right PyTorch build (override it with `WISHAI_TORCH_INDEX=cu126`). Without a GPU, WishAI runs on the CPU, slowly: choose the smallest size.
 
 </details>
 
@@ -127,7 +127,7 @@ You can **pause**, close the window and come back: training continues behind an 
 
 </td>
 <td width="54%" valign="middle" align="center">
-<img src="assets/screenshot_create.png" alt="Creating a new AI: size, texts, estimated time, colour and name" width="100%" />
+<img src="assets/images/English/screenshot_create.png" alt="Creating a new AI: size, texts, estimated time, colour and name" width="100%" />
 </td>
 </tr>
 </table>
@@ -138,7 +138,7 @@ You can **pause**, close the window and come back: training continues behind an 
 ## 📊 Watch it learn
 
 <div align="center">
-<img src="assets/screenshot_dashboard.png" alt="WishAI dashboard during training" width="92%" />
+<img src="assets/images/English/screenshot_dashboard.png" alt="WishAI dashboard during training" width="92%" />
 <br>
 <sub><i>Example of a training run, on a laptop with an RTX 3050 Ti</i></sub>
 </div>
@@ -161,12 +161,12 @@ A new model only continues texts. **Fine-tuning (SFT)** shows it questions and a
 <table>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="assets/screenshot_finetune.png" alt="Fine-tuning page: starting AI, examples and summary" width="100%" />
-<sub><b>Affiner</b>: pick an AI, pick examples, start. The original AI is not modified.</sub>
+<img src="assets/images/English/screenshot_finetune.png" alt="Fine-tuning page: starting AI, examples and summary" width="100%" />
+<sub><b>Fine-tune</b>: pick an AI, pick examples, start. The original AI is not modified.</sub>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="assets/screenshot_chat.png" alt="Local chat with a fine-tuned model" width="100%" />
-<sub><b>Discuter</b>: real answers from a 20M model fine-tuned on 250 examples.</sub>
+<img src="assets/images/English/screenshot_chat.png" alt="Local chat with a fine-tuned model" width="100%" />
+<sub><b>Chat</b>: real answers from a 20M model fine-tuned on 250 examples.</sub>
 </td>
 </tr>
 </table>
@@ -183,7 +183,7 @@ These are small models: they are great for learning how an AI works, not for rep
 ## ✨ See the words it knows
 
 <div align="center">
-<img src="assets/screenshot_wordmap.png" alt="Word map: each point of light is a word, coloured by group" width="100%" />
+<img src="assets/images/English/screenshot_wordmap.png" alt="Word map: each point of light is a word, coloured by group" width="100%" />
 </div>
 
 Each light is a word. The closer two words are, the more similar the AI finds them. Zoom, search and filter, or click a word to see its neighbours. No Internet needed.
@@ -196,7 +196,7 @@ Each light is a word. The closer two words are, the more similar the AI finds th
 <table>
 <tr>
 <td width="54%" valign="middle" align="center">
-<img src="assets/screenshot_library.png" alt="Text library with source cards and filters" width="100%" />
+<img src="assets/images/English/screenshot_library.png" alt="Text library with source cards and filters" width="100%" />
 </td>
 <td width="46%" valign="top">
 
@@ -218,7 +218,9 @@ Licences are the ones declared by the authors. Check them before you publish or 
 ## 🧰 Everything from the command line
 
 <div align="center">
-<img src="assets/cli.png" alt="Examples of wishai commands and their output" width="92%" />
+<img src="assets/images/English/cli.png" alt="Windows Terminal running wishai commands" width="92%" />
+<br>
+<sub><i>Real commands on a real model. The terminal messages are in French for now.</i></sub>
 </div>
 
 <br>
@@ -231,7 +233,7 @@ wishai chat my-ai-sft "What is a flower?"           # ask it something
 wishai status                                       # where is the training?
 ```
 
-`wishai` never asks a question and speaks JSON with `--json`, so scripts and AI agents can use it too. From the WishAI folder, type `.\wishai` in PowerShell and `./wishai` on Linux or macOS.
+`wishai` never asks a question and speaks JSON with `--json`, so scripts and AI agents can use it too. From the WishAI folder, type `.\wishai` in PowerShell or `wishai` in cmd.
 
 👉 **[Full command-line guide](docs/CLI.md)**: every command, option, exit code and the interactive `wish` shortcuts.
 
@@ -240,10 +242,10 @@ wishai status                                       # where is the training?
 ## 📦 Export (ONNX & GGUF)
 
 ```bash
-./wish export <model_name>
+.\wish export <model_name> gguf-q4_0 onnx-int8
 ```
 
-Creates `modele.onnx` and `modele.gguf` in `model/<model_name>/`. The GGUF file includes the tokenizer. Every training also saves `modele.pt` and `modele.safetensors`.
+In the app, open an AI and click **Export**. Formats: GGUF and ONNX, each in Int4, Int8, FP16 or FP32. Files go to `model/<model_name>/export/`. llama.cpp and Ollama split your prompt a little differently than WishAI does, so answers from the GGUF file may be worse. Every training also saves `modele.pt` and `modele.safetensors`.
 
 ---
 
@@ -251,7 +253,7 @@ Creates `modele.onnx` and `modele.gguf` in `model/<model_name>/`. The GGUF file 
 ## 🔬 Architecture
 
 <div align="center">
-<img src="assets/architecture.png" alt="WishAI End-to-End Pipeline and Runtime Layer" width="100%" />
+<img src="assets/images/English/architecture.png" alt="How WishAI works: texts, tokenizer, training, fine-tuning, your AI" width="100%" />
 </div>
 
 <br>
@@ -260,13 +262,13 @@ Creates `modele.onnx` and `modele.gguf` in `model/<model_name>/`. The GGUF file 
 
 | Size | Name in the app | Parameters | Suggested graphics card |
 |------|-----------------|------------|-------------------------|
-| **NANO** | Très petite | ~2M | None, or less than 4 GB |
-| **SMALL** | Petite | ~7M | 4–6 GB |
-| **MINI** | Normale *(default)* | ~21M | 4–8 GB |
-| **MEDIUM** | Grande | ~43M | 6–8 GB |
-| **LARGE** | `./wish go` only | ~119M | 12 GB or more |
+| **NANO** | Very small | ~2M | None, or less than 4 GB |
+| **SMALL** | Small | ~7M | 4–6 GB |
+| **MINI** | Normal *(default)* | ~21M | 4–8 GB |
+| **MEDIUM** | Large | ~43M | 6–8 GB |
+| **LARGE** | `.\wish go` only | ~119M | 12 GB or more |
 
-Counted with a vocabulary of 4,000 tokens. `./wish go` offers NANO, SMALL, MEDIUM, LARGE and a custom size.
+Counted with a vocabulary of 4,000 tokens. `.\wish go` offers NANO, SMALL, MEDIUM, LARGE and a custom size.
 
 ### Reading the validation loss
 
@@ -275,8 +277,10 @@ Counted with a vocabulary of 4,000 tokens. `./wish go` offers NANO, SMALL, MEDIU
 | `> 5.0` | `> 148` | Learning basic token frequencies |
 | `3.0 – 5.0` | `20 – 148` | Picking up grammar & phrasing |
 | `2.0 – 3.0` | `7 – 20` | Coherent sentences start emerging |
-| `< 2.0` | `< 7` | Strong convergence (GPT-2 117M sits around ~3.1) |
+| `< 2.0` | `< 7` | Clear sentences on simple texts |
 
+> Compare these values only between models trained with the same tokenizer and the same kind of texts. They cannot be compared with GPT-2 or other projects.
+>
 > If `val_loss` climbs while `train_loss` keeps dropping, that's **overfitting** — raise `dropout` or add more data. See the **[Full Parameter Guide](docs/PARAMETRES.md)**.
 
 ---
@@ -287,7 +291,7 @@ Counted with a vocabulary of 4,000 tokens. `./wish go` offers NANO, SMALL, MEDIU
 python -m unittest discover -s tests
 ```
 
-**169 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
+**184 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 ---
 
@@ -295,20 +299,22 @@ python -m unittest discover -s tests
 <summary><b>📊 Comparison with alternatives</b></summary>
 <br>
 
-| Feature | 🧠 WishAI | nanoGPT | nanochat | LitGPT | GPT-NeoX | Axolotl | DeepSpeed |
+Checked in December 2026, from each project's own documentation and code. These tools do not all have the same goal: WishAI is the simplest, not the most powerful.
+
+| Feature | 🧠 WishAI | [nanoGPT](https://github.com/karpathy/nanoGPT) | [nanochat](https://github.com/karpathy/nanochat) | [LitGPT](https://github.com/Lightning-AI/litgpt) | [GPT-NeoX](https://github.com/EleutherAI/gpt-neox) | [Axolotl](https://github.com/axolotl-ai-cloud/axolotl) | [DeepSpeed](https://github.com/deepspeedai/DeepSpeed) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Goal** | Learning + Local UI | Educational | Edu / Full-stack | Engineering | Industrial scale | LoRA fine-tuning | Distributed Multi-GPU |
-| **Real-time dashboard** | ✅ Local SSE | ❌ Terminal | ⚠️ Basic UI | ⚠️ Paid cloud | ❌ | ❌ External W&B | ❌ External W&B |
-| **Dataset library** | ✅ 6,000+ with licences | ❌ | ❌ | ❌ | ❌ | ⚠️ Manual | ❌ |
-| **VRAM & OOM protection** | ✅ Auto + Resume | ❌ Crash | ❌ Crash | ✅ CLI | ❌ | ⚠️ Manual | ⚠️ Manual |
-| **Background downloads** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Early stopping** | ✅ Auto | ❌ Fixed time | ❌ Fixed time | ❌ Manual | ❌ | ⚠️ YAML config | ❌ |
-| **Fine-tuning (SFT)** | ✅ Built-in | ⚠️ Basic | ✅ Yes | ✅ Yes | ❌ | ✅ QLoRA | ✅ Yes |
-| **Model Export (GGUF/ONNX)** | ✅ ONNX & GGUF | ⚠️ Custom scripts | ❌ | ✅ Yes | ❌ | ✅ Yes | ❌ |
-| **Required level** | Beginners | Developers | Developers | ML Engineers | Research labs | ML practitioners | Researchers |
-| **Multi-GPU / Cluster** | ❌ Single GPU | ✅ Basic (DDP) | ❌ Single node | ✅ FSDP/DDP | ✅ Megatron | ✅ FSDP | ✅ Native |
-| **Quantization (4/8-bit)** | ❌ FP16/BF16 | ❌ FP16/BF16 | ❌ FP16/BF16 | ✅ Yes | ❌ | ✅ Yes | ✅ Yes |
-| **Custom Architectures** | ❌ Fixed (LLaMA-style) | ✅ Hackable | ✅ Hackable | ✅ Modular | ✅ Modular | ❌ YAML Config | ✅ Flexible |
+| **Goal** | Learn on your PC | Learn from the code | Small ChatGPT, end to end | Recipes for 20+ LLMs | Billions of parameters | Fine-tune existing LLMs | Library for large-scale training |
+| **State** | Active | ⚠️ Deprecated, replaced by nanochat | Active | Active | Active | Active | Active |
+| **Level** | Beginner | Developer | Developer | ML engineer | Research lab | ML practitioner | ML engineer |
+| **Training dashboard** | ✅ Built in | ⚠️ W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B | ⚠️ TensorBoard, W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B |
+| **Chat page** | ✅ | ❌ | ✅ | ❌ Terminal, API | ❌ Terminal | ⚠️ Option (Gradio) | ❌ |
+| **Text library** | ✅ 6,000+ with licences | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **If memory runs short** | ✅ Slows, pauses, resumes | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ Offload to set up |
+| **Early stopping** | ✅ Automatic | ❌ | ❌ | ❌ | ❌ | ⚠️ Option | ❌ |
+| **Fine-tuning** | ✅ SFT | ⚠️ Basic | ✅ SFT, RL | ✅ SFT, LoRA | ✅ SFT, DPO | ✅ LoRA, DPO, RL | ⚠️ With your own code |
+| **Export** | ✅ ONNX, GGUF | ❌ | ❌ | ⚠️ Hugging Face | ⚠️ Hugging Face | ✅ GGUF | ❌ |
+| **Several GPUs** | ❌ | ✅ | ✅ One machine | ✅ | ✅ | ✅ | ✅ |
+| **4 or 8-bit** | ❌ | ❌ | ⚠️ FP8 | ✅ | ⚠️ FP8 | ✅ | ✅ |
 
 </details>
 

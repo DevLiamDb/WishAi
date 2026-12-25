@@ -19,6 +19,7 @@ PAQUETS_BASE = {
     "gguf"           : "gguf",
     "onnx"           : "onnx",
     "onnxscript"     : "onnxscript",
+    "onnxruntime"    : "onnxruntime",
 }
 
 # WishAI n'utilise que torch (ni torchvision ni torchaudio : plusieurs Go inutiles).

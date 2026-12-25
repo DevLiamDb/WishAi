@@ -2,10 +2,12 @@
 
     python src/gestion_modeles.py renommer <ancien> <nouveau>
     python src/gestion_modeles.py supprimer <nom>
+    python src/gestion_modeles.py dupliquer <nom> <copie>
 """
 
 import ctypes
 import json
+import math
 import os
 import shutil
 import sys
@@ -15,6 +17,7 @@ SRC = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(SRC)
 sys.path.insert(0, SRC)
 
+import perso
 from core.web_security import nom_modele_valide, chemin_dans
 
 MODELES = os.path.join(ROOT, "model")
@@ -66,15 +69,52 @@ def erreur(log):
     """Erreur de l'état enregistré (le meilleur), à défaut celle du dernier test."""
     garde = (log.get("etat_garde") or {}).get("erreur")
     steps = log.get("steps") or []
-    return garde if garde is not None else steps[-1].get("val_loss") if steps else None
+    valeur = garde if garde is not None else steps[-1].get("val_loss") if steps else None
+    # un entraînement qui a divergé écrit NaN, illisible pour la page
+    return None if isinstance(valeur, float) and not math.isfinite(valeur) else valeur
+
+
+def _processus_disparu(log):
+    """Vrai si l'on est sûr que celui qui écrivait ce journal n'existe plus (coupure, plantage)."""
+    try:
+        import psutil
+    except ImportError:
+        return False
+    ecrit = log.get("last_update", 0)
+    if ecrit < psutil.boot_time():                   # écrit avant le démarrage du PC
+        return True
+    pid = log.get("pid")
+    if not isinstance(pid, int):
+        return False
+    try:
+        return psutil.Process(pid).create_time() > ecrit      # numéro repris par un autre programme
+    except psutil.NoSuchProcess:
+        return True
+    except psutil.Error:
+        return False
 
 
 def _vivant(log):
     """Écrit à l'instant, ou en pause protection (le journal n'avance plus mais le processus attend)."""
     statut, age = str(log.get("status")), time.time() - log.get("last_update", 0)
+    # après un arrêt critique, le moniteur relance un autre processus : seul l'âge compte alors
+    if statut != "arret_critique" and _processus_disparu(log):
+        return False
     if statut == "en cours":
         return age < 120
     return (statut.startswith("pause") or statut == "arret_critique" and log.get("mode") != "sft") and age < 1800
+
+
+def noter_coupures():
+    """Un entraînement coupé n'a pas pu l'écrire : sans ça, le tableau de bord le croit encore en route."""
+    for nom in os.listdir(MODELES) if os.path.isdir(MODELES) else []:
+        chemin = os.path.join(MODELES, nom, "log_active.json")
+        log = _lire_json(chemin)
+        if not isinstance(log, dict):
+            continue
+        statut = str(log.get("status"))
+        if (statut == "en cours" or statut.startswith("pause")) and _processus_disparu(log):
+            _ecrire_json(chemin, {**log, "status": "arrete"})
 
 
 def inacheves():
@@ -126,13 +166,8 @@ def lister():
     return res
 
 
-def renommer(ancien, nouveau):
-    source, cible = _dossier(ancien), _dossier(nouveau)
-    if not os.path.isdir(source):
-        raise ValueError("Modèle introuvable.")
-    if os.path.exists(cible) and os.path.normcase(source) != os.path.normcase(cible):
-        raise ValueError("Ce nom est déjà pris.")
-
+def _inscrire_nom(source, nouveau):
+    """Écrit le nom dans les fichiers de l'IA."""
     poids = os.path.join(source, "modele.pt")
     if os.path.isfile(poids):
         import torch
@@ -161,6 +196,16 @@ def renommer(ancien, nouveau):
         log["nom_modele"] = nouveau
         _ecrire_json(log_file, log)
 
+
+def renommer(ancien, nouveau):
+    source, cible = _dossier(ancien), _dossier(nouveau)
+    if not os.path.isdir(source):
+        raise ValueError("Modèle introuvable.")
+    if os.path.exists(cible) and os.path.normcase(source) != os.path.normcase(cible):
+        raise ValueError("Ce nom est déjà pris.")
+
+    _inscrire_nom(source, nouveau)
+
     os.rename(source, cible)
 
     actif = os.path.join(MODELES, "active.json")
@@ -172,6 +217,21 @@ def renommer(ancien, nouveau):
         data = _lire_json(autre)
         if data and data.get("modele_base") == ancien:
             _ecrire_json(autre, {**data, "modele_base": nouveau})
+
+
+def dupliquer(source_nom, nouveau):
+    """Copie une IA sous un autre nom, sans ses exports."""
+    source, cible = _dossier(source_nom), _dossier(nouveau)
+    if not os.path.isdir(source):
+        raise ValueError("Modèle introuvable.")
+    if os.path.exists(cible):
+        raise ValueError("Ce nom est déjà pris.")
+    try:
+        shutil.copytree(source, cible, ignore=shutil.ignore_patterns("export", "*.tmp"))
+        _inscrire_nom(cible, nouveau)
+    except BaseException:
+        shutil.rmtree(cible, ignore_errors=True)     # jamais de copie à moitié faite
+        raise
 
 
 def _retirer(*chemins):
@@ -252,6 +312,7 @@ def supprimer(nom):
     if not os.path.isdir(dossier):
         raise ValueError("Modèle introuvable.")
     _corbeille(dossier)
+    perso.nettoyer(nom)
     actif = os.path.join(MODELES, "active.json")
     data = _lire_json(actif)
     if data and data.get("model") == nom:
@@ -260,7 +321,7 @@ def supprimer(nom):
 
 if __name__ == "__main__":
     try:
-        {"renommer": renommer, "supprimer": supprimer, "garder": garder}[sys.argv[1]](*sys.argv[2:])
+        {"renommer": renommer, "supprimer": supprimer, "garder": garder, "dupliquer": dupliquer}[sys.argv[1]](*sys.argv[2:])
     except Exception as e:
         print(e)
         sys.exit(1)
