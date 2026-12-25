@@ -53,16 +53,17 @@ Number of tokens the AI can read simultaneously to predict the next one. It is i
 ## n_embd — Internal Richness
 
 Each token is represented by a vector of `n_embd` numbers.
-The larger it is, the more the AI nuances its understanding — but the more VRAM it costs.
+The larger it is, the more nuance the AI captures, but the more memory it costs.
 
-| Preset | n_embd | Analogy |
-|---|---|---|
-| NANO | 128 | Quick sketch |
-| SMALL | 256 | Pencil drawing |
-| MEDIUM | 512 | Detailed painting |
-| LARGE | 768 | GPT-2 small |
+| Size | n_embd |
+|---|---|
+| NANO | 128 |
+| SMALL | 256 |
+| MINI | 384 |
+| MEDIUM | 512 |
+| LARGE | 768 |
 
-> **Constraint:** `n_embd` must be divisible by `n_head`.
+> **Constraint:** `n_embd` must be divisible by `2 × n_head` (each head gets a whole, even number of values).
 > Example: n_embd=512 → valid n_head values: 1, 2, 4, **8**, 16, 32
 
 ---
@@ -79,36 +80,36 @@ Each head learns to spot a different type of relationship in the text.
 - Syntactic relationships
 - The AI decides itself — we don't control this
 
-**Absolute rule:** `n_embd` must be divisible by `n_head` with no remainder.
+**Rule:** `n_embd` must be divisible by `2 × n_head`.
 
 ---
 
 ## n_layer — Network Depth
 
-Number of stacked Transformer blocks. Each layer refines understanding.
+Number of stacked Transformer blocks. Each layer refines the understanding.
 
-| n_layer | Speed | Quality | Recommended for |
-|---|---|---|---|
-| 4 | ⚡ Very fast | Simple structures | NANO, tests |
-| 6 | ⚡ Fast | Good balance | SMALL |
-| 8 | 🔄 Medium | Good | General use |
-| 12 | 🐢 Slow | Complex relationships | MEDIUM, LARGE |
-| 16 | 🐢 Very slow | Very deep | Large models |
+| n_layer | Speed | Matching size |
+|---|---|---|
+| 4 | ⚡ Very fast | NANO |
+| 6 | ⚡ Fast | SMALL |
+| 10 | 🔄 Medium | MINI |
+| 12 | 🐢 Slow | MEDIUM |
+| 16 | 🐢 Very slow | LARGE |
 
 ---
 
 ## dropout — Protection Against Overfitting
 
-At each step, `dropout × 100`% of connections are randomly disabled.
-This forces the AI to generalize rather than memorize.
+At each step, `dropout × 100` % of connections are randomly disabled.
+This forces the AI to generalise instead of memorising.
 
-| dropout | Effect | When to use |
+| dropout | Effect | When to use it |
 |---|---|---|
-| 0.0 | Disabled | Large datasets (>1M tokens) |
-| 0.1 | Light | Good starting point |
-| 0.2 | **Recommended** | General case |
-| 0.3 | Strong | Small dataset, overfitting risk |
-| 0.5 | Very strong | Very small dataset |
+| 0.0 | Off | Very large texts |
+| 0.1 | Light | NANO size |
+| 0.15 | Moderate | SMALL and MINI sizes |
+| 0.2 | Marked | MEDIUM and LARGE sizes |
+| 0.3 and more | Strong | Little text, risk of overfitting |
 
 ---
 
@@ -116,17 +117,16 @@ This forces the AI to generalize rather than memorize.
 
 Controls the size of the "step" at each parameter update.
 
-| Value | Effect | Usage |
-|---|---|---|
-| `1e-3` = 0.001 | Too large — unstable | Avoid |
-| `3e-4` = 0.0003 | **GPT standard** | Pretraining from scratch |
-| `1e-4` = 0.0001 | Conservative | Large models |
-| `1e-5` = 0.00001 | Very small | Fine-tuning only |
+| Value | Use |
+|---|---|
+| `1e-3` = 0.001 | Often unstable, avoid |
+| `3e-4` = 0.0003 | **Value of sizes NANO to MEDIUM** |
+| `1e-4` = 0.0001 | LARGE size and fine-tuning (SFT) |
 
-**Symptom of LR too large:** `train_loss` rises or becomes NaN.
-**Symptom of LR too small:** very slow convergence, early plateau.
+**Symptom of a LR too high:** `train_loss` goes back up or becomes NaN.
+**Symptom of a LR too low:** very slow convergence, early plateau.
 
-> WishAI uses a **cosine LR scheduler**: smooth decay down to `min_lr = lr × 0.1`.
+> WishAI uses a **cosine scheduler**: a short warm-up, then a smooth decay down to `learning_rate × 0.1`.
 
 ---
 
@@ -161,18 +161,16 @@ Controls the size of the "step" at each parameter update.
 
 `perplexity = e^(val_loss)`
 
-Represents "between how many words the AI hesitates" at each prediction.
+It means "between how many words the AI hesitates" at each prediction.
 
-| val_loss | Perplexity | Interpretation |
+| val_loss | Perplexity | What it means |
 |---|---|---|
 | > 5.0 | > 148 | Learning the basics |
-| 3.5–5.0 | 33–148 | Emerging structures |
-| 2.5–3.5 | 12–33 | Text starts to be coherent |
-| 2.0–2.5 | 7–12 | Good level |
-| < 2.0 | < 7 | Excellent |
+| 3.0 – 5.0 | 20 – 148 | Making progress |
+| 2.0 – 3.0 | 7 – 20 | The text starts to make sense |
+| < 2.0 | < 7 | Clear sentences on simple texts |
 
-> GPT-2 small (117M params) reaches ~3.1 on WikiText-103.
-> MEDIUM preset (~40M params): targeting **2.5–3.5** is realistic.
+> Only compare these values between models with the same tokenizer and the same kind of texts. They cannot be compared with GPT-2 or other projects.
 
 ---
 
@@ -194,25 +192,41 @@ Overfitting = the AI memorizes data instead of understanding language.
 
 ## Checkpoints — Never Lose Your Work
 
-A checkpoint = complete save (weights + optimizer + current step).
+A checkpoint is a full save (weights + optimiser + current step).
 
-**If your PC shuts down or you stop training:**
-Relaunch `python go.py` with the same model name.
-WishAI detects the checkpoint and resumes exactly where it left off.
+WishAI writes one every `checkpoint_interval` steps (500 by default) and **at least every 5 minutes**: a power cut never costs more than 5 minutes.
 
-| Frequency | Effect |
-|---|---|
-| 100 steps | Very safe, slight slowdown |
-| 500 steps | **Recommended** |
-| 5000 steps | Fast, but risk of losing work |
+**If your PC shuts down or you stop the training:** resume it from the app's home screen, or with `wishai resume <name>`.
 
 ---
 
 ## Recommended Presets
 
-| Preset | n_embd | n_head | n_layer | block_size | Params | Min VRAM |
-|--------|--------|--------|---------|-----------|--------|---------|
-| 🐢 NANO | 128 | 4 | 4 | 256 | ~2M | CPU |
-| 🚀 SMALL | 256 | 8 | 6 | 256 | ~10M | 4 GB |
-| ⚡ MEDIUM | 512 | 8 | 12 | 512 | ~40M | 6 GB |
-| 🧠 LARGE | 768 | 12 | 12 | 1024 | ~85M | 12 GB |
+| Preset | n_embd | n_head | n_layer | block_size | dropout | Parameters | Recommended graphics card |
+|--------|--------|--------|---------|------------|---------|------------|---------------------------|
+| 🐢 NANO | 128 | 4 | 4 | 128 | 0.1 | ~2M | None, or less than 4 GB |
+| 🚀 SMALL | 256 | 4 | 6 | 256 | 0.15 | ~7M | 4 to 6 GB |
+| ⚡ MINI *(default)* | 384 | 6 | 10 | 256 | 0.15 | ~21M | 4 to 8 GB |
+| ⚡ MEDIUM | 512 | 8 | 12 | 256 | 0.2 | ~43M | 6 to 8 GB |
+| 🧠 LARGE | 768 | 12 | 16 | 512 | 0.2 | ~119M | 12 GB or more |
+
+Parameters are counted with a 4,000-token vocabulary. In the app, sizes NANO to MEDIUM are called Very small, Small, Normal and Large.
+
+---
+
+## The app's Advanced mode
+
+In **New AI**, the **Advanced** mode accepts any value within these limits. The app then tells you whether your PC can train it.
+
+| Setting | Minimum | Maximum |
+|---|---|---|
+| Layers (`n_layer`) | 1 | 48 |
+| Width (`n_embd`) | 64 | 2048 |
+| Heads (`n_head`) | 1 | 32 |
+| Context (`block_size`) | 32 | 2048 |
+| `batch_size` | 1 | 128 |
+| `grad_accum_steps` | 1 | 64 |
+| `dropout` | 0 | 0.5 |
+| `learning_rate` | 0.000001 | 0.01 |
+
+You also choose how many times the AI reads your texts: 1, 2, 3, 5 or 10.

@@ -172,7 +172,7 @@ Une IA neuve ne fait que continuer des textes. **L'affinage (SFT)** lui montre d
 </table>
 
 - **Tes exemples** : prends ceux du dossier [`exemples/`](../../exemples/), importe un `.json` ou un `.txt`, ou écris-les dans la page.
-- **Réglages automatiques** : le nombre d'étapes, le batch et la vitesse d'apprentissage s'adaptent à tes exemples et à ta carte graphique.
+- **Réglages automatiques** : le nombre d'étapes et le batch s'adaptent à tes exemples et à ta carte graphique.
 - **Chat** : la réponse s'affiche au fur et à mesure, l'historique reste dans ton navigateur, et tu peux copier, régénérer ou changer de modèle.
 
 Ce sont de petits modèles : parfaits pour comprendre comment une IA fonctionne, pas pour remplacer ChatGPT.
@@ -204,7 +204,7 @@ Chaque lumière est un mot. Plus deux mots sont proches, plus l'IA les trouve se
 - **La recherche HuggingFace et GitHub**
 - **Des filtres** par domaine, langue, éditeur et usage (personnel ou commercial)
 - **La licence affichée** : une source sans licence connue ne se télécharge pas, et les crédits sont notés pour toi dans `data/CREDITS.md`
-- **Tes propres textes** : mets des fichiers `.txt` en UTF-8 dans `data/en/` ou `data/fr/`
+- **Tes propres textes** : ajoute des `.txt` ou écris-les dans l'application, ou mets des fichiers UTF-8 dans `data/en/` ou `data/fr/`
 
 Les licences sont celles déclarées par les auteurs. Vérifie-les avant de publier ou de vendre un modèle.
 
@@ -326,7 +326,7 @@ WishAI s'inspire beaucoup du moteur de **nanoGPT**.
 <summary><b>🛡️ Protections automatiques — la feature que personne n'a</b></summary>
 <br>
 
-Ton PC ne peut pas mourir pendant l'entraînement. Le niveau de protection est choisi **automatiquement selon ta RAM totale** (≥ 30 Go → Minim, ≥ 15 Go → Standard, ≥ 7,5 Go → Protection, sinon Max). Pour le forcer : variable d'environnement `WISHAI_PROTECTION` (`minim`, `standard`, `protection`, `max`) ou fichier `system/protection.json` contenant `{"niveau": "protection"}`.
+Ton PC ne peut pas mourir pendant l'entraînement. Le niveau de protection est choisi **automatiquement selon ta RAM totale** (≥ 30 Go → Minim, ≥ 15 Go → Standard, ≥ 7,5 Go → Protection, sinon Max). Pour le forcer : variable d'environnement `WISHAI_PROTECTION` (`minim`, `standard`, `protection`, `max`) ou fichier `system/protection.json` contenant `{"niveau": "protection"}`. Dans l'application, il se choisit dans **Réglages**, où tu peux aussi enregistrer ton jeton HuggingFace.
 
 **4 niveaux disponibles**
 
@@ -351,7 +351,7 @@ Ton PC ne peut pas mourir pendant l'entraînement. Le niveau de protection est c
 |-----------|----------------|
 | VRAM > 85% | Arrêt propre + sauvegarde |
 | Ctrl+C | Arrêt propre + sauvegarde |
-| PC qui s'éteint | Checkpoint toutes les N étapes — reprend au prochain lancement |
+| PC qui s'éteint | Checkpoint au moins toutes les 5 minutes, à reprendre ensuite |
 
 Pour changer de niveau : définis `WISHAI_PROTECTION` ou édite `system/protection.json` (supprime le fichier pour revenir à l'automatique).
 
@@ -480,11 +480,11 @@ C'est normal au début. Avec val_loss > 4, l'IA apprend encore les structures de
 
 **Je peux ajouter mes propres données ?**
 
-Oui. N'importe quel fichier `.txt` UTF-8 dans `data/en/` ou `data/fr/`. Une phrase par ligne c'est bien, pas obligatoire.
+Oui. Dans l'application, ouvre la bibliothèque de textes pour ajouter des `.txt` ou écrire les tiens. Tu peux aussi mettre des fichiers `.txt` UTF-8 dans `data/en/` ou `data/fr/`, puis les choisir à la création.
 
 **Je veux changer le niveau de protection.**
 
-C'est automatique (selon ta RAM). Pour en forcer un : `WISHAI_PROTECTION=max` (ou `minim` / `standard` / `protection`), ou crée `system/protection.json` avec `{"niveau": "max"}`.
+C'est automatique (selon ta RAM). Pour en forcer un : `WISHAI_PROTECTION=max` (ou `minim` / `standard` / `protection`), ou crée `system/protection.json` avec `{"niveau": "max"}`. Dans l'application : **Réglages**.
 
 **Dois-je réentraîner le tokenizer quand je change mes données ?**
 
@@ -506,7 +506,7 @@ WishAI ne revendique aucun droit sur tes modèles. Les données d'entraînement 
 
 - [Ligne de commande](CLI.md)
 - [Les réglages d'entraînement expliqués](PARAMETRES.md)
-- [Affinage (SFT)](../SFT.md)
+- [Affinage (SFT)](SFT.md)
 - [Les 109 sources sélectionnées](DATASETS.md)
 - [Notes de version](CHANGELOG.md)
 - [Contribuer](CONTRIBUTING.md)

@@ -155,7 +155,7 @@ wishai train storyteller --size SMALL --data data/en/tales.txt
 - The time depends on the size, the texts and the PC.
 - Names accept letters, digits, spaces, `-` and `_`. A name already in use is refused.
 - The result goes to `model/<name>/`.
-- The LARGE size and custom settings are available through `wish go`.
+- The LARGE size is available through `wish go`. Custom settings, through `wish go` or the app's Advanced mode.
 
 <a id="c-sft"></a>
 ### `wishai sft <base> --data <file>`: teach it to answer
@@ -167,7 +167,7 @@ wishai sft my-ai --data C:\texts\my-questions.json --name assistant --steps 2000
 
 | Option | Effect | Default |
 |--------|--------|---------|
-| `--data` | **Required.** A path, or the name of a file in the `exemples/` folder | |
+| `--data` | **Required.** A `.json` or `.txt` file: a path, or the name of a file in the `exemples/` folder | |
 | `--name` | Name of the new AI | `<base>-sft` |
 | `--steps` | Number of steps, `0` for automatic | `0` |
 
@@ -180,7 +180,7 @@ The starting AI is not modified. The file is a list of questions and answers:
 ]
 ```
 
-Learn more: [fine-tuning guide](SFT.md) (in French).
+Learn more: [fine-tuning guide](SFT.md).
 
 <a id="c-status"></a>
 ### `wishai status` and `wishai stop`: follow and stop
