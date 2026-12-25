@@ -198,7 +198,7 @@ A checkpoint is a full save (weights + optimiser + current step).
 
 WishAI writes one every `checkpoint_interval` steps (500 by default) and **at least every 5 minutes**: a power cut never costs more than 5 minutes.
 
-**If your PC shuts down or you stop the training:** resume it from the app's home screen, or with `wishai resume <name>`.
+**If your PC shuts down or you stop the training:** resume it from the app's home screen, or with `.\wishai.bat resume <name>`.
 
 ---
 

@@ -11,7 +11,7 @@ Une IA neuve ne fait que continuer des textes. **L'affinage** lui montre des exe
 ## Lancer un affinage
 
 - **Dans l'application** : ouvre **Affiner**, choisis l'IA de départ et les exemples (fournis, importés ou écrits dans la page), puis lance. Le tableau de bord suit l'entraînement, avec des réponses d'essai.
-- **En une commande** : `wishai sft mon-ia --data english_basics.json` ([détails](CLI.md#c-sft)).
+- **En une commande** : `.\wishai.bat sft mon-ia --data english_basics.json` ([détails](CLI.md#c-sft)).
 - **Guidé dans le terminal** : `wish sft`.
 
 Le résultat est rangé dans `model/<nom>/` (par défaut `<base>-sft`).
@@ -43,7 +43,7 @@ Affine dans la langue que ton IA a lue. Les fichiers du dossier [`exemples/`](..
 ## Pendant et après
 
 - Les protections mémoire et température sont les mêmes qu'à l'entraînement.
-- Un affinage interrompu se reprend depuis l'accueil, ou avec `wishai resume <nom>`.
+- Un affinage interrompu se reprend depuis l'accueil, ou avec `.\wishai.bat resume <nom>`.
 - À la fin, l'IA garde son meilleur moment. Si la fin est différente, tu choisis : le meilleur moment, la fin, ou les deux.
 
 ## Comment ça marche

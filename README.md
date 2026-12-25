@@ -237,15 +237,15 @@ Licences are the ones declared by the authors. Check them before you publish or 
 
 <br>
 
-```bash
-wishai                                              # overview: PC, models, texts
-wishai train my-ai --size MINI                      # create and train
-wishai sft my-ai --data english_basics.json         # teach it to answer
-wishai chat my-ai-sft "What is a flower?"           # ask it something
-wishai status                                       # where is the training?
+```powershell
+.\wishai.bat                                              # overview: PC, models, texts
+.\wishai.bat train my-ai --size MINI                      # create and train
+.\wishai.bat sft my-ai --data english_basics.json         # teach it to answer
+.\wishai.bat chat my-ai-sft "What is a flower?"           # ask it something
+.\wishai.bat status                                       # where is the training?
 ```
 
-`wishai` never asks a question and speaks JSON with `--json`, so scripts and AI agents can use it too. From the WishAI folder, type `.\wishai` in PowerShell or `wishai` in cmd.
+`wishai` never asks a question and speaks JSON with `--json`, so scripts and AI agents can use it too. Open the terminal in the WishAI folder (by default `$env:LOCALAPPDATA\Programs\WishAI`), then type `.\wishai.bat` in PowerShell, `wishai.bat` in cmd or `./wishai.bat` in Git Bash. Keep the `.bat`: without it, Windows opens the app (`wishai.exe`).
 
 👉 **[Full command-line guide](docs/CLI.md)**: every command, option, exit code and the interactive `wish` shortcuts.
 
@@ -343,7 +343,7 @@ No. In auto duration mode, early stopping triggers when `val_loss` stops improvi
 
 **How do I resume a stopped run?**
 
-From the home screen, or with `wishai resume <name>`.
+From the home screen, or with `.\wishai.bat resume <name>`.
 
 **The generated text looks random at first.**
 

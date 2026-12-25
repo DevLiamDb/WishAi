@@ -11,7 +11,7 @@ A new AI only continues texts. **Fine-tuning** shows it examples, usually questi
 ## Start a fine-tuning
 
 - **In the app**: open **Fine-tune**, pick the starting AI and the examples (provided, imported or written in the page), then start. The dashboard follows the training, with trial answers.
-- **In one command**: `wishai sft my-ai --data english_basics.json` ([details](CLI.md#c-sft)).
+- **In one command**: `.\wishai.bat sft my-ai --data english_basics.json` ([details](CLI.md#c-sft)).
 - **Guided in the terminal**: `wish sft`.
 
 The result goes to `model/<name>/` (`<base>-sft` by default).
@@ -43,7 +43,7 @@ Fine-tune in the language your AI has read. The files in [`exemples/`](../exempl
 ## During and after
 
 - Memory and temperature protections are the same as during training.
-- An interrupted fine-tuning can be resumed from the home screen, or with `wishai resume <name>`.
+- An interrupted fine-tuning can be resumed from the home screen, or with `.\wishai.bat resume <name>`.
 - At the end, the AI keeps its best moment. If the end differs, you choose: the best moment, the end, or both.
 
 ## How it works

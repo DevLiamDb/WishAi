@@ -22,19 +22,23 @@ WishAI a **deux** commandes. Dans le doute, prends `wishai`.
 <a id="lancer"></a>
 ## Lancer la commande
 
-Installe d'abord WishAI ([3 étapes](README.md#demarrer)), puis ouvre un terminal **dans le dossier de WishAI**.
+Installe d'abord WishAI ([3 étapes](README.md#demarrer)), puis ouvre un terminal **dans le dossier de WishAI**. Par défaut, dans PowerShell :
+
+```powershell
+cd "$env:LOCALAPPDATA\Programs\WishAI"
+```
 
 | Terminal | Tape |
 |----------|------|
-| PowerShell | `.\wishai list` |
-| Invite de commandes (cmd) | `wishai list` |
-| Git Bash | `./wishai list` |
+| PowerShell | `.\wishai.bat list` |
+| Invite de commandes (cmd) | `wishai.bat list` |
+| Git Bash | `./wishai.bat list` |
 
-Dans la suite, les exemples sont écrits `wishai …` : ajoute le `.\` ou le `./` si ton terminal en a besoin. Si un dossier `.venv` existe, il est utilisé automatiquement.
+Garde le `.bat` : sans lui, Windows ouvre l'application (`wishai.exe`). Dans la suite, les exemples sont écrits pour PowerShell ; dans un autre terminal, change le début comme dans le tableau. Les titres et les phrases disent `wishai` pour faire court. Si un dossier `.venv` existe, il est utilisé automatiquement.
 
-```bash
-wishai --help          # toute l'aide
-wishai train --help    # l'aide d'une commande (ou : wishai help train)
+```powershell
+.\wishai.bat --help          # toute l'aide
+.\wishai.bat train --help    # l'aide d'une commande (ou : .\wishai.bat help train)
 ```
 
 Une faute de frappe ? WishAI propose la commande la plus proche :
@@ -48,17 +52,17 @@ Une faute de frappe ? WishAI propose la commande la plus proche :
 <a id="parcours"></a>
 ## De zéro au chat
 
-```bash
-wishai check                                            # 1. est-ce que ça passe sur ce PC ?
-wishai data wiki --langue fr                            # 2. chercher des textes
-wishai download fr_wiki --mo 50                         # 3. en télécharger 50 Mo
-wishai train mon-ia --data data/fr/data.txt             # 4. entraîner sur ces textes
-wishai chat mon-ia "Il était une fois"                  # 5. elle continue ton texte
-wishai sft mon-ia --data mes-questions.json             # 6. lui apprendre à répondre
-wishai chat mon-ia-sft "Qu'est-ce qu'une fleur ?"       # 7. lui poser une question
+```powershell
+.\wishai.bat check                                            # 1. est-ce que ça passe sur ce PC ?
+.\wishai.bat data wiki --langue fr                            # 2. chercher des textes
+.\wishai.bat download fr_wiki --mo 50                         # 3. en télécharger 50 Mo
+.\wishai.bat train mon-ia --data data/fr/data.txt             # 4. entraîner sur ces textes
+.\wishai.bat chat mon-ia "Il était une fois"                  # 5. elle continue ton texte
+.\wishai.bat sft mon-ia --data mes-questions.json             # 6. lui apprendre à répondre
+.\wishai.bat chat mon-ia-sft "Qu'est-ce qu'une fleur ?"       # 7. lui poser une question
 ```
 
-Les étapes 2 et 3 sont facultatives : s'il n'y a aucun texte sur le PC, `wishai train mon-ia` en télécharge (des histoires en anglais).
+Les étapes 2 et 3 sont facultatives : s'il n'y a aucun texte sur le PC, `.\wishai.bat train mon-ia` en télécharge (des histoires en anglais).
 
 Affine dans la langue que ton IA a lue. Les fichiers `english_basics.json` et `histoires.json` fournis sont en anglais.
 
@@ -84,8 +88,8 @@ Affine dans la langue que ton IA a lue. Les fichiers `english_basics.json` et `h
 <a id="c-vue"></a>
 ### `wishai` : tout voir d'un coup
 
-```bash
-wishai
+```powershell
+.\wishai.bat
 ```
 
 Affiche l'entraînement en cours, l'état du PC, tes modèles, tes textes, le nombre de sources disponibles et la liste des commandes.
@@ -93,9 +97,9 @@ Affiche l'entraînement en cours, l'état du PC, tes modèles, tes textes, le no
 <a id="c-check"></a>
 ### `wishai check [modele]` : est-ce que ça passe ?
 
-```bash
-wishai check             # pour un nouveau modèle de taille MINI
-wishai check mon-ia      # pour affiner ce modèle
+```powershell
+.\wishai.bat check             # pour un nouveau modèle de taille MINI
+.\wishai.bat check mon-ia      # pour affiner ce modèle
 ```
 
 - 🟢 ça passe
@@ -105,10 +109,10 @@ wishai check mon-ia      # pour affiner ce modèle
 <a id="c-data"></a>
 ### `wishai data [mot]` : chercher des textes
 
-```bash
-wishai data                                      # les 20 premières sources
-wishai data wiki --langue fr                     # contenant « wiki », en français
-wishai data code --usage commercial --limite 0   # toutes, pour un usage commercial
+```powershell
+.\wishai.bat data                                      # les 20 premières sources
+.\wishai.bat data wiki --langue fr                     # contenant « wiki », en français
+.\wishai.bat data code --usage commercial --limite 0   # toutes, pour un usage commercial
 ```
 
 | Option | Effet | Par défaut |
@@ -124,8 +128,8 @@ Chaque ligne donne `id | licence | langue | remarque`. C'est l'`id` qu'il faut d
 <a id="c-download"></a>
 ### `wishai download <id>` : télécharger une source
 
-```bash
-wishai download fr_wiki --mo 50
+```powershell
+.\wishai.bat download fr_wiki --mo 50
 ```
 
 | Option | Effet | Par défaut |
@@ -138,9 +142,9 @@ Une source sans licence connue, ou incompatible avec ton usage, est refusée. Le
 <a id="c-train"></a>
 ### `wishai train <nom>` : créer une IA
 
-```bash
-wishai train mon-ia
-wishai train conteur --size SMALL --data data/fr/contes.txt
+```powershell
+.\wishai.bat train mon-ia
+.\wishai.bat train conteur --size SMALL --data data/fr/contes.txt
 ```
 
 | Option | Effet | Par défaut |
@@ -158,9 +162,9 @@ wishai train conteur --size SMALL --data data/fr/contes.txt
 <a id="c-sft"></a>
 ### `wishai sft <base> --data <fichier>` : lui apprendre à répondre
 
-```bash
-wishai sft mon-ia --data english_basics.json
-wishai sft mon-ia --data C:\textes\mes-questions.json --name assistant --steps 2000
+```powershell
+.\wishai.bat sft mon-ia --data english_basics.json
+.\wishai.bat sft mon-ia --data C:\textes\mes-questions.json --name assistant --steps 2000
 ```
 
 | Option | Effet | Par défaut |
@@ -183,9 +187,9 @@ Pour en savoir plus : [guide de l'affinage](SFT.md).
 <a id="c-status"></a>
 ### `wishai status` et `wishai stop` : suivre et arrêter
 
-```bash
-wishai status
-wishai stop
+```powershell
+.\wishai.bat status
+.\wishai.bat stop
 ```
 
 ```text
@@ -199,8 +203,8 @@ L'**erreur** mesure à quel point l'IA se trompe sur des textes nouveaux : plus 
 <a id="c-resume"></a>
 ### `wishai resume <nom>` : reprendre
 
-```bash
-wishai resume mon-ia
+```powershell
+.\wishai.bat resume mon-ia
 ```
 
 Reprend un entraînement ou un affinage interrompu, avec les mêmes textes. Si le nom n'est pas bon, la commande affiche la liste de ce qui peut être repris.
@@ -208,8 +212,8 @@ Reprend un entraînement ou un affinage interrompu, avec les mêmes textes. Si l
 <a id="c-chat"></a>
 ### `wishai chat <modele> "texte"` : une réponse
 
-```bash
-wishai chat mon-ia-sft "Raconte une histoire" --tokens 200 --temperature 0.6
+```powershell
+.\wishai.bat chat mon-ia-sft "Raconte une histoire" --tokens 200 --temperature 0.6
 ```
 
 | Option | Effet | Par défaut |
@@ -222,10 +226,10 @@ Une IA affinée répond. Une IA non affinée continue ton texte. Chaque appel es
 <a id="c-list"></a>
 ### `wishai list`, `rename`, `delete` : gérer tes IA
 
-```bash
-wishai list
-wishai rename mon-ia conteur
-wishai delete conteur --yes
+```powershell
+.\wishai.bat list
+.\wishai.bat rename mon-ia conteur
+.\wishai.bat delete conteur --yes
 ```
 
 `list` donne le nom, le type, le nombre de paramètres, la taille et l'erreur. `delete` met l'IA à la **Corbeille** et demande `--yes`, pour éviter un accident. Elle ne marche que sous Windows : ailleurs, supprime toi-même le dossier `model/<nom>/`.
@@ -233,8 +237,8 @@ wishai delete conteur --yes
 <a id="c-bench"></a>
 ### `wishai bench` : la vitesse de ton PC
 
-```bash
-wishai bench --pas 100
+```powershell
+.\wishai.bat bench --pas 100
 ```
 
 Entraîne quelques instants un modèle d'environ 10 M, puis le jette. Rien n'est écrit dans `model/`. Il faut déjà avoir des textes dans `data/`.
@@ -246,8 +250,8 @@ Entraîne quelques instants un modèle d'environ 10 M, puis le jette. Rien n'est
 
 Ajoute `--json` à n'importe quelle commande. La sortie standard contient alors **une seule réponse JSON**, et tout le reste part sur la sortie d'erreur.
 
-```bash
-wishai status --json
+```powershell
+.\wishai.bat status --json
 ```
 
 ```json
@@ -274,8 +278,8 @@ Attention : avec `status`, `train`, `sft` et `resume`, le champ `erreur` peut ê
 Exemple en PowerShell :
 
 ```powershell
-$r = .\wishai train mon-ia --json | ConvertFrom-Json
-if ($r.code -eq 0) { .\wishai chat mon-ia "Il était une fois" }
+$r = .\wishai.bat train mon-ia --json | ConvertFrom-Json
+if ($r.code -eq 0) { .\wishai.bat chat mon-ia "Il était une fois" }
 ```
 
 ---
@@ -305,14 +309,14 @@ $env:WISHAI_SANS_NOTIF = "1"
 | `HF_TOKEN` | Ton jeton HuggingFace, pour les sources qui le demandent |
 | `WISHAI_UNSAFE_LOAD=1` | Accepte un ancien fichier `.pt`. **Seulement s'il vient de toi** : un fichier piégé pourrait exécuter du code |
 
-Dans PowerShell, écris-les avant la commande : `$env:WISHAI_SANS_NOTIF=1; .\wishai train mon-ia`.
+Dans PowerShell, écris-les avant la commande : `$env:WISHAI_SANS_NOTIF=1; .\wishai.bat train mon-ia`.
 
 ---
 
 <a id="wish"></a>
 ## Les raccourcis `wish`
 
-Ils s'utilisent comme `wishai` : `.\wish` dans PowerShell, `wish` dans cmd, `./wish` dans Git Bash.
+Lance-les depuis le même dossier : `.\wish` dans PowerShell, `wish` dans cmd, `./wish.bat` dans Git Bash.
 
 | Commande | Ce qu'elle fait |
 |----------|-----------------|
@@ -332,7 +336,7 @@ Ils s'utilisent comme `wishai` : `.\wish` dans PowerShell, `wish` dans cmd, `./w
 
 > ⚠️ `wish token` propose aussi d'effacer les tokenizers rangés avec tes IA. Une IA ne peut plus être lue correctement sans le sien : réponds non si tu tiens à tes modèles.
 
-Pour affiner avec des options, préfère `wishai sft` : sous Windows, `wish` ne transmet que trois mots après le nom du raccourci.
+Pour affiner avec des options, préfère `.\wishai.bat sft` : sous Windows, `wish` ne transmet que trois mots après le nom du raccourci.
 
 ---
 
@@ -341,7 +345,7 @@ Pour affiner avec des options, préfère `wishai sft` : sous Windows, `wish` ne 
 
 **« wishai n'est pas reconnu »**
 
-Ouvre le terminal dans le dossier de WishAI. Dans PowerShell, écris `.\wishai`.
+Ouvre le terminal dans le dossier de WishAI. Dans PowerShell, écris `.\wishai.bat`.
 
 **« ModuleNotFoundError » ou une dépendance manque**
 
@@ -349,8 +353,8 @@ Lance `python src/require.py`, ou ouvre une première fois `Lancer WishAI.bat`.
 
 **« est inachevée » quand je lance `train`**
 
-Ce nom a un entraînement interrompu : reprends-le avec `wishai resume <nom>`, ou choisis un autre nom.
+Ce nom a un entraînement interrompu : reprends-le avec `.\wishai.bat resume <nom>`, ou choisis un autre nom.
 
 **Les réponses n'ont pas de sens**
 
-Regarde l'erreur avec `wishai list`. Au-dessus de 4, l'IA débute encore : donne-lui plus de textes ou plus de temps.
+Regarde l'erreur avec `.\wishai.bat list`. Au-dessus de 4, l'IA débute encore : donne-lui plus de textes ou plus de temps.
