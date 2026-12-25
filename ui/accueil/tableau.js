@@ -12,7 +12,7 @@
 })();
 
 // ── Effets : vaporisation et états animés du chat ─────────────────
-const VAPOR_MS = 1500;                      // vaporisation : 1,5 s partout
+const VAPOR_MS = 1800;                      // vaporisation : 1,8 s partout
 let rendered = false;                       // rien ne se vaporise au premier affichage
 const barreLed = BarreLed(document.getElementById('prog-barre'));
 const fxOn = () => rendered && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -207,10 +207,11 @@ document.getElementById('etats').addEventListener('click', async ev => {
 });
 document.getElementById('fin-chat').addEventListener('click', async ev => {
   const b = ev.currentTarget;
-  b.disabled = true; b.textContent = tr('Ouverture du chat…');
+  b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = tr('Ouverture du chat…');
+  const libre = () => { b.disabled = false; b.removeAttribute('aria-busy'); b.textContent = tr('Discuter avec lui'); };
+  addEventListener('pageshow', libre, { once: true });   // retour arrière
   try { location.href = (await Wish.api('/api/app/chat', { nom: finVue })).url; }
-  catch (e) { const a = document.getElementById('hero-alert'); a.textContent = e.message; a.hidden = false; }
-  b.disabled = false; b.textContent = tr('Discuter avec lui');
+  catch (e) { libre(); const a = document.getElementById('hero-alert'); a.textContent = e.message; a.hidden = false; }
 });
 
 let run = null;                               // dernier état reçu : { data, stopped, old, done, measured }

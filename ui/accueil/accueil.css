@@ -434,6 +434,7 @@ button.home-link[aria-expanded="true"] { color: #fff; background: rgba(255, 255,
 
 /* Boutons en icônes : Discuter lumineux, le reste mat avec une bulle au survol */
 .ai-acts { display: flex; gap: 8px; align-items: center; }
+.ai-act[aria-busy="true"] svg { display: none; }
 .ai-act { position: relative; width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0; border: 0; border-radius: 999px; font: 500 .85rem Geist, sans-serif; cursor: pointer;
   color: #b4b7c3; background: #141519; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
   transition: color 200ms cubic-bezier(.2, 0, 0, 1), background-color 200ms cubic-bezier(.2, 0, 0, 1), box-shadow 240ms cubic-bezier(.2, 0, 0, 1), transform 160ms cubic-bezier(.2, 0, 0, 1); }

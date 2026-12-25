@@ -104,3 +104,4 @@ data/recherche/
 
 # Installateur construit (installateur/construire.py)
 dist/
+system/serveur.log

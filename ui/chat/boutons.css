@@ -22,21 +22,21 @@
 
 /* ── Socle commun ─────────────────────────────────────────────── */
 .icon-btn, .icon-btn-tonal, .icon-btn-filled, .btn-text, .btn-text-inverse, .fab-ext, .btn-model,
-.menu-item, .menu [role="option"], .tab, .seg-btn, .md-copy, .att-rm {
+.menu-item, .menu [role="option"], .md-copy, .att-rm {
   position: relative; isolation: isolate; -webkit-tap-highlight-color: transparent; user-select: none;
   transition: color var(--b-med) var(--b-ease), background-color var(--b-med) var(--b-ease),
               box-shadow var(--b-med) var(--b-ease), opacity var(--b-med) var(--b-ease), transform 160ms var(--b-ease);
 }
 /* Couche d'état : la couleur du texte, très diluée */
 .icon-btn::before, .btn-text::before, .btn-text-inverse::before, .fab-ext::before, .btn-model::before,
-.menu-item::before, .menu [role="option"]::before, .tab::before, .seg-btn::before, .md-copy::before {
+.menu-item::before, .menu [role="option"]::before, .md-copy::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
   background: currentColor; opacity: 0; transition: opacity var(--b-fast) var(--b-ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .icon-btn:hover:not(:disabled)::before, .btn-text:hover::before, .btn-text-inverse:hover::before, .fab-ext:hover::before,
-  .btn-model:hover::before, .menu-item:hover::before, .menu [role="option"]:hover::before, .tab:hover::before,
-  .seg-btn:hover::before, .md-copy:hover::before { opacity: .07; }
+  .btn-model:hover::before, .menu-item:hover::before, .menu [role="option"]:hover::before,
+  .md-copy:hover::before { opacity: .07; }
 }
 .icon-btn:focus-visible::before, .btn-text:focus-visible::before, .fab-ext:focus-visible::before, .btn-model:focus-visible::before,
 .menu-item:focus-visible::before, .menu [role="option"]:focus-visible::before, .md-copy:focus-visible::before { opacity: .1; }
@@ -45,14 +45,14 @@
 
 /* Appui : compression courte, jamais sur un bouton désactivé */
 .icon-btn:active:not(:disabled), .icon-btn-tonal:active, .icon-btn-filled:active:not(:disabled), .btn-text:active,
-.btn-text-inverse:active, .fab-ext:active, .btn-model:active, .tab:active, .seg-btn:active, .md-copy:active, .att-rm:active {
+.btn-text-inverse:active, .fab-ext:active, .btn-model:active, .md-copy:active, .att-rm:active {
   transform: scale(.96); transition-duration: var(--b-med), var(--b-med), var(--b-med), var(--b-med), 90ms;
 }
 
 /* Focus clavier : anneau bleu fin, décalé */
 .icon-btn:focus-visible, .icon-btn-tonal:focus-visible, .icon-btn-filled:focus-visible, .btn-text:focus-visible,
-.btn-text-inverse:focus-visible, .fab-ext:focus-visible, .btn-model:focus-visible, .tab:focus-visible,
-.seg-btn:focus-visible, .md-copy:focus-visible, .att-rm:focus-visible { outline: 2px solid var(--g-blue); outline-offset: 2px; }
+.btn-text-inverse:focus-visible, .fab-ext:focus-visible, .btn-model:focus-visible,
+ .md-copy:focus-visible, .att-rm:focus-visible { outline: 2px solid var(--g-blue); outline-offset: 2px; }
 .menu-item:focus-visible, .menu [role="option"]:focus-visible { outline: 0; }
 
 /* Zone cliquable élargie à 40 px pour les petits boutons (le visuel ne change pas) */
@@ -187,26 +187,6 @@
 .menu [role="option"][aria-selected="true"] .opt-sub { color: #b4b7c3; }
 
 /* ── Onglets et choix segmentés : un indicateur qui glisse ────── */
-.tabs { position: relative; isolation: isolate; }
-.tabs::before {
-  content: ""; position: absolute; z-index: -1; left: 16px; top: 4px; height: 40px; width: calc((100% - 36px) / 2);
-  border-radius: 999px; background: #1a1b20; box-shadow: var(--b-rim); transition: transform 320ms var(--b-ease);
-}
-.tabs:has(#tab-fx[aria-selected="true"])::before { transform: translateX(calc(100% + 4px)); }
-.tab { flex: 1; height: 40px; border-radius: 999px; background: none; color: var(--b-mute); }
-.tab[aria-selected="true"] { color: #fff; }
-.tab[aria-selected="true"]::before { opacity: 0; }
-
-.seg { position: relative; isolation: isolate; }
-.seg::before {
-  content: ""; position: absolute; z-index: -1; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 16px) / 3);
-  border-radius: 999px; background: #0f1117; box-shadow: var(--b-glow); transition: transform 320ms var(--b-ease);
-}
-.seg:has([data-del="fade"][aria-pressed="true"])::before { transform: translateX(calc(100% + 4px)); }
-.seg:has([data-del="none"][aria-pressed="true"])::before { transform: translateX(calc(200% + 8px)); }
-.seg-btn { flex: 1; height: 36px; border-radius: 999px; background: none; color: var(--b-mute); }
-.seg-btn[aria-pressed="true"] { color: #fff; }
-.seg-btn[aria-pressed="true"]::before { opacity: 0; }
 
 /* ── Discussions de la barre latérale ─────────────────────────── */
 .list-item-wrap .list-item::before { display: none; }
@@ -232,10 +212,10 @@
 /* ── Mouvement réduit : pas d'échelle, pas de boucle ──────────── */
 @media (prefers-reduced-motion: reduce) {
   .icon-btn, .icon-btn-tonal, .icon-btn-filled, .btn-text, .btn-text-inverse, .fab-ext, .btn-model,
-  .tab, .seg-btn, .md-copy, .att-rm { transform: none !important; }
+  .md-copy, .att-rm { transform: none !important; }
   .icon-btn-tonal, .icon-btn-filled.stopping::after, .icon-btn-filled.ripple::after,
   .btn-model.loading #model-name, .btn-model.loading::after { animation: none !important; }
-  .tabs::before, .seg::before, .app .fab-ext .ico, .app .btn-model .icon { transition: none; }
+  .app .fab-ext .ico, .app .btn-model .icon { transition: none; }
 }
 
 /* Suppression : le reflet du survol est coupé avant la capture, sinon le texte part en bleu */
@@ -248,5 +228,4 @@
 .icon-btn.menu-btn { display: none; }
 @media (max-width: 839.98px) { .icon-btn.menu-btn { display: grid; } }
 .icon-btn-tonal.scroll-down { position: absolute; }
-.fx-cap .icon-btn.list-del { opacity: 1; }
 .menu [role="option"].opt-top[aria-selected="true"] { background: linear-gradient(100deg, rgba(31, 92, 255, .30), color-mix(in srgb, var(--g-blue-soft) 10%, transparent) 70%, transparent); }

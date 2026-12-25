@@ -20,9 +20,10 @@ const mqNarrow = window.matchMedia('(max-width: 839.98px)');
 const mqWide   = window.matchMedia('(min-width: 1200px)');
 
 // ── RÉGLAGES (persistés localement, appliqués tout de suite) ───
-const FX_DEFAULTS = { stream: true, v: 3, master: true, wordmark: true, spot: true, caret: true, think: true, appear: true, send: true, listin: true, newc: true, srfx: true, del: 'fade', intensity: 100, speed: 60 };
-const DEFAULTS = { temp: 0.8, len: 200, tech: true, light: false, fx: { ...FX_DEFAULTS } };
-let settings = { ...DEFAULTS, fx: { ...FX_DEFAULTS } };
+// Les effets ne se règlent pas : vaporisation partout, vitesse 50 %, intensité 100 %
+const FX = Object.freeze({ stream: true, master: true, wordmark: true, spot: true, caret: true, think: true, appear: true, send: true, listin: true, newc: true, srfx: true, intensity: 100, speed: 50 });
+const DEFAULTS = { temp: 0.8, len: 200, tech: true, light: false, fx: FX };
+let settings = { ...DEFAULTS };
 
 function fxOn(name) {
   return settings.fx.master && settings.fx[name] && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,12 +32,7 @@ function fxOn(name) {
 function loadSettings() {
   try {
     const raw = localStorage.getItem('wishai.chat.settings');
-    if (raw) { const s = JSON.parse(raw); settings = { ...DEFAULTS, ...s, fx: { ...FX_DEFAULTS, ...(s.fx || {}) } };
-      const pv = (s.fx && s.fx.v) || 0;
-      if (pv < 2) settings.fx.speed = FX_DEFAULTS.speed;   // vitesse par défaut : 60 %
-      if (pv < 3) settings.fx.del = FX_DEFAULTS.del;       // suppression : fondu simple dans la barre latérale
-      settings.fx.v = 3;
-    }
+    if (raw) settings = { ...DEFAULTS, ...JSON.parse(raw), fx: FX };   // d'anciens réglages d'effets sont ignorés
   } catch { /* stockage indisponible : valeurs par défaut */ }
 }
 function saveSettings() {
@@ -66,23 +62,19 @@ function applyFx() {
   root.setProperty('--fx-i', (f.intensity / 100).toString());
   root.setProperty('--fx-speed', (f.speed / 100).toString());
   window.__vapSpeed = f.speed / 100;
-  document.querySelectorAll('[data-fx]').forEach(el => { el.checked = Boolean(f[el.dataset.fx]); });
-  document.querySelectorAll('[data-del]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.del === f.del)));
-  $('fx-int').value = f.intensity; $('fx-int-v').textContent = f.intensity + (LANGUE === 'en' ? '%' : ' %'); paintSlider($('fx-int'));
-  $('fx-spd').value = f.speed;     $('fx-spd-v').textContent = f.speed + (LANGUE === 'en' ? '%' : ' %');     paintSlider($('fx-spd'));
 }
 
-// Effet de sortie d'un élément selon le réglage choisi
+// Effet de sortie d'un élément : toujours la vaporisation
 // onCleared : appelé dès que l'élément a disparu (la vapeur peut encore flotter)
 function exitEffect(el, onCleared) {
   const done = () => { if (onCleared) onCleared(); return Promise.resolve(); };
-  if (!settings.fx.master || settings.fx.del === 'none' || !window.Vaporize) return done();
-  return settings.fx.del === 'fade' ? window.Vaporize.fade(el, { onCleared }) : window.Vaporize.run(el, { onCleared });
+  if (!settings.fx.master || !window.Vaporize) return done();
+  return window.Vaporize.run(el, { onCleared });
 }
 
 // Action de l'utilisateur : l'élément part en vapeur sur place (ce n'est pas un état de l'IA).
 // La capture est synchrone : on peut retirer l'élément juste après l'appel.
-const ACTION_MS = 1500;              // vaporisation : 1,5 s partout
+const ACTION_MS = 90000 / FX.speed;  // vaporisation : 1,8 s partout (vitesse 50 %)
 function vaporOut(el, clip) {
   if (!settings.fx.master || !window.Vaporize) return Promise.resolve();
   return window.Vaporize.run(el, { ms: ACTION_MS, clip });
@@ -1150,7 +1142,6 @@ function setGreeting() { /* plus de message de bienvenue */ }
 
 // ── LIAISONS D'ÉVÉNEMENTS ──────────────────────────────────────
 function bindEvents() {
-  $('fx-demo-think').appendChild(window.WishState.create('think'));
   $('nav-toggle').addEventListener('click', toggleNav);
   $('menu-btn').addEventListener('click', toggleNav);
   $('new-btn').addEventListener('click', newConv);
@@ -1231,39 +1222,11 @@ function bindEvents() {
   });
   $('tech-sw').addEventListener('change', e => { settings.tech = e.target.checked; applySettingsToUI(); saveSettings(); });
   $('reset-settings').addEventListener('click', () => {
-    settings = { ...DEFAULTS, fx: settings.fx };
+    settings = { ...DEFAULTS };
     applySettingsToUI(); saveSettings();
     showSnackbar(tr('Valeurs par défaut rétablies'));
   });
 
-
-  // Onglets Réglages / Effets
-  const tabs = [$('tab-set'), $('tab-fx')];
-  const selectTab = t => {
-    tabs.forEach(b => { const on = b === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-    $('pane-set').hidden = t !== tabs[0]; $('pane-fx').hidden = t !== tabs[1];
-  };
-  tabs.forEach(b => {
-    b.addEventListener('click', () => selectTab(b));
-    b.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = tabs[(tabs.indexOf(b) + 1) % 2]; selectTab(n); n.focus(); }
-    });
-  });
-  document.querySelectorAll('[data-fx]').forEach(el => el.addEventListener('change', () => { settings.fx[el.dataset.fx] = el.checked; applyFx(); saveSettings(); }));
-  document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { settings.fx.del = b.dataset.del; applyFx(); saveSettings(); }));
-  $('fx-int').addEventListener('input', e => { settings.fx.intensity = +e.target.value; applyFx(); saveSettings(); });
-  $('fx-spd').addEventListener('input', e => { settings.fx.speed = +e.target.value; applyFx(); saveSettings(); });
-  $('fx-reset').addEventListener('click', () => { settings.fx = { ...FX_DEFAULTS }; applyFx(); saveSettings(); showSnackbar(tr('Effets rétablis')); });
-  $('fx-demo-send').addEventListener('click', () => rippleSend($('fx-demo-send')));
-  const demoCap = async (fn, btn) => {
-    const cap = $('fx-demo-cap'), bs = [$('fx-demo-in'), $('fx-demo-out')];
-    bs.forEach(b => { b.disabled = true; });
-    await fn(cap);
-    cap.style.visibility = ''; cap.style.opacity = ''; cap.style.transition = '';
-    bs.forEach(b => { b.disabled = false; });
-  };
-  $('fx-demo-in').addEventListener('click', () => demoCap(el => { el.style.visibility = 'hidden'; el.style.visibility = ''; return window.Vaporize ? window.Vaporize.appear(el) : Promise.resolve(); }));
-  $('fx-demo-out').addEventListener('click', () => demoCap(el => window.Vaporize ? window.Vaporize.run(el) : Promise.resolve()));
 
   $('snack-action').addEventListener('click', () => {
     const cb = _snackCb; hideSnackbar();
