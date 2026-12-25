@@ -53,3 +53,7 @@ Fine-tune in the language your AI has read. The files in [`exemples/`](../exempl
 - Plain text: it is split into blocks of the context size, without the question and answer tokens, and the loss counts on all the text.
 
 No DPO or RLHF: SFT only.
+
+## Export the fine-tuned AI
+
+See the [export guide](EXPORT.md), which also gives the format other tools must use.

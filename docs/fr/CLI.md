@@ -321,7 +321,7 @@ Ils s'utilisent comme `wishai` : `.\wish` dans PowerShell, `wish` dans cmd, `./w
 | `wish chat` | Ouvre le chat dans le navigateur |
 | `wish chat --terminal` | Discute dans le terminal (`t=0.8` : température, `n=300` : longueur) |
 | `wish sft` | Affinage guidé, question par question |
-| `wish export <nom> [format ...]` | Exporte en GGUF ou ONNX : `gguf-q4_0`, `gguf-q8_0`, `gguf-f16`, `gguf-f32`, `onnx-int4`, `onnx-int8`, `onnx-fp16`, `onnx-fp32` (par défaut : les deux en FP32) |
+| `wish export <nom> [format ...]` | Exporte en GGUF ou ONNX : `gguf-q4_0`, `gguf-q8_0`, `gguf-f16`, `gguf-f32`, `onnx-int4`, `onnx-int8`, `onnx-fp16`, `onnx-fp32` (par défaut : les deux en FP32). Deux formats au plus par commande sous Windows. [Guide de l'export](EXPORT.md) |
 | `wish serve` | Ouvre l'application dans le navigateur |
 | `wish serve library` | Ouvre la bibliothèque de textes |
 | `wish visual` | Ouvre la carte des mots |

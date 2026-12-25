@@ -13,7 +13,7 @@
 WishAI has **two** commands. When in doubt, use `wishai`.
 
 - **`wishai`**: one action per command, never asks a question. Made for speed, scripts and AI agents.
-- **`wish`**: shortcuts that open a page or a menu and guide you. [See below](#wish).
+- **`wish`**: shortcuts that open a page or a menu, guide you, or export an AI. [See below](#wish).
 
 Messages are in French, even when the app is in English.
 
@@ -323,7 +323,7 @@ Used like `wishai`: `.\wish` in PowerShell, `wish` in cmd, `./wish` in Git Bash.
 | `wish chat` | Opens the chat in the browser |
 | `wish chat --terminal` | Chat in the terminal (`t=0.8`: temperature, `n=300`: length) |
 | `wish sft` | Guided fine-tuning, question by question |
-| `wish export <name> [format ...]` | Exports to GGUF or ONNX: `gguf-q4_0`, `gguf-q8_0`, `gguf-f16`, `gguf-f32`, `onnx-int4`, `onnx-int8`, `onnx-fp16`, `onnx-fp32` (default: both FP32) |
+| `wish export <name> [format ...]` | Exports to GGUF or ONNX: `gguf-q4_0`, `gguf-q8_0`, `gguf-f16`, `gguf-f32`, `onnx-int4`, `onnx-int8`, `onnx-fp16`, `onnx-fp32` (default: both FP32). Two formats at most per command on Windows. [Export guide](EXPORT.md) |
 | `wish serve` | Opens the app in the browser |
 | `wish serve library` | Opens the text library |
 | `wish visual` | Opens the word map |

@@ -35,6 +35,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - When WishAI is not running, the pages say so and reconnect on their own, instead of showing "Failed to fetch".
 - **The server restarts by itself** if it crashes, instead of leaving "localhost refused to connect". Its errors are kept in `system/serveur.log`, and it stops with the app.
 - Closing the window during an export or a download lets it finish, with a notification at the end.
+- GPU readings use `nvidia-ml-py` instead of the deprecated `pynvml` package.
 
 ### 🏠 Home and look
 
@@ -58,7 +59,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Faster attention** (PyTorch SDPA): on a 10 M model (RTX 3050 Ti), about 13% more training steps per second and 14% less GPU memory.
 - Each model now keeps its own tokenizer.
 - **Any size**: in advanced mode the numbers are free; the check refuses what the PC cannot run.
-- **Export** from the app or with `wish export`: GGUF and ONNX, in Int4, Int8, FP16 or FP32. llama.cpp and Ollama split the prompt a little differently, so answers may be worse.
+- **Export** from the app or with `wish export`: GGUF and ONNX, in Int4, Int8, FP16 or FP32. llama.cpp and Ollama split the prompt a little differently, so answers may be worse. [Export guide](EXPORT.md).
 - **Cut-off training** (power cut, crash): when you come back, WishAI says so and offers to resume.
 
 ### 🎯 Fine-tuning (SFT)
@@ -90,6 +91,8 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Deleted text dissolves into a mist of particles; a regenerated answer fades out.
 - Removed: the "Effets" button, and the "light theme" setting, which did nothing.
 - `/api/status` now also returns the GPU temperature (`temp`).
+- **Chat effects are not a setting**: text dissolves everywhere, at 50% speed and 100% intensity.
+- **Chat loading is visible**: the **Chat** buttons show a spinner while it opens.
 
 ### ✨ Word map
 

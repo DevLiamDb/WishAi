@@ -59,7 +59,7 @@ WishAi/
 
 - **Language**: comments and variable names in **French** (project convention). Critical error messages can be in English.
 - **Encoding**: UTF-8 everywhere. Avoid emojis in f-strings and Python dicts (risk of truncation by some editors).
-- **Imports**: no external dependencies not listed in `require.py`. If you add one, update it.
+- **Imports**: no external dependencies not listed in `require.py`. If you add one, update it. Add it to `requirements.txt` and `installateur/versions.txt` too.
 - **Style**: no imposed linter, but stay consistent with existing code (4 spaces, no trailing whitespace).
 - **Checkpoints**: a training is saved at least every 5 minutes so that it can be resumed. The finished model is `modele.pt` + `modele.safetensors`.
 
@@ -69,7 +69,7 @@ WishAi/
 
 | File | Warning |
 |---|---|
-| `model.py` | Any architecture change **breaks compatibility** with existing models. Document clearly. |
+| `model.py` | Any architecture change **breaks compatibility** with existing models. Document clearly. Renaming a layer also breaks the GGUF name map in `exporter.py`. |
 | `tokenizer.py` | BPE must remain reproducible (same seed → same vocab). |
 | `nanogpt_bpe.py` / `core/*.py` | Unicode sections (em dash, emojis) can truncate the file with some tools. Use bash/heredoc to edit them. The training loop lives in `nanogpt_bpe.py`; hardware/config/data/checkpoint logic lives in `core/` — check both before assuming where something is. |
 | `monitor.py` | Port is now dynamic (`system/monitor_port.json`). Do not hardcode a port. |

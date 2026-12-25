@@ -54,7 +54,7 @@ go.py (orchestrator)
 | `/api/models` | GET | History of all models, for comparison |
 | `/api/downloads` | GET | Status of running downloads |
 | `/api/download` | POST | Starts a background download |
-| `/api/app/…` | GET, POST | App actions: create, fine-tune, pause, resume, rename, delete |
+| `/api/app/…` | GET, POST | App actions: create, fine-tune, pause, resume, rename, duplicate, delete, export, own texts, settings, word map |
 
 **`system/control.json`: communication between processes**
 
@@ -63,6 +63,8 @@ go.py (orchestrator)
 ```
 
 `nanogpt_bpe.py` reads this file at each step. `monitor.py` writes it when it is safe to resume. `go.py` reads it after each run to decide whether to restart.
+
+Export is separate: the app runs `src/exporter.py`, which writes [GGUF or ONNX files](EXPORT.md).
 
 ## 🗂️ Project structure
 

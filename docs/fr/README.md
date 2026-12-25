@@ -133,6 +133,8 @@ Le mode **Avancé** ouvre tous les réglages : couches, largeur, têtes, context
 
 Tu peux mettre en **pause**, fermer la fenêtre et revenir : l'entraînement continue derrière une icône près de l'horloge. Un entraînement interrompu peut être repris.
 
+Depuis l'accueil, tu peux aussi **renommer**, **dupliquer**, **supprimer** (vers la Corbeille) ou **exporter** chaque IA.
+
 </td>
 <td width="54%" valign="middle" align="center">
 <img src="../../assets/images/Francais/screenshot_create.png" alt="Création d'une IA : taille, textes, durée estimée, couleur et nom" width="100%" />
@@ -253,7 +255,7 @@ wishai status                                       # où en est l'entraînement
 .\wish export <nom_du_modele> gguf-q4_0 onnx-int8
 ```
 
-Dans l'application, ouvre une IA et clique sur **Exporter**. Formats : GGUF et ONNX, chacun en Int4, Int8, FP16 ou FP32. Les fichiers vont dans `model/<nom_du_modele>/export/`. llama.cpp et Ollama découpent ta question un peu autrement que WishAI : les réponses du GGUF peuvent donc être moins bonnes. Chaque entraînement enregistre aussi `modele.pt` et `modele.safetensors`.
+Ou dans l'application : ouvre une IA et clique sur **Exporter**. Formats : GGUF et ONNX, chacun en Int4, Int8, FP16 ou FP32. 👉 **[Guide de l'export](EXPORT.md)** : tailles, fichiers créés, limites.
 
 ---
 
@@ -390,6 +392,7 @@ WishAI ne revendique aucun droit sur tes modèles. Les données d'entraînement 
 - [Ligne de commande](CLI.md)
 - [Les réglages d'entraînement expliqués](PARAMETRES.md)
 - [Affinage (SFT)](SFT.md)
+- [Exporter en GGUF ou ONNX](EXPORT.md)
 - [Les 109 sources sélectionnées](DATASETS.md)
 - [Notes de version](CHANGELOG.md)
 - [Contribuer](CONTRIBUTING.md)

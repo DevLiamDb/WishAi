@@ -133,6 +133,10 @@ The **Advanced** mode opens every setting: layers, width, heads, context, batch,
 
 You can **pause**, close the window and come back: training continues behind an icon near the clock. An interrupted training can be resumed.
 
+From the home screen you can also **rename**, **duplicate**, **delete** (to the Recycle Bin) or **export** each AI.
+
+From the home screen you can also **rename**, **duplicate**, **delete** (to the Recycle Bin) or **export** each AI.
+
 </td>
 <td width="54%" valign="middle" align="center">
 <img src="assets/images/English/screenshot_create.png" alt="Creating a new AI: size, texts, estimated time, colour and name" width="100%" />
@@ -253,7 +257,7 @@ wishai status                                       # where is the training?
 .\wish export <model_name> gguf-q4_0 onnx-int8
 ```
 
-In the app, open an AI and click **Export**. Formats: GGUF and ONNX, each in Int4, Int8, FP16 or FP32. Files go to `model/<model_name>/export/`. llama.cpp and Ollama split your prompt a little differently than WishAI does, so answers from the GGUF file may be worse. Every training also saves `modele.pt` and `modele.safetensors`.
+Or in the app: open an AI and click **Export**. Formats: GGUF and ONNX, each in Int4, Int8, FP16 or FP32. 👉 **[Export guide](docs/EXPORT.md)**: sizes, files created, limits.
 
 ---
 
@@ -362,6 +366,7 @@ WishAI claims no rights over your models. The datasets you train on keep their o
 - [Command line](docs/CLI.md)
 - [Training settings explained](docs/PARAMETRES.md)
 - [Fine-tuning (SFT)](docs/SFT.md)
+- [Export to GGUF or ONNX](docs/EXPORT.md)
 - [The 109 selected datasets](docs/DATASETS.md)
 - [Changelog](docs/CHANGELOG.md)
 - [Contributing](docs/CONTRIBUTING.md)
