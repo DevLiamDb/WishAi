@@ -563,6 +563,7 @@
 "Téléchargé. Tu le retrouves dans « Mes textes ».": "Downloaded. You'll find it in “My texts”.",
 "Échec : {0}": "Failed: {0}",
 "téléchargement perdu": "download lost",
+"Téléchargement incomplet après {0} Mo : rien n’a été enregistré. Réessaie.": "Incomplete download after {0} MB: nothing was saved. Try again.",
 "Source téléchargée": "Source downloaded",
 "Textes combinés": "Combined texts",
 "Ton fichier": "Your file",
