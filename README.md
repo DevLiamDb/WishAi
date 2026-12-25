@@ -30,7 +30,7 @@
   <a href="#map">Word map</a> •
   <a href="#library">Library</a> •
   <a href="#cli">Command line</a> •
-  <a href="#architecture">Architecture</a> •
+  <a href="docs/ARCHITECTURE.md">Architecture</a> •
   <a href="#faq">FAQ</a>
 </p>
 
@@ -59,6 +59,8 @@
 </table>
 </div>
 
+> **Two commands, two uses:** `wishai` does one action and never asks questions; `wish` opens menus and pages and guides you. The app needs neither.
+
 <a id="start"></a>
 ## 🚀 Start in 3 steps (Windows)
 
@@ -66,7 +68,13 @@
 2. Open it and choose **English** or **French**. It installs everything, Python included, without administrator rights.
 3. Open **WishAI** from the Start menu.
 
-The installer downloads its components: allow about 2.5 GB with an NVIDIA card. It is not signed yet, so Windows may show "Windows protected your PC": **More info**, then **Run anyway**.
+The installer downloads its components: plan for about 2.5 GB with an NVIDIA card. It is not signed yet, so Windows may show "Windows protected your PC". Before going on, check the file: its SHA-256 fingerprint must match the one in `WishAI-Setup-<version>.exe.sha256`, published with the release.
+
+```powershell
+Get-FileHash .\WishAI-Setup-*.exe -Algorithm SHA256
+```
+
+If it matches: **More info**, then **Run anyway**. If not, delete the file.
 
 Then press **New AI** to create your first model. The interface is in English or French: the installer asks you, and **FR / EN** at the top of the home screen changes it.
 
@@ -249,14 +257,8 @@ In the app, open an AI and click **Export**. Formats: GGUF and ONNX, each in Int
 
 ---
 
-<a id="architecture"></a>
-## 🔬 Architecture
-
-<div align="center">
-<img src="assets/images/English/architecture.png" alt="How WishAI works: texts, tokenizer, training, fine-tuning, your AI" width="100%" />
-</div>
-
-<br>
+<a id="sizes"></a>
+## 📏 Sizes and loss
 
 ### Sizes
 
@@ -268,7 +270,7 @@ In the app, open an AI and click **Export**. Formats: GGUF and ONNX, each in Int
 | **MEDIUM** | Large | ~43M | 6–8 GB |
 | **LARGE** | `.\wish go` only | ~119M | 12 GB or more |
 
-Counted with a vocabulary of 4,000 tokens. `.\wish go` offers NANO, SMALL, MEDIUM, LARGE and a custom size.
+Counted with a 4,000-token vocabulary. **MINI** is the default in the app and in `wishai`. `wish go` does not list it because it is reserved for `wish quick`, which trains it without any question; `wish go` offers NANO, SMALL, MEDIUM, LARGE and a custom size.
 
 ### Reading the validation loss
 
@@ -296,29 +298,6 @@ python -m unittest discover -s tests
 ---
 
 <details>
-<summary><b>📊 Comparison with alternatives</b></summary>
-<br>
-
-Checked in December 2026, from each project's own documentation and code. These tools do not all have the same goal: WishAI is the simplest, not the most powerful.
-
-| Feature | 🧠 WishAI | [nanoGPT](https://github.com/karpathy/nanoGPT) | [nanochat](https://github.com/karpathy/nanochat) | [LitGPT](https://github.com/Lightning-AI/litgpt) | [GPT-NeoX](https://github.com/EleutherAI/gpt-neox) | [Axolotl](https://github.com/axolotl-ai-cloud/axolotl) | [DeepSpeed](https://github.com/deepspeedai/DeepSpeed) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Goal** | Learn on your PC | Learn from the code | Small ChatGPT, end to end | Recipes for 20+ LLMs | Billions of parameters | Fine-tune existing LLMs | Library for large-scale training |
-| **State** | Active | ⚠️ Deprecated, replaced by nanochat | Active | Active | Active | Active | Active |
-| **Level** | Beginner | Developer | Developer | ML engineer | Research lab | ML practitioner | ML engineer |
-| **Training dashboard** | ✅ Built in | ⚠️ W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B | ⚠️ TensorBoard, W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B |
-| **Chat page** | ✅ | ❌ | ✅ | ❌ Terminal, API | ❌ Terminal | ⚠️ Option (Gradio) | ❌ |
-| **Text library** | ✅ 6,000+ with licences | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **If memory runs short** | ✅ Slows, pauses, resumes | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ Offload to set up |
-| **Early stopping** | ✅ Automatic | ❌ | ❌ | ❌ | ❌ | ⚠️ Option | ❌ |
-| **Fine-tuning** | ✅ SFT | ⚠️ Basic | ✅ SFT, RL | ✅ SFT, LoRA | ✅ SFT, DPO | ✅ LoRA, DPO, RL | ⚠️ With your own code |
-| **Export** | ✅ ONNX, GGUF | ❌ | ❌ | ⚠️ Hugging Face | ⚠️ Hugging Face | ✅ GGUF | ❌ |
-| **Several GPUs** | ❌ | ✅ | ✅ One machine | ✅ | ✅ | ✅ | ✅ |
-| **4 or 8-bit** | ❌ | ❌ | ⚠️ FP8 | ✅ | ⚠️ FP8 | ✅ | ✅ |
-
-</details>
-
-<details>
 <summary><b>🛡️ Automatic protections — 4 levels, 3 phases</b></summary>
 <br>
 
@@ -336,38 +315,6 @@ The protection level is selected **automatically from your total RAM** (≥ 30 G
 | **1 — Alert** | RAM ≥ alert | Console warning + automatic slowdown between steps |
 | **2 — Pause** | RAM ≥ pause | Pauses in memory until `monitor.py` signals safe RAM |
 | **3 — Critical** | RAM, VRAM > 85%, or GPU temp critical | Saves checkpoint, exits cleanly (code 3), waits for `monitor.py` `reprendre`, and auto-restarts with `--resume` (up to 8 restarts) |
-
-</details>
-
-<details>
-<summary><b>🗂️ Project structure</b></summary>
-<br>
-
-```
-WishAi/
-├── Lancer WishAI.bat   ← START HERE (Windows: double-click)
-├── ui/                 ← what you see: the application pages
-│   ├── index.html      ← home and training
-│   ├── affiner/        ← fine-tuning (SFT)
-│   ├── chat/           ← talk to your AI
-│   ├── mots/           ← word map
-│   ├── donnees/        ← text library
-│   ├── accueil/        ← list of your AIs
-│   └── commun/         ← colours, icons, fonts, animations
-├── src/                ← the Python engine (training, fine-tuning, servers)
-├── app/                ← desktop window (Tauri)
-├── installateur/       ← builds WishAI-Setup
-├── outils/             ← maintainer scripts, not in WishAI-Setup
-├── exemples/           ← question/answer examples for fine-tuning
-├── data/               ← your training texts (.txt)
-├── model/              ← your AIs
-├── wishai, wishai.bat  ← main command line (docs/CLI.md)
-├── wish, wish.bat      ← interactive shortcuts
-├── scripts/            ← terminal commands
-├── tests/              ← automated checks
-├── docs/               ← documentation (French: docs/fr/)
-└── system/             ← runtime files, do not edit
-```
 
 </details>
 
@@ -418,6 +365,8 @@ WishAI claims no rights over your models. The datasets you train on keep their o
 - [The 109 selected datasets](docs/DATASETS.md)
 - [Changelog](docs/CHANGELOG.md)
 - [Contributing](docs/CONTRIBUTING.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Comparison with alternatives](docs/COMPARISON.md)
 
 ## 📄 License
 

@@ -33,7 +33,7 @@ TORCH_URL        = "https://download.pytorch.org/whl/"
 
 PAQUETS_GPU = {
     "GPUtil" : "gputil",
-    "pynvml" : "pynvml",
+    "pynvml" : "nvidia-ml-py",   # le module importé s'appelle toujours pynvml
 }
 
 

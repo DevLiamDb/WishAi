@@ -30,7 +30,7 @@
   <a href="#carte">Carte des mots</a> •
   <a href="#bibliotheque">Bibliothèque</a> •
   <a href="#cli">Ligne de commande</a> •
-  <a href="#architecture">Architecture</a> •
+  <a href="ARCHITECTURE.md">Architecture</a> •
   <a href="#faq">FAQ</a>
 </p>
 
@@ -59,6 +59,8 @@
 </table>
 </div>
 
+> **Deux commandes, deux usages :** `wishai` fait une action sans jamais poser de question ; `wish` ouvre des menus et des pages et te guide. L'application n'a besoin d'aucune des deux.
+
 <a id="demarrer"></a>
 ## 🚀 Démarrer en 3 étapes (Windows)
 
@@ -66,7 +68,13 @@
 2. Ouvre-le et choisis **français** ou **anglais**. Il installe tout, Python compris, sans droits administrateur.
 3. Ouvre **WishAI** depuis le menu Démarrer.
 
-L'installateur télécharge ses composants : prévois environ 2,5 Go avec une carte NVIDIA. Il n'est pas encore signé, donc Windows peut afficher « Windows a protégé votre ordinateur » : **Informations complémentaires**, puis **Exécuter quand même**.
+L'installateur télécharge ses composants : prévois environ 2,5 Go avec une carte NVIDIA. Il n'est pas encore signé, donc Windows peut afficher « Windows a protégé votre ordinateur ». Avant de continuer, vérifie le fichier : son empreinte SHA-256 doit être celle de `WishAI-Setup-<version>.exe.sha256`, publié avec la version.
+
+```powershell
+Get-FileHash .\WishAI-Setup-*.exe -Algorithm SHA256
+```
+
+Si elle correspond : **Informations complémentaires**, puis **Exécuter quand même**. Sinon, supprime le fichier.
 
 Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface est en français ou en anglais : l'installateur te le demande, et **FR / EN** en haut de l'accueil la change.
 
@@ -249,14 +257,8 @@ Dans l'application, ouvre une IA et clique sur **Exporter**. Formats : GGUF et O
 
 ---
 
-<a id="architecture"></a>
-## 🔬 Architecture
-
-<div align="center">
-<img src="../../assets/images/Francais/architecture.png" alt="Les étapes de WishAI, des textes à l'export" width="100%" />
-</div>
-
-<br>
+<a id="sizes"></a>
+## 📏 Tailles et erreur
 
 ### Les tailles
 
@@ -268,7 +270,7 @@ Dans l'application, ouvre une IA et clique sur **Exporter**. Formats : GGUF et O
 | **MEDIUM** | Grande | ~43 M | 6 à 8 Go |
 | **LARGE** | `.\wish go` seulement | ~119 M | 12 Go ou plus |
 
-Compté avec un vocabulaire de 4 000 tokens. `.\wish go` propose NANO, SMALL, MEDIUM, LARGE et une taille sur mesure.
+Compté avec un vocabulaire de 4 000 tokens. **MINI** est la taille par défaut de l'application et de `wishai`. `wish go` ne la liste pas parce qu'elle est réservée à `wish quick`, qui l'entraîne sans aucune question ; `wish go` propose NANO, SMALL, MEDIUM, LARGE et une taille sur mesure.
 
 ### Lire l'erreur (val loss)
 
@@ -296,31 +298,6 @@ python -m unittest discover -s tests
 **184 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
 
 ---
-
-<details>
-<summary><b>📊 Comparaison avec les alternatives</b></summary>
-<br>
-
-Vérifié en décembre 2026, dans la documentation et le code de chaque projet. Ces outils n'ont pas tous le même but : WishAI est le plus simple, pas le plus puissant.
-
-| Fonctionnalité | 🧠 WishAI | [nanoGPT](https://github.com/karpathy/nanoGPT) | [nanochat](https://github.com/karpathy/nanochat) | [LitGPT](https://github.com/Lightning-AI/litgpt) | [GPT-NeoX](https://github.com/EleutherAI/gpt-neox) | [Axolotl](https://github.com/axolotl-ai-cloud/axolotl) | [DeepSpeed](https://github.com/deepspeedai/DeepSpeed) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **But** | Apprendre sur ton PC | Apprendre par le code | Un petit ChatGPT, de A à Z | Recettes pour plus de 20 LLM | Milliards de paramètres | Affiner des LLM existants | Bibliothèque pour l'entraînement à grande échelle |
-| **État** | Actif | ⚠️ Obsolète, remplacé par nanochat | Actif | Actif | Actif | Actif | Actif |
-| **Niveau** | Débutant | Développeur | Développeur | Ingénieur ML | Labo de recherche | Praticien ML | Ingénieur ML |
-| **Tableau de bord d'entraînement** | ✅ Intégré | ⚠️ W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B | ⚠️ TensorBoard, W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B |
-| **Page de chat** | ✅ | ❌ | ✅ | ❌ Terminal, API | ❌ Terminal | ⚠️ En option (Gradio) | ❌ |
-| **Bibliothèque de textes** | ✅ Plus de 6 000, avec licences | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Si la mémoire manque** | ✅ Ralentit, met en pause, reprend | ⚠️ À la main | ⚠️ À la main | ⚠️ À la main | ⚠️ À la main | ⚠️ À la main | ⚠️ Offload à configurer |
-| **Arrêt automatique (early stopping)** | ✅ Automatique | ❌ | ❌ | ❌ | ❌ | ⚠️ En option | ❌ |
-| **Affinage** | ✅ SFT | ⚠️ Basique | ✅ SFT, RL | ✅ SFT, LoRA | ✅ SFT, DPO | ✅ LoRA, DPO, RL | ⚠️ Avec ton propre code |
-| **Export** | ✅ ONNX, GGUF | ❌ | ❌ | ⚠️ Hugging Face | ⚠️ Hugging Face | ✅ GGUF | ❌ |
-| **Plusieurs GPU** | ❌ | ✅ | ✅ Une machine | ✅ | ✅ | ✅ | ✅ |
-| **4 ou 8 bits** | ❌ | ❌ | ⚠️ FP8 | ✅ | ⚠️ FP8 | ✅ | ✅ |
-
-WishAI s'inspire beaucoup du moteur de **nanoGPT**.
-
-</details>
 
 <details>
 <summary><b>🛡️ Protections automatiques — la feature que personne n'a</b></summary>
@@ -354,100 +331,6 @@ Ton PC ne peut pas mourir pendant l'entraînement. Le niveau de protection est c
 | PC qui s'éteint | Checkpoint au moins toutes les 5 minutes, à reprendre ensuite |
 
 Pour changer de niveau : définis `WISHAI_PROTECTION` ou édite `system/protection.json` (supprime le fichier pour revenir à l'automatique).
-
-</details>
-
-<details>
-<summary><b>🔬 Architecture Transformer</b></summary>
-<br>
-
-```
-[Tokens d'entrée]
-       ↓
- Token Embedding  (+ RoPE appliqué dans l'attention)
-       ↓
-┌──────────────────────────────────────┐
-│  × N couches (4 à 16 selon preset)   │
-│                                      │
-│  RMSNorm → Multi-Head Attention      │  ← RoPE fait tourner Q et K par position
-│          + connexion résiduelle      │
-│                                      │
-│  RMSNorm → SwiGLU Feed-Forward (8/3×)│  ← SiLU(gate) × up → down
-│          + connexion résiduelle      │
-└──────────────────────────────────────┘
-       ↓
-  RMSNorm → Linear → Softmax → Token prédit
-```
-
-Architecture style LLaMA/Mistral (RoPE + RMSNorm + SwiGLU). Tout est commenté ligne par ligne dans le code.
-
-</details>
-
-<details>
-<summary><b>🗂️ Structure des fichiers</b></summary>
-<br>
-
-```
-WishAi/
-├── Lancer WishAI.bat   ← COMMENCE ICI (Windows : double-clic)
-├── ui/                 ← ce que tu vois : les pages de l'application
-│   ├── index.html      ← accueil et entraînement
-│   ├── affiner/        ← affinage (SFT)
-│   ├── chat/           ← discuter avec ton IA
-│   ├── mots/           ← carte des mots
-│   ├── donnees/        ← bibliothèque de textes
-│   ├── accueil/        ← liste de tes IA
-│   └── commun/         ← couleurs, icônes, polices, animations
-├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
-├── app/                ← la fenêtre de bureau (Tauri)
-├── installateur/       ← construit WishAI-Setup
-├── outils/             ← scripts internes, absents de WishAI-Setup
-├── exemples/           ← exemples de questions/réponses pour l'affinage
-├── data/               ← tes textes d'entraînement (.txt)
-├── model/              ← tes IA
-├── wishai, wishai.bat  ← ligne de commande principale (docs/fr/CLI.md)
-├── wish, wish.bat      ← raccourcis interactifs
-├── scripts/            ← commandes du terminal
-├── tests/              ← vérifications automatiques
-├── docs/               ← documentation (version française : docs/fr/)
-└── system/             ← fichiers créés pendant l'exécution, ne pas modifier
-```
-
-</details>
-
-<details>
-<summary><b>⚙️ Architecture interne — comment les composants communiquent</b></summary>
-<br>
-
-Quand tu lances `python go.py`, trois processus démarrent :
-
-```
-go.py (chef d'orchestre)
-  ├── monitor.py        → port auto  (métriques système en temps réel)
-  ├── dashboard.py      → port auto  (sert les pages de ui/ + API REST)
-  └── nanogpt_bpe.py   → terminal   (l'entraînement lui-même)
-```
-
-**`dashboard.py` — serveur HTTP complet**
-
-| Route | Méthode | Description |
-|-------|---------|-------------|
-| `/ui/index.html` | GET | Accueil et tableau de bord |
-| `/ui/donnees/library.html` | GET | Bibliothèque de textes |
-| `/api/ping` | GET | Vérifie que le serveur est en ligne |
-| `/api/events` | GET | Flux SSE — logs d'entraînement + session + métriques système |
-| `/api/models` | GET | Historiques de tous les modèles pour la comparaison |
-| `/api/downloads` | GET | Statut de tous les téléchargements en cours |
-| `/api/download` | POST | Lance un téléchargement en arrière-plan |
-| `/api/app/…` | GET, POST | Actions de l'application : créer, affiner, pause, reprise, renommer, supprimer |
-
-**`system/control.json` — communication inter-processus**
-
-```json
-{"commande": "pause", "raison": "RAM 82%", "timestamp": 1718700000.0}
-```
-
-`nanogpt_bpe.py` lit ce fichier à chaque itération. `monitor.py` l'écrit quand les conditions de reprise sont réunies. `go.py` le lit après chaque run pour décider de relancer ou non.
 
 </details>
 
@@ -510,6 +393,8 @@ WishAI ne revendique aucun droit sur tes modèles. Les données d'entraînement 
 - [Les 109 sources sélectionnées](DATASETS.md)
 - [Notes de version](CHANGELOG.md)
 - [Contribuer](CONTRIBUTING.md)
+- [Architecture](ARCHITECTURE.md)
+- [Comparaison avec les alternatives](COMPARISON.md)
 
 ## 📄 Licence
 
