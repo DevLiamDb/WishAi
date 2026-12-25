@@ -297,7 +297,7 @@ Counted with a 4,000-token vocabulary. **MINI** is the default in the app and in
 python -m unittest discover -s tests
 ```
 
-**184 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
+**188 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 ---
 

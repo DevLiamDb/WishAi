@@ -297,15 +297,15 @@ Compté avec un vocabulaire de 4 000 tokens. **MINI** est la taille par défaut 
 python -m unittest discover -s tests
 ```
 
-**184 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
+**188 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
 
 ---
 
 <details>
-<summary><b>🛡️ Protections automatiques — la feature que personne n'a</b></summary>
+<summary><b>🛡️ Protections automatiques — 4 niveaux, 3 phases</b></summary>
 <br>
 
-Ton PC ne peut pas mourir pendant l'entraînement. Le niveau de protection est choisi **automatiquement selon ta RAM totale** (≥ 30 Go → Minim, ≥ 15 Go → Standard, ≥ 7,5 Go → Protection, sinon Max). Pour le forcer : variable d'environnement `WISHAI_PROTECTION` (`minim`, `standard`, `protection`, `max`) ou fichier `system/protection.json` contenant `{"niveau": "protection"}`. Dans l'application, il se choisit dans **Réglages**, où tu peux aussi enregistrer ton jeton HuggingFace.
+Ces protections réduisent les risques pour ton PC, sans les supprimer. Le niveau de protection est choisi **automatiquement selon ta RAM totale** (≥ 30 Go → Minim, ≥ 15 Go → Standard, ≥ 7,5 Go → Protection, sinon Max). Pour le forcer : variable d'environnement `WISHAI_PROTECTION` (`minim`, `standard`, `protection`, `max`) ou fichier `system/protection.json` contenant `{"niveau": "protection"}`. Dans l'application, il se choisit dans **Réglages**, où tu peux aussi enregistrer ton jeton HuggingFace.
 
 **4 niveaux disponibles**
 

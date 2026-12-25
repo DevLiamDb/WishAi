@@ -6,7 +6,7 @@
 
 # 📚 Bibliothèque de textes — WishAI
 
-Le catalogue de WishAI compte **6 300 sources**. Cette page liste les **109 sélectionnées** ; **80** d'entre elles se téléchargent (✅). Les autres n'ont pas de licence vérifiée : WishAI ne les télécharge pas.
+Le catalogue de WishAI compte **6 300 sources**. Cette page liste les **109 sélectionnées** ; **80** d'entre elles se téléchargent (✅). Les autres n'ont pas de licence connue : WishAI ne les télécharge pas.
 
 Parcours-les dans la bibliothèque de textes de l'application, ou avec `.\wishai.bat data --tout --limite 0` et `.\wishai.bat download <id>`. La bibliothèque cherche aussi sur HuggingFace et GitHub.
 
