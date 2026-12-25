@@ -535,18 +535,29 @@ def nettoyer_texte(texte):
 class Incomplet(Exception):
     """Le téléchargement s'est arrêté avant la fin."""
 
+def _ajouter_a_la_fin(ajout, chemin):
+    """Ajoute le texte sans copier l'ancien fichier, qui retrouve sa taille si l'écriture échoue."""
+    taille = os.path.getsize(chemin)
+    try:
+        with open(ajout, "rb") as source, open(chemin, "ab") as f:
+            shutil.copyfileobj(source, f, 1024 * 1024)
+    except BaseException:
+        os.truncate(chemin, taille)
+        raise
+
 @contextmanager
 def _fichier_sur(chemin, mode):
     """Écrit à côté et ne remplace le fichier qu'à la fin : rien n'est gardé d'un téléchargement interrompu."""
     partiel = chemin + ".part"
     if os.path.exists(partiel):
         os.remove(partiel)
-    if mode == "a" and os.path.exists(chemin):
-        shutil.copy2(chemin, partiel)
     try:
-        with open(partiel, mode, encoding="utf-8") as f:
+        with open(partiel, "w", encoding="utf-8") as f:
             yield f
-        os.replace(partiel, chemin)
+        if mode == "a" and os.path.exists(chemin):
+            _ajouter_a_la_fin(partiel, chemin)
+        else:
+            os.replace(partiel, chemin)
     finally:
         if os.path.exists(partiel):
             os.remove(partiel)

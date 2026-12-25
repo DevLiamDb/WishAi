@@ -59,6 +59,34 @@ class TestIncomplet(unittest.TestCase):
                 self.assertEqual(f.read(), "ancien")
             self.assertEqual(os.listdir(d), ["t.txt"])
 
+    def test_ajouter_sans_copier_l_ancien(self):
+        with tempfile.TemporaryDirectory() as d:
+            sortie = os.path.join(d, "t.txt")
+            with open(sortie, "w", encoding="utf-8") as f:
+                f.write("ancien\n")
+            with telecharger._fichier_sur(sortie, "a") as f:
+                f.write("été\n")
+                f.flush()
+                self.assertLess(os.path.getsize(sortie + ".part"), os.path.getsize(sortie))
+            with open(sortie, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "ancien\nété\n")
+            self.assertEqual(os.listdir(d), ["t.txt"])
+
+    def test_ajouter_disque_plein(self):
+        def plein(source, cible, taille):
+            cible.write(source.read(3))
+            raise OSError(28, "No space left on device")
+        with tempfile.TemporaryDirectory() as d:
+            sortie = os.path.join(d, "t.txt")
+            with open(sortie, "w", encoding="utf-8") as f:
+                f.write("ancien")
+            with mock.patch.object(telecharger.shutil, "copyfileobj", plein), self.assertRaises(OSError):
+                with telecharger._fichier_sur(sortie, "a") as f:
+                    f.write("nouveau")
+            with open(sortie, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "ancien")
+            self.assertEqual(os.listdir(d), ["t.txt"])
+
     def test_erreur_passagere_reprise(self):
         def casse():
             yield TEXTES[0]
