@@ -34,6 +34,11 @@ jobs:
         shell: bash
         run: python installateur/construire.py --verifier "$GITHUB_REF_NAME"
 
+      - name: Vérifier les licences du code tiers
+        env:
+          PYTHONUTF8: "1"
+        run: python outils/licences_tierces.py --verifier
+
       - name: Compiler l'application
         working-directory: app
         run: cargo build --release --locked

@@ -28,6 +28,35 @@ class TestInstallateur(unittest.TestCase):
         for nom in noms:
             self.assertNotRegex(nom, r"^(model|data|system|TEMP|tests|outils|docs|assets|app)/|token\.txt|my_dataset|\.pt$|\.git")
 
+    def test_licences_du_code_tiers(self):
+        """Le fichier part avec l'installateur et suit app/Cargo.lock et la version de uv."""
+        nom = "THIRD-PARTY-LICENSES.txt"
+        self.assertIn(nom, construire.fichiers())
+        self.assertIn(nom, construire.lire("NOTICE"))
+        fiches, *textes = re.split(r"(?m)^=+\n\[(\d+)\]\n=+\n", construire.lire(nom))
+        textes = dict(zip(textes[::2], textes[1::2]))
+        listes = {}
+        for bloc in fiches.split("\n\n"):
+            if "\n  License: " in bloc:
+                titre = bloc.split("\n")[0]
+                listes[titre] = bloc
+                self.assertRegex(bloc, r"\n  Source: https://", titre)
+                refs = re.findall(r"\[(\d+)\]", bloc)
+                self.assertTrue(refs, titre)
+                for n in refs:
+                    self.assertGreater(len(textes[n].strip()), 100, f"{titre}, texte {n}")
+
+        uv = re.search(r"UV_VERSION: (\S+)", construire.lire(".github", "workflows", "release.yml"))[1]
+        autres = {f"uv {uv}", "Microsoft Edge WebView2 Loader", "Rust standard library"}
+        self.assertLessEqual(autres, set(listes), "relance python outils/licences_tierces.py")
+        rust = set(listes) - autres
+        verrou = {f"{n} {v}" for n, v in re.findall(r'(?m)^name = "(.+)"\nversion = "(.+)"',
+                                                    construire.lire("app", "Cargo.lock"))}
+        self.assertEqual(rust - verrou, set(), "relance python outils/licences_tierces.py")
+        self.assertGreater(len(rust), 150)
+        for n in ("alloc-stdlib", "selectors", "webview2-com", "webview2-com-macros", "webview2-com-sys"):
+            self.assertTrue(any(t.startswith(n + " ") and "\n  Authors: " in b for t, b in listes.items()), n)
+
     def test_notes_avec_les_deux_langues(self):
         notes = construire.notes()
         self.assertIn("## ⭐ Highlights", notes)
