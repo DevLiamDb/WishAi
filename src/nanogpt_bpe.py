@@ -87,6 +87,7 @@ from model import WishAI_BPE, ConfigModele
 
 from core import protection_runtime as _prot
 from core import config_wizard as _wizard
+import perso
 from core import data_pipeline as _data
 from core import checkpoints as _ckpt
 from core import verdict as _verdict
@@ -190,6 +191,9 @@ data = _data.charger_ou_encoder(tok, DATA_SOURCE, CACHE_FILE, _ROOT, _TEMP_DIR)
 # Découpage par morceaux entrelacés : ajouter des données plus tard (rechargement
 # à chaud) ne fait jamais passer un morceau de validation dans l'entraînement.
 train_data, val_data = _data.decouper_train_val(data, block_size)
+if len(val_data) <= block_size:
+    print("❌ Pas assez de texte pour cette mémoire de lecture : ajoute du texte ou réduis-la.")
+    sys.exit(1)
 
 print(f"\n  Train : {len(train_data):,} tokens (90%)")
 print(f"  Val   : {len(val_data):,}   tokens (10%) — jamais vus pendant l'entraînement")
@@ -565,6 +569,8 @@ LOG_INTERVAL = 50      # fréquence de mise à jour du log pour le dashboard
 _dernier_log = time.time()
 _iter_log    = new_start_iter   # étape de la dernière mesure de vitesse
 
+log_data["pid"] = os.getpid()      # pour savoir plus tard si cet entraînement vit encore
+log_data["last_update"] = time.time()      # à la reprise, l'ancienne date ferait croire à une coupure
 with open(LOG_FILE, "w", encoding="utf-8") as f:
     json.dump(log_data, f, ensure_ascii=False)
 
@@ -845,5 +851,6 @@ for _fini in (_RESUME_FILE, _REPRISE_IA, os.path.join(MODEL_DIR, "bpe_cache.pt")
         os.remove(_fini)
     except OSError:
         pass
+perso.nettoyer(nom_modele)
 if _divergence:
     sys.exit(2)

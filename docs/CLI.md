@@ -7,7 +7,7 @@
 # 🧰 The WishAI command line
 
 <div align="center">
-<img src="../assets/cli.png" alt="Examples of wishai commands and their output" width="92%" />
+<img src="../assets/images/English/cli.png" alt="Windows Terminal running wishai commands" width="92%" />
 </div>
 
 WishAI has **two** commands. When in doubt, use `wishai`.
@@ -30,7 +30,7 @@ Install WishAI first ([3 steps](../README.md#start)), then open a terminal **in 
 |----------|------|
 | PowerShell | `.\wishai list` |
 | Command Prompt (cmd) | `wishai list` |
-| Linux, macOS, Git Bash | `./wishai list` |
+| Git Bash | `./wishai list` |
 
 The examples below are written `wishai …`: add `.\` or `./` if your terminal needs it. If a `.venv` folder exists, it is used automatically.
 
@@ -307,14 +307,14 @@ $env:WISHAI_SANS_NOTIF = "1"
 | `HF_TOKEN` | Your HuggingFace token, for sources that require it |
 | `WISHAI_UNSAFE_LOAD=1` | Accepts an old `.pt` file. **Only if it is yours**: a malicious file could run code |
 
-On Linux and macOS, write them before the command: `WISHAI_SANS_NOTIF=1 ./wishai train my-ai`.
+In PowerShell, set them before the command: `$env:WISHAI_SANS_NOTIF=1; .\wishai train my-ai`.
 
 ---
 
 <a id="wish"></a>
 ## The `wish` shortcuts
 
-Used like `wishai`: `.\wish` in PowerShell, `wish` in cmd, `./wish` elsewhere.
+Used like `wishai`: `.\wish` in PowerShell, `wish` in cmd, `./wish` in Git Bash.
 
 | Command | What it does |
 |---------|--------------|
@@ -323,7 +323,7 @@ Used like `wishai`: `.\wish` in PowerShell, `wish` in cmd, `./wish` elsewhere.
 | `wish chat` | Opens the chat in the browser |
 | `wish chat --terminal` | Chat in the terminal (`t=0.8`: temperature, `n=300`: length) |
 | `wish sft` | Guided fine-tuning, question by question |
-| `wish export <name>` | Exports to ONNX and GGUF |
+| `wish export <name> [format ...]` | Exports to GGUF or ONNX: `gguf-q4_0`, `gguf-q8_0`, `gguf-f16`, `gguf-f32`, `onnx-int4`, `onnx-int8`, `onnx-fp16`, `onnx-fp32` (default: both FP32) |
 | `wish serve` | Opens the app in the browser |
 | `wish serve library` | Opens the text library |
 | `wish visual` | Opens the word map |
@@ -344,10 +344,6 @@ To fine-tune with options, prefer `wishai sft`: on Windows, `wish` only passes t
 **"wishai is not recognized"**
 
 Open the terminal in the WishAI folder. In PowerShell, type `.\wishai`.
-
-**"Permission denied" on Linux or macOS**
-
-Run `chmod +x wish wishai` once.
 
 **"ModuleNotFoundError" or a missing dependency**
 

@@ -55,9 +55,16 @@ def verdict(n_embd, n_layer, block_size, batch_size, vocab=4000, gpu=None, ram_p
         return {"niveau": niveau, "texte": f"{icone} {texte}", "besoin_mo": besoin}
 
     if not gpu:
+        try:
+            import psutil
+            if besoin > psutil.virtual_memory().total / 1e6 * 0.8:
+                return rendre("rouge", f"Impossible sur ce PC : il faut environ {fr} Go de mémoire, "
+                                       "c'est plus que ce qu'il a.")
+        except ImportError:
+            pass
         return rendre("jaune", "Pas de carte NVIDIA détectée : ce sera très lent.")
     total, libre = gpu
-    if besoin > total * 0.92:
+    if besoin > total * 0.85:      # le même plafond que la protection pendant l'entraînement
         dispo = f"{total / 1000:.1f}".replace(".", ",")
         return rendre("rouge", f"Impossible sur ce PC : il faut environ {fr} Go de mémoire "
                                f"graphique, ta carte en a {dispo} Go.")

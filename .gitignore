@@ -24,6 +24,18 @@ tokenizer.json
 data/**/*.txt
 data/**/*.bin
 data/cc_temp/
+# Ce qui est personnel : la liste de ses textes et ses réglages
+data/mes_donnees.json
+data/**/*.part
+system/protection.json
+model/*/export/
+model/*/reprise.json
+src/sizes_cache.json
+# Les exemples importés dans l'application sont personnels : seuls les trois fournis sont publiés
+exemples/*
+!exemples/english_basics.json
+!exemples/exemple.json
+!exemples/histoires.json
 
 # ── Historique UI et Logs ───────────────────────────────────────────────
 system/logs/

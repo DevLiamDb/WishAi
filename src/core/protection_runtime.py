@@ -210,7 +210,7 @@ def check_securite(log_data, log_file):
             if ctrl.get("commande") == "resume" or local_ok:
                 print(f"   ▶️  Reprise — RAM {ram_now:.1f}%  GPU {temp_now}°C")
                 _ecrire_control("resume")
-                _ecrire_log("entrainement")
+                _ecrire_log("en cours")
                 _ralentir = False
                 break
 

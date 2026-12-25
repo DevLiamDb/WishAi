@@ -27,6 +27,7 @@
         <a class="home-link" href="donnees/library.html">Données</a>
         <a class="home-link" href="affiner/index.html">Affiner</a>
         <button type="button" class="home-link" id="open-dash">Entraînement</button>
+        <button type="button" class="home-link" id="open-reglages" aria-expanded="false" aria-controls="reglages">Réglages</button>
         <div class="langues" id="langues" role="group" aria-label="Langue / Language">
           <button type="button" lang="fr" data-langue="fr" title="Français">FR</button><button type="button" lang="en" data-langue="en" title="English">EN</button>
         </div>
@@ -39,6 +40,8 @@
       </div>
       <button type="button" class="pill primary" id="new-ai" aria-expanded="false" hidden>Nouvelle IA</button>
     </div>
+    <div id="restes" aria-live="polite"></div>
+    <div id="reglages" hidden></div>
     <p id="models-msg" class="helper" role="status"></p>
     <div id="creation" aria-live="polite"></div>
     <div id="models"></div>
@@ -369,6 +372,7 @@
 <script src="commun/barre-led.js"></script>
 <script src="commun/commun.js"></script>
 <script src="accueil/modeles.js"></script>
+<script src="accueil/reglages.js"></script>
 <script src="accueil/tableau.js"></script>
 </body>
 </html>

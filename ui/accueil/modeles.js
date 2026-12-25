@@ -37,6 +37,66 @@
       button(tr('Annuler'), charger)));
   }
 
+  function dupliquer(card, m) {
+    const input = el('input', { value: nomLibre(tr`${m.nom}-copie`, connus.map(x => x.nom)), maxLength: 64 });
+    input.setAttribute('aria-label', tr('Nom de la copie'));
+    const form = el('form', { className: 'model-form' }, input,
+      el('button', { className: 'pill primary', textContent: tr('Dupliquer') }), button(tr('Annuler'), charger));
+    form.onsubmit = ev => {
+      ev.preventDefault();
+      if (ev.submitter) ev.submitter.disabled = true;
+      agir(() => api('/api/app/duplicate', { nom: m.nom, nouveau: input.value.trim() }), tr('Copie en cours…'));
+    };
+    card.querySelector('.model-panel').replaceChildren(form);
+    input.select();
+  }
+
+  const exports = new Map();      // nom -> dernier export, pour le retrouver en rouvrant le panneau
+
+  async function exporter(card, m) {
+    const panneau = card.querySelector('.model-panel');
+    let formats;
+    try { ({ formats } = await api('/api/app/settings')); } catch (e) { return say(e.message, true); }
+    const choix = el('select', {}, ...['gguf', 'onnx'].map(genre => el('optgroup', { label: genre.toUpperCase() },
+      ...formats.filter(f => f.id.startsWith(genre)).map(f => el('option', { value: f.id,
+        textContent: tr`${f.nom} · environ ${fr(Math.max(1, Math.round((m.params || 0) * f.octets / 1e6)))} Mo` })))));
+    choix.setAttribute('aria-label', tr('Format'));
+    const aide = el('p', { className: 'helper' }), etat = el('p', { className: 'helper' });
+    etat.setAttribute('role', 'status');
+    const decrire = () => {
+      const f = formats.find(x => x.id === choix.value);
+      aide.textContent = f.id.startsWith('gguf')
+        ? f.aide + ' ' + tr('Avec llama.cpp et Ollama, ta question est découpée un peu autrement que dans WishAI : les réponses peuvent être moins bonnes.')
+        : f.aide + ' ' + tr('Le fichier tokenizer.json est mis à côté.');
+    };
+    const go = el('button', { className: 'pill primary', textContent: tr('Exporter') });
+    const form = el('form', { className: 'model-form' }, choix, go, button(tr('Fermer'), charger), aide, etat);
+    choix.onchange = () => { etat.replaceChildren(); decrire(); };
+    const suivre = async e => {
+      go.disabled = choix.disabled = true;
+      etat.textContent = tr('Export en cours…');
+      try {
+        const r = await e.promesse;
+        etat.replaceChildren(tr`Créé : ${r.fichier} (${fr(r.mo)} Mo). `, button(tr('Ouvrir le dossier'), () => api('/api/app/export-open', { nom: m.nom }).catch(x => say(x.message, true))));
+      } catch (x) { etat.textContent = x.message; }
+      go.disabled = choix.disabled = false;
+    };
+    form.onsubmit = ev => {
+      ev.preventDefault();
+      const e = { format: choix.value, promesse: api('/api/app/export', { nom: m.nom, format: choix.value }) };
+      exports.set(m.nom, e);
+      // Panneau fermé entre-temps : on le dit quand même
+      e.promesse.then(() => tr`Export de « ${m.nom} » terminé. Rouvre « Exporter » pour le voir.`, x => x.message)
+        .then(texte => { if (!form.isConnected) say(texte); });
+      suivre(e);
+    };
+    const dernier = exports.get(m.nom);
+    if (dernier) choix.value = dernier.format;
+    decrire();
+    panneau.replaceChildren(form);
+    if (dernier) suivre(dernier);
+  }
+
   async function discuter(m) {
     say(tr('Démarrage du chat…'));
     try { location.href = (await api('/api/app/chat', { nom: m.nom })).url; }
@@ -46,7 +106,7 @@
   /* ── Créer une IA : seule sur l'accueil vide, ou ouverte par le bouton du haut ── */
   function panneauCreation(modeles, avis) {
     const vide = !modeles.length;
-    const nom = el('input', { value: nomLibre(vide ? 'mon-ia' : 'nouvelle-ia', modeles.map(m => m.nom)), maxLength: 64, spellcheck: false, autocomplete: 'off' });
+    const nom = el('input', { value: nomLibre(vide ? tr('mon-ia') : tr('nouvelle-ia'), modeles.map(m => m.nom)), maxLength: 64, spellcheck: false, autocomplete: 'off' });
     let teinte = teinteLibre(modeles);
     const go = el('button', { className: 'pill primary', textContent: tr('Créer ma nouvelle IA'), disabled: avis?.niveau === 'rouge' });
     const info = el('p', { className: 'helper new-info' });
@@ -73,28 +133,26 @@
       ['learning_rate', tr('Vitesse d’apprentissage'), tr('Trop haute, elle apprend mal.')],
       ['lectures', tr('Lectures des textes'), tr('Plus de lectures, plus long.')],
     ];
-    const champs = Object.fromEntries(REGLAGES.map(([c]) => [c, el('select', {})]));
+    // Valeurs libres : c'est le verdict mémoire qui dit si ce PC suit
+    const champs = Object.fromEntries(REGLAGES.map(([c]) => [c, c === 'lectures' ? el('select', {}) : el('input', { type: 'number', required: true })]));
+    const ajout = el('input', { type: 'checkbox' }), ligneAjout = el('label', { className: 'new-ajout', hidden: true }, ajout, el('span'));
     const detail = el('div', { className: 'new-reglages', hidden: true }, ...REGLAGES.map(([c, titre, aide]) =>
       el('label', {}, titre, champs[c], el('small', { textContent: aide }))));
     const onglets = [tr('Simple'), tr('Avancé')].map((t, i) => el('button', { type: 'button', textContent: t, onclick: () => basculer(i === 1) }));
     const mode = el('div', { className: 'new-mode' }, ...onglets);
     let basculer = () => {};
     const reglages = () => Object.fromEntries(REGLAGES.slice(0, -1).map(([c]) => [c, Number(champs[c].value)]));
-    const demandeAvancee = () => avance ? { reglages: reglages(), lectures: Number(champs.lectures.value) } : {};
+    const demandeAvancee = () => ({ ...(avance ? { reglages: reglages(), lectures: Number(champs.lectures.value) } : {}), ...(ajout.checked ? { mes_textes: true } : {}) });
     api('/api/app/options').then(o => {
       taille.replaceChildren(...o.tailles.map(t => el('option', { value: t.id, textContent: `${t.nom} · ${fr(Math.round(t.params / 1e6))} M`, selected: t.id === 'MINI' })));
       textes.replaceChildren(...o.donnees.map(d => el('option', { value: d.fichier, textContent: d.fichier ? tr`${d.fichier.replace('data/', '')} · ${fr(d.mo)} Mo` : tr`TinyStories, à télécharger · ${fr(d.mo)} Mo` })));
       const choisie = () => o.tailles.find(x => x.id === taille.value);
-      for (const [c] of REGLAGES) {
-        champs[c].replaceChildren(...(c === 'lectures' ? o.lectures : o.choix[c]).map(v => el('option', { value: v, textContent: c === 'learning_rate' ? v.toLocaleString(LOCALE, { maximumFractionDigits: 4 }) : fr(v) })));
-      }
+      for (const [c, [mini, maxi]] of Object.entries(o.bornes)) Object.assign(champs[c], { min: mini, max: maxi, step: Number.isInteger(maxi) && maxi >= 1 ? 1 : 'any' });
+      champs.lectures.replaceChildren(...o.lectures.map(v => el('option', { value: v, textContent: fr(v) })));
       champs.lectures.value = 3;
+      ligneAjout.hidden = !o.mes_textes;
+      ligneAjout.lastChild.textContent = tr`Ajouter aussi mes textes (${o.mes_textes})`;
       const remplir = () => { for (const [c, v] of Object.entries(choisie().reglages)) champs[c].value = v; };
-      const accorder = () => {          // les têtes doivent diviser la largeur
-        const tetes = champs.n_head, largeur = Number(champs.n_embd.value);
-        for (const op of tetes.options) op.disabled = largeur % (2 * op.value) !== 0;
-        if (tetes.selectedOptions[0]?.disabled) tetes.value = [...tetes.options].find(op => !op.disabled).value;
-      };
       const afficher = (minutes, nbParams, v, mo) => {
         ecrire(duree, tr`Environ ${temps(minutes)}`);
         duree.querySelector('span').textContent = tr('préparation comprise');
@@ -106,12 +164,14 @@
       };
       const calculer = async () => {
         const n = ++demande, t = choisie(), d = o.donnees[textes.selectedIndex];
-        if (!avance) return afficher(d.minutes[t.id], t.params, t.verdict, d.mo);
-        accorder();
+        ligneAjout.hidden = !o.mes_textes || !textes.value;      // TinyStories n'est pas encore sur le PC
+        if (ligneAjout.hidden) ajout.checked = false;
+        info.textContent = ''; info.classList.remove('bad');
+        if (!avance && !ajout.checked) return afficher(d.minutes[t.id], t.params, t.verdict, d.mo);
         try {
-          const e = await api('/api/app/estimate', { ...demandeAvancee(), donnees: textes.value });
-          if (n === demande) afficher(e.minutes, e.params, e.verdict, d.mo);
-        } catch (err) { info.textContent = err.message; info.classList.add('bad'); }
+          const e = await api('/api/app/estimate', { ...demandeAvancee(), taille: t.id, donnees: textes.value });
+          if (n === demande) afficher(e.minutes, e.params, e.verdict, e.mo);
+        } catch (err) { if (n === demande) { info.textContent = err.message; info.classList.add('bad'); go.disabled = true; } }
       };
       basculer = oui => {
         avance = oui;
@@ -121,7 +181,7 @@
         calculer();
       };
       taille.onchange = () => { remplir(); calculer(); };
-      textes.onchange = calculer;
+      textes.onchange = ajout.onchange = calculer;
       for (const s of Object.values(champs)) s.onchange = calculer;
       remplir();
       basculer(false);
@@ -129,6 +189,7 @@
     const form = el('form', { className: 'new-form' }, el('label', {}, tr('Son nom'), nom), go);
     form.onsubmit = async ev => {
       ev.preventDefault();
+      if (avance && !REGLAGES.every(([c]) => champs[c].reportValidity?.() ?? true)) return;
       go.disabled = true;
       info.classList.remove('bad'); info.textContent = tr('Démarrage…');
       try {
@@ -146,7 +207,7 @@
       el('div', { className: 'new-head' }, plus, el('div', {},
         el('h2', { textContent: vide ? tr('Crée ta première IA') : tr('Créer une nouvelle IA') }),
         el('p', { className: 'helper', textContent: tr('Elle part de zéro et apprend à écrire en lisant des textes, directement sur ton PC.') }))),
-      mode, choix, detail, chiffres, couleur, form, info, etat);
+      mode, choix, ligneAjout, detail, chiffres, couleur, form, info, etat);
     creation.replaceChildren(panneau);
     colorer(panneau, teinte);
     creation.dataset.etat = 'form';
@@ -208,7 +269,7 @@
   function colorer(panneau, t) { panneau.style.setProperty('--h', t); eclairer(); }
 
   function horsLigne() {
-    zone.replaceChildren(); say('');
+    zone.replaceChildren(); document.getElementById('restes').replaceChildren(); say('');
     sousTitre(tr('Connexion perdue'));
     creerBtn.hidden = true;
     creation.dataset.etat = 'hors-ligne';
@@ -230,9 +291,11 @@
   };
 
   // Les IA coupées avant la fin : on les reprend ou on les jette
+  // En haut de l'accueil, avant tout le reste : c'est la première chose à savoir en revenant
   function interrompues(liste) {
     if (!liste.length) return [];
-    return [el('section', { className: 'ai-restes' }, el('h3', { textContent: tr('À reprendre') }), ...liste.map(m => {
+    return [el('section', { className: 'ai-restes' }, el('h3', { textContent: tr('Ton entraînement a été coupé') }),
+      el('p', { className: 'helper', textContent: tr('Tu peux le reprendre là où la dernière sauvegarde l’a laissé.') }), ...liste.map(m => {
       let sur = false;
       const jeter = button(tr('Supprimer'), async () => {
         if (!sur) { sur = true; jeter.textContent = tr('Confirmer la suppression'); return; }
@@ -253,6 +316,7 @@
     try { ({ modeles, premier: avisCreation, inacheves: restes = [] } = await api('/api/app/models')); }
     catch (e) { e.horsLigne ? horsLigne() : say(e.message, true); return false; }
     connus = modeles;
+    document.getElementById('restes').replaceChildren(...interrompues(restes));
     creerBtn.hidden = !modeles.length;
     document.getElementById('home-title').textContent = modeles.length ? tr('Mes IA') : tr('Bienvenue');
     if (!enCreation) {
@@ -261,7 +325,7 @@
     }
     if (!modeles.length) {
       sousTitre(tr('Tu n’as pas encore d’IA. On commence ?'));
-      zone.replaceChildren(...interrompues(restes));
+      zone.replaceChildren();
       return true;
     }
     const detail = el('div', { className: 'model-detail' }, el('div', { className: 'model-panel' }));
@@ -296,7 +360,7 @@
       carte(tr('Espace utilisé'), total >= 1000 ? tr`${fr(total / 1000)} Go` : tr`${fr(Math.round(total))} Mo`, tr('sur le disque')),
       carte(tr('Meilleure erreur'), meilleur ? fr(meilleur.erreur) : '—', meilleur ? meilleur.nom : tr('aucun entraînement')));
     sousTitre(modeles.length === 1 ? tr('1 modèle, prêt à discuter.') : tr`${modeles.length} modèles, rangés par taille.`);
-    zone.replaceChildren(...interrompues(restes), resume, liste, detail);
+    zone.replaceChildren(resume, liste, detail);
     const i = tuiles.findIndex(t => t.modele.nom === choisi);
     if (i >= 0 || tuiles.length === 1) ouvrir(tuiles[Math.max(i, 0)], liste, detail, true);
     eclairer();
@@ -357,6 +421,8 @@
     mots: '<circle cx="12" cy="12" r="3.4"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="6" cy="18.5" r="1.6"/><circle cx="18" cy="18" r="1.6"/>',
     bilan: '<path d="M4 4v14a2 2 0 0 0 2 2h14"/><path d="m8 14 3.5-4 3 2.5L20 7"/>',
     ren: '<path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/>',
+    dup: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>',
+    exp: '<path d="M12 15V3M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
     del: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   };
   function action(texte, icone, onclick, cls = '') {
@@ -396,6 +462,8 @@
         ...(m.affine ? [] : [action(tr('Affiner (SFT)'), 'sft', () => { location.href = 'affiner/index.html?base=' + encodeURIComponent(m.nom); })]),
         ...(m.erreur != null ? [action(tr('Bilan'), 'bilan', () => { location.hash = '#bilan=' + encodeURIComponent(m.nom); })] : []),
         action(tr('Carte des mots'), 'mots', () => { location.href = 'mots/index.html?ia=' + encodeURIComponent(m.nom); }),
+        action(tr('Exporter'), 'exp', () => exporter(detail, m)),
+        action(tr('Dupliquer'), 'dup', () => dupliquer(detail, m)),
         action(tr('Renommer'), 'ren', () => renommer(detail, m)),
         action(tr('Supprimer'), 'del', () => supprimer(detail, m), 'danger')));
     t.append(initiale([...m.nom][0].toUpperCase()), el('div', { className: 'ai-fog' }),

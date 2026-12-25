@@ -15,7 +15,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-"%PY%" -c "import torch, safetensors, psutil" >nul 2>&1
+"%PY%" -c "import torch, safetensors, psutil, gguf, onnx, onnxruntime" >nul 2>&1
 if errorlevel 1 (
     echo.
     echo   Premiere fois : installation des composants. Cela peut prendre plusieurs minutes.
@@ -23,10 +23,10 @@ if errorlevel 1 (
     if not exist ".venv\Scripts\python.exe" "%PY%" -m venv .venv
     set "PY=%~dp0.venv\Scripts\python.exe"
 )
-"%PY%" -c "import torch, safetensors, psutil" >nul 2>&1
+"%PY%" -c "import torch, safetensors, psutil, gguf, onnx, onnxruntime" >nul 2>&1
 if errorlevel 1 (
     "%PY%" src\require.py
-    "%PY%" -c "import torch, safetensors, psutil" >nul 2>&1
+    "%PY%" -c "import torch, safetensors, psutil, gguf, onnx, onnxruntime" >nul 2>&1
     if errorlevel 1 (
         echo.
         echo   L'installation a echoue. Le message ci-dessus explique pourquoi.

@@ -9,6 +9,7 @@ l'empreinte donnée par son paquet, et seuls les paquets touchés sont retéléc
 import base64
 import csv
 import hashlib
+import ctypes
 import os
 import shutil
 import subprocess
@@ -81,6 +82,17 @@ def abimes(site):
     return sorted(noms)
 
 
+def runtime_absent():
+    """Vrai si Windows n'a pas msvcp140.dll, que PyTorch demande sans le fournir."""
+    try:
+        ctypes.WinDLL("msvcp140.dll")
+    except OSError:
+        return True
+    except AttributeError:      # hors Windows
+        pass
+    return False
+
+
 def installer(uv, moteur, *options):
     commande = [uv, "pip", "install", "--no-config", "--no-progress", "--python", sys.executable,
                 "--torch-backend", moteur, "-r", os.path.join(ICI, "versions.txt"), *options]
@@ -120,6 +132,12 @@ def main(uv, langue):
         if code == 0 and lancer([sys.executable, "-c", ESSAI]) == 0:
             dire("Composants installés.", "Components installed.")
             return 0
+        if code == 0 and runtime_absent():     # aucune version de PyTorch ne marchera sans lui
+            dire("Il manque un composant Microsoft (Visual C++). Installe https://aka.ms/vs/17/release/vc_redist.x64.exe "
+                 "puis relance l'installateur.",
+                 "A Microsoft component (Visual C++) is missing. Install https://aka.ms/vs/17/release/vc_redist.x64.exe "
+                 "then run the installer again.")
+            return 1
         dire("Cette version de PyTorch ne marche pas sur ce PC, essai suivant…",
              "This PyTorch build does not work on this PC, trying the next one…")
     dire("PyTorch ne fonctionne pas sur ce PC.", "PyTorch does not work on this PC.")

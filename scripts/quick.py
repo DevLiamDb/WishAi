@@ -258,7 +258,7 @@ _REPRISE = os.environ.get("WISHAI_REPRISE")   # reprise : mêmes textes et même
 # Données
 print("\n  📂  DONNÉES")
 print("  " + "-" * 40)
-if not _REPRISE and not donnees_existent():
+if not _REPRISE and not os.environ.get("WISHAI_DONNEES") and not donnees_existent():
     telecharger_donnees_quick()
     print("  💡 Pour encore plus de données : ouvre library.html depuis le dashboard.")
 else:

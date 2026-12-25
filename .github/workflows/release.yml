@@ -43,7 +43,7 @@ jobs:
         run: |
           curl -fsSLo uv.zip "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-x86_64-pc-windows-msvc.zip"
           echo "$UV_SHA256  uv.zip" | sha256sum -c -
-          mkdir "$RUNNER_TEMP/uv" && unzip -q uv.zip -d "$RUNNER_TEMP/uv" && rm uv.zip
+          python -m zipfile -e uv.zip "$RUNNER_TEMP/uv" && rm uv.zip
 
       - name: Construire l'installateur
         env:

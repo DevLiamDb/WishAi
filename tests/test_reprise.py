@@ -119,5 +119,26 @@ class TestAlertes(unittest.TestCase):
         self.assertIn("plafond", notifications.alertes({"steps": pas(3, 2, 2, 2, 2, 2, 2, 2)}))
 
 
+class TestCoupure(unittest.TestCase):
+    """Après une coupure, l'IA est proposée à la reprise sans attendre deux minutes."""
+
+    def test_processus_disparu(self):
+        import subprocess
+        import gestion_modeles as gm
+        fini = subprocess.Popen([sys.executable, "-c", "pass"])
+        fini.wait()
+        frais = {"status": "en cours", "last_update": time.time()}
+        self.assertFalse(gm._vivant(dict(frais, pid=fini.pid)))
+        self.assertTrue(gm._vivant(dict(frais, pid=os.getpid())))
+        self.assertFalse(gm._vivant({"status": "en cours", "last_update": 0, "pid": os.getpid()}))
+        self.assertTrue(gm._vivant(dict(frais)))          # ancien journal, sans numéro
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(gm, "MODELES", t):
+            journal = os.path.join(t, "a", "log_active.json")
+            os.mkdir(os.path.dirname(journal))
+            gm._ecrire_json(journal, dict(frais, pid=fini.pid))
+            gm.noter_coupures()
+            self.assertEqual(gm._lire_json(journal)["status"], "arrete")
+
+
 if __name__ == "__main__":
     unittest.main()

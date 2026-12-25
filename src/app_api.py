@@ -17,8 +17,10 @@ import urllib.parse
 import urllib.request
 
 import carte_mots
+import exporter
 import gestion_modeles as gm
 import langue
+import perso
 from core import estimation
 from core import licences
 from core import verdict as vd
@@ -34,6 +36,7 @@ _taches = {}   # "train" | "chat" | "monitor" -> Popen
 _genre = None  # "sft" | "premier"
 _nom = ""      # modèle en cours de création
 _arret_demande = False
+_niveau_moniteur = None
 _dossier_neuf = False   # dossier créé par la création en cours : jetable si elle n'aboutit pas
 
 
@@ -77,8 +80,13 @@ def fermer():
         _tuer(p)
 
 
+_export = threading.Lock()      # un export à la fois, et rien ne bouge les IA pendant ce temps
+
+
 def _libre():
     """Refuse une action pendant un entraînement."""
+    if _export.locked():
+        raise ValueError("Un export est en cours. Attends la fin.")
     if _en_cours("train"):
         raise ValueError("Un entraînement est en cours. Attends la fin ou arrête-le.")
 
@@ -97,15 +105,19 @@ def options(_=None):
     """Ce qu'on peut choisir pour une nouvelle IA, avec la durée estimée de chaque combinaison."""
     gpu = vd.carte_graphique() or ()
     facteur = estimation.facteur_pc(gm.MODELES)
-    textes = estimation.sources() or [{"fichier": "", "mo": estimation.TELECHARGEMENT_MO}]
+    textes = estimation.sources()
+    # un petit texte à soi ne doit pas remplacer TinyStories
+    if all(t["fichier"].startswith("data/mes_textes/") for t in textes):
+        textes.insert(0, {"fichier": "", "mo": estimation.TELECHARGEMENT_MO})
     for t in textes:
         t["minutes"] = {n: estimation.minutes(n, t["mo"], facteur) for n in estimation.TAILLES}
     tailles = [{"id": n, "nom": langue.traduire(nom), "verdict": _verdict_premier(gpu, n),
                 "params": vd.compter_params(PRESETS[n]["n_embd"], PRESETS[n]["n_layer"], 4000)}
                for n, nom in estimation.TAILLES.items()]
     for t in tailles:
-        t["reglages"] = {c: PRESETS[t["id"]][c] for c in estimation.CHOIX}
-    return {"tailles": tailles, "donnees": textes, "choix": estimation.CHOIX,
+        t["reglages"] = {c: PRESETS[t["id"]][c] for c in estimation.BORNES}
+    return {"tailles": tailles, "donnees": textes, "bornes": estimation.BORNES,
+            "mes_textes": len(perso.mes_textes()),
             "lectures": estimation.LECTURES_CHOIX}
 
 
@@ -129,8 +141,10 @@ def estimer(d=None):
     p = reglages or PRESETS[taille]
     donnees = str((d or {}).get("donnees") or "")
     mo = next((s["mo"] for s in estimation.sources() if s["fichier"] == donnees), estimation.TELECHARGEMENT_MO)
+    if (d or {}).get("mes_textes"):
+        mo += sum(t["mo"] for t in perso.mes_textes() if t["fichier"] != donnees)
     return {"minutes": estimation.minutes(p, mo, estimation.facteur_pc(gm.MODELES), lectures),
-            "params": estimation.parametres(p), "verdict": _verdict_premier(taille=p)}
+            "params": estimation.parametres(p), "mo": round(mo, 1), "verdict": _verdict_premier(taille=p)}
 
 
 def _traduit(verdict):
@@ -181,6 +195,54 @@ def supprimer(d):
 
 def garder_etat(d):
     return _gerer("garder", str(d.get("nom", "")), str(d.get("choix", "")))
+
+
+def dupliquer(d):
+    return _gerer("dupliquer", str(d.get("nom", "")), str(d.get("nouveau", "")).strip())
+
+
+def exporter_ia(d):
+    _libre()
+    nom, format_ = str(d.get("nom", "")), str(d.get("format", ""))
+    with _export:
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "src", "exporter.py"), nom, format_],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           creationflags=_SANS_FENETRE, env={**os.environ, "PYTHONUTF8": "1"}, timeout=1800)
+    try:
+        resultat = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        raise ValueError("L'export a échoué : " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    if "erreur" in resultat:
+        raise ValueError(resultat["erreur"])
+    return resultat
+
+
+def ouvrir_export(d):
+    nom = str(d.get("nom", ""))
+    dossier = os.path.join(gm.MODELES, nom, "export")
+    if not gm.nom_modele_valide(nom) or not os.path.isdir(dossier):
+        raise ValueError("Aucun fichier exporté pour cette IA.")
+    os.startfile(dossier)
+    return {"ok": True}
+
+
+def reglages_generaux(_=None):
+    return {**perso.reglages(), "formats": [{"id": i, "nom": n, "aide": langue.traduire(a), "octets": o}
+                                            for i, (n, a, o) in exporter.FORMATS.items()]}
+
+
+def regler(d):
+    perso.regler(d)
+    return reglages_generaux()
+
+
+def ajouter_texte(d):
+    _libre()
+    return perso.ajouter(d)
+
+
+def mes_textes(_=None):
+    return {"textes": perso.mes_textes()}
 
 
 def datasets(_=None):
@@ -264,7 +326,8 @@ def enregistrer_dataset(d):
 def textes(_=None):
     """Tous les fichiers de textes de data/, avec leur poids."""
     fichiers = []
-    for dossier, _d, noms in os.walk(os.path.join(ROOT, "data")):
+    for dossier, sous, noms in os.walk(os.path.join(ROOT, "data")):
+        sous[:] = [s for s in sous if s != perso.MELANGES]
         for nom in noms:
             if nom.lower().endswith(".txt"):
                 chemin = os.path.join(dossier, nom)
@@ -294,6 +357,12 @@ def sources_info(_=None):
 def _demarrer_moniteur():
     with open(os.path.join(SYS, "control.json"), "w", encoding="utf-8") as f:
         json.dump({"commande": "run", "timestamp": time.time()}, f)
+    global _niveau_moniteur
+    niveau = perso.reglages()["protection"]
+    if niveau != _niveau_moniteur and _en_cours("monitor"):     # il garde les seuils lus au départ
+        _tuer(_taches["monitor"])
+        _taches["monitor"].wait(timeout=10)
+    _niveau_moniteur = niveau
     if not _en_cours("monitor"):
         _lancer("monitor", [os.path.join(ROOT, "src", "monitor.py")], "app_monitor.log")
 
@@ -368,6 +437,8 @@ def premier_modele(d=None):
             raise ValueError("Fichier de textes introuvable.")
         env["WISHAI_DONNEES"] = os.path.join(ROOT, *donnees.split("/"))
     _exiger(_verdict_premier(taille=reglages or taille))
+    if (d or {}).get("mes_textes") and donnees:
+        env["WISHAI_DONNEES"] = perso.melanger(donnees, nom)
     _dossier_neuf = not os.path.exists(os.path.join(gm.MODELES, nom))
     gm.choisir_teinte(nom, (d or {}).get("teinte"))
     _genre, _nom = "premier", nom
@@ -495,6 +566,16 @@ def _noter_arret(nom):
         pass
 
 
+telechargements = {}      # id -> état ; rempli par dashboard.py
+
+
+def _tache():
+    """Ce qui tourne en plus d'un entraînement, et que fermer WishAI couperait."""
+    if _export.locked():
+        return "export"
+    return "telechargement" if "running" in list(telechargements.values()) else None
+
+
 def statut(_=None):
     p = _taches.get("train")
     texte = _journal_train()
@@ -504,7 +585,7 @@ def statut(_=None):
     if code and _arret_demande:               # arrêt forcé (premier modèle) : pas une erreur
         code = 4
     etape, phase = _phase(texte)
-    return {"en_cours": _en_cours("train"), "genre": _genre, "nom": _nom, "phase": langue.traduire(phase), "etape": etape,
+    return {"en_cours": _en_cours("train"), "tache": _tache(), "genre": _genre, "nom": _nom, "phase": langue.traduire(phase), "etape": etape,
             "reprise": _reprise,
             "teinte": gm.teinte(_nom) if _nom else None,
             "pause": _en_cours("train") and _commande() in ("pause", "arret_critique"),
@@ -606,9 +687,12 @@ def arriere_plan(_=None):
 
 GET = {"/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/status": statut,
        "/api/app/options": options, "/api/app/texts": textes,
-       "/api/app/sources": sources_info}
+       "/api/app/sources": sources_info, "/api/app/settings": reglages_generaux,
+       "/api/app/my-texts": mes_textes}
 POST = {"/api/app/lang": langue.choisir, "/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
         "/api/app/sft": lancer_sft, "/api/app/first": premier_modele, "/api/app/stop": arreter,
         "/api/app/continue": continuer, "/api/app/keep": garder_etat,
         "/api/app/pause": pause, "/api/app/estimate": estimer, "/api/app/text-delete": supprimer_texte, "/api/app/resume": reprendre,
-        "/api/app/chat": chat, "/api/app/background": arriere_plan, "/api/app/words": carte_mots.carte}
+        "/api/app/chat": chat, "/api/app/background": arriere_plan, "/api/app/words": carte_mots.carte,
+        "/api/app/duplicate": dupliquer, "/api/app/export": exporter_ia, "/api/app/export-open": ouvrir_export,
+        "/api/app/settings": regler, "/api/app/my-text": ajouter_texte}

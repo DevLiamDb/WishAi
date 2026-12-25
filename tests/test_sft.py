@@ -174,5 +174,20 @@ class TestSFTTraining(unittest.TestCase):
         self.assertAlmostEqual(lr_end, 1e-5, places=6)
 
 
+class TestJournalOccupe(unittest.TestCase):
+    def test_fichier_ouvert_par_la_page(self):
+        import json, tempfile, threading
+        import sft_train
+        with tempfile.TemporaryDirectory() as d:
+            chemin = os.path.join(d, "log.json")
+            sft_train._ecrire_json_atomique(chemin, {"n": 1})
+            lecteur = open(chemin, encoding="utf-8")
+            threading.Timer(0.3, lecteur.close).start()
+            sft_train._ecrire_json_atomique(chemin, {"n": 2})
+            lecteur.close()
+            with open(chemin, encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"n": 2})
+
+
 if __name__ == "__main__":
     unittest.main()

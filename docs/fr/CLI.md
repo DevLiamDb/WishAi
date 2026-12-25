@@ -7,7 +7,7 @@
 # 🧰 La ligne de commande de WishAI
 
 <div align="center">
-<img src="../../assets/cli.png" alt="Exemples de commandes wishai et leur résultat" width="92%" />
+<img src="../../assets/images/Francais/cli.png" alt="Terminal Windows avec des commandes wishai" width="92%" />
 </div>
 
 WishAI a **deux** commandes. Dans le doute, prends `wishai`.
@@ -28,7 +28,7 @@ Installe d'abord WishAI ([3 étapes](README.md#demarrer)), puis ouvre un termina
 |----------|------|
 | PowerShell | `.\wishai list` |
 | Invite de commandes (cmd) | `wishai list` |
-| Linux, macOS, Git Bash | `./wishai list` |
+| Git Bash | `./wishai list` |
 
 Dans la suite, les exemples sont écrits `wishai …` : ajoute le `.\` ou le `./` si ton terminal en a besoin. Si un dossier `.venv` existe, il est utilisé automatiquement.
 
@@ -305,14 +305,14 @@ $env:WISHAI_SANS_NOTIF = "1"
 | `HF_TOKEN` | Ton jeton HuggingFace, pour les sources qui le demandent |
 | `WISHAI_UNSAFE_LOAD=1` | Accepte un ancien fichier `.pt`. **Seulement s'il vient de toi** : un fichier piégé pourrait exécuter du code |
 
-Sous Linux et macOS, écris-les devant la commande : `WISHAI_SANS_NOTIF=1 ./wishai train mon-ia`.
+Dans PowerShell, écris-les avant la commande : `$env:WISHAI_SANS_NOTIF=1; .\wishai train mon-ia`.
 
 ---
 
 <a id="wish"></a>
 ## Les raccourcis `wish`
 
-Ils s'utilisent comme `wishai` : `.\wish` dans PowerShell, `wish` dans cmd, `./wish` ailleurs.
+Ils s'utilisent comme `wishai` : `.\wish` dans PowerShell, `wish` dans cmd, `./wish` dans Git Bash.
 
 | Commande | Ce qu'elle fait |
 |----------|-----------------|
@@ -321,7 +321,7 @@ Ils s'utilisent comme `wishai` : `.\wish` dans PowerShell, `wish` dans cmd, `./w
 | `wish chat` | Ouvre le chat dans le navigateur |
 | `wish chat --terminal` | Discute dans le terminal (`t=0.8` : température, `n=300` : longueur) |
 | `wish sft` | Affinage guidé, question par question |
-| `wish export <nom>` | Exporte en ONNX et GGUF |
+| `wish export <nom> [format ...]` | Exporte en GGUF ou ONNX : `gguf-q4_0`, `gguf-q8_0`, `gguf-f16`, `gguf-f32`, `onnx-int4`, `onnx-int8`, `onnx-fp16`, `onnx-fp32` (par défaut : les deux en FP32) |
 | `wish serve` | Ouvre l'application dans le navigateur |
 | `wish serve library` | Ouvre la bibliothèque de textes |
 | `wish visual` | Ouvre la carte des mots |
@@ -342,10 +342,6 @@ Pour affiner avec des options, préfère `wishai sft` : sous Windows, `wish` ne 
 **« wishai n'est pas reconnu »**
 
 Ouvre le terminal dans le dossier de WishAI. Dans PowerShell, écris `.\wishai`.
-
-**« Permission denied » sous Linux ou macOS**
-
-Lance une fois `chmod +x wish wishai`.
 
 **« ModuleNotFoundError » ou une dépendance manque**
 

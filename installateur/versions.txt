@@ -29,6 +29,7 @@ nvidia-ml-py==13.620.70
 onnx==1.24.0
 onnx-ir==1.2.0
 onnxscript==0.7.2
+onnxruntime==1.26.0
 packaging==26.4
 pandas==3.1.2
 protobuf==7.37.1

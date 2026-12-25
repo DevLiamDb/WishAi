@@ -8,6 +8,7 @@
     "flag": "🇫🇷",
     "domain": "Encyclopédie",
     "sval": 500,
+    "max_mo": 4000,
     "curated": true
   },
   {
@@ -19,6 +20,7 @@
     "flag": "🇫🇷",
     "domain": "Web",
     "sval": 500,
+    "max_mo": 500000,
     "curated": true
   },
   {
@@ -30,6 +32,7 @@
     "flag": "🇫🇷",
     "domain": "Littérature",
     "sval": 200,
+    "max_mo": 200,
     "curated": true
   },
   {
@@ -52,6 +55,7 @@
     "flag": "🇫🇷",
     "domain": "Instructions",
     "sval": 100,
+    "max_mo": 100,
     "curated": true
   },
   {
@@ -63,6 +67,7 @@
     "flag": "🇬🇧",
     "domain": "Web",
     "sval": 500,
+    "max_mo": 50000,
     "curated": true
   },
   {
@@ -74,6 +79,7 @@
     "flag": "🇬🇧",
     "domain": "Éducation",
     "sval": 500,
+    "max_mo": 20000,
     "curated": true
   },
   {
@@ -85,6 +91,7 @@
     "flag": "🇬🇧",
     "domain": "Encyclopédie",
     "sval": 500,
+    "max_mo": 20000,
     "curated": true
   },
   {
@@ -96,6 +103,7 @@
     "flag": "🇬🇧",
     "domain": "Encyclopédie",
     "sval": 200,
+    "max_mo": 500,
     "curated": true
   },
   {
@@ -107,6 +115,7 @@
     "flag": "🇬🇧",
     "domain": "Web",
     "sval": 200,
+    "max_mo": 40000,
     "curated": true
   },
   {
@@ -118,6 +127,7 @@
     "flag": "🇬🇧",
     "domain": "Web",
     "sval": 500,
+    "max_mo": 500000,
     "curated": true
   },
   {
@@ -140,6 +150,7 @@
     "flag": "🇬🇧",
     "domain": "Forum",
     "sval": 200,
+    "max_mo": 1500,
     "curated": true
   },
   {
@@ -164,6 +175,7 @@
     "flag": "💻",
     "domain": "Programmation",
     "sval": 200,
+    "max_mo": 500,
     "curated": true
   },
   {
@@ -175,6 +187,7 @@
     "flag": "💻",
     "domain": "Programmation",
     "sval": 300,
+    "max_mo": 10000,
     "curated": true
   },
   {
@@ -199,6 +212,7 @@
     "flag": "🔢",
     "domain": "Science",
     "sval": 200,
+    "max_mo": 20000,
     "curated": true
   },
   {
@@ -210,6 +224,7 @@
     "flag": "🔢",
     "domain": "Science",
     "sval": 200,
+    "max_mo": 1000,
     "curated": true
   },
   {
@@ -221,6 +236,7 @@
     "flag": "🇬🇧",
     "domain": "Science",
     "sval": 200,
+    "max_mo": 1000,
     "curated": true
   },
   {
@@ -232,6 +248,7 @@
     "flag": "🇬🇧",
     "domain": "Médecine",
     "sval": 500,
+    "max_mo": 10000,
     "curated": true
   },
   {
@@ -243,6 +260,7 @@
     "flag": "🇬🇧",
     "domain": "Philosophie",
     "sval": 200,
+    "max_mo": 5000,
     "curated": true
   },
   {
@@ -254,6 +272,7 @@
     "flag": "🇬🇧",
     "domain": "Instructions",
     "sval": 200,
+    "max_mo": 2000,
     "curated": true
   },
   {
@@ -265,6 +284,7 @@
     "flag": "🇬🇧",
     "domain": "Instructions",
     "sval": 100,
+    "max_mo": 50,
     "curated": true
   },
   {
@@ -276,6 +296,7 @@
     "flag": "🇬🇧",
     "domain": "Instructions",
     "sval": 100,
+    "max_mo": 20,
     "curated": true
   },
   {
@@ -287,6 +308,7 @@
     "flag": "🇬🇧",
     "domain": "Littérature",
     "sval": 100,
+    "max_mo": 3000,
     "curated": true
   },
   {
@@ -324,6 +346,7 @@
     "flag": "🇬🇧",
     "domain": "Dialogues",
     "sval": 100,
+    "max_mo": 10,
     "curated": true
   },
   {
@@ -335,6 +358,7 @@
     "flag": "🌍",
     "domain": "Dialogues",
     "sval": 500,
+    "max_mo": 500,
     "curated": true
   },
   {
@@ -346,6 +370,7 @@
     "flag": "🇬🇧",
     "domain": "Dialogues",
     "sval": 200,
+    "max_mo": 100,
     "curated": true
   },
   {
@@ -357,6 +382,7 @@
     "flag": "🇬🇧",
     "domain": "Dialogues",
     "sval": 200,
+    "max_mo": 200,
     "curated": true
   },
   {
@@ -368,6 +394,7 @@
     "flag": "🇬🇧",
     "domain": "Dialogues",
     "sval": 100,
+    "max_mo": 10,
     "curated": true
   },
   {
@@ -416,6 +443,7 @@
     "flag": "🌍",
     "domain": "Web",
     "sval": 500,
+    "max_mo": 200000,
     "gated": true,
     "curated": true
   },

@@ -108,7 +108,7 @@
         }
       } catch { tailles.delete(chemin); }  // hors ligne : on réessaiera
     }
-    return s.max_mo || null;
+    return d.maxMo || s.max_mo || null;
   }
 
   const enGo = mo => mo >= 1e6 ? tr`${fr(Math.round(mo / 1e5) / 10)} To` : mo >= 1000 ? tr`${fr(Math.round(mo / 100) / 10)} Go` : tr`${fr(mo)} Mo`;
@@ -176,7 +176,7 @@
     const chiffres = el('dl', { className: 'chiffres' }, chiffre(tr('Langue'), d.langue), chiffre(tr('Domaine'), d.domaine));
     if (editeur) chiffres.append(chiffre(tr('Éditeur'), editeur));
     if (d.telechargeable) {
-      const mo = el('input', { type: 'number', min: 1, value: d.mo });
+      const mo = el('input', { type: 'number', min: d.minMo || 1, value: d.mo });
       mo.setAttribute('aria-label', tr`Taille à télécharger pour ${d.nom}, en Mo`);
       mo.oninput = () => { d.mo = mo.value; };
       champ = mo;
@@ -311,7 +311,52 @@
   }
 
   // ── Mes textes ──
-  const genre = f => f.includes('/sources/') ? tr('Source téléchargée') : f.endsWith('/data.txt') ? tr('Textes combinés') : tr('Ton fichier');
+  // Un gros texte part en morceaux : le serveur refuse les envois de plus d'un Mo
+  const MORCEAU = 150_000;
+  async function envoyer(nom, contenu, genre) {
+    for (let i = 0; i < contenu.length || i === 0;) {
+      let j = Math.min(contenu.length, i + MORCEAU);
+      if (j < contenu.length && contenu.codePointAt(j - 1) > 0xffff) j++;    // ne pas couper un caractère en deux
+      await api('/api/app/my-text', { nom, genre, contenu: contenu.slice(i, j), debut: i === 0, fin: j >= contenu.length });
+      $('message').textContent = tr`Envoi de « ${nom} » : ${contenu.length ? Math.round(j / contenu.length * 100) : 100} %`;
+      if (j >= contenu.length) return;
+      i = j;
+    }
+  }
+  const net = nom => nom.replace(/\.txt$/i, '').replace(/[^\p{L}\p{N} _-]+/gu, ' ').trim().slice(0, 64) || 'texte';
+
+  $('ajouter-fichier').onclick = () => $('fichiers').click();
+  $('fichiers').onchange = async () => {
+    const choisis = [...$('fichiers').files];
+    $('fichiers').value = '';
+    const rates = [];
+    for (const f of choisis) {
+      try {
+        if (f.size > 500e6) throw new Error(tr('Plus de 500 Mo : copie-le plutôt dans le dossier data.'));
+        await envoyer(net(f.name), new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer()), 'fichier');
+      } catch (e) { rates.push(`${f.name} : ${e instanceof TypeError ? tr('il faut un fichier de texte en UTF-8.') : e.message}`); }
+    }
+    $('message').textContent = rates.length ? rates.join(' ') : tr('Ajouté.');
+    mesTextes();
+  };
+  $('ecrire').onclick = () => {
+    $('ecrit').hidden = !$('ecrit').hidden;
+    $('ecrire').setAttribute('aria-expanded', String(!$('ecrit').hidden));
+  };
+  $('ecrit').onsubmit = async ev => {
+    ev.preventDefault();
+    const envoi = ev.submitter;
+    if (envoi) envoi.disabled = true;      // un double clic dirait « existe déjà »
+    try {
+      await envoyer(net($('titre').value), $('contenu').value, 'écrit');
+      $('ecrit').reset();
+      $('message').textContent = tr('Ajouté.');
+      mesTextes();
+    } catch (e) { $('message').textContent = e.message; }
+    if (envoi) envoi.disabled = false;
+  };
+
+  const genre = f => f.includes('/mes_textes/') ? tr('Ajouté par toi') : f.includes('/sources/') ? tr('Source téléchargée') : f.endsWith('/data.txt') ? tr('Textes combinés') : tr('Ton fichier');
 
   async function mesTextes() {
     try {
@@ -379,7 +424,7 @@
     try {
       const tout = await (await fetch('/src/datasets.json', { cache: 'no-store' })).json();
       selection = tout.filter(d => d.curated !== false).map(d => ({ id: d.raw ? d.raw_id : d.id, cle: d.id, editeur: d.raw ? d.raw_id.split('/')[0] : SOURCE[d.id] || '', nom: tr(d.nom), desc: tr(d.desc || ''), langue: tr(d.lang),
-        domaine: tr(d.domain), lien: d.raw ? 'https://huggingface.co/datasets/' + d.raw_id : null, mo: d.sval || 200, brut: !!d.raw, code: d.hf_lang, protege: !!d.gated, telechargeable: true }));
+        domaine: tr(d.domain), lien: d.raw ? 'https://huggingface.co/datasets/' + d.raw_id : null, mo: d.sval || 200, minMo: d.min_mo, maxMo: d.max_mo, brut: !!d.raw, code: d.hf_lang, protege: !!d.gated, telechargeable: true }));
     } catch {
       return dessiner(tr('Ouvre WishAI pour voir la bibliothèque.'));
     }

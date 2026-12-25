@@ -19,6 +19,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Une bibliothèque de textes bien plus grande**, avec la licence de chaque source.
 - **Des réponses moins répétitives**, et environ 3 fois plus rapides sur processeur.
 - **Plus sûr et plus libre** : serveurs locaux protégés et licence Apache 2.0.
+- **Exporte tes IA** en GGUF ou ONNX (Int4, Int8, FP16, FP32), ajoute tes propres textes, et choisis librement la taille de ton IA tant que ton PC suit.
 
 ### 🖥️ Application et démarrage
 
@@ -30,6 +31,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Menu de l'icône** : progression en direct, pause, arrêt, garder le PC éveillé, puis bilan et chat quand l'IA est prête. « Arrêter et quitter » enregistre d'abord l'IA.
 - **Serveur léger** : environ 35 Mo de RAM au lieu de 480, car il ne charge plus PyTorch.
 - Quand WishAI est fermé, les pages le disent et se reconnectent toutes seules, au lieu d'afficher « Failed to fetch ».
+- **Le serveur est relancé tout seul** s'il plante, au lieu de laisser « localhost a refusé de se connecter ». Ses erreurs sont gardées dans `system/serveur.log`, et il s'arrête avec l'application.
+- Fermer la fenêtre pendant un export ou un téléchargement le laisse finir, avec une notification à la fin.
 
 ### 🏠 Accueil et apparence
 
@@ -39,6 +42,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Une seule règle de couleurs** : vert = tout va bien, jaune = à surveiller, orange = agir bientôt, rouge = arrêt, bleu = information.
 - **États animés de l'IA** : un atome pendant la réflexion, un réseau pendant le chargement du modèle, un thermomètre quand le GPU atteint 80 °C. Les animations sont plus douces quand le système demande moins de mouvement.
 - Nouvelle icône d'application et nouvelle police, Geist (SIL OFL), incluse et utilisable hors ligne. Les titres « WishAI » ramènent à l'accueil, et les IA non affinées sont marquées « Remplisseur ».
+- **Dupliquer une IA** sous un autre nom.
+- **Réglages** : niveau de protection du PC et jeton HuggingFace, avec la marche à suivre.
 
 ### 🧠 Créer et entraîner
 
@@ -50,6 +55,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Un vrai bilan** : courbe de progression, meilleur et pire moment, plus grand bond, premiers et derniers textes. Il s'ouvre pour chaque IA depuis sa carte, avec « Discuter avec lui » et « L'affiner (SFT) » juste à côté.
 - **Attention plus rapide** (SDPA de PyTorch) : sur un modèle de 10 M (RTX 3050 Ti), environ 13 % d'étapes en plus par seconde et 14 % de mémoire graphique en moins.
 - Chaque modèle garde maintenant son propre tokenizer.
+- **Toutes les tailles** : en mode avancé, les nombres sont libres ; le verdict refuse ce que le PC ne peut pas faire tourner.
+- **Export** depuis l'application ou avec `wish export` : GGUF et ONNX, en Int4, Int8, FP16 ou FP32. Avec llama.cpp et Ollama, la question est découpée un peu autrement, les réponses peuvent être moins bonnes.
+- **Entraînement coupé** (coupure de courant, plantage) : au retour, WishAI le signale et propose de le reprendre.
 
 ### 🎯 Affiner (SFT)
 
@@ -68,6 +76,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Licences** : seules les sources à licence connue se téléchargent ; le non commercial est réservé à l'usage personnel. Les crédits sont notés dans `data/CREDITS.md`.
 - **Tout télécharger** : chaque carte affiche la taille et le nombre de mots maximum, avec un bouton pour tout prendre.
 - **Papers with Code retiré** (le service est fermé) ; la route `/api/pwc` a disparu.
+- **Tes propres textes** : ajoute des fichiers `.txt` ou écris des informations, puis ajoute-les à l'entraînement d'une IA.
+- Le catalogue indique la taille maximale de chaque source.
+- Après une coupure internet, un téléchargement reprend sans dupliquer de texte.
 
 ### 💬 Chat
 
@@ -130,6 +141,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - La bibliothèque affichait toujours « Serveur Python non actif », même quand le serveur tournait ; ses liens avec le tableau de bord étaient cassés.
 - `require.py` : dépendance de l'export ONNX (`onnxscript`) ajoutée ; build PyTorch CUDA choisi automatiquement (repli CPU, override `WISHAI_TORCH_INDEX`) ; plus de téléchargement de `torchvision` / `torchaudio`.
 - Mauvais chemin de `session.json` ; `import sys` manquant dans `scripts/Config/utils.py`.
+- L'affinage ne plante plus quand la page lit son journal au moment où il l'écrit (Windows).
+- Une IA acceptée par le verdict ne s'arrête plus en boucle faute de mémoire graphique, et un texte trop court affiche un message clair.
+- Le chat garde la même adresse d'un lancement à l'autre, donc son historique.
+- Le tableau de bord signale quand WishAI ne répond plus, au lieu de rester sur « en cours ».
+- Une pause pour mémoire ne fait plus passer l'entraînement pour arrêté.
 
 ### 📦 Licence, dépôt et outils
 
@@ -137,7 +153,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Dépôt déplacé** vers `github.com/DevLiamDb/WishAi` (URL de clone mise à jour dans les deux README).
 - **Fichiers réorganisés** : toutes les pages dans `ui/` (l'accueil est `ui/index.html`), le moteur Python dans `src/` (affinage compris), les jeux d'exemples dans `exemples/`, la documentation dans `docs/` (français dans `docs/fr/`). Les anciennes adresses `/index.html` et `/dashboard.html` y redirigent.
 - **Export ONNX/GGUF fiabilisé** (`scripts/export.py`) : architecture lue directement depuis `modele.pt` (repli sur `log_active.json`), métadonnées du tokenizer BPE (`tokenizer.ggml.*`) dans les fichiers `.gguf`, nom de modèle validé.
-- **Tests** : 169 tests dans `tests/`, sur processeur et sans téléchargement (`python -m unittest discover -s tests`), lancés par GitHub Actions à chaque push et pull request.
+- **Tests** : 184 tests dans `tests/`, sur processeur et sans téléchargement (`python -m unittest discover -s tests`), lancés par GitHub Actions à chaque push et pull request.
 - **Releases automatiques** : un tag `v*` lance les tests, construit et essaie l'installateur, puis prépare un brouillon de version avec son SHA256 et sa preuve d'origine.
 - **README refaits**, en français et en anglais : nouvelle bannière, aperçu du trailer, captures de l'application actuelle et chiffres à jour.
 - **Guide de la ligne de commande** : [`docs/fr/CLI.md`](CLI.md), avec chaque commande, option et code de sortie.

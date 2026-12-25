@@ -1,6 +1,8 @@
 // Hors Windows : pas d'instance unique ni de notification, l'icône suffit.
 use tauri::tray::TrayIcon;
 
+pub fn lier(_enfant: &std::process::Child) {}
+
 pub struct Appel;
 
 impl Appel {
