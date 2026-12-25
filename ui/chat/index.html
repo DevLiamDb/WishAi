@@ -183,12 +183,7 @@
       </button>
     </div>
 
-    <div class="tabs" role="tablist" aria-label="Sections">
-      <button class="tab" id="tab-set" role="tab" type="button" aria-selected="true" aria-controls="pane-set"><span class="t-label-large">Réglages</span></button>
-      <button class="tab" id="tab-fx" role="tab" type="button" aria-selected="false" aria-controls="pane-fx" tabindex="-1"><span class="t-label-large">Effets</span></button>
-    </div>
-
-    <div class="sheet-body" id="pane-set" role="tabpanel" aria-labelledby="tab-set">
+    <div class="sheet-body" id="pane-set">
       <h3 class="subheader t-label-large">Génération</h3>
 
       <div class="field">
@@ -219,127 +214,6 @@
         <input type="checkbox" role="switch" class="switch" id="tech-sw" aria-describedby="tech-help" checked>
       </div>
 
-    </div>
-
-    <div class="sheet-body" id="pane-fx" role="tabpanel" aria-labelledby="tab-fx" hidden>
-      <div class="fx-preview" aria-label="Aperçu des effets">
-        <div class="fx-prev-grad" aria-hidden="true"></div>
-        <p class="fx-prev-text t-body-medium">Un texte qui s'écrit<span class="vap-caret" aria-hidden="true"></span></p>
-        <div class="fx-prev-row">
-          <div id="fx-demo-think" aria-hidden="true"></div>
-          <button class="icon-btn-filled lit" id="fx-demo-send" type="button" aria-label="Rejouer l’onde d’envoi"><span class="icon ico ico-send"></span></button>
-        </div>
-        <div class="fx-prev-row">
-          <div class="list-item-wrap fx-cap" id="fx-demo-cap" aria-hidden="true"><div class="list-item t-label-large"><span>Ma nouvelle discussion</span></div><div class="icon-btn list-del"><span class="icon ico ico-delete"></span></div></div>
-        </div>
-        <div class="fx-prev-row">
-          <button class="btn-text" id="fx-demo-in" type="button"><span class="t-label-large">Tester l’apparition</span></button>
-          <button class="btn-text" id="fx-demo-out" type="button"><span class="t-label-large">Tester la suppression</span></button>
-        </div>
-      </div>
-
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-master">Effets lumineux</label>
-          <p class="helper t-body-small" id="fx-master-h">Interrupteur général. Désactivé automatiquement si ton système réduit les animations.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-master" data-fx="master" aria-describedby="fx-master-h">
-      </div>
-
-      <h3 class="subheader t-label-large">Ambiance</h3>
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-wordmark">Dégradé d’accueil</label>
-          <p class="helper t-body-small" id="fx-wordmark-h">La lumière du dégradé respire doucement à l’accueil.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-wordmark" data-fx="wordmark" aria-describedby="fx-wordmark-h">
-      </div>
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-spot">Reflet sur le texte</label>
-          <p class="helper t-body-small" id="fx-spot-h">Un reflet traverse le titre survolé. Les titres longs s’estompent.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-spot" data-fx="spot" aria-describedby="fx-spot-h">
-      </div>
-
-      <h3 class="subheader t-label-large">Conversation</h3>
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-stream">Texte en condensation</label>
-          <p class="helper t-body-small" id="fx-stream-h">Les mots générés sortent d’une brume bleue puis deviennent nets.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-stream" data-fx="stream" aria-describedby="fx-stream-h">
-      </div>
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-caret">Halo d’écriture</label>
-          <p class="helper t-body-small" id="fx-caret-h">Un point lumineux suit la fin du texte pendant la génération.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-caret" data-fx="caret" aria-describedby="fx-caret-h">
-      </div>
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-think">Animation de réflexion</label>
-          <p class="helper t-body-small" id="fx-think-h">Un atome dont les électrons laissent une traînée, avec une vague de lumière sur le texte.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-think" data-fx="think" aria-describedby="fx-think-h">
-      </div>
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-appear">Apparition en brume</label>
-          <p class="helper t-body-small" id="fx-appear-h">Les messages se condensent depuis le flou.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-appear" data-fx="appear" aria-describedby="fx-appear-h">
-      </div>
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-send">Onde à l’envoi</label>
-          <p class="helper t-body-small" id="fx-send-h">Une onde part du bouton d’envoi.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-send" data-fx="send" aria-describedby="fx-send-h">
-      </div>
-
-      <h3 class="subheader t-label-large">Discussions</h3>
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-listin">Apparition en vapeur</label>
-          <p class="helper t-body-small" id="fx-listin-h">Une nouvelle discussion se recompose en particules dans la barre latérale.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-listin" data-fx="listin" aria-describedby="fx-listin-h">
-      </div>
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-newc">Nouvelle discussion</label>
-          <p class="helper t-body-small" id="fx-newc-h">Le dégradé remonte quand tu ouvres une page vierge.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-newc" data-fx="newc" aria-describedby="fx-newc-h">
-      </div>
-
-      <div class="switch-row">
-        <div>
-          <label class="t-body-large" for="fx-srfx">Particules de recherche</label>
-          <p class="helper t-body-small" id="fx-srfx-h">De fines particules s’évaporent derrière la recherche plein écran.</p>
-        </div>
-        <input type="checkbox" role="switch" class="switch" id="fx-srfx" data-fx="srfx" aria-describedby="fx-srfx-h">
-      </div>
-
-      <h3 class="subheader t-label-large">Suppression</h3>
-      <div class="seg" role="group" aria-label="Effet de suppression">
-        <button class="seg-btn" type="button" data-del="vapor" aria-pressed="true"><span class="t-label-large">Vaporisation</span></button>
-        <button class="seg-btn" type="button" data-del="fade" aria-pressed="false"><span class="t-label-large">Fondu</span></button>
-        <button class="seg-btn" type="button" data-del="none" aria-pressed="false"><span class="t-label-large">Aucun</span></button>
-      </div>
-
-      <h3 class="subheader t-label-large">Réglage fin</h3>
-      <div class="field">
-        <div class="field-head"><label class="t-body-large" for="fx-int">Intensité</label><output class="t-label-large" for="fx-int" id="fx-int-v">100 %</output></div>
-        <input type="range" class="slider" id="fx-int" min="30" max="150" step="10" value="100">
-      </div>
-      <div class="field">
-        <div class="field-head"><label class="t-body-large" for="fx-spd">Vitesse</label><output class="t-label-large" for="fx-spd" id="fx-spd-v">60 %</output></div>
-        <input type="range" class="slider" id="fx-spd" min="50" max="200" step="10" value="60">
-      </div>
-      <button class="btn-text" id="fx-reset" type="button"><span class="t-label-large">Rétablir les effets</span></button>
     </div>
 
     <div class="device-row t-body-small">

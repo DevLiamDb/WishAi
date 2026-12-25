@@ -130,7 +130,7 @@
       // Panneau fermé ou onglet caché : rien à dessiner
       if (item.el.closest('[inert], [hidden]') || (frozen && item.frozen)) continue;
       item.frozen = frozen;
-      // Le réglage « Vitesse » agit ici ; 60 % (la valeur par défaut) = rythme nominal
+      // La vitesse des effets du chat agit ici ; 60 % = rythme nominal
       paint(item, frozen ? 0.6 : now / 1000 * ((window.__vapSpeed || 0.6) / 0.6));
     }
     if (live.size) raf = requestAnimationFrame(frame);

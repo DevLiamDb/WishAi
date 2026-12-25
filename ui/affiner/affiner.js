@@ -352,9 +352,9 @@ ${FORMAT}`;
     if (s.code === 0) {
       const info = el('p', { className: 'aide', textContent: tr('Elle a appris tes exemples. Pose-lui une question pour voir la différence.') });
       const parler = bouton(tr('Discuter'), async () => {
-        parler.disabled = true; info.textContent = tr('Ouverture du chat…');
+        parler.disabled = true; parler.setAttribute('aria-busy', 'true'); info.textContent = tr('Ouverture du chat…');
         try { location.href = (await api('/api/app/chat', { nom: s.nom })).url; }
-        catch (e) { info.textContent = e.message; parler.disabled = false; }
+        catch (e) { info.textContent = e.message; parler.disabled = false; parler.removeAttribute('aria-busy'); }
       }, 'pill primary');
       montrer('fini', el('h2', { textContent: tr`« ${s.nom} » est prête` }), info, el('dl', { className: 'chiffres', id: 'p-chiffres' }),
         el('div', { className: 'actions' }, parler, lien(tr('Voir le bilan'), '../index.html#bilan=' + encodeURIComponent(s.nom)), lien(tr('Accueil'), '../index.html#accueil')));

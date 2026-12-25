@@ -97,10 +97,17 @@
     if (dernier) suivre(dernier);
   }
 
-  async function discuter(m) {
+  async function discuter(m, b) {
     say(tr('Démarrage du chat…'));
+    const occuper = oui => {                  // le démarrage prend quelques secondes : le bouton tourne
+      if (!b) return;
+      b.disabled = oui; b.setAttribute('aria-busy', oui);
+      b.querySelector('.ai-tip').textContent = oui ? tr('Ouverture du chat…') : tr('Discuter');
+    };
+    occuper(true);
+    addEventListener('pageshow', () => { occuper(false); say(''); }, { once: true });   // retour arrière
     try { location.href = (await api('/api/app/chat', { nom: m.nom })).url; }
-    catch (e) { say(e.message, true); }
+    catch (e) { occuper(false); say(e.message, true); }
   }
 
   /* ── Créer une IA : seule sur l'accueil vide, ou ouverte par le bouton du haut ── */
@@ -458,7 +465,7 @@
         stat(tr('Type'), type), stat(tr('Paramètres'), taille), stat(tr('Taille'), tr`${fr(m.mo)} Mo`),
         stat(tr('Erreur'), m.erreur != null ? fr(m.erreur) : '—', jauge)),
       el('div', { className: 'ai-acts' },
-        action(tr('Discuter'), 'chat', () => discuter(m), 'main'),
+        action(tr('Discuter'), 'chat', ev => discuter(m, ev.currentTarget), 'main'),
         ...(m.affine ? [] : [action(tr('Affiner (SFT)'), 'sft', () => { location.href = 'affiner/index.html?base=' + encodeURIComponent(m.nom); })]),
         ...(m.erreur != null ? [action(tr('Bilan'), 'bilan', () => { location.hash = '#bilan=' + encodeURIComponent(m.nom); })] : []),
         action(tr('Carte des mots'), 'mots', () => { location.href = 'mots/index.html?ia=' + encodeURIComponent(m.nom); }),
@@ -595,6 +602,9 @@
     if (!location.hash.startsWith('#discuter=')) return;
     const m = connus.find(x => x.nom === decodeURIComponent(location.hash.slice(10)));
     history.replaceState(null, '', '#accueil');
-    if (m) discuter(m);
+    if (!m) return;
+    const carte = [...document.querySelectorAll('.ai-tile')].find(x => x.modele === m);
+    carte?.querySelector('.ai-hit').click();          // carte ouverte : on voit le bouton tourner
+    discuter(m, carte?.querySelector('.ai-act.main'));
   });
 })();

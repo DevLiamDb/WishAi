@@ -22,7 +22,7 @@
   'use strict';
 
   const PAD = 110;          // marge autour de l'élément (px CSS) pour la dérive
-  const DURATION = 900;     // ms à 100 % (1,5 s à la vitesse par défaut)
+  const DURATION = 900;     // ms à 100 % (1,8 s à la vitesse par défaut)
   const LIFE = 0.38;        // durée de vie d'une particule, en unités de seuil
   const RIM = 0.16;         // largeur de la lisière incandescente
   const MAX_PARTICLES = 1600;

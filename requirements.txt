@@ -16,4 +16,4 @@ onnxruntime
 
 # Options (surveillance GPU)
 gputil
-pynvml
+nvidia-ml-py

@@ -242,7 +242,7 @@ h3.md-h { font-size: 26px; } h4.md-h { font-size: 21px; } h5.md-h { font-size: 1
 .device-row .ico { width: 16px; height: 16px; }
 
 /* ════════════ Effets « vapeur de lumière » (sans vaporisation réelle) ════════════
-   Pilotés par le tableau de bord : data-fx-* sur #app, --fx-i (intensité), --fx-speed (vitesse). */
+   Posés par chat.js : data-fx-* sur #app, --fx-i (intensité), --fx-speed (vitesse). */
 :root { --fx-i: 1; --fx-speed: 1; --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); }
 @keyframes fx-shimmer { 0% { background-position: 160% 0, 0 0; } 22%, 100% { background-position: -60% 0, 0 0; } }
 @keyframes fx-pulse { 0%, 100% { transform: scale(.85); opacity: .85; } 50% { transform: scale(1.15); opacity: 1; } }
@@ -267,11 +267,6 @@ h3.md-h { font-size: 26px; } h4.md-h { font-size: 21px; } h5.md-h { font-size: 1
 
 
 /* ── Tableau de bord : onglets, segmenté, aperçu ───────────────── */
-.tabs { display: flex; gap: 4px; padding: 4px 16px 0; }
-.seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #0f1013; }
-.fx-preview { display: flex; flex-direction: column; gap: 10px; padding: 16px; margin: 4px 0 12px; border-radius: 20px; background: #0c0d10; overflow: hidden; }
-.fx-prev-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
-.fx-prev-text { color: #ececf1; }
 @media (prefers-reduced-motion: reduce) {
   .vap-caret, .msg.appear { animation: none !important; }
 }
@@ -363,21 +358,12 @@ h3.md-h { font-size: 26px; } h4.md-h { font-size: 21px; } h5.md-h { font-size: 1
 .app.newc-run:not(.has-chat)::after { animation-name: g-drift-b, g-rise; }
 
 /* Aperçu du tableau de bord */
-.fx-prev-grad { position: relative; height: 64px; border-radius: 14px; background: #000; overflow: hidden; isolation: isolate; }
-.fx-prev-grad::before, .fx-prev-grad::after { content: ""; position: absolute; inset: 0; -webkit-mask-image: linear-gradient(0deg, #000 12%, transparent 95%); mask-image: linear-gradient(0deg, #000 12%, transparent 95%); }
-.fx-prev-grad::before { background: var(--g-cloud-a); }
-.fx-prev-grad::after { background: var(--g-cloud-b); opacity: .55; }
-.app[data-fx-wordmark="1"] .fx-prev-grad::before { animation: g-drift-a calc(9s / var(--fx-speed)) var(--ease-in-out) infinite alternate; }
-.app[data-fx-wordmark="1"] .fx-prev-grad::after  { animation: g-drift-b calc(9s / var(--fx-speed)) var(--ease-in-out) infinite alternate; }
-@media (prefers-reduced-motion: reduce) { .app::before, .app::after, .fx-prev-grad::before, .fx-prev-grad::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .app::before, .app::after { animation: none !important; } }
 
 /* ════════════ Capsule de discussion : titre + corbeille ne font qu'un ════════════ */
 .list-item-wrap { background: transparent; transition: background-color 160ms var(--ease-out); }
 .list-item-wrap:hover, .list-item-wrap:focus-within, .list-item-wrap.deleting { background: #16171c; }
 .list-item-wrap.selected, .list-item-wrap.selected:hover { background: #1b1c22; }
-.fx-cap { width: 230px; background: #1b1c22; }
-.fx-cap .list-del { opacity: 1; }
-.fx-cap .list-item { cursor: default; }
 
 .empty, .empty::before { display: none !important; }
 .app:not(.has-chat) .composer-dock { background: transparent; }
