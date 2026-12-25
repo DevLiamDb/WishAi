@@ -5,6 +5,9 @@ Licensed under the Apache License, Version 2.0. See the LICENSE file.
 
 Geist font (ui/commun/polices/), Copyright (c) 2023 Vercel, SIL Open Font License 1.1.
 
+wishai.exe is built with Rust packages under their own licenses. Their names, links and license texts,
+and those of uv, are in THIRD-PARTY-LICENSES.txt.
+
 exemples/histoires.json is derived from TinyStories (https://huggingface.co/datasets/roneneldan/TinyStories),
 shared under the CDLA-Sharing-1.0 license (https://cdla.dev/sharing-1-0/), not under Apache 2.0.
 
