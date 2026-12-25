@@ -65,6 +65,8 @@ Plus c'est grand, plus l'IA nuance sa compréhension, mais plus ça coûte en m�
 
 > **Contrainte :** `n_embd` doit être divisible par `2 × n_head` (chaque tête reçoit un nombre entier et pair de valeurs).
 > Exemple : n_embd=512 → valeurs valides de n_head : 1, 2, 4, **8**, 16, 32
+>
+> Pour l'[export GGUF en Int4 ou Int8](EXPORT.md), `n_embd` doit aussi être un multiple de 32.
 
 ---
 

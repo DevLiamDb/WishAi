@@ -53,3 +53,7 @@ Affine dans la langue que ton IA a lue. Les fichiers du dossier [`exemples/`](..
 - Texte seul : il est découpé en blocs de la taille du contexte, sans les tokens de question et réponse, et l'erreur compte sur tout le texte.
 
 Pas de DPO ni de RLHF : seulement du SFT.
+
+## Exporter l'IA affinée
+
+Voir le [guide de l'export](EXPORT.md), qui donne aussi le format attendu par les autres outils.

@@ -33,6 +33,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - Quand WishAI est fermé, les pages le disent et se reconnectent toutes seules, au lieu d'afficher « Failed to fetch ».
 - **Le serveur est relancé tout seul** s'il plante, au lieu de laisser « localhost a refusé de se connecter ». Ses erreurs sont gardées dans `system/serveur.log`, et il s'arrête avec l'application.
 - Fermer la fenêtre pendant un export ou un téléchargement le laisse finir, avec une notification à la fin.
+- Les mesures de la carte graphique passent par `nvidia-ml-py`, à la place du paquet abandonné `pynvml`.
 
 ### 🏠 Accueil et apparence
 
@@ -56,7 +57,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Attention plus rapide** (SDPA de PyTorch) : sur un modèle de 10 M (RTX 3050 Ti), environ 13 % d'étapes en plus par seconde et 14 % de mémoire graphique en moins.
 - Chaque modèle garde maintenant son propre tokenizer.
 - **Toutes les tailles** : en mode avancé, les nombres sont libres ; le verdict refuse ce que le PC ne peut pas faire tourner.
-- **Export** depuis l'application ou avec `wish export` : GGUF et ONNX, en Int4, Int8, FP16 ou FP32. Avec llama.cpp et Ollama, la question est découpée un peu autrement, les réponses peuvent être moins bonnes.
+- **Export** depuis l'application ou avec `wish export` : GGUF et ONNX, en Int4, Int8, FP16 ou FP32. Avec llama.cpp et Ollama, la question est découpée un peu autrement, les réponses peuvent être moins bonnes. [Guide de l'export](EXPORT.md).
 - **Entraînement coupé** (coupure de courant, plantage) : au retour, WishAI le signale et propose de le reprendre.
 
 ### 🎯 Affiner (SFT)
@@ -88,6 +89,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - Le texte supprimé se dissout en brume de particules ; une réponse régénérée s'efface en fondu.
 - Retirés : le bouton « Effets », et le réglage « Thème clair », qui n'avait aucun effet.
 - `/api/status` renvoie aussi la température du GPU (`temp`).
+- **Les effets du chat ne se règlent pas** : les textes se vaporisent partout, à 50 % de vitesse et 100 % d'intensité.
+- **Le chargement du chat se voit** : les boutons **Discuter** montrent une roue pendant l'ouverture.
 
 ### ✨ Carte des mots
 

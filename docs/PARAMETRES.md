@@ -65,6 +65,8 @@ The larger it is, the more nuance the AI captures, but the more memory it costs.
 
 > **Constraint:** `n_embd` must be divisible by `2 × n_head` (each head gets a whole, even number of values).
 > Example: n_embd=512 → valid n_head values: 1, 2, 4, **8**, 16, 32
+>
+> For a [GGUF export in Int4 or Int8](EXPORT.md), `n_embd` must also be a multiple of 32.
 
 ---
 

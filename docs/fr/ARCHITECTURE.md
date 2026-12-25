@@ -54,7 +54,7 @@ go.py (chef d'orchestre)
 | `/api/models` | GET | Historiques de tous les modèles pour la comparaison |
 | `/api/downloads` | GET | Statut de tous les téléchargements en cours |
 | `/api/download` | POST | Lance un téléchargement en arrière-plan |
-| `/api/app/…` | GET, POST | Actions de l'application : créer, affiner, pause, reprise, renommer, supprimer |
+| `/api/app/…` | GET, POST | Actions de l'application : créer, affiner, pause, reprise, renommer, dupliquer, supprimer, exporter, mes textes, réglages, carte des mots |
 
 **`system/control.json` — communication inter-processus**
 
@@ -63,6 +63,8 @@ go.py (chef d'orchestre)
 ```
 
 `nanogpt_bpe.py` lit ce fichier à chaque itération. `monitor.py` l'écrit quand les conditions de reprise sont réunies. `go.py` le lit après chaque run pour décider de relancer ou non.
+
+L'export est à part : l'application lance `src/exporter.py`, qui écrit les [fichiers GGUF ou ONNX](EXPORT.md).
 
 ## 🗂️ Structure des fichiers
 
