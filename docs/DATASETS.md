@@ -6,7 +6,7 @@
 
 # 📚 Dataset Library — WishAI
 
-WishAI's catalogue has **6,300 sources**. This page lists the **109 selected ones**; **80** of them can be downloaded (✅). The others have no verified licence, so WishAI does not download them.
+WishAI's catalogue has **6,300 sources**. This page lists the **109 selected ones**; **80** of them can be downloaded (✅). The others have no known licence, so WishAI does not download them.
 
 Browse them in the app's text library, or with `.\wishai.bat data --tout --limite 0` and `.\wishai.bat download <id>`. The library also searches HuggingFace and GitHub.
 

@@ -136,8 +136,9 @@
         setTimeout(() => { sur = false; tout.textContent = tr('Tout télécharger'); }, 4000);
         return;
       }
-      // un peu plus que l'estimation : le téléchargement s'arrête de lui-même à la fin du jeu
-      telecharger(d, Math.min(TOUT_MAX, Math.ceil(mo * 1.3)));
+      // La taille n'est qu'une estimation : on vise bien au-delà (dans la limite du disque),
+      // le téléchargement s'arrête de lui-même à la fin du jeu
+      telecharger(d, Math.min(TOUT_MAX, Math.floor(infos.libre_mo / 2)));
     };
   }
 
@@ -194,7 +195,7 @@
     const pied = el('div', { className: 'pied' });
     const limite = el('p', { className: 'meta' }), tout = el('button', { type: 'button', className: 'pill', disabled: true, textContent: tr('Tout télécharger') });
     if (d.telechargeable) dos.append(limite);
-    if (d.telechargeable) pied.append(el('button', { type: 'button', className: 'pill vive', disabled: occupe, textContent: occupe ? tr('En cours…') : tr('Télécharger'), onclick: () => telecharger(d) }), tout);
+    if (d.telechargeable) pied.append(el('button', { type: 'button', className: 'pill vive', disabled: occupe, textContent: occupe ? tr('En cours…') : tr('Télécharger'), ariaBusy: String(occupe), onclick: () => telecharger(d) }), tout);
     if (d.lien) pied.append(el('a', { className: 'pill', href: d.lien, target: '_blank', rel: 'noopener noreferrer', textContent: tr('Voir') }));
     dos.append(pied);
 
@@ -455,6 +456,9 @@
           etats.set(d.id, { etat: 'cours', texte: tr('Téléchargement en cours…') });
           redessiner(d.id);
           attendreFin(id).then(() => etats.set(d.id, { etat: 'ok', texte: tr('Téléchargé.') }), e => etats.set(d.id, { etat: 'echec', texte: e.message })).then(() => redessiner(d.id));
+        } else if (d && etat.startsWith('error:')) {   // échoué pendant qu'on était ailleurs
+          etats.set(d.id, { etat: 'echec', texte: tr`Échec : ${etat.slice(6)}` });
+          redessiner(d.id);
         }
       }
     } catch { /* la page reste utilisable */ }

@@ -35,6 +35,51 @@ class TestCoupure(unittest.TestCase):
         self.assertEqual(ecrit, [telecharger.nettoyer_texte(t) for t in TEXTES if len(t) >= 20])
 
 
+class TestIncomplet(unittest.TestCase):
+    """Un flux qui casse ne doit jamais passer pour un téléchargement réussi."""
+
+    def telecharger(self, sortie, flux):
+        with mock.patch.object(telecharger, "_charger_dataset_hf", lambda src: flux()), \
+                mock.patch.object(telecharger, "_extraire_texte", lambda ex, src: ex), \
+                mock.patch.object(telecharger, "log_telechargement"), \
+                mock.patch.object(telecharger, "log"), \
+                mock.patch.object(telecharger.time, "sleep"):
+            return telecharger.telecharger_hf({"hf_path": "essai", "nom": "essai"}, sortie, 10**6)
+
+    def test_echec_signale_et_ancien_fichier_garde(self):
+        def casse():
+            yield TEXTES[0]
+            raise TimeoutError("The read operation timed out")   # pas un « connection reset »
+        with tempfile.TemporaryDirectory() as d:
+            sortie = os.path.join(d, "t.txt")
+            with open(sortie, "w", encoding="utf-8") as f:
+                f.write("ancien")
+            self.assertFalse(self.telecharger(sortie, casse))
+            with open(sortie, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "ancien")
+            self.assertEqual(os.listdir(d), ["t.txt"])
+
+    def test_erreur_passagere_reprise(self):
+        def casse():
+            yield TEXTES[0]
+            raise RuntimeError("Server disconnected without sending a response.")
+        flux = iter([casse(), iter(TEXTES[:3])])
+        with tempfile.TemporaryDirectory() as d:
+            sortie = os.path.join(d, "t.txt")
+            self.assertTrue(self.telecharger(sortie, lambda: next(flux)))
+            with open(sortie, encoding="utf-8") as f:
+                self.assertEqual(f.read().count("\n\n"), 3)
+
+    def test_common_crawl_bot_en_echec(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(telecharger, "get_liste_wet", lambda: ["a", "b"]), \
+                mock.patch.object(telecharger, "bot_cc", lambda a: None if a[0] == "a" else ["x" * 300]), \
+                mock.patch.object(telecharger, "TEMP_DIR", os.path.join(d, "temp")):
+            sortie = os.path.join(d, "cc.txt")
+            self.assertFalse(telecharger.telecharger_common_crawl(sortie, None, 10**6))
+            self.assertFalse(os.path.exists(sortie))
+
+
 class TestVisualCpp(unittest.TestCase):
     def test_message_et_arret_sans_autre_telechargement(self):
         essais = []

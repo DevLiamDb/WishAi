@@ -72,8 +72,9 @@ WishAi/
 | `model.py` | Tout changement d'architecture **casse la compatibilité** avec les modèles existants. Documente clairement. Renommer une couche casse aussi la table des noms GGUF dans `exporter.py`. |
 | `tokenizer.py` | Le BPE doit rester reproductible (même seed → même vocab). |
 | `nanogpt_bpe.py` / `core/*.py` | Les sections Unicode (em dash, emojis) peuvent tronquer le fichier avec certains outils. Utilise du bash/heredoc pour les éditer. La boucle d'entraînement vit dans `nanogpt_bpe.py` ; la logique matériel/config/données/checkpoint vit dans `core/` — vérifie les deux avant de supposer où se trouve quelque chose. |
-| `monitor.py` | Le port est désormais dynamique (`monitor_port.json`). Ne hardcode plus de port. |
+| `monitor.py` | Le port est désormais dynamique (`system/monitor_port.json`). Ne hardcode plus de port. |
 | `require.py` | La détection de venv et le lock file sont intentionnels. |
+| `system/` | Les fichiers de ce dossier sont créés pendant l'exécution. Ne les modifie pas à la main. |
 
 ---
 

@@ -21,7 +21,7 @@ ROOT = os.path.dirname(ICI)
 DEPOT = "https://github.com/DevLiamDb/WishAi"
 
 # Seuls ces fichiers partent chez les gens : jamais model/, data/ ni system/.
-FICHIERS = ("LICENSE", "NOTICE", "requirements.txt", "go.py", "wishai.bat", "wish.bat",
+FICHIERS = ("LICENSE", "NOTICE", "THIRD-PARTY-LICENSES.txt", "requirements.txt", "go.py", "wishai.bat", "wish.bat",
             "installateur/composants.py", "installateur/versions.txt")
 DOSSIERS = ("src/", "ui/", "scripts/", "exemples/")
 # Modifiés par l'utilisateur : une mise à jour les laisse en place, comme la désinstallation.

@@ -6,6 +6,28 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ---
 
+## [À venir]
+
+### 📚 Bibliothèque de textes
+
+- **« Tout télécharger » prend vraiment tout** : la taille affichée n'est qu'une estimation, et le téléchargement pouvait s'arrêter avant la fin du jeu.
+- **Tout ou rien** : un téléchargement interrompu est signalé, et n'enregistre plus un fichier incomplet. Ton ancien fichier est gardé.
+- Une roue montre qu'un téléchargement est en cours, et un échec survenu pendant que tu étais sur une autre page s'affiche au retour.
+
+### 🔒 Sécurité
+
+- **Signaler une faille en privé fonctionne** : le bouton « Report a vulnerability » annoncé dans `SECURITY.md` n'était pas activé sur GitHub.
+
+### 📄 Documentation et licence
+
+- **Commandes corrigées** : une fois WishAI installé, `.\wishai` ouvrait l'application. La documentation donne maintenant `.\wishai.bat`, avec le dossier d'installation.
+- **Licences du code tiers** : l'installateur contient maintenant `THIRD-PARTY-LICENSES.txt`, avec la licence de chaque bibliothèque de `wishai.exe`.
+- **Musique du trailer** : elle a été créée avec OpenArt et reste réservée à un usage non commercial. `NOTICE` précise qu'elle n'est pas sous licence Apache 2.0.
+- **Protections du PC** : le README ne promet plus qu'un PC « ne peut pas mourir ». Elles réduisent les risques, sans les supprimer.
+- **Site web** en français et en anglais (`site/`) : présentation, documentation, guide de la ligne de commande et pages légales.
+
+---
+
 ## [1.6.0] - 2026-12-24
 
 🎬 **[Trailer de WishAI](../../assets/video/Francais/trailer_wishai.mp4)** (1 min, 1080p, avec musique)

@@ -8,6 +8,28 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [Unreleased]
+
+### 📚 Text library
+
+- **"Download all" really takes everything**: the size shown is only an estimate, and the download could stop before the end of the dataset.
+- **All or nothing**: an interrupted download is reported, and no longer saves an incomplete file. Your previous file is kept.
+- A spinner shows that a download is running, and a failure that happened while you were on another page is shown when you come back.
+
+### 🔒 Security
+
+- **Reporting a vulnerability in private works**: the "Report a vulnerability" button announced in `SECURITY.md` was not enabled on GitHub.
+
+### 📄 Documentation and licence
+
+- **Commands corrected**: once WishAI is installed, `.\wishai` opened the app. The documentation now gives `.\wishai.bat`, with the installation folder.
+- **Third-party licences**: the installer now contains `THIRD-PARTY-LICENSES.txt`, with the licence of every library in `wishai.exe`.
+- **Trailer music**: it was made with OpenArt and is for non-commercial use only. `NOTICE` states that it is not under the Apache License 2.0.
+- **PC protections**: the French README no longer promises that a PC "cannot die". They reduce the risks, without removing them.
+- **Website** in French and English (`site/`): presentation, documentation, command-line guide and legal pages.
+
+---
+
 ## [1.6.0] - 2026-12-24
 
 🎬 **[WishAI trailer](../assets/video/English/trailer_wishai.mp4)** (1 min, 1080p, with music)

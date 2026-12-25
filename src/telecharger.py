@@ -11,6 +11,7 @@ import time
 import shutil
 import threading
 import unicodedata
+from contextlib import contextmanager
 import requests
 from core import licences
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -528,6 +529,32 @@ def nettoyer_texte(texte):
     return texte
 
 # ================================================================
+# TOUT OU RIEN
+# ================================================================
+
+class Incomplet(Exception):
+    """Le téléchargement s'est arrêté avant la fin."""
+
+@contextmanager
+def _fichier_sur(chemin, mode):
+    """Écrit à côté et ne remplace le fichier qu'à la fin : rien n'est gardé d'un téléchargement interrompu."""
+    partiel = chemin + ".part"
+    if os.path.exists(partiel):
+        os.remove(partiel)
+    if mode == "a" and os.path.exists(chemin):
+        shutil.copy2(chemin, partiel)
+    try:
+        with open(partiel, mode, encoding="utf-8") as f:
+            yield f
+        os.replace(partiel, chemin)
+    finally:
+        if os.path.exists(partiel):
+            os.remove(partiel)
+
+def _signaler_incomplet(recus):
+    print(f"  ❌ Téléchargement incomplet après {recus // 1_000_000} Mo : rien n’a été enregistré. Réessaie.")
+
+# ================================================================
 # COMMON CRAWL — TÉLÉCHARGEMENT + EXTRACTION (STREAMING)
 # ================================================================
 
@@ -552,52 +579,48 @@ def lire_wet_stream(chemin_local, filtre_langue=None, limite_chars=None, numero_
     is_conversion = False
     headers_done  = False
 
-    try:
-        with gzip.open(chemin_local, "rt", encoding="utf-8", errors="ignore") as gz:
-            for ligne in gz:
-                if stop_event.is_set():
-                    break
-                if limite_chars and chars_cumules >= limite_chars:
-                    break
+    with gzip.open(chemin_local, "rt", encoding="utf-8", errors="ignore") as gz:
+        for ligne in gz:
+            if stop_event.is_set():
+                break
+            if limite_chars and chars_cumules >= limite_chars:
+                break
 
-                if ligne.startswith("WARC/1.0"):
-                    if corps_lignes and is_conversion:
-                        corps = "".join(corps_lignes).strip()
-                        if len(corps) >= MIN_LEN:
-                            if not filtre_langue or detecter_langue(corps) in filtre_langue:
-                                corps = nettoyer_texte(corps)
-                                if len(corps) >= MIN_LEN:
-                                    textes.append(corps)
-                                    chars_cumules += len(corps)
-                                    pages_gardees += 1
+            if ligne.startswith("WARC/1.0"):
+                if corps_lignes and is_conversion:
+                    corps = "".join(corps_lignes).strip()
+                    if len(corps) >= MIN_LEN:
+                        if not filtre_langue or detecter_langue(corps) in filtre_langue:
+                            corps = nettoyer_texte(corps)
+                            if len(corps) >= MIN_LEN:
+                                textes.append(corps)
+                                chars_cumules += len(corps)
+                                pages_gardees += 1
 
-                    corps_lignes  = []
-                    in_body       = False
-                    is_conversion = False
-                    headers_done  = False
-                    nb_blocs     += 1
+                corps_lignes  = []
+                in_body       = False
+                is_conversion = False
+                headers_done  = False
+                nb_blocs     += 1
 
-                    if nb_blocs % 2000 == 0:
-                        print(f"  ⏳ Bot {numero_bot} : {nb_blocs:,} blocs — "
-                              f"{pages_gardees:,} pages — "
-                              f"{chars_cumules/1_000_000:.1f} Mo")
+                if nb_blocs % 2000 == 0:
+                    print(f"  ⏳ Bot {numero_bot} : {nb_blocs:,} blocs — "
+                          f"{pages_gardees:,} pages — "
+                          f"{chars_cumules/1_000_000:.1f} Mo")
 
-                elif not headers_done:
-                    if ligne.strip() == "":
-                        headers_done = True
-                        in_body      = True
-                    elif "WARC-Type: conversion" in ligne:
-                        is_conversion = True
-                elif in_body:
-                    corps_lignes.append(ligne)
-
-    except Exception as e:
-        print(f"\n  ❌ Bot {numero_bot} erreur extraction : {e}")
+            elif not headers_done:
+                if ligne.strip() == "":
+                    headers_done = True
+                    in_body      = True
+                elif "WARC-Type: conversion" in ligne:
+                    is_conversion = True
+            elif in_body:
+                corps_lignes.append(ligne)
 
     return textes
 
 def bot_cc(args):
-    """Worker : télécharge ET extrait un fichier WET."""
+    """Worker : télécharge ET extrait un fichier WET. None en cas d'échec."""
     chemin, numero, total, filtre, limite_chars = args
     if stop_event.is_set():
         return []
@@ -629,7 +652,7 @@ def bot_cc(args):
             print(f"  ❌ Bot {numero} erreur téléchargement : {e}")
             if os.path.exists(chemin_local):
                 os.remove(chemin_local)
-            return []
+            return None
     else:
         print(f"  ⏩ Bot {numero} : déjà présent, skip téléchargement")
 
@@ -638,9 +661,13 @@ def bot_cc(args):
 
     # Extraction streaming
     print(f"  📄 Bot {numero} → extraction...")
-    textes = lire_wet_stream(chemin_local, filtre_langue=filtre,
-                             limite_chars=limite_chars, numero_bot=numero)
-    print(f"  ✅ Bot {numero} : {len(textes):,} pages extraites")
+    try:
+        textes = lire_wet_stream(chemin_local, filtre_langue=filtre,
+                                 limite_chars=limite_chars, numero_bot=numero)
+        print(f"  ✅ Bot {numero} : {len(textes):,} pages extraites")
+    except Exception as e:
+        print(f"  ❌ Bot {numero} erreur extraction : {e}")
+        textes = None
 
     # Suppression immédiate
     if os.path.exists(chemin_local):
@@ -672,29 +699,37 @@ def telecharger_common_crawl(output_file, filtre, limite_chars, mode="w"):
 
     os.makedirs(os.path.dirname(output_file), exist_ok=True)
 
-    with open(output_file, mode, encoding="utf-8") as f_out:
-        with ThreadPoolExecutor(max_workers=NB_WORKERS) as executor:
-            futures = {executor.submit(bot_cc, a): a for a in args_list}
-            for future in as_completed(futures):
-                if stop_event.is_set():
-                    break
-                textes = future.result()
-                if not textes:
-                    continue
-                with write_lock:
-                    for texte in textes:
-                        if total_chars >= limite_chars:
-                            stop_event.set()
-                            break
-                        f_out.write(texte + "\n\n")
-                        total_chars += len(texte)
-                        total_pages += 1
-                print(f"  📊 Progression : {total_chars/1_000_000:.1f} / "
-                      f"{limite_chars/1_000_000:.0f} Mo  ({total_pages:,} pages)")
-                if stop_event.is_set():
-                    print(f"\n  ✅ {total_chars/1_000_000:.1f} Mo atteints !")
-                    executor.shutdown(wait=False, cancel_futures=True)
-                    break
+    echecs = 0
+    try:
+        with _fichier_sur(output_file, mode) as f_out:
+            with ThreadPoolExecutor(max_workers=NB_WORKERS) as executor:
+                futures = {executor.submit(bot_cc, a): a for a in args_list}
+                for future in as_completed(futures):
+                    if stop_event.is_set():
+                        break
+                    textes = future.result()
+                    if textes is None:
+                        echecs += 1
+                        continue
+                    with write_lock:
+                        for texte in textes:
+                            if total_chars >= limite_chars:
+                                stop_event.set()
+                                break
+                            f_out.write(texte + "\n\n")
+                            total_chars += len(texte)
+                            total_pages += 1
+                    print(f"  📊 Progression : {total_chars/1_000_000:.1f} / "
+                          f"{limite_chars/1_000_000:.0f} Mo  ({total_pages:,} pages)")
+                    if stop_event.is_set():
+                        print(f"\n  ✅ {total_chars/1_000_000:.1f} Mo atteints !")
+                        executor.shutdown(wait=False, cancel_futures=True)
+                        break
+            if not total_chars or (echecs and total_chars < limite_chars):
+                raise Incomplet
+    except Incomplet:
+        _signaler_incomplet(total_chars)
+        total_chars = 0
 
     if os.path.exists(TEMP_DIR):
         shutil.rmtree(TEMP_DIR, ignore_errors=True)
@@ -797,63 +832,65 @@ def telecharger_hf(src, output_file, limite_chars, mode="w"):
     MAX_RETRY_ITER = 3   # retries en cas d'erreur réseau pendant l'itération
 
     print(f"  Écriture dans {output_file}...")
-    with open(output_file, mode, encoding="utf-8") as f:
-        iter_retry = 0
-        it = iter(ds)
-        lus = 0      # exemples consommés, gardés ou non : c'est ce qu'il faut sauter après une coupure
-        while True:
-            try:
-                exemple = next(it)
-                iter_retry = 0  # reset compteur après un succès
-            except StopIteration:
-                break
-            except Exception as e:
-                msg = str(e)
-                if iter_retry < MAX_RETRY_ITER and (
-                    "10054" in msg or "client" in msg.lower() or
-                    "connection" in msg.lower() or "reset" in msg.lower()
-                ):
+    recus = 0
+    try:
+        with _fichier_sur(output_file, mode) as f:
+            iter_retry = 0
+            it = iter(ds)
+            lus = 0      # exemples consommés, gardés ou non : c'est ce qu'il faut sauter après une coupure
+            while True:
+                try:
+                    if it is None:
+                        # Recharge le dataset depuis le début (streaming ne supporte pas seek)
+                        ds = _charger_dataset_hf(src)
+                        if ds is None:
+                            raise ConnectionError("source injoignable")
+                        it = iter(ds)
+                        print(f"  ↩️  Reprise — skip {lus:,} exemples déjà lus...")
+                        for _ in range(lus):
+                            next(it)
+                    exemple = next(it)
+                    iter_retry = 0  # reset compteur après un succès
+                except StopIteration:
+                    break
+                except Exception as e:
+                    # Toute erreur ici (délai dépassé, serveur muet, flux tronqué...) laisse le jeu incomplet
+                    if iter_retry >= MAX_RETRY_ITER:
+                        print(f"  Erreur itération : {e}")
+                        raise Incomplet
                     iter_retry += 1
                     attente = iter_retry * 5
-                    print(f"  ⚠️  Erreur réseau ({msg[:60]}) — retry {iter_retry}/{MAX_RETRY_ITER} dans {attente}s...")
+                    print(f"  ⚠️  Erreur réseau ({str(e)[:60]}) — retry {iter_retry}/{MAX_RETRY_ITER} dans {attente}s...")
                     time.sleep(attente)
-                    # Recharge le dataset depuis le début (streaming ne supporte pas seek)
-                    ds2 = _charger_dataset_hf(src)
-                    if ds2 is None:
-                        break
-                    it = iter(ds2)
-                    # Skip les articles déjà traités
-                    print(f"  ↩️  Reprise — skip {lus:,} exemples déjà lus...")
-                    for _ in range(lus):
-                        try:
-                            next(it)
-                        except StopIteration:
-                            break
+                    it = None
                     continue
-                else:
-                    print(f"  ❌ Erreur itération : {e}")
-                    break
 
-            lus += 1
-            texte = _extraire_texte(exemple, src)
-            if not texte or len(texte) < 20:
-                continue
-            texte = nettoyer_texte(texte)
-            if not texte:
-                continue
-            # Filtre langue si configuré (ex: oasst2 contient FR+EN+DE...)
-            langue_cible = src.get("langue_cible")
-            if langue_cible and detecter_langue(texte) != langue_cible:
-                continue
-            f.write(texte + "\n\n")
-            total_chars    += len(texte)
-            total_articles += 1
-            if total_chars >= limite_chars:
-                break
-            if total_articles % 5000 == 0:
-                duree = time.time() - debut
-                print(f"  ⏳ {total_articles:,} articles — "
-                      f"{total_chars/1_000_000:.1f} Mo — {duree:.0f}s")
+                lus += 1
+                texte = _extraire_texte(exemple, src)
+                if not texte or len(texte) < 20:
+                    continue
+                texte = nettoyer_texte(texte)
+                if not texte:
+                    continue
+                # Filtre langue si configuré (ex: oasst2 contient FR+EN+DE...)
+                langue_cible = src.get("langue_cible")
+                if langue_cible and detecter_langue(texte) != langue_cible:
+                    continue
+                f.write(texte + "\n\n")
+                recus = total_chars = total_chars + len(texte)
+                total_articles += 1
+                if total_chars >= limite_chars:
+                    break
+                if total_articles % 5000 == 0:
+                    duree = time.time() - debut
+                    print(f"  ⏳ {total_articles:,} articles — "
+                          f"{total_chars/1_000_000:.1f} Mo — {duree:.0f}s")
+            if not total_chars:
+                raise Incomplet
+    except Incomplet:
+        if recus:
+            _signaler_incomplet(recus)
+        total_chars = 0
 
     mo = total_chars / 1_000_000
     if total_chars > 0:
