@@ -61,7 +61,7 @@ WishAi/
 - **Encodage** : UTF-8 partout. Évite les emojis dans les f-strings et les dicts Python (risque de troncature par certains éditeurs).
 - **Imports** : pas de dépendances externes non listées dans `require.py`. Si tu en ajoutes une, mets-la à jour.
 - **Style** : pas de linter imposé, mais reste cohérent avec le code existant (4 espaces, pas de trailing whitespace).
-- **Pas de checkpoint intermédiaire** : le projet sauvegarde uniquement un modèle final (`modele.pt` + `modele.safetensors`). Ne réintroduis pas de sauvegarde périodique sans discussion.
+- **Checkpoints** : un entraînement est sauvegardé au moins toutes les 5 minutes pour pouvoir être repris. Le modèle terminé est `modele.pt` + `modele.safetensors`.
 
 ---
 
@@ -79,7 +79,7 @@ WishAi/
 
 ## Faire une Pull Request
 
-1. Assure-toi que la syntaxe est valide :
+1. Lance les tests :
    ```bash
    python -m unittest discover -s tests
    ```
@@ -99,8 +99,8 @@ WishAi/
 1. Mets la même version dans `app/Cargo.toml` et `app/tauri.conf.json`, et écris sa section dans les deux changelogs.
 2. Fusionne dans `main`, puis pousse le tag :
    ```bash
-   git tag v1.6.0
-   git push origin v1.6.0
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
    ```
 3. GitHub lance les tests, construit `WishAI-Setup`, l'essaie, et prépare un **brouillon** dans Releases. Relis-le, puis appuie sur **Publish**.
 

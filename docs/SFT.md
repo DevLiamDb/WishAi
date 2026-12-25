@@ -1,60 +1,55 @@
-# SFT — Supervised Fine-Tuning
+<div align="right">
 
-Transforme un modèle WishAI déjà pré-entraîné (qui complète du texte)
-en modèle qui répond à des instructions.
+🇬🇧 English | [🇫🇷 Français](fr/SFT.md)
 
-Complètement séparé du pretraining : rien ici ne modifie
-`src/nanogpt_bpe.py` ni le flux `./wish go` habituel.
+</div>
 
-## Utilisation
+# 🎓 Fine-tuning (SFT)
 
-```bash
-./wish sft
-```
+A new AI only continues texts. **Fine-tuning** shows it examples, usually questions and answers, so that it learns to reply. It creates a new AI: the starting one is not modified. The app does not offer to fine-tune an already fine-tuned AI.
 
-Le script te demande, dans l'ordre :
-1. Quel modèle déjà entraîné utiliser comme base (`model/*/modele.pt`)
-2. Quel dataset d'instructions utiliser (`exemples/*.json`)
-3. Le nom du modèle final, le nombre d'étapes, le batch size, le learning rate
+## Start a fine-tuning
 
-Résultat : `model/<nom>-sft/modele.pt` (+ `.safetensors`), utilisable
-ensuite avec `./wish chat`.
+- **In the app**: open **Fine-tune**, pick the starting AI and the examples (provided, imported or written in the page), then start. The dashboard follows the training, with trial answers.
+- **In one command**: `wishai sft my-ai --data english_basics.json` ([details](CLI.md#c-sft)).
+- **Guided in the terminal**: `wish sft`.
 
-## Format du dataset
+The result goes to `model/<name>/` (`<base>-sft` by default).
 
-Un fichier JSON, liste de paires prompt/réponse :
+## Example files
+
+A `.json` file containing a list of questions and answers:
 
 ```json
 [
-  {"prompt": "Explique la photosynthèse en une phrase.",
-   "response": "La photosynthèse transforme la lumière, l'eau et le CO2 en sucre et en oxygène."}
+  {"prompt": "What color is the sky?", "response": "The sky is blue."},
+  {"prompt": "Say hello.", "response": "Hello!"}
 ]
 ```
 
-Mets ton propre fichier dans `exemples/` — `exemple.json` sert de modèle
-et de test rapide pour vérifier que tout fonctionne.
+The names `instruction` / `output`, `question` / `answer` and `input` / `output` are accepted too.
 
-## Comment ça marche techniquement
+A file without questions also works: a list of texts in `.json`, or a `.txt` with texts separated by a blank line. The AI then learns that writing style, not how to answer.
 
-- 4 tokens spéciaux sont ajoutés au tokenizer s'ils n'existent pas déjà :
-  `<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>` (ajoutés après le
-  vocab BPE existant — n'affecte pas le pretraining).
-- Si le vocabulaire s'agrandit, le modèle est reconstruit avec les
-  nouvelles lignes d'embedding/sortie initialisées au hasard ; le reste
-  des poids pré-entraînés est copié tel quel.
-- Chaque exemple est encodé en séquence complète (pas de fenêtre
-  aléatoire comme en pretraining) et complété par du padding jusqu'à
-  `block_size`.
-- La loss n'est calculée que sur la réponse : le prompt est masqué
-  avec `ignore_index=-100` (voir `model.py`).
-- Les mêmes protections RAM/VRAM/température qu'en pretraining
-  s'appliquent (`core/protection_runtime.py`), avec reprise automatique
-  sur checkpoint en cas d'arrêt.
+Fine-tune in the language your AI has read. The files in [`exemples/`](../exemples/) `english_basics.json` and `histoires.json` are in English.
 
-## Ce qui n'est pas fait (pour plus tard)
+## Automatic settings
 
-- Pas de wizard interactif avancé (reprise de session, presets) —
-  juste les questions essentielles.
-- Pas de DPO / RLHF — uniquement du SFT pour l'instant.
-- Pas d'exemple de texte pendant l'affinage : le tableau de bord (`index.html`)
-  montre la progression et les courbes, mais pas ce que le modèle écrit.
+- **Steps**: about 8 passes over the examples, between 100 and 2,000.
+- **Batch**: 16 or 8 if your graphics card allows it comfortably, otherwise 4.
+- **Learning rate**: `1e-4`.
+- **Stop**: with an automatic number of steps, fine-tuning stops when the loss no longer goes down.
+
+## During and after
+
+- Memory and temperature protections are the same as during training.
+- An interrupted fine-tuning can be resumed from the home screen, or with `wishai resume <name>`.
+- At the end, the AI keeps its best moment. If the end differs, you choose: the best moment, the end, or both.
+
+## How it works
+
+- Special tokens (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`) are added to the vocabulary. The weights already learned are kept.
+- Questions and answers: each example is read on its own and the loss only counts on the answer. An example longer than the context is cut, or skipped if the question fills it by itself.
+- Plain text: it is split into blocks of the context size, without the question and answer tokens, and the loss counts on all the text.
+
+No DPO or RLHF: SFT only.

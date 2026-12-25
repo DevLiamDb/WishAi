@@ -61,7 +61,7 @@ WishAi/
 - **Encoding**: UTF-8 everywhere. Avoid emojis in f-strings and Python dicts (risk of truncation by some editors).
 - **Imports**: no external dependencies not listed in `require.py`. If you add one, update it.
 - **Style**: no imposed linter, but stay consistent with existing code (4 spaces, no trailing whitespace).
-- **No intermediate checkpoint**: the project saves only a final model (`modele.pt` + `modele.safetensors`). Don't reintroduce periodic saving without discussion.
+- **Checkpoints**: a training is saved at least every 5 minutes so that it can be resumed. The finished model is `modele.pt` + `modele.safetensors`.
 
 ---
 
@@ -100,8 +100,8 @@ WishAi/
 1. Put the same version in `app/Cargo.toml` and `app/tauri.conf.json`, and write its section in both changelogs.
 2. Merge into `main`, then push the tag:
    ```bash
-   git tag v1.6.0
-   git push origin v1.6.0
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
    ```
 3. GitHub runs the tests, builds `WishAI-Setup`, tries it, and prepares a **draft** in Releases. Read it, then press **Publish**.
 

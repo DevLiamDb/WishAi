@@ -6,241 +6,255 @@
 
 # 📚 Dataset Library — WishAI
 
-**109 curated datasets**, tested and organized by domain. Accessible directly from `library.html`.
-In addition to this selection: **150,000+ datasets** via live HuggingFace search, and thousands of GitHub repositories via the GitHub tab.
+WishAI's catalogue has **6,300 sources**. This page lists the **109 selected ones**; **80** of them can be downloaded (✅). The others have no verified licence, so WishAI does not download them.
+
+Browse them in the app's text library, or with `wishai data --tout --limite 0` and `wishai download <id>`. The library also searches HuggingFace and GitHub.
+
+Licences are the ones declared by the authors. Some allow personal use only: check them before you publish or sell a model.
 
 ---
 
-## 🌐 Web & General Corpora (13)
+## 📖 Encyclopedia (29)
 
-| Dataset | Language | Description |
-|---------|----------|-------------|
-| **FineWeb** | 🇬🇧 | The current standard for training professional LLMs. |
-| **FineWeb-Edu** | 🇬🇧 | FineWeb filtered for educational content only. |
-| **RedPajama** | 🇬🇧 | Open-source reproduction of LLaMA data: Wikipedia, C4, GitHub, Books, ArXiv. 1.2T tokens. |
-| **RefinedWeb** | 🇬🇧 | Ultra-filtered web data used to train Falcon. 968B tokens of very high quality. |
-| **Dolmino** | 🇬🇧 | AI2 pretraining dataset: web, code, academic, books. Open license. |
-| **OpenWebText** | 🇬🇧 | Replication of the data used to train GPT-2. |
-| **C4 (Google)** | 🇬🇧 | Clean web corpus used to train T5 and Flan. |
-| **Common Crawl English** | 🇬🇧 | Raw English web, extremely large. |
-| **mC4 French** | 🇫🇷 | Massive cleaned web text by Google. Ideal for lexical variety. |
-| **Common Crawl FR** | 🇫🇷 | Raw web extracted directly from Common Crawl. |
-| **Common Crawl Multilingual** | 🌍 | Raw web in all languages. Extremely large. |
-| **mC4 Multilingual** | 🌍 | Multilingual version of C4: 101 languages, 26TB of clean text. |
-| **CC-100** | 🌍 | 100-language web crawl filtered from CommonCrawl. Base of XLM-R. |
-
----
-
-## 📖 Encyclopedias & Wikis (29)
-
-| Dataset | Language | Articles |
-|---------|----------|---------|
-| **Wikipedia French** | 🇫🇷 | 2.6M articles |
-| **Wikipedia English** | 🇬🇧 | 6.7M articles |
-| **Wikitext-103** | 🇬🇧 | Formatted extract, ideal for prototyping |
-| **Wikipedia German** | 🇩🇪 | 2.8M articles |
-| **Wikipedia Spanish** | 🇪🇸 | 1.8M articles |
-| **Wikipedia Russian** | 🇷🇺 | 1.9M articles |
-| **Wikipedia Japanese** | 🇯🇵 | 1.4M articles |
-| **Wikipedia Dutch** | 🇳🇱 | 2.1M articles |
-| **Wikipedia Swedish** | 🇸🇪 | 2.6M articles |
-| **Wikipedia Polish** | 🇵🇱 | 1.5M articles |
-| **Wikipedia Vietnamese** | 🇻🇳 | 1.3M articles |
-| **Wikipedia Persian** | 🇮🇷 | 930k articles |
-| **Wikipedia Arabic** | 🇸🇦 | 1.2M articles |
-| **Wikipedia Ukrainian** | 🇺🇦 | 1.3M articles |
-| **Wikipedia Turkish** | 🇹🇷 | 490k articles |
-| **Wikipedia Korean** | 🇰🇷 | 690k articles |
-| **Wikipedia Hungarian** | 🇭🇺 | 540k articles |
-| **Wikipedia Finnish** | 🇫🇮 | 535k articles |
-| **Wikipedia Czech** | 🇨🇿 | 500k articles |
-| **Wikipedia Norwegian** | 🇳🇴 | 600k articles |
-| **Wikipedia Indonesian** | 🇮🇩 | 680k articles |
-| **Wikipedia Portuguese** | 🇧🇷 | 1M+ articles |
-| **Wikipedia Chinese** | 🇨🇳 | 1.3M articles |
-| **Wikipedia Hindi** | 🇮🇳 | 160k articles |
-| **Wikipedia Hebrew** | 🇮🇱 | 320k articles |
-| **Wikipedia Romanian** | 🇷🇴 | 400k articles |
-| **Wikipedia Danish** | 🇩🇰 | 290k articles |
-| **Wikipedia Thai** | 🇹🇭 | 160k articles |
-| **Wikipedia Italian** | 🇮🇹 | 1.8M articles |
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **French Wikipedia** | French | ✅ | The complete encyclopedia in French. Very clean and structured. |
+| **English Wikipedia** | English | ✅ | The complete encyclopedia in English. |
+| **Wikitext-103** | English | ✅ | Classic Wikipedia extract, very well formatted. Ideal for prototyping. |
+| **German Wikipedia** | German | ✅ | The complete encyclopedia in German. One of the largest Wikipedias. |
+| **Chinese Wikipedia** | Chinese | ✅ | The complete encyclopedia in Mandarin. Reference corpus for NLP in Simplified Chinese. |
+| **Spanish Wikipedia** | Spanish | ✅ | The complete encyclopedia in Spanish. One of the largest Wikipedias in the world. |
+| **Italian Wikipedia** | Italian | ✅ | Complete encyclopedia in Italian. Romance language with 1.8M articles. Excellent base for academic and factual Italian. |
+| **Portuguese Wikipedia** | Portuguese | ✅ | Encyclopedia in Brazilian and European Portuguese. 1M+ articles covering the Lusophone world. |
+| **Russian Wikipedia** | Russian | ✅ | 1.9M articles in Cyrillic. One of the largest Wikipedias, covers Russian-speaking culture, history, and science. |
+| **Dutch Wikipedia** | Dutch | ✅ | Dutch Wikipedia: 2.1M articles, one of the largest. Science, culture, and history of the Netherlands and Belgium. |
+| **Polish Wikipedia** | Polish | ✅ | Encyclopedia in Polish: 1.5M articles. West Slavic language, well represented on Wikipedia. |
+| **Swedish Wikipedia** | Swedish | ✅ | 2.6M articles in Swedish — one of the largest Wikipedias. Nordic language, very complete. |
+| **Ukrainian Wikipedia** | Ukrainian | ✅ | Ukrainian Wikipedia: 1.3M articles. East Slavic language, distinct from Russian. Rich corpus post-2022. |
+| **Czech Wikipedia** | Czech | ✅ | Encyclopedia in Czech: 500k articles. Slavic language with diacritics, perfect for Central European corpora. |
+| **Romanian Wikipedia** | Romanian | ✅ | Encyclopedia in Romanian: 400k articles. Only major Romance language in Eastern Europe. |
+| **Hungarian Wikipedia** | Hungarian | ✅ | Encyclopedia in Hungarian (Magyar): 540k articles. Finno-Ugric language, unique syntax, agglutinative. |
+| **Finnish Wikipedia** | Finnish | ✅ | 535k articles in Finnish. Finno-Ugric language with complex declensions. Complete Wikipedia corpus. |
+| **Danish Wikipedia** | Danish | ✅ | 290k articles in Danish. North Germanic language, close to Norwegian and Swedish. |
+| **Norwegian Wikipedia** | Norwegian | ✅ | Bokmål Wikipedia: 600k articles in Norwegian. Written Scandinavian language closest to Danish. |
+| **Japanese Wikipedia** | Japanese | ✅ | 1.4M articles in Japanese (hiragana, katakana, kanji). One of the largest Asian Wikipedias. |
+| **Korean Wikipedia** | Korean | ✅ | Encyclopedia in Hangul: 690k articles. Covers Korean culture, history, and science. |
+| **Arabic Wikipedia** | Arabic | ✅ | 1.2M articles in Arabic. Semitic language, written right to left. Covers the entire Arab-speaking world. |
+| **Hindi Wikipedia** | Hindi | ✅ | Encyclopedia in Devanagari: 160k articles. Hindi, official language of India, 600M speakers. |
+| **Turkish Wikipedia** | Turkish | ✅ | 490k articles in Turkish. Agglutinative language, rich corpus covering Turkey and the Turkic-speaking world. |
+| **Vietnamese Wikipedia** | Vietnamese | ✅ | 1.3M articles in Vietnamese (tonal language, Latin script). One of the largest Wikipedias in Southeast Asia. |
+| **Indonesian Wikipedia** | Indonesian | ✅ | 680k articles in Indonesian. Official language of Indonesia (270M people), simple Latin script. |
+| **Persian Wikipedia** | Persian | ✅ | 930k articles in Persian (Farsi), Arabic script. Indo-Iranian language spoken in Iran, Afghanistan, and Tajikistan. |
+| **Hebrew Wikipedia** | Hebrew | ✅ | 320k articles in Hebrew (right-to-left script). Revived Semitic language spoken in Israel. |
+| **Thai Wikipedia** | Thai | ✅ | 160k articles in Thai (Thai script, no spaces). Tonal Southeast Asian language with a unique writing system. |
 
 ---
 
-## 📚 Literature & Fiction (5)
+## 🌐 Web (13)
 
-| Dataset | Language | Description |
-|---------|----------|-------------|
-| **Project Gutenberg FR** | 🇫🇷 | Hugo, Zola, Verne, Maupassant — public domain. |
-| **Books3 (The Pile)** | 🇬🇧 | 200,000+ digitized books. |
-| **BookCorpus** | 🇬🇧 | 11k indie books. Base training data for BERT and GPT-2. |
-| **TinyStories** | 🇬🇧 | Simple stories. Ideal for small models. |
-| **Poetry Foundation** | 🇬🇧 | 10k classic and contemporary poems. |
-
----
-
-## 🤖 Instructions & Alignment (13)
-
-These datasets transform a raw model into an **assistant** capable of following instructions.
-
-| Dataset | Language | Volume | Particularity |
-|---------|----------|--------|---------------|
-| **OpenHermes 2.5** | 🇬🇧 | 1M | Generated by GPT-4. Best for instruction tuning. |
-| **SlimOrca** | 🇬🇧 | 517k | High quality subset selected from OpenOrca. |
-| **UltraFeedback** | 🇬🇧 | 254k | GPT-4 evaluations for preference learning (DPO). |
-| **Evol-Instruct** | 🇬🇧 | 250k | Instructions evolved automatically by WizardLM. |
-| **UltraChat 200k** | 🇬🇧 | 200k | High quality synthetic conversations. |
-| **Helpful & Harmless RLHF** | 🇬🇧 | 170k | Anthropic: human comparisons for alignment. |
-| **Capybara** | 🇬🇧 | — | 16 academic domains, multi-turn. |
-| **Airoboros** | 🇬🇧 | — | Self-generated: reasoning, code, creativity, math. |
-| **Dolly 15k** | 🇬🇧 | 15k | Written by real humans. Natural tone. |
-| **Alpaca Clean** | 🇬🇧 | 52k | Stanford. The original instruction tuning data. |
-| **OpenAssistant OASST1** | 🌍 | — | Annotated conversations. Exceptional quality. |
-| **SQuAD French** | 🇫🇷 | — | Reading comprehension in French. |
-| **SQuAD 2.0** | 🇬🇧 | 150k | Includes 50k unanswerable questions. |
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **French mC4** | French | ✅ | Massive web text cleaned by Google. Ideal for lexical variety. |
+| **Common Crawl FR** | French | — | Raw web extracted directly from Common Crawl. Massive quantity. |
+| **FineWeb** | English | ✅ | The current standard for training professional LLMs. |
+| **OpenWebText** | English | ✅ | Replication of the data used to train GPT-2. |
+| **C4 (Google)** | English | ✅ | Clean web corpus used to train T5 and Flan. |
+| **English Common Crawl** | English | — | Raw web in English, extremely massive. |
+| **Common Crawl Multilingual** | Multilingual | — | Raw web in all languages. Extremely massive. |
+| **MADLAD-400 (Google)** | Multilingual | ✅ | 400 languages, produced by Google. The most complete multilingual dataset. |
+| **RedPajama** | English | — | Open-source reproduction of LLaMA training data: Wikipedia, C4, GitHub, Books, ArXiv, StackExchange. 1.2T tokens. |
+| **Dolmino** | English | ✅ | AI2 pretraining dataset: web, code, academic, books. Filtered and cleaned, open license. Excellent for a general GPT. |
+| **RefinedWeb** | English | ✅ | Ultra-filtered web corpus used to train Falcon. 968B tokens of high-quality web data. |
+| **mC4 — Multilingual** | Multilingual | ✅ | Multilingual version of C4: 101 languages, filtered web data. 26TB of clean text. Basis for mT5 and mT0. |
+| **CC-100 Multilingual** | Multilingual | — | Web crawl in 100 languages filtered from CommonCrawl. Basis for XLM-R. Covers almost every written language. |
 
 ---
 
-## 💻 Programming & Code (9)
+## 📚 Literature (5)
 
-| Dataset | Specialty | Description |
-|---------|-----------|-------------|
-| **CodeSearchNet** | Python | Code paired with its docstrings. |
-| **StackOverflow Q&A** | Debugging | Developer questions and answers. |
-| **CodeContests** | Competitive | Codeforces, AtCoder, HackerEarth — DeepMind. |
-| **APPS** | Competitive | 10k problems with 3 difficulty levels. |
-| **HumanEval** | Benchmark | 164 Python problems from OpenAI. |
-| **MBPP** | Benchmark | 974 beginner→intermediate Python problems. |
-| **LeetCode Problems** | Algorithms | Algorithms and data structures. |
-| **Python Code Instructions** | Instructions | 18k commented Python instructions. |
-| **Jupyter Notebooks** | Data Science | Public Python notebooks from GitHub. |
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **Project Gutenberg FR** | French | — | French classic books (Hugo, Zola, Verne...) in the public domain. |
+| **Books3 (The Pile)** | English | — | 200,000+ complete digitized books. The largest open digital library. |
+| **TinyStories** | English | ✅ | Simple short stories. Ideal for getting started or testing a small model. |
+| **BookCorpus** | English | — | 11k unpublished books by indie authors. Training data for the original BERT and GPT-2. Novels, fiction, adventure. |
+| **Poetry Foundation** | English | — | English poems from the Poetry Foundation: 10k classic and contemporary poems with author/era metadata. |
 
 ---
 
-## 🔢 Mathematics & Reasoning (8)
+## 🤖 Instructions (13)
 
-| Dataset | Volume | Description |
-|---------|--------|-------------|
-| **NuminaMath** | 860k | Olympiads, AMC, AIME, Lean — algebra, geometry, combinatorics. |
-| **MetaMath** | 395k | Augmented problems from GSM8K and MATH. |
-| **AQuA-RAT** | 100k | Algebra with step-by-step rationale. |
-| **MATH Competition** | 12.5k | AMC, AIME, MATHCOUNTS — 5 difficulty levels. |
-| **GSM8K** | 8.5k | Elementary math with natural language solutions. |
-| **OpenWebMath** | — | High-level math with LaTeX. |
-| **Proof-Pile** | — | Formal mathematical proofs. |
-| **HotpotQA** | 113k | Multi-hop questions on Wikipedia. |
-
----
-
-## 🔬 Science & Research (4)
-
-| Dataset | Domain | Description |
-|---------|--------|-------------|
-| **peS2o** | All | 60M papers from Semantic Scholar. |
-| **ArXiv ML Papers** | ML/AI | Machine Learning research abstracts. |
-| **OpenWebMath** | Math | High-level web mathematics. |
-| **Proof-Pile** | Math | Formal proofs and demonstrations. |
-
----
-
-## ⚕️ Medicine & Health (2)
-
-| Dataset | Description |
-|---------|-------------|
-| **PubMed** | Reference medical and biological literature. |
-| **MedQA (USMLE)** | 12k medical exam MCQs with explanations. |
-
----
-
-## 💬 Dialogues & Conversations (7)
-
-| Dataset | Description |
-|---------|-------------|
-| **ShareGPT Conversations** | 90k real conversations with ChatGPT. |
-| **DailyDialog** | High quality everyday conversations. |
-| **OpenSubtitles** | Millions of movie and series lines. |
-| **PersonaChat** | AI characters with personality traits. |
-| **Ubuntu Dialogue** | Ubuntu technical support. |
-| **Reddit TL;DR** | Automatic summaries of Reddit discussions. |
-| **Quora Question Pairs** | Semantically similar question pairs. |
-
----
-
-## ❓ Question & Answer (3)
-
-| Dataset | Volume | Description |
-|---------|--------|-------------|
-| **TriviaQA** | 650k | Quiz: history, science, pop culture. |
-| **Natural Questions** | 307k | Real Google queries on Wikipedia. |
-| **CommonsenseQA** | 12k | Common sense questions about the real world. |
-
----
-
-## 🔄 Multilingual Translation (4)
-
-| Dataset | Languages | Description |
-|---------|-----------|-------------|
-| **OPUS-100** | 100 | Massive parallel translation corpus. |
-| **Tatoeba** | 400 | 10M+ sentence pairs created by the community. |
-| **ParaCrawl** | 23 → EN | Parallel corpus extracted from the web. |
-| **Europarl French** | FR/EU | European Parliament debates. |
-
----
-
-## 📰 News & Press (3)
-
-| Dataset | Description |
-|---------|-------------|
-| **CC-News** | World news from Common Crawl. |
-| **CC-News Corpus** | 200k articles/day, 60+ languages. |
-| **French News** | Le Monde, Figaro, Libération, AFP. |
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **French SQuAD** | French | ✅ | The AI must find the right answer in a text. Reading comprehension. |
+| **OpenHermes 2.5** | English | — | The pinnacle of quality for training an intelligent open-source LLM. |
+| **Alpaca Clean** | English | ✅ | Stanford's original data for making AI obedient. |
+| **Dolly 15k** | English | ✅ | 15,000 instructions written by real humans. Natural and varied tone. |
+| **UltraChat 200k** | English | ✅ | 200k high-quality synthetic conversations. Excellent for chatbots. |
+| **OpenAssistant OASST1** | Multilingual | ✅ | Annotated human conversations for alignment. Exceptional quality. |
+| **OpenHermes 2.5** | English | — | 1M high-quality synthetic instructions. One of the best instruction tuning datasets, generated by GPT-4. References in Hermes-2. |
+| **SlimOrca** | English | ✅ | 517k instructions selected by quality from OpenOrca. High-quality subset, very effective for fine-tuning. |
+| **UltraFeedback** | English | ✅ | 254k instructions with GPT-4 evaluations for preference learning (RLHF/DPO). Widely used for alignment. |
+| **Capybara** | English | ✅ | Multi-turn synthetic instructions based on diverse knowledge. Covers 16 academic domains. |
+| **Airoboros** | English | ✅ | Dataset of self-generated synthetic instructions. Covers reasoning, coding, creativity, math and general knowledge. |
+| **Evol-Instruct** | English | ✅ | 250k instructions automatically evolved by WizardLM. Increases the complexity and diversity of the base instructions. |
+| **Helpful & Harmless RLHF** | English | ✅ | Anthropic: 170k human comparisons for alignment (helpful vs harmful). Fundamental for learning human preferences. |
 
 ---
 
 ## 🎓 Education (4)
 
-| Dataset | Description |
-|---------|-------------|
-| **FineWeb-Edu** | Web filtered for educational content. |
-| **Cosmopedia** | 2.7M synthetic educational texts (Mixtral). |
-| **Open Textbooks** | Open-source textbooks (math, science, economics). |
-| **KhanAcademy Content** | Structured explanations from middle to high school. |
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **FineWeb-Edu** | English | ✅ | FineWeb filtered to educational content only. Ideal for reasoning. |
+| **Cosmopedia** | English | ✅ | 2.7M synthetic texts generated by Mixtral: textbooks, blog posts, educational stories. Very rich for learning. |
+| **Open Textbooks** | English | ✅ | Open-source textbooks: math, physics, chemistry, biology, economics. High school to university level. |
+| **KhanAcademy Content** | English | ✅ | Educational content from Khan Academy: structured explanations at middle and high school level in math, science, history, economics. |
 
 ---
 
-## ⚖️ Law & Finance (3)
+## 🗨️ Forum (1)
 
-| Dataset | Domain | Description |
-|---------|--------|-------------|
-| **The Pile of Law** | Law | 250GB of US, EU, UK case law. |
-| **Financial News** | Finance | Bloomberg, Reuters, CNBC. |
-| **Finance Instruct** | Finance | Financial Q&A: annual reports, stock analysis. |
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **HackerNews (The Pile)** | English | ✅ | Tech discussions from HackerNews. High level, niche topics. |
 
 ---
 
-## 🧠 Philosophy, History & Culture (2)
+## 💻 Programming (9)
 
-| Dataset | Description |
-|---------|-------------|
-| **PhilPapers** | Academic philosophy papers. |
-| **HackerNews (The Pile)** | High-level tech discussions. |
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **CodeSearchNet** | Code | — | Python code paired with its docstrings. To learn how to document. |
+| **StackOverflow Q&A** | Code | — | Developer questions and answers. To learn how to debug. |
+| **LeetCode Problems** | Code | ✅ | Algorithmic problems (algorithms, data structures) with code solutions. |
+| **Python Code Instructions** | English | — | 18k Python instructions with commented code, generated from StackOverflow questions and GitHub Copilot prompts. |
+| **HumanEval** | English | ✅ | 164 Python programming problems created by OpenAI. Reference benchmark for evaluating code generation. |
+| **MBPP — Python Problems** | English | ✅ | 974 Python programming problems from beginner to intermediate level. Includes problem statements, solutions and tests. |
+| **APPS — Coding Problems** | English | ✅ | 10k competitive programming problems with Python solutions. Varying difficulty: beginner, interview, competition. |
+| **CodeContests** | English | ✅ | Problems and solutions from Codeforces, AtCoder, HackerEarth — compiled by DeepMind. Advanced competitive level. |
+| **Jupyter Notebooks** | English | — | Public Jupyter notebooks collected from GitHub. Python, scientific data, ML: code with context and explanations. |
+
+---
+
+## 🔬 Science (4)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **OpenWebMath** | Mathematics | — | High-level mathematics, includes LaTeX format. For logical models. |
+| **Proof-Pile** | Mathematics | ✅ | Mathematical demonstrations and formal proofs. |
+| **ArXiv ML Papers** | English | ✅ | Abstracts of Machine Learning research papers from ArXiv. |
+| **peS2o** | English | ✅ | 60M scientific papers from Semantic Scholar. Perfect for academic English, abstracts, and scientific corpora. |
+
+---
+
+## ⚕️ Medicine (2)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **PubMed** | English | — | Medical and biological literature. To create a medical assistant. |
+| **MedQA** | English | ✅ | USMLE medical exam questions with explanations. 12k multiple-choice questions at general practitioner / specialist level. |
+
+---
+
+## 🧠 Philosophy (1)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **PhilPapers** | English | — | Academic philosophy articles. Structured argumentative style. |
+
+---
+
+## 💬 Dialogues (7)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **DailyDialog** | English | ✅ | Good-quality everyday conversations. For natural chatbots. |
+| **OpenSubtitles** | Multilingual | ✅ | Millions of movie and TV show dialogues. Very natural lines. |
+| **Ubuntu Dialogue Corpus** | English | ✅ | Ubuntu tech support conversations. For an IT assistant. |
+| **Reddit TL;DR** | English | — | Teach the AI to summarize Reddit discussions automatically. |
+| **PersonaChat** | English | ✅ | Each character has a personality trait. For AIs with personality. |
+| **Quora Question Pairs** | English | — | Pairs of similar questions. To understand semantic nuances. |
+| **ShareGPT Conversations** | English | ✅ | 90k real conversations between users and ChatGPT. Perfect for multi-turn dialogues and GPT conversational style. |
+
+---
+
+## 📰 News (3)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **CC-News** | Multilingual | — | World news extracted from Common Crawl. Journalistic writing. |
+| **French News** | French | — | French-language press corpus: Le Monde, Le Figaro, Libération, AFP. Ideal for news and journalistic style. |
+| **CC-News Corpus** | Multilingual | — | News articles from around the world collected from CommonCrawl News. 200k articles/day, 60+ languages. |
+
+---
+
+## 🔄 Translation (4)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **OPUS-100** | Multilingual | — | 100 languages, massive parallel translation corpus. Ideal for multilingual use. |
+| **French Europarl** | French | — | European Parliament debates in French. Formal and political language, perfect for translation and institutional style. |
+| **Tatoeba — Parallel Sentences** | Multilingual | ✅ | 10M+ sentence pairs in 400 languages. Community-created, ideal for translation and multilingual learning. |
+| **ParaCrawl** | Multilingual | — | Parallel translation corpus between 23 European languages and English. Automatically extracted from the web. 450M+ sentence pairs. |
+
+---
+
+## 🔢 Mathematics (5)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **GSM8K — Elementary Math** | English | ✅ | 8.5k math problems at elementary/middle school level with solutions in natural language. The absolute reference for mathematical reasoning. |
+| **MATH Competition** | English | ✅ | 12.5k math competition problems (AMC, AIME, MATHCOUNTS) with complete solutions. 5 difficulty levels. |
+| **MetaMath** | English | ✅ | 395k math problems augmented and rephrased from GSM8K and MATH. Very effective for training mathematical reasoning. |
+| **NuminaMath** | English | ✅ | 860k math problems from worldwide competitions (olympiads, AMC, AIME, Lean). Covers algebra, geometry, combinatorics. |
+| **AQuA-RAT** | English | ✅ | 100k algebraic reasoning problems with rationale (step-by-step explanation). Perfect for teaching chain-of-thought reasoning. |
+
+---
+
+## 🧩 Reasoning (3)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **XNLI — 15-language inference** | Multilingual | — | Natural language inference in 15 languages. Reference benchmark for cross-lingual multilingual NLI. |
+| **HotpotQA** | English | ✅ | 113k multi-hop questions requiring reasoning over several Wikipedia documents. Complex, chained reasoning. |
+| **CommonsenseQA** | English | ✅ | 12k common-sense questions requiring real-world knowledge. Models must reason like humans. |
+
+---
+
+## ⚖️ Law (1)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **The Pile of Law** | English | ✅ | Legal corpus: US, EU, and UK case law. Court decisions, statutes, regulations. 250GB of legal text. |
+
+---
+
+## 💰 Finance (2)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **Financial News** | English | ✅ | Financial articles from Bloomberg, Reuters, CNBC. Perfect for finance models, sentiment analysis, and economic NLP. |
+| **Finance Instruct** | English | — | Instructions and Q&A in finance: annual reports, stock analysis, accounting, economics. |
+
+---
+
+## ❓ Question-Answer (3)
+
+| Dataset | Language | Download | Description |
+|---|---|:---:|---|
+| **SQuAD 2.0** | English | ✅ | 150k questions about Wikipedia (50k of them unanswerable). Stanford's reference reading comprehension benchmark. |
+| **Natural Questions** | English | ✅ | 307k real Google questions with answers extracted from Wikipedia. Represents the real queries of real users. |
+| **TriviaQA** | English | — | 650k quiz question-answer pairs with documentary evidence. General knowledge, history, science, pop culture. |
 
 ---
 
 ## 🧭 How to choose?
 
-| Goal | Recommended datasets |
-|------|---------------------|
-| **General French model** | Wikipedia FR + mC4 + Gutenberg FR |
-| **Smart assistant** | OpenHermes 2.5 + UltraChat + SlimOrca |
-| **Code copilot** | CodeSearchNet + CodeContests + APPS + HumanEval |
-| **Math model** | NuminaMath + MetaMath + GSM8K + MATH |
-| **Medical** | PubMed + MedQA |
-| **Multilingual** | mC4 Multi + CC-100 + OPUS-100 + Wikipedia (all languages) |
-| **Legal** | Pile of Law + French Legal Texts |
-| **All-in-one** | RedPajama or Dolmino (complete pretraining corpora) |
-
----
-
-*Access via the **📚 Library** button in the dashboard, or `python src/telecharger.py`.*
-*In addition to the 109 curated datasets: **150,000+** via live HuggingFace · **GitHub** · **Papers with Code**.*
+| Goal | Selected sources |
+|---|---|
+| **An AI in French** | French Wikipedia + French mC4 |
+| **Start with a small model** | TinyStories |
+| **Teach it to answer** | Dolly 15k + UltraChat 200k + SlimOrca |
+| **Code** | CodeContests + APPS — Coding Problems + HumanEval |
+| **Math** | NuminaMath + MetaMath + GSM8K — Elementary Math |

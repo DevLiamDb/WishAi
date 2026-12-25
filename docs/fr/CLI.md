@@ -153,7 +153,7 @@ wishai train conteur --size SMALL --data data/fr/contes.txt
 - La durée dépend de la taille, des textes et du PC.
 - Le nom accepte les lettres, les chiffres, les espaces, `-` et `_`. Un nom déjà pris est refusé.
 - Le résultat est rangé dans `model/<nom>/`.
-- La taille LARGE et les réglages sur mesure passent par `wish go`.
+- La taille LARGE passe par `wish go`. Les réglages sur mesure, par `wish go` ou le mode Avancé de l'application.
 
 <a id="c-sft"></a>
 ### `wishai sft <base> --data <fichier>` : lui apprendre à répondre
@@ -165,7 +165,7 @@ wishai sft mon-ia --data C:\textes\mes-questions.json --name assistant --steps 2
 
 | Option | Effet | Par défaut |
 |--------|-------|------------|
-| `--data` | **Obligatoire.** Un chemin, ou le nom d'un fichier du dossier `exemples/` | |
+| `--data` | **Obligatoire.** Un fichier `.json` ou `.txt` : un chemin, ou le nom d'un fichier du dossier `exemples/` | |
 | `--name` | Nom de la nouvelle IA | `<base>-sft` |
 | `--steps` | Nombre d'étapes, `0` pour automatique | `0` |
 
@@ -178,7 +178,7 @@ L'IA de départ n'est pas modifiée. Le fichier contient une liste de questions 
 ]
 ```
 
-Pour en savoir plus : [guide de l'affinage](../SFT.md).
+Pour en savoir plus : [guide de l'affinage](SFT.md).
 
 <a id="c-status"></a>
 ### `wishai status` et `wishai stop` : suivre et arrêter

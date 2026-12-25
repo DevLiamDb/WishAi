@@ -172,7 +172,7 @@ A new model only continues texts. **Fine-tuning (SFT)** shows it questions and a
 </table>
 
 - **Your examples**: use the files in [`exemples/`](exemples/), import a `.json` or `.txt`, or write them in the page.
-- **Automatic settings**: number of steps, batch and learning rate adapt to your examples and graphics card.
+- **Automatic settings**: number of steps and batch adapt to your examples and graphics card.
 - **Chat**: answers appear as they are written, history stays in your browser, and you can copy, regenerate or switch model.
 
 These are small models: they are great for learning how an AI works, not for replacing ChatGPT.
@@ -204,7 +204,7 @@ Each light is a word. The closer two words are, the more similar the AI finds th
 - **HuggingFace and GitHub search**
 - **Filters** by field, language, publisher and use (personal or commercial)
 - **Licences shown**: a source without a known licence cannot be downloaded, and credits are written for you in `data/CREDITS.md`
-- **Your own texts**: put UTF-8 `.txt` files in `data/en/` or `data/fr/`
+- **Your own texts**: add `.txt` files or write them in the app, or put UTF-8 files in `data/en/` or `data/fr/`
 
 Licences are the ones declared by the authors. Check them before you publish or sell a model.
 
@@ -322,7 +322,7 @@ Checked in December 2026, from each project's own documentation and code. These 
 <summary><b>🛡️ Automatic protections — 4 levels, 3 phases</b></summary>
 <br>
 
-The protection level is selected **automatically from your total RAM** (≥ 30 GB → Minim, ≥ 15 GB → Standard, ≥ 7.5 GB → Protection, otherwise Max). Override with `WISHAI_PROTECTION` (`minim`, `standard`, `protection`, `max`) or `system/protection.json` (`{"niveau": "protection"}`).
+The protection level is selected **automatically from your total RAM** (≥ 30 GB → Minim, ≥ 15 GB → Standard, ≥ 7.5 GB → Protection, otherwise Max). Override with `WISHAI_PROTECTION` (`minim`, `standard`, `protection`, `max`) or `system/protection.json` (`{"niveau": "protection"}`). In the app, choose it in **Settings**, where you can also save your HuggingFace token.
 
 | Level | Target machine | RAM alert | RAM pause | Critical RAM / °C |
 |-------|----------------|-----------|-----------|-------------------|
@@ -400,7 +400,7 @@ Normal when `val_loss > 4`. Let training run longer or use a slightly larger dat
 
 **Can I add my own text data?**
 
-Yes — place any UTF-8 `.txt` file inside `data/en/` or `data/fr/`. Then pick it when you create an AI. The tokenizer retrains itself when the texts change.
+Yes. In the app, open the text library to add `.txt` files or write your own. You can also place UTF-8 `.txt` files inside `data/en/` or `data/fr/`. Then pick them when you create an AI. The tokenizer retrains itself when the texts change.
 
 **Can I sell or publish models I train with WishAI?**
 
@@ -414,7 +414,7 @@ WishAI claims no rights over your models. The datasets you train on keep their o
 
 - [Command line](docs/CLI.md)
 - [Training settings explained](docs/PARAMETRES.md)
-- [Fine-tuning (SFT)](docs/SFT.md) *(in French)*
+- [Fine-tuning (SFT)](docs/SFT.md)
 - [The 109 selected datasets](docs/DATASETS.md)
 - [Changelog](docs/CHANGELOG.md)
 - [Contributing](docs/CONTRIBUTING.md)
