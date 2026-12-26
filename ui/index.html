@@ -6,16 +6,16 @@
 <meta name="color-scheme" content="dark">
 <title>WishAI — Entraînement</title>
 <link rel="icon" href="data:,">
-<script src="/langue.js"></script>
-<script src="commun/langue.js"></script>
-<link rel="stylesheet" href="commun/geist.css">
-<link rel="stylesheet" href="commun/icons.css">
-<link rel="stylesheet" href="commun/states.css">
-<link rel="stylesheet" href="commun/couleurs.css">
-<link rel="stylesheet" href="commun/palette.css">
-<link rel="stylesheet" href="accueil/accueil.css">
-<link rel="stylesheet" href="commun/fades.css">
-<link rel="stylesheet" href="commun/niveaux.css">
+<script src="/language.js"></script>
+<script src="common/language.js"></script>
+<link rel="stylesheet" href="common/geist.css">
+<link rel="stylesheet" href="common/icons.css">
+<link rel="stylesheet" href="common/states.css">
+<link rel="stylesheet" href="common/colors.css">
+<link rel="stylesheet" href="common/palette.css">
+<link rel="stylesheet" href="home/home.css">
+<link rel="stylesheet" href="common/fades.css">
+<link rel="stylesheet" href="common/levels.css">
 </head>
 <body>
 
@@ -24,8 +24,8 @@
     <header class="home-bar">
       <a class="wordmark" href="#accueil" title="Retour à l’accueil">WishAI</a>
       <nav class="home-nav" aria-label="Outils">
-        <a class="home-link" href="donnees/library.html">Données</a>
-        <a class="home-link" href="affiner/index.html">Affiner</a>
+        <a class="home-link" href="library/library.html">Données</a>
+        <a class="home-link" href="finetune/index.html">Affiner</a>
         <button type="button" class="home-link" id="open-dash">Entraînement</button>
         <button type="button" class="home-link" id="open-reglages" aria-expanded="false" aria-controls="reglages">Réglages</button>
         <div class="langues" id="langues" role="group" aria-label="Langue / Language">
@@ -52,7 +52,7 @@
   <nav class="appbar" aria-label="WishAI">
     <a class="brand" href="#accueil" title="Retour à l’accueil">WishAI</a>
     <button type="button" class="pill" id="go-home" hidden>Accueil</button>
-    <a class="pill" href="donnees/library.html"><span class="ico ico-file" aria-hidden="true"></span>Données</a>
+    <a class="pill" href="library/library.html"><span class="ico ico-file" aria-hidden="true"></span>Données</a>
     <button type="button" class="pill tonal" id="pause-run" hidden>Mettre en pause</button>
     <button type="button" class="pill danger" id="stop-run" hidden>Arrêter l’entraînement</button>
   </nav>
@@ -366,13 +366,13 @@
   <div class="refresh-info">Dernière actualisation : <span id="last-ref">—</span></div>
 </main>
 
-<script src="commun/traduire.js"></script>
-<script src="commun/vaporize.js"></script>
-<script src="commun/states.js"></script>
-<script src="commun/barre-led.js"></script>
-<script src="commun/commun.js"></script>
-<script src="accueil/modeles.js"></script>
-<script src="accueil/reglages.js"></script>
-<script src="accueil/tableau.js"></script>
+<script src="common/translate.js"></script>
+<script src="common/vaporize.js"></script>
+<script src="common/states.js"></script>
+<script src="common/led-bar.js"></script>
+<script src="common/common.js"></script>
+<script src="home/models.js"></script>
+<script src="home/settings.js"></script>
+<script src="home/dashboard.js"></script>
 </body>
 </html>

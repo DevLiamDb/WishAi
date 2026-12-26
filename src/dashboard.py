@@ -11,10 +11,10 @@ if SRC not in sys.path:
 
 import re
 import app_api
-import gestion_modeles
-import perso
-import langue
-from core import licences
+import model_manager
+import custom_data
+import language
+from core import licenses
 from core.web_security import (
     requete_locale_ok, chemin_statique_ok, nom_modele_valide, entetes_securite, est_json,
 )
@@ -88,10 +88,10 @@ class WishAIHandler(SimpleHTTPRequestHandler):
             self.end_headers()
         elif path == "/api/ping":
             self._json({"ok": True, "version": "wishai-2"})
-        elif path == "/langue.js":
-            langue.envoyer_script(self)
+        elif path == "/language.js":
+            language.envoyer_script(self)
         elif path == "/api/downloads":
-            self._json({cle: "error:" + langue.traduire(etat[6:]) if etat.startswith("error:") else etat
+            self._json({cle: "error:" + language.traduire(etat[6:]) if etat.startswith("error:") else etat
                         for cle, etat in list(_downloads_en_cours.items())})
         elif path == "/api/events":
             self._handle_sse()
@@ -164,7 +164,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
             self._error(400, "lang invalide")
             return
 
-        if not licences.autorisee(dataset_id, payload.get("usage", "commercial")):
+        if not licenses.autorisee(dataset_id, payload.get("usage", "commercial")):
             self._error(400, "Source refusée : licence inconnue ou incompatible avec ton usage.")
             return
 
@@ -178,7 +178,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
             try:
                 cmd = [
                     sys.executable,
-                    os.path.join(SRC, "telecharger.py"),
+                    os.path.join(SRC, "downloader.py"),
                     "--download=" + dataset_id,
                     "--mo", str(mo),
                     "--combine",
@@ -190,7 +190,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
                                       errors="replace", stdin=subprocess.DEVNULL,
                                       env={**os.environ, "PYTHONIOENCODING": "utf-8"})
                 if proc.returncode == 0:
-                    licences.noter_credit(dataset_id)
+                    licenses.noter_credit(dataset_id)
                 _downloads_en_cours[dataset_id] = "done" if proc.returncode == 0 else ("error:" + _raison(proc))
             except Exception as e:
                 _downloads_en_cours[dataset_id] = "error:" + str(e)
@@ -320,7 +320,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _error(self, code, msg):
-        self._json({"error": langue.traduire(msg)}, code)
+        self._json({"error": language.traduire(msg)}, code)
 
 
 def _port_libre():
@@ -330,12 +330,13 @@ def _port_libre():
 
 def main():
     os.chdir(ROOT)
+    model_manager.migrate_examples()
     if os.environ.get("WISHAI_APP"):
         app_api.oublier_session()             # l'application a pu être fermée en plein démarrage
 
-    gestion_modeles.noter_coupures()
-    perso.purger()
-    langue.activer()
+    model_manager.noter_coupures()
+    custom_data.purger()
+    language.activer()
     # Port fixe pour l'application : les brouillons du navigateur survivent au redemarrage
     port = int(os.environ.get("WISHAI_PORT") or 0) or _port_libre()
     srv  = ThreadingHTTPServer(("localhost", port), WishAIHandler)
@@ -343,7 +344,7 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
     url     = "http://localhost:" + str(port) + "/ui/index.html"
-    lib_url = "http://localhost:" + str(port) + "/ui/donnees/library.html"
+    lib_url = "http://localhost:" + str(port) + "/ui/library/library.html"
     print("\n  dashboard    -> " + url)
     print("  bibliotheque -> " + lib_url)
     print("  Ctrl+C pour quitter\n")

@@ -17,7 +17,7 @@ Le projet n'a pas de serveur : il ne peut ni voir, ni récupérer, ni effacer ce
 |---|---|
 | Tes textes et la liste de tes sources | Dossier `data` de WishAI |
 | Tes IA | Dossier `model` |
-| Tes exemples d'affinage | Dossier `exemples` ; le brouillon en cours, dans le stockage local de l'application |
+| Tes exemples d'affinage | Dossier `examples` ; le brouillon en cours, dans le stockage local de l'application |
 | Tes réglages et les journaux | Dossier `system` |
 | Tes conversations et les réglages du chat | Le stockage local de l'application, ou celui de ton navigateur si tu y ouvres le chat |
 | Fichiers de travail des téléchargements | Dossier `.cache\huggingface` de ton compte Windows |

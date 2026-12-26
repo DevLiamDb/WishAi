@@ -4,7 +4,7 @@
 ================================================================
 Transforme un modèle déjà pré-entraîné (qui sait "compléter du texte")
 en modèle qui répond à des instructions — à partir d'un dataset de
-paires prompt/réponse (voir exemples/exemple.json).
+paires prompt/réponse (voir examples/example.json).
 
 Ce script est volontairement séparé de src/nanogpt_bpe.py : le
 pretraining continue de fonctionner exactement pareil, que ce
@@ -17,7 +17,7 @@ ou directement :
 
 Étapes :
   1. Choisir un modèle déjà entraîné (dans model/*/modele.pt)
-  2. Choisir un dataset d'instructions (dans exemples/*.json)
+  2. Choisir un dataset d'instructions (dans examples/*.json)
   3. Le tokenizer est agrandi avec 4 tokens spéciaux si besoin
      (<|prompt|> <|response|> <|end|> <|pad|>)
   4. Entraînement (avec les mêmes protections RAM/VRAM/température
@@ -53,6 +53,7 @@ from core import verdict as _verdict
 from core.safe_load import charger_checkpoint
 from core.web_security import nom_modele_valide
 
+import model_manager
 import sft_pipeline as _sft
 from sft_pipeline import SPECIAL_TOKENS
 
@@ -271,10 +272,11 @@ def main():
     if _ARGS:
         chemin_dataset = _ARGS.data
     else:
-        datasets_dispo = sorted(glob.glob(os.path.join(_ROOT, "exemples", "*.json"))
-                                + glob.glob(os.path.join(_ROOT, "exemples", "*.txt")))
+        model_manager.migrate_examples()
+        datasets_dispo = sorted(glob.glob(os.path.join(_ROOT, "examples", "*.json"))
+                                + glob.glob(os.path.join(_ROOT, "examples", "*.txt")))
         if not datasets_dispo:
-            print("❌ Aucun dataset trouvé dans exemples/")
+            print("❌ Aucun dataset trouvé dans examples/")
             print('   Format attendu : [{"prompt": "...", "response": "..."}, ...]')
             raise SystemExit(1)
         for i, d in enumerate(datasets_dispo, 1):

@@ -31,7 +31,7 @@ The names `instruction` / `output`, `question` / `answer` and `input` / `output`
 
 A file without questions also works: a list of texts in `.json`, or a `.txt` with texts separated by a blank line. The AI then learns that writing style, not how to answer.
 
-Fine-tune in the language your AI has read. The files in [`exemples/`](../exemples/) `english_basics.json` and `histoires.json` are in English.
+Fine-tune in the language your AI has read. The files in [`examples/`](../examples/) `english_basics.json` and `stories.json` are in English.
 
 ## Automatic settings
 

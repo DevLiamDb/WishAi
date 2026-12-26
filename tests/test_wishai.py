@@ -299,18 +299,18 @@ class TestCliDownload(unittest.TestCase):
     def test_refus_puis_commande_lancee(self):
         sys.path.insert(0, os.path.join(ROOT, "scripts"))
         import cli
-        from core import licences
+        from core import licenses
         appels = []
-        lancer, noter = cli.lancer, licences.noter_credit
+        lancer, noter = cli.lancer, licenses.noter_credit
         cli.lancer = lambda script, args, en_json, **env: appels.append(args) or 0
-        licences.noter_credit = lambda *a: None          # ne pas écrire dans data/
+        licenses.noter_credit = lambda *a: None          # ne pas écrire dans data/
         try:
             sortie = io.StringIO()
             with contextlib.redirect_stdout(sortie), contextlib.redirect_stderr(sortie):
                 self.assertEqual(cli.main(["download", "en_books3"]), 1)
                 self.assertEqual(cli.main(["download", "fr_wiki", "--mo", "5"]), 0)
         finally:
-            cli.lancer, licences.noter_credit = lancer, noter
+            cli.lancer, licenses.noter_credit = lancer, noter
         self.assertEqual(len(appels), 1)
         self.assertEqual(appels[0][:4], ["--download", "fr_wiki", "--mo", "5"])
 

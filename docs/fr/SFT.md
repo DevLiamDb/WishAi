@@ -31,7 +31,7 @@ Les noms `instruction` / `output`, `question` / `answer` et `input` / `output` s
 
 Un fichier sans questions fonctionne aussi : une liste de textes en `.json`, ou un `.txt` dont les textes sont séparés par une ligne vide. L'IA apprend alors ce style d'écriture, pas à répondre.
 
-Affine dans la langue que ton IA a lue. Les fichiers du dossier [`exemples/`](../../exemples/) `english_basics.json` et `histoires.json` sont en anglais.
+Affine dans la langue que ton IA a lue. Les fichiers du dossier [`examples/`](../../examples/) `english_basics.json` et `stories.json` sont en anglais.
 
 ## Les réglages automatiques
 

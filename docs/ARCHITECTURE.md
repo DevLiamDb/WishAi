@@ -48,7 +48,7 @@ go.py (orchestrator)
 | Route | Method | Description |
 |-------|--------|-------------|
 | `/ui/index.html` | GET | Home and dashboard |
-| `/ui/donnees/library.html` | GET | Text library |
+| `/ui/library/library.html` | GET | Text library |
 | `/api/ping` | GET | Checks that the server is up |
 | `/api/events` | GET | SSE stream: training logs, session, system metrics |
 | `/api/models` | GET | History of all models, for comparison |
@@ -70,20 +70,20 @@ Export is separate: the app runs `src/exporter.py`, which writes [GGUF or ONNX f
 
 ```
 WishAi/
-├── Lancer WishAI.bat   ← START HERE (Windows: double-click)
+├── Start WishAI.bat   ← START HERE (Windows: double-click)
 ├── ui/                 ← what you see: the application pages
 │   ├── index.html      ← home and training
-│   ├── affiner/        ← fine-tuning (SFT)
+│   ├── finetune/       ← fine-tuning (SFT)
 │   ├── chat/           ← talk to your AI
-│   ├── mots/           ← word map
-│   ├── donnees/        ← text library
-│   ├── accueil/        ← list of your AIs
-│   └── commun/         ← colours, icons, fonts, animations
+│   ├── words/          ← word map
+│   ├── library/        ← text library
+│   ├── home/           ← list of your AIs
+│   └── common/         ← colours, icons, fonts, animations
 ├── src/                ← the Python engine (training, fine-tuning, servers)
 ├── app/                ← desktop window (Tauri)
-├── installateur/       ← builds WishAI-Setup
-├── outils/             ← maintainer scripts, not in WishAI-Setup
-├── exemples/           ← question/answer examples for fine-tuning
+├── installer/       ← builds WishAI-Setup
+├── tools/             ← maintainer scripts, not in WishAI-Setup
+├── examples/           ← question/answer examples for fine-tuning
 ├── data/               ← your training texts (.txt)
 ├── model/              ← your AIs
 ├── wishai, wishai.bat  ← main command line (docs/CLI.md)

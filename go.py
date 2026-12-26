@@ -129,7 +129,7 @@ if not donnees_existent():
         print("\n  Lance ./wish serve library quand tu es pret, puis relance go.py.\n")
         sys.exit(0)
     elif choix_dl == "m":
-        run_args("telecharger.py", [])
+        run_args("downloader.py", [])
         if not donnees_existent():
             print("\n  Toujours pas de donnees -- arret.")
             sys.exit(1)
@@ -137,7 +137,7 @@ if not donnees_existent():
         # Mode bot automatique
         import importlib.util, types
         _spec = importlib.util.spec_from_file_location(
-            "telecharger", os.path.join(SRC, "telecharger.py")
+            "downloader", os.path.join(SRC, "downloader.py")
         )
         _mod = importlib.util.module_from_spec(_spec)
         _spec.loader.exec_module(_mod)
@@ -155,7 +155,7 @@ else:
         if _dash_info and _dash_info.get("lib_url"):
             webbrowser.open(_dash_info["lib_url"])
         else:
-            _lib = os.path.join(ROOT, "ui", "donnees", "library.html")
+            _lib = os.path.join(ROOT, "ui", "library", "library.html")
             webbrowser.open("file:///" + _lib.replace("\\", "/"))
         print("\n  Bibliotheque ouverte dans le navigateur.")
         input("  Appuie sur Entree quand tu as fini... ")
@@ -170,7 +170,7 @@ run("tokenizer.py")
 _mon_proc = bg("monitor.py")
 
 # estimations avancees en Julia -- en arriere-plan
-bg_julia("estimations.jl")
+bg_julia("estimates.jl")
 
 _wait_dash_url(timeout=8)
 time.sleep(1)
@@ -185,7 +185,7 @@ with open(os.path.join(SYS_DIR, "session.json"), "w", encoding="utf-8") as _sf:
 #   2. on ATTEND ici que le moniteur signale « reprendre » (conditions sures) ;
 #   3. on relance avec --resume : meme configuration, aucune question.
 sys.path.insert(0, SRC)
-from core.reprise import CODE_ARRET_CRITIQUE, MAX_REPRISES, attendre_reprise
+from core.resume import CODE_ARRET_CRITIQUE, MAX_REPRISES, attendre_reprise
 from protection import charger_seuils, FICHIER_NIVEAU
 
 _seuils, _niveau = charger_seuils(FICHIER_NIVEAU)

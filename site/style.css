@@ -2,7 +2,7 @@
 @font-face { font-family: "Geist"; src: url("Geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root { --bg: #000; --surface: #0f1013; --surface-2: #17181d; --bord: #1f2126; --texte: #ecedf1; --doux: #9a9daa; --bleu: #8db4ff; --bleu-vif: #4c8dff;
   --courbe: cubic-bezier(.2, 0, 0, 1);
-  /* La lumière du bouton d'envoi (ui/chat/boutons.css) : bleu à gauche, bleu pâle à droite. Réservée à ce qui est actif ou à faire. */
+  /* La lumière du bouton d'envoi (ui/chat/buttons.css) : bleu à gauche, bleu pâle à droite. Réservée à ce qui est actif ou à faire. */
   --glow: inset 10px 0 10px -8px #4c8dfff2, inset -10px 0 10px -8px #8db4ffd9, inset 0 0 0 1px #8db4ff42;
   --glow-fort: inset 12px 0 12px -8px #4c8dff, inset -12px 0 12px -8px #8db4fff2, inset 0 0 0 1px #8db4ff66;
   --glow-large: inset 22px 0 24px -20px #4c8dffe6, inset -22px 0 24px -20px #8db4ffcc, inset 0 0 0 1px #8db4ff38; }
@@ -119,7 +119,7 @@ footer .colonnes a:hover { color: var(--bleu); }
   background: linear-gradient(180deg, #23262f, #0a0b0e 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .bas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; padding-top: 20px; border-top: 1px solid var(--bord); color: var(--doux); font-size: .8rem; }
 
-/* Les pages d'information (site/dossier.js) : la lumière et les titres de l'accueil, un texte toujours lisible */
+/* Les pages d'information (site/folder.js) : la lumière et les titres de l'accueil, un texte toujours lisible */
 body.dossier { --surface: #0c0e14; --surface-2: #161a24; --bord: #2b3247; --texte: #f6f8ff; --doux: #b6bccd; }
 body.dossier main { max-width: 1168px; padding: 0 24px 120px; position: relative; z-index: 1; }
 body.dossier footer { position: relative; z-index: 1; }
@@ -439,7 +439,7 @@ html:not(.anime) .dos { display: none; }
 .fin h2 { font-size: clamp(48px, 9vw, 112px); }
 .fin > p { color: var(--doux); font-size: 1.15rem; max-width: 560px; margin: 0 auto 32px; }
 .fin .grille { margin-top: 88px; text-align: left; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-/* Les titres se recomposent en vapeur (vapeur.js), les textes arrivent mot à mot */
+/* Les titres se recomposent en vapeur (vapor.js), les textes arrivent mot à mot */
 .anime .mot { opacity: 0; transition: opacity 480ms calc(min(var(--n) * 16ms, 900ms)); }
 .anime .vu .mot { opacity: 1; }
 .anime .propos .plus, .anime .propos pre { opacity: 0; transition: opacity 500ms 500ms; }

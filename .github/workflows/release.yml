@@ -32,12 +32,12 @@ jobs:
       - name: Vérifier la version
         if: github.ref_type == 'tag'
         shell: bash
-        run: python installateur/construire.py --verifier "$GITHUB_REF_NAME"
+        run: python installer/build_installer.py --verifier "$GITHUB_REF_NAME"
 
       - name: Vérifier les licences du code tiers
         env:
           PYTHONUTF8: "1"
-        run: python outils/licences_tierces.py --verifier
+        run: python tools/third_party_licenses.py --verifier
 
       - name: Compiler l'application
         working-directory: app
@@ -55,8 +55,8 @@ jobs:
           PYTHONUTF8: "1"
         shell: bash
         run: |
-          python installateur/construire.py --uv "$RUNNER_TEMP/uv/uv.exe"
-          python installateur/construire.py --notes dist/notes.md
+          python installer/build_installer.py --uv "$RUNNER_TEMP/uv/uv.exe"
+          python installer/build_installer.py --notes dist/notes.md
 
       - name: Essayer l'installateur
         env:

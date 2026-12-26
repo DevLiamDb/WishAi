@@ -48,7 +48,7 @@ atexit.register(_nettoyer)
 
 # ── Dataset téléchargé automatiquement en mode quick ────────────────
 _QUICK_DATASET      = "inst_tinystories"   # TinyStories : idéal petits modèles
-_QUICK_DATASET_SLUG = "tinystories"        # slug du fichier généré par telecharger.py
+_QUICK_DATASET_SLUG = "tinystories"        # slug du fichier généré par downloader.py
 _QUICK_DL_MO        = 50                   # 50 Mo = assez pour 20M params, peu d'overfitting
 
 DATA_DIR   = os.path.join(ROOT, "data")
@@ -203,7 +203,7 @@ def creer_texte_demo():
 
 def telecharger_donnees_quick():
     """
-    Télécharge TinyStories (anglais, 50 Mo) via telecharger.py — zéro interaction.
+    Télécharge TinyStories (anglais, 50 Mo) via downloader.py — zéro interaction.
     TinyStories est spécifiquement conçu pour les petits modèles de langage (~20M params).
     Résultat : histoires courtes en anglais, vocabulaire varié, peu d'overfitting.
     Fallback vers le texte de démo si le réseau est indisponible.
@@ -212,7 +212,7 @@ def telecharger_donnees_quick():
     print("     → Histoires courtes conçues pour les petits modèles (~20M params)")
     print()
 
-    code = run("telecharger.py", ["--download", _QUICK_DATASET, "--mo", str(_QUICK_DL_MO)])
+    code = run("downloader.py", ["--download", _QUICK_DATASET, "--mo", str(_QUICK_DL_MO)])
 
     # Le fichier atterrit dans data/en/sources/tinystories.txt
     _src = os.path.join(DATA_DIR, "en", "sources", _QUICK_DATASET_SLUG + ".txt")
@@ -339,7 +339,7 @@ def _ecrire_ctrl(commande):
             json.dump(data, _f)
 
 sys.path.insert(0, SRC)
-from core.reprise import CODE_ARRET_CRITIQUE, MAX_REPRISES, attendre_reprise
+from core.resume import CODE_ARRET_CRITIQUE, MAX_REPRISES, attendre_reprise
 from protection import charger_seuils, FICHIER_NIVEAU
 
 _seuils, _niveau = charger_seuils(FICHIER_NIVEAU)
