@@ -6,28 +6,6 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ---
 
-## [À venir]
-
-### 📚 Bibliothèque de textes
-
-- **« Tout télécharger » prend vraiment tout** : la taille affichée n'est qu'une estimation, et le téléchargement pouvait s'arrêter avant la fin du jeu.
-- **Tout ou rien** : un téléchargement interrompu est signalé, et n'enregistre plus un fichier incomplet. Ton ancien fichier est gardé.
-- Une roue montre qu'un téléchargement est en cours, et un échec survenu pendant que tu étais sur une autre page s'affiche au retour.
-
-### 🔒 Sécurité
-
-- **Signaler une faille en privé fonctionne** : le bouton « Report a vulnerability » annoncé dans `SECURITY.md` n'était pas activé sur GitHub.
-
-### 📄 Documentation et licence
-
-- **Commandes corrigées** : une fois WishAI installé, `.\wishai` ouvrait l'application. La documentation donne maintenant `.\wishai.bat`, avec le dossier d'installation.
-- **Licences du code tiers** : l'installateur contient maintenant `THIRD-PARTY-LICENSES.txt`, avec la licence de chaque bibliothèque de `wishai.exe`.
-- **Musique du trailer** : elle a été créée avec OpenArt et reste réservée à un usage non commercial. `NOTICE` précise qu'elle n'est pas sous licence Apache 2.0.
-- **Protections du PC** : le README ne promet plus qu'un PC « ne peut pas mourir ». Elles réduisent les risques, sans les supprimer.
-- **Site web** en français et en anglais (`site/`) : présentation, documentation, guide de la ligne de commande et pages légales.
-
----
-
 ## [1.6.0] - 2026-12-24
 
 🎬 **[Trailer de WishAI](../../assets/video/Francais/trailer_wishai.mp4)** (1 min, 1080p, avec musique)
@@ -102,6 +80,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Tes propres textes** : ajoute des fichiers `.txt` ou écris des informations, puis ajoute-les à l'entraînement d'une IA.
 - Le catalogue indique la taille maximale de chaque source.
 - Après une coupure internet, un téléchargement reprend sans dupliquer de texte.
+- **« Tout télécharger » prend vraiment tout** : la taille affichée n'est qu'une estimation, et le téléchargement pouvait s'arrêter avant la fin du jeu.
+- **Tout ou rien** : un téléchargement interrompu est signalé, et n'enregistre plus un fichier incomplet. Ton ancien fichier est gardé.
+- Une roue montre qu'un téléchargement est en cours, et un échec survenu pendant que tu étais sur une autre page s'affiche au retour.
 
 ### 💬 Chat
 
@@ -137,6 +118,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Dépendances** : `datasets` 5.0.1 ou plus récent (les versions d'avant pouvaient lire des fichiers hors du jeu téléchargé). L'installateur utilise des versions fixes.
 - **`SECURITY.md`** : comment signaler une faille en privé.
 - L'installation optionnelle de Julia et la création d'un environnement virtuel demandent maintenant une confirmation explicite (en mode non interactif, la réponse est « non »).
+- **Signaler une faille en privé fonctionne** : le bouton « Report a vulnerability » annoncé dans `SECURITY.md` n'était pas activé sur GitHub.
 
 ### 🐛 Corrigé
 
@@ -182,6 +164,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Releases automatiques** : un tag `v*` lance les tests, construit et essaie l'installateur, puis prépare un brouillon de version avec son SHA256 et sa preuve d'origine.
 - **README refaits**, en français et en anglais : nouvelle bannière, aperçu du trailer, captures de l'application actuelle et chiffres à jour.
 - **Guide de la ligne de commande** : [`docs/fr/CLI.md`](CLI.md), avec chaque commande, option et code de sortie.
+- **Commandes corrigées** : une fois WishAI installé, `.\wishai` ouvrait l'application. La documentation donne maintenant `.\wishai.bat`, avec le dossier d'installation.
+- **Licences du code tiers** : l'installateur contient maintenant `THIRD-PARTY-LICENSES.txt`, avec la licence de chaque bibliothèque de `wishai.exe`.
+- **Musique du trailer** : elle a été créée avec OpenArt et reste réservée à un usage non commercial. `NOTICE` précise qu'elle n'est pas sous licence Apache 2.0.
+- **Protections du PC** : le README ne promet plus qu'un PC « ne peut pas mourir ». Elles réduisent les risques, sans les supprimer.
+- **Site web** en français et en anglais (`site/`) : présentation, documentation, guide de la ligne de commande et pages légales.
 
 ---
 
