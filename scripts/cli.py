@@ -28,15 +28,18 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 sys.path.insert(0, SRC)
 
+import console  # noqa: E402
 import model_manager as gm  # noqa: E402
 from core import verdict as vd  # noqa: E402
 
+t = console.translate                      # sans effet en français
 DATASETS = os.path.join(ROOT, "examples")
 FICHIERS_STOP = [os.path.join(ROOT, "system", n) for n in ("stop", "sft_stop")]
 
@@ -67,10 +70,22 @@ def nouveau(nom):
 
 def lancer(script, args, en_json, **env):
     """Lance un script d'entraînement sans question possible et rend son code de sortie."""
-    return subprocess.run(
-        [sys.executable, "-u", os.path.join(ROOT, *script), *args], cwd=ROOT, stdin=subprocess.DEVNULL,
-        stdout=sys.stderr if en_json else None,
-        env={**os.environ, "PYTHONUTF8": "1", "WISHAI_APP": "1", **env}).returncode
+    commande = [sys.executable, "-u", os.path.join(ROOT, *script), *args]
+    options = {"cwd": ROOT, "stdin": subprocess.DEVNULL,
+               "env": {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "WISHAI_APP": "1", **env}}
+    if console.lang != "en":
+        return subprocess.run(commande, stdout=sys.stderr if en_json else None, **options).returncode
+    # En anglais, la sortie du script (et de ceux qu'il lance) passe par la traduction
+    with subprocess.Popen(commande, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **options) as p:
+        sorties = [console.Stream((sys.__stderr__ if en_json else sys.__stdout__)), console.Stream(sys.__stderr__)]
+        fils = [threading.Thread(target=console.relay, args=paire) for paire in zip((p.stdout, p.stderr), sorties)]
+        for fil in fils:
+            fil.start()
+        for fil in fils:
+            fil.join()
+        for sortie in sorties:
+            sortie.close()
+        return p.wait()
 
 
 def suivre(nom, script, args, en_json, **env):
@@ -268,7 +283,7 @@ def toutes_les_sources(usage):
         if not raison and usage == "commercial" and classe == "nc":
             raison = "usage personnel seulement"
         sources.append({"id": e["id"], "nom": propre(e["nom"]), "licence": licence, "classe": classe,
-                        "langue": langue, "telechargeable": not raison, "raison": raison})
+                        "langue": langue, "telechargeable": not raison, "raison": t(raison)})
     return sources
 
 
@@ -278,7 +293,7 @@ def cmd_data(a):
     choix = [s for s in sources if (a.tout or s["telechargeable"]) and (not a.langue or s["langue"] == a.langue)
              and (not mot or mot in f"{s['id']} {s['nom']}".lower())]
     montrees = choix[:a.limite] if a.limite else choix
-    resume = f"{len(choix)} sources correspondent, {len(montrees)} affichées (usage {a.usage})."
+    resume = t(f"{len(choix)} sources correspondent, {len(montrees)} affichées (usage {a.usage}).")
     return 0, {"resume": resume, "total": len(choix), "sources": montrees}
 
 
@@ -290,12 +305,14 @@ def cmd_cli(a):
     sources = toutes_les_sources("perso")
     libres = sum(s["telechargeable"] for s in sources)
     important = {
-        "entrainement": f"{etat['modele']} en cours, étape {etat['etape']}/{etat['etapes']}" if etat["en_cours"] else "aucun",
-        "pc": f"{pc.get('niveau')} : {pc.get('texte')}",
+        "entrainement": t(f"{etat['modele']} en cours, étape {etat['etape']}/{etat['etapes']}"
+                          if etat["en_cours"] else "aucun"),
+        "pc": f"{t(pc.get('niveau'))} : {t(pc.get('texte'))}",
         "modeles": len(modeles),
-        "textes_sur_ce_pc": f"{len(fichiers)} fichiers, {sum(f['mo'] for f in fichiers):.1f} Mo",
+        "textes_sur_ce_pc": t(f"{len(fichiers)} fichiers, {sum(f['mo'] for f in fichiers):.1f} Mo"),
     }
-    return 0, {"resume": " ; ".join(f"{c} : {v}" for c, v in important.items()), "important": important,
+    return 0, {"resume": " ; ".join(f"{t(c.replace('_', ' '))} : {v}" for c, v in important.items()),
+               "important": important,
                "modeles": modeles, "textes": fichiers,
                "sources": {"total": len(sources), "telechargeables": libres,
                            "chercher": "wishai data MOT --langue fr --json"},
@@ -318,15 +335,16 @@ def afficher_sources(d):
 def afficher_cli(d):
     print("# WishAI\n\n## Important")
     for cle, valeur in d["important"].items():
-        print(f"- {cle.replace('_', ' ')} : {valeur}")
+        deux_points = ": " if console.lang == "en" else " : "
+        print(f"- {t(cle.replace('_', ' '))}{deux_points}{valeur}")
     print("\n## Modèles")
     afficher("list", {"modeles": d["modeles"]})
     print("\n## Textes sur ce PC")
     for f in d["textes"]:
-        print(f"{f['fichier']} | {f['mo']} Mo")
+        print(f"{f['fichier']} | {t(str(f['mo']) + ' Mo')}")
     s = d["sources"]
-    print(f"\n## Sources\n{s['total']} au catalogue, {s['telechargeables']} téléchargeables. Chercher : {s['chercher']}")
-    print("\n## Commandes (détail)\n" + ", ".join(d["commandes"]))
+    print(f"\n## Sources\n{s['total']} au catalogue, {s['telechargeables']} téléchargeables. Chercher : {t(s['chercher'])}")
+    print("\n## Commandes (détail)\n" + t(", ".join(d["commandes"])))
 
 
 def afficher(commande, d):
@@ -338,19 +356,23 @@ def afficher(commande, d):
         if not d["modele"]:
             print("Aucun entraînement pour l'instant.")
         else:
-            erreur = f", erreur {d['erreur']:.2f}" if d.get("erreur") is not None else ""
-            print(f"{d['modele']} : {d['statut']}, étape {d['etape']}/{d['etapes']}{erreur}")
+            erreur = ""
+            if d.get("erreur") is not None:
+                valeur = f"{d['erreur']:.2f}"
+                erreur = ", " + t(f"erreur {valeur}")
+            print(f"{d['modele']} : {t(d['statut'])}, étape {d['etape']}/{d['etapes']}{erreur}")
     elif commande == "list":
         if not d["modeles"]:
             print("Aucun modèle. Crée le premier : wishai train mon-modele")
         for m in d["modeles"]:
             params = f"{m['params'] / 1e6:.1f} M" if m["params"] else "?"
-            erreur = f"erreur {m['erreur']:.2f}" if m["erreur"] is not None else ""
-            print(f"{m['nom']:<24} {m['type']:<10} {params:>8}  {m['mo']:>7.1f} Mo  {erreur}")
+            erreur = t(f"erreur {m['erreur']:.2f}") if m["erreur"] is not None else ""
+            unite = "MB" if console.lang == "en" else "Mo"
+            print(f"{m['nom']:<24} {t(m['type']):<10} {params:>8}  {m['mo']:>7.1f} {unite}  {erreur}")
     elif "texte" in d:
         print(d["texte"])
     elif "reponse" in d:
-        print(d["reponse"])
+        getattr(sys.stdout, "sortie", sys.stdout).write(d["reponse"] + "\n")     # le texte de l'IA, tel quel
     elif "message" in d:
         print(d["message"])
     elif commande == "bench":
@@ -358,48 +380,87 @@ def afficher(commande, d):
         bench.afficher(d)
     else:
         for cle, valeur in d.items():
-            print(f"{cle:<10} {'-' if valeur is None else valeur}")
+            if console.lang == "en" and cle == "etat_garde" and valeur:
+                valeur = f"step {valeur.get('etape')}, error {valeur.get('erreur')}"
+            print(f"{t(cle):<10} {'-' if valeur is None else t(str(valeur))}")
+
+
+AIDE_EN = """wishai: every WishAI action in one command, for a person or an AI.
+
+    wishai                       everything at a glance, the essentials first
+    wishai data wiki --langue fr the text sources (--tout: even those that cannot be downloaded)
+    wishai download fr_wiki --mo 50     download a source (identifiers: wishai data)
+    wishai list
+    wishai check                 does it run on this PC?
+    wishai train my-model        new model (--size NANO|SMALL|MINI|MEDIUM, --data file.txt)
+    wishai sft quick --data example.json --name quick-sft
+    wishai resume my-model       resume an interrupted training
+    wishai chat quick "One day"
+    wishai status | stop | rename A B | delete A --yes | bench
+
+--json: a single JSON answer on standard output (everything else goes to stderr). Keys stay the same
+in both languages. No question is ever asked. "train", "sft" and "resume" send a notification on a
+problem and at the end (WISHAI_SANS_NOTIF=1 turns them off).
+The language follows the app (FR / EN); WISHAI_LANG=fr or en forces it.
+
+Exit codes: 0 success, 1 error, 2 badly written command,
+3 paused (memory or temperature), 4 stopped, 5 impossible on this PC.
+"""
+
+# Les titres qu'argparse écrit en anglais
+TITRES_FR = {"usage: ": "utilisation : ", "positional arguments:": "arguments :", "options:": "options :",
+             "show this help message and exit": "afficher cette aide"}
 
 
 class Analyseur(argparse.ArgumentParser):
-    """Les erreurs de saisie en français, avec la commande la plus proche."""
+    """Les erreurs de saisie dans la langue voulue, avec la commande la plus proche."""
+
+    def _francais(self, texte):
+        if console.lang == "fr":
+            for anglais, francais in TITRES_FR.items():
+                texte = texte.replace(anglais, francais)
+        return texte
+
+    def format_help(self):
+        return self._francais(super().format_help())
 
     def error(self, message):
         faux = re.search(r"invalid choice: '([^']*)' \(choose from (.*)\)", message)
         if faux:
             connues = re.findall(r"[\w-]+", faux.group(2))
             proche = difflib.get_close_matches(faux.group(1), connues, 1, 0.5)
-            message = (f"« {faux.group(1)} » n'existe pas." + (f" Tu voulais dire « {proche[0]} » ?" if proche else
-                       f" Choix : {', '.join(connues)}."))
-        message = message.replace("the following arguments are required:", "il manque :")
-        self.exit(2, f"{message}\nAide : {self.prog} --help\n")
+            message = (t(f"« {faux.group(1)} » n'existe pas.") + " " +
+                       t(f"Tu voulais dire « {proche[0]} » ?" if proche else f"Choix : {', '.join(connues)}."))
+        if console.lang == "fr":
+            message = message.replace("the following arguments are required:", "il manque :")
+        self.exit(2, f"{message}\n{t(f'Aide : {self.prog} --help')}\n")
 
 
 def analyseur():
     commun = argparse.ArgumentParser(add_help=False)
     commun.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
-    ap = Analyseur(prog="wishai", parents=[commun], description=__doc__,
+    ap = Analyseur(prog="wishai", parents=[commun], description=AIDE_EN if console.lang == "en" else __doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.set_defaults(fonction=cmd_cli, commande="cli")           # « wishai » seul
     sous = ap.add_subparsers(dest="commande")
 
     def commande(nom, fonction, aide):
-        p = sous.add_parser(nom, help=aide, parents=[commun])
+        p = sous.add_parser(nom, help=t(aide), parents=[commun])
         p.set_defaults(fonction=fonction)
         return p
 
     p = commande("data", cmd_data, "les sources de textes")
     p.add_argument("mot", nargs="?")
-    p.add_argument("--langue", help="fr, en, multi…")
+    p.add_argument("--langue", help=t("fr, en, multi…"))
     p.add_argument("--usage", choices=["perso", "commercial"], default="perso")
-    p.add_argument("--tout", action="store_true", help="aussi les sources non téléchargeables")
-    p.add_argument("--limite", type=int, default=20, help="0 : tout afficher")
+    p.add_argument("--tout", action="store_true", help=t("aussi les sources non téléchargeables"))
+    p.add_argument("--limite", type=int, default=20, help=t("0 : tout afficher"))
     commande("list", cmd_list, "les modèles")
     commande("check", cmd_check, "verdict avant entraînement").add_argument("modele", nargs="?")
     p = commande("train", cmd_train, "nouveau modèle")
     p.add_argument("nom")
     p.add_argument("--size", choices=["NANO", "SMALL", "MINI", "MEDIUM"], default="MINI", type=str.upper)
-    p.add_argument("--data", help="fichier de textes à apprendre")
+    p.add_argument("--data", help=t("fichier de textes à apprendre"))
     p = commande("download", cmd_download, "télécharger une source")
     p.add_argument("id")
     p.add_argument("--mo", type=int, default=50)
@@ -408,7 +469,7 @@ def analyseur():
     p.add_argument("base")
     p.add_argument("--data", required=True)
     p.add_argument("--name")
-    p.add_argument("--steps", type=int, default=0, help="0 : automatique")
+    p.add_argument("--steps", type=int, default=0, help=t("0 : automatique"))
     p = commande("chat", cmd_chat, "une réponse d'un modèle")
     p.add_argument("modele")
     p.add_argument("texte")
@@ -432,6 +493,20 @@ def main(argv=None):
     for flux in (sys.stdout, sys.stderr):
         if hasattr(flux, "reconfigure"):
             flux.reconfigure(encoding="utf-8", errors="replace")
+    console.lang = console.choose()
+    if console.lang != "en":
+        return executer(argv)
+    origine = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = (console.Stream(f) for f in origine)
+    try:
+        return executer(argv)
+    finally:
+        sys.stdout.close()
+        sys.stderr.close()
+        sys.stdout, sys.stderr = origine
+
+
+def executer(argv):
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv[:1] == ["help"]:                               # « wishai help train » = « wishai train --help »
         argv = argv[1:] + ["--help"]
@@ -445,8 +520,11 @@ def main(argv=None):
         code, donnees = 4, {"erreur": "Interrompu."}
     except Exception as e:
         code, donnees = 1, {"erreur": str(e)}
-    if en_json:
-        print(json.dumps({"code": code, **donnees}, ensure_ascii=False))
+    for cle in ("erreur", "message", "texte"):
+        if isinstance(donnees.get(cle), str):
+            donnees[cle] = t(donnees[cle])
+    if en_json:                                             # tel quel : pas de traduction ligne à ligne
+        getattr(sys.stdout, "sortie", sys.stdout).write(json.dumps({"code": code, **donnees}, ensure_ascii=False) + "\n")
     elif code == 1:
         print(donnees["erreur"], file=sys.stderr)
     else:

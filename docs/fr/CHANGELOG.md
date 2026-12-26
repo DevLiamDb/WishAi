@@ -32,6 +32,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Protections du PC** : le README ne promet plus qu'un PC « ne peut pas mourir ». Elles réduisent les risques, sans les supprimer.
 - **Site web** en français et en anglais (`site/`) : présentation, documentation, guide de la ligne de commande et pages légales.
 
+### 🧰 Ligne de commande `wishai`
+
+- **En français ou en anglais** : elle suit la langue choisie dans l'application, entraînements et téléchargements compris. `WISHAI_LANG=fr` ou `en` en impose une. Les titres de l'aide sont aussi en français.
+
 ### ♻️ Modifié
 
 - **Noms des fichiers et des dossiers en anglais** : par exemple `exemples/` devient `examples/`, et `Lancer WishAI.bat` devient `Start WishAI.bat`. À la mise à jour depuis la 1.6.0, tes propres exemples sont déplacés dans `examples/`, sans rien écraser.

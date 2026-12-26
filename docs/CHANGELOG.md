@@ -34,6 +34,10 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **PC protections**: the French README no longer promises that a PC "cannot die". They reduce the risks, without removing them.
 - **Website** in French and English (`site/`): presentation, documentation, command-line guide and legal pages.
 
+### 🧰 `wishai` command line
+
+- **In English or French**: it follows the language chosen in the app, training and downloads included. `WISHAI_LANG=en` or `fr` forces one. The help titles are now in French too.
+
 ### ♻️ Changed
 
 - **File and folder names in English**: for example `exemples/` is now `examples/`, and `Lancer WishAI.bat` is now `Start WishAI.bat`. When updating from 1.6.0, your own examples are moved to `examples/`, without overwriting anything.

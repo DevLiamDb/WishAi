@@ -15,6 +15,8 @@ WishAI a **deux** commandes. Dans le doute, prends `wishai`.
 - **`wishai`** : une action par commande, sans jamais poser de question. Faite pour aller vite, pour les scripts et pour les IA.
 - **`wish`** : des raccourcis qui ouvrent une page ou un menu et te guident. [Voir plus bas](#wish).
 
+`wishai` répond dans la langue choisie dans l'application (français ou anglais). `WISHAI_LANG=fr` ou `WISHAI_LANG=en` en impose une. Avec `--json`, les clés restent les mêmes dans les deux langues.
+
 **Sommaire :** [Lancer la commande](#lancer) · [De zéro au chat](#parcours) · [Toutes les commandes](#commandes) · [JSON et codes de sortie](#json) · [Notifications](#notifications) · [Variables](#variables) · [Raccourcis `wish`](#wish) · [Problèmes courants](#problemes)
 
 ---

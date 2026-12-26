@@ -15,7 +15,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
 ![OS](https://img.shields.io/badge/OS-Windows-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-191_passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-195_passing-brightgreen)](tests/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-8b5cf6)](LICENSE)
 
 **nanochat is great. But its main recipe needs 8 big GPUs, you train from the terminal, and you adjust the memory by hand.**
@@ -230,7 +230,7 @@ Licences are the ones declared by the authors. Check them before you publish or 
 <div align="center">
 <img src="assets/images/English/cli.png" alt="Windows Terminal running wishai commands" width="92%" />
 <br>
-<sub><i>Real commands on a real model. The terminal messages are in French for now.</i></sub>
+<sub><i>Real commands on a real model. The command line answers in English or French, following the app.</i></sub>
 </div>
 
 <br>
@@ -295,7 +295,7 @@ Counted with a 4,000-token vocabulary. **MINI** is the default in the app and in
 python -m unittest discover -s tests
 ```
 
-**191 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
+**195 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 ---
 

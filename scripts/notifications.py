@@ -11,6 +11,10 @@ import subprocess
 import sys
 import threading
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+
+import console  # noqa: E402
+
 TEMPERATURE_HAUTE = 83          # °C
 TESTS_SANS_PROGRES = 6          # tests d'affilée sans que l'erreur baisse
 HAUSSE_PAR_COEUR = 0.15         # erreur sur textes nouveaux remontée d'autant
@@ -30,6 +34,7 @@ $n.Dispose()
 def notifier(titre, texte):
     if os.environ.get("WISHAI_SANS_NOTIF"):
         return
+    titre, texte = console.translate(titre), console.translate(texte)
     print(f"  🔔 {titre} : {texte}", file=sys.stderr)
     env = {**os.environ, "WISHAI_TITRE": titre, "WISHAI_TEXTE": texte}
     try:

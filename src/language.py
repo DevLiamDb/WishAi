@@ -2,8 +2,8 @@
 
 Le code est écrit en français. src/languages/en.json donne la traduction de chaque texte :
 les pages le reçoivent par /language.js, l'application Rust l'embarque, et les messages du
-serveur sont traduits ici au moment d'être envoyés. La commande `wishai` et les journaux
-restent en français : seuls les serveurs appellent activer().
+serveur sont traduits ici au moment d'être envoyés. Seuls les serveurs appellent activer() ;
+la commande `wishai` a sa propre traduction (console.py) et les journaux restent en français.
 """
 
 import ctypes
@@ -35,8 +35,11 @@ def _systeme():
 
 def courante():
     """La langue choisie dans l'application, sinon celle du système."""
-    if not _actif:
-        return "fr"
+    return preferee() if _actif else "fr"
+
+
+def preferee():
+    """La langue voulue par l'utilisateur, que la traduction soit activée ou non."""
     try:
         with open(CHOIX, encoding="utf-8") as f:
             choix = json.load(f)["langue"]

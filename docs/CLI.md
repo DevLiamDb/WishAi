@@ -15,7 +15,7 @@ WishAI has **two** commands. When in doubt, use `wishai`.
 - **`wishai`**: one action per command, never asks a question. Made for speed, scripts and AI agents.
 - **`wish`**: shortcuts that open a page or a menu, guide you, or export an AI. [See below](#wish).
 
-Messages are in French, even when the app is in English.
+Messages follow the language chosen in the app (French or English). Set `WISHAI_LANG=en` or `WISHAI_LANG=fr` to force one. With `--json`, the keys stay the same in both languages.
 
 **Contents:** [Run it](#run) · [From zero to chat](#path) · [All commands](#commands) · [JSON and exit codes](#json) · [Notifications](#notifications) · [Variables](#variables) · [`wish` shortcuts](#wish) · [Common problems](#problems)
 
