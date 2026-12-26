@@ -8,16 +8,12 @@
 """
 
 import json, time, os, sys, threading, subprocess, socket
-from http.server import HTTPServer, BaseHTTPRequestHandler
-from socketserver import ThreadingMixIn
-
-class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
-    daemon_threads = True
+from http.server import BaseHTTPRequestHandler
 
 try:
     import psutil
 except ImportError:
-    subprocess.run([sys.executable, "-m", "pip", "install", "psutil"])
+    subprocess.run([sys.executable, "-m", "pip", "install", "psutil>=5,<8"])
     import psutil
 
 def _nvidia_smi_info():
@@ -50,9 +46,15 @@ sys.path.insert(0, _SRC_DIR)
 from protection import (
     charger_seuils as _charger_seuils,
     lire_nvidia as _lire_nvidia,
+    vram_disponible,
     FICHIER_NIVEAU as _PROTECTION_FILE,
 )
-from core.web_security import requete_locale_ok
+from core.local_server import ServeurLocal
+from core.web_security import requete_locale_ok, entetes_securite
+
+class ThreadingHTTPServer(ServeurLocal):
+    daemon_threads = True
+
 _PROT_SEUILS, _PROT_NIVEAU = _charger_seuils(_PROTECTION_FILE)
 
 
@@ -180,7 +182,8 @@ def watchdog():
                     ram_ok  = ram_pct <= s["resume_ram"]
                     temp_ok = temp == 0 or temp <= s["resume_temp"]
 
-                    if ram_ok and temp_ok:
+                    # un arrêt critique peut venir de la mémoire de la carte
+                    if ram_ok and temp_ok and (commande == "pause" or vram_disponible()):
                         break
 
                     # Affiche l'état d'attente
@@ -206,6 +209,10 @@ def watchdog():
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args): pass
 
+    def end_headers(self):
+        entetes_securite(self)
+        super().end_headers()
+
     def do_GET(self):
         # Refuse les pages web tierces (DNS rebinding / lecture cross-origin)
         if not requete_locale_ok(self.headers):
@@ -219,7 +226,6 @@ class Handler(BaseHTTPRequestHandler):
                 payload = json.dumps(etat, ensure_ascii=False).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Cache-Control", "no-cache")
             self.end_headers()
             self.wfile.write(payload)
 
@@ -227,7 +233,6 @@ class Handler(BaseHTTPRequestHandler):
         """Server-Sent Events — pousse l'etat systeme en temps reel."""
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
         self.end_headers()
         try:

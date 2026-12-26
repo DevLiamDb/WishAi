@@ -2,7 +2,7 @@
 # Sert index.html, library.html ET expose une API pour les telechargements
 # python src/dashboard.py   (ou simplement : python go.py)
 
-import os, sys, socket, threading, time, webbrowser, json, subprocess, glob, urllib.request
+import math, os, sys, socket, threading, time, webbrowser, json, subprocess, glob, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC  = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +15,7 @@ import model_manager
 import custom_data
 import language
 from core import licenses
+from core.local_server import ServeurLocal
 from core.web_security import (
     requete_locale_ok, chemin_statique_ok, nom_modele_valide, entetes_securite, est_json,
 )
@@ -23,8 +24,7 @@ _ID_DATASET = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:/\-]{0,199}$")
 _LANGUES    = {"fr", "en", "multi"}
 _MAX_BODY   = 1_000_000   # 1 Mo : largement assez pour les commandes JSON
 
-from http.server import HTTPServer, SimpleHTTPRequestHandler
-from socketserver import ThreadingMixIn
+from http.server import SimpleHTTPRequestHandler
 from urllib.parse import urlparse
 
 def _raison(proc):
@@ -34,7 +34,7 @@ def _raison(proc):
     return (claires or lignes or [f"code {proc.returncode}"])[-1][:200]
 
 
-class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
+class ThreadingHTTPServer(ServeurLocal):
     request_queue_size = 128   # 5 par défaut : une page qui demande 12 fichiers était à moitié refusée
     daemon_threads = True
 
@@ -224,7 +224,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
             return None
 
         def _send(obj):
-            payload = json.dumps(obj, ensure_ascii=False)
+            payload = json.dumps(_fini(obj), ensure_ascii=False)
             self.wfile.write(f"data: {payload}\n\n".encode())
             self.wfile.flush()
 
@@ -312,7 +312,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
 
     # -- Helpers reponse -----------------------------------------------------
     def _json(self, data, code=200):
-        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        body = json.dumps(_fini(data), ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -321,6 +321,17 @@ class WishAIHandler(SimpleHTTPRequestHandler):
 
     def _error(self, code, msg):
         self._json({"error": language.traduire(msg)}, code)
+
+
+def _fini(valeur):
+    """NaN et Infinity (entraînement qui diverge) sont refusés par JSON.parse dans la page."""
+    if isinstance(valeur, float):
+        return valeur if math.isfinite(valeur) else None
+    if isinstance(valeur, dict):
+        return {c: _fini(v) for c, v in valeur.items()}
+    if isinstance(valeur, (list, tuple)):
+        return [_fini(v) for v in valeur]
+    return valeur
 
 
 def _port_libre():

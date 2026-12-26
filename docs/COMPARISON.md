@@ -18,7 +18,7 @@ Checked in December 2026, from each project's own documentation and code. These 
 | **Chat page** | ✅ | ❌ | ✅ | ❌ Terminal, API | ❌ Terminal | ⚠️ Option (Gradio) | ❌ |
 | **Text library** | ✅ 6,000+ with licences | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **If memory runs short** | ✅ Slows, pauses, resumes | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ Offload to set up |
-| **Early stopping** | ✅ Automatic | ❌ | ❌ | ❌ | ❌ | ⚠️ Option | ❌ |
+| **Early stopping** | ⚠️ `go.py` auto mode and fine-tuning | ❌ | ❌ | ❌ | ❌ | ⚠️ Option | ❌ |
 | **Fine-tuning** | ✅ SFT | ⚠️ Basic | ✅ SFT, RL | ✅ SFT, LoRA | ✅ SFT, DPO | ✅ LoRA, DPO, RL | ⚠️ With your own code |
 | **Export** | ✅ ONNX, GGUF (Int4 → FP32) | ❌ | ❌ | ⚠️ Hugging Face | ⚠️ Hugging Face | ✅ GGUF | ❌ |
 | **Several GPUs** | ❌ | ✅ | ✅ One machine | ✅ | ✅ | ✅ | ✅ |

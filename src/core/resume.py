@@ -38,11 +38,11 @@ def _conditions_ok(seuils):
     """Vérification locale (sans moniteur) : RAM et température sous les seuils de reprise."""
     try:
         import psutil
-        from protection import lire_nvidia
+        from protection import lire_nvidia, vram_disponible
         ram_ok = psutil.virtual_memory().percent <= seuils["resume_ram"]
         temp = lire_nvidia("temperature.gpu")
         temp_ok = temp is None or temp <= seuils["resume_temp"]
-        return ram_ok and temp_ok
+        return ram_ok and temp_ok and vram_disponible()
     except Exception:
         return True   # impossible de mesurer : on ne bloque pas indéfiniment
 

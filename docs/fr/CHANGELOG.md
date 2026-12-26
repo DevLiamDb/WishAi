@@ -6,6 +6,45 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ---
 
+## [1.6.2] - 2026-12-26
+
+### ⭐ À retenir
+
+- **Des corrections de sécurité** : mets à jour dès que possible. Les pages locales ne permettent plus à une adresse trafiquée de lire des fichiers interdits.
+- **Tes IA sont mieux protégées** : un export, une réinitialisation de jeton ou un affinage ne peut plus écraser un tokenizer ou une IA existante.
+- **Les noms des jeux de textes disent ce qui est vraiment téléchargé**, et les sources sans licence claire ne sont plus téléchargées.
+
+### 🔒 Sécurité
+
+- Les serveurs locaux refusent les adresses de fichiers ambiguës et les requêtes venues d'un autre site, et sous Windows ne répondent qu'au compte qui les a lancés.
+- PyTorch 2.10 ou plus est maintenant demandé : les versions plus anciennes ont des failles connues. `datasets` 5.0.1 ou plus aussi. WishAI les met à jour au prochain lancement.
+- Charger un ancien fichier de modèle non sûr demande maintenant de nommer ce fichier précis dans `WISHAI_UNSAFE_LOAD`.
+- La désinstallation supprime le jeton Hugging Face enregistré.
+- `SECURITY.md` explique comment vérifier la provenance d'un installateur téléchargé.
+
+### 🤖 Modèles et entraînement
+
+- Un seul entraînement à la fois, qu'il parte de l'application ou de la ligne de commande.
+- L'affinage refuse un nom déjà pris, et `wish token` garde les tokenizers rangés avec tes IA.
+- `wish quick` accepte tout `.txt` de `data/` et ne remplace jamais une IA existante.
+- Après un arrêt de protection pour la mémoire graphique, la reprise attend qu'il y en ait assez de libre.
+- La reprise garde les textes et réglages d'origine, et renommer en changeant seulement les majuscules fonctionne.
+- La suppression de modèles passe par la Corbeille, et `wish.bat` transmet tous ses arguments.
+- L'installation depuis le code source accepte « oui » ou « yes », et s'arrête proprement si tu annules.
+- Plusieurs petites corrections : état, mémoire affichée, téléchargements, et tableau de bord quand l'erreur n'est pas un nombre.
+
+### 🖥️ Application et site
+
+- Les messages de température décrivent ce qui se passe vraiment : un arrêt de protection vers 90 °C.
+- La courbe d'erreur se lit au clavier, et deux textes gris sont plus lisibles.
+- Site : exemples en français et en anglais, meilleure navigation au téléphone et au clavier, titres des listes visibles sur téléphone, plan du site et aperçus de liens, et l'animation se repose après 20 secondes sans activité.
+
+### 📄 Documentation
+
+- L'installation dans un environnement virtuel, l'arrêt automatique, la relance de l'affinage et la ligne de commande ont été corrigés.
+
+---
+
 ## [1.6.1] - 2026-12-26
 
 ### ⭐ À retenir

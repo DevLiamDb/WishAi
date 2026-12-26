@@ -426,6 +426,20 @@ function makeChart(canvas, readout) {
 
   canvas.addEventListener('pointermove', e => { hover = e.offsetX; draw(); });
   canvas.addEventListener('pointerleave', () => { hover = null; draw(); });
+  // Au clavier : flèches gauche et droite d'une étape à l'autre
+  canvas.tabIndex = 0;
+  readout.setAttribute('aria-live', 'polite');
+  let choisie = null;
+  canvas.addEventListener('keydown', e => {
+    const xs = [...new Set(series.flatMap(s => s.points.map(p => p[0])))].sort((a, b) => a - b);
+    const pas = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity }[e.key];
+    if (!pas || !xs.length) return;
+    e.preventDefault();
+    choisie = Math.max(0, Math.min(xs.length - 1, (choisie ?? xs.length) + pas));
+    const x1 = Math.max(xs[xs.length - 1], xs[0] + 1);
+    hover = PAD.l + (xs[choisie] - xs[0]) / (x1 - xs[0]) * (canvas.clientWidth - PAD.l - PAD.r);
+    draw();
+  });
   new ResizeObserver(draw).observe(canvas);
 
   return {
@@ -648,14 +662,14 @@ function updateMem(mem, temp, vramLimitGo, ramLimitGo) {
   if (t > 0) {
     set('temp-val', String(t));
     const te = document.getElementById('temp-val');
-    te.className = t >= 87 ? 'cr' : t >= 80 ? 'co' : t >= 65 ? 'cy' : '';
+    te.className = t >= 89 ? 'cr' : t >= 80 ? 'co' : t >= 65 ? 'cy' : '';
     set('temp-pct',    t + '°C / 100°C');
-    set('temp-status', t >= 87 ? tr('Pause thermique') : t >= 80 ? tr('Chaud') : t >= 65 ? tr('Tiède') : tr('Normale'));
+    set('temp-status', t >= 89 ? tr('Surchauffe') : t >= 80 ? tr('Chaud') : t >= 65 ? tr('Tiède') : tr('Normale'));
     const tb = document.getElementById('temp-bar');
     tb.style.width = Math.min(t, 100) + '%';
-    tb.className   = gaugeClass(t, 64, 79, 86);
-    document.getElementById('temp-warn').classList.toggle('on', t >= 80 && t < 87);
-    document.getElementById('temp-crit').classList.toggle('on', t >= 87);
+    tb.className   = gaugeClass(t, 64, 79, 88);
+    document.getElementById('temp-warn').classList.toggle('on', t >= 80 && t < 89);
+    document.getElementById('temp-crit').classList.toggle('on', t >= 89);
   }
   const alerts = [...document.querySelectorAll('.alertbox.on')].map(e => e.textContent);
   document.getElementById('tab-machine').classList.toggle('warn', alerts.length > 0);

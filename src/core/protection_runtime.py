@@ -103,7 +103,7 @@ def lire_vram_systeme():
     """Lit la VRAM utilisée (en Go) du GPU 0 via nvidia-smi (repli : mémoire allouée par torch)."""
     mib = _lire_nvidia("memory.used", avertir=torch.cuda.is_available())
     if mib is not None:
-        return mib / 1024
+        return mib * 1048576 / 1e9        # même unité que le total de la carte
     if torch.cuda.is_available():
         return torch.cuda.memory_allocated() / 1e9
     return 0.0

@@ -11,6 +11,7 @@
 # Aucune question posée. Ctrl+C pour arrêter.
 # ============================================================
 
+import glob
 import os, sys, subprocess, time, json, webbrowser, shutil, atexit
 
 # ── Utilitaires de base (définis en premier car utilisés partout) ────
@@ -178,12 +179,9 @@ _PHRASES = [
 def donnees_existent():
     def non_vide(p):
         return os.path.exists(p) and os.path.getsize(p) > 1024
-    if non_vide(DATA_QUICK):
-        return True
-    for langue in ["fr", "en", "multi"]:
-        if non_vide(os.path.join(DATA_DIR, langue, "data.txt")):
-            return True
-    return False
+    # N'importe quel .txt de data/ compte : « dépose tes textes » ne demande pas de nom précis
+    return any(non_vide(p) and "_melanges" not in p
+               for p in glob.glob(os.path.join(DATA_DIR, "**", "*.txt"), recursive=True))
 
 
 def creer_texte_demo():
@@ -251,9 +249,24 @@ print("  ╚══════════════════════�
 print()
 
 # Dependances (installe uniquement ce qui manque, < 1s si deja installe)
-run("require.py")
+if run("require.py"):
+    sys.exit(1)
 
 _REPRISE = os.environ.get("WISHAI_REPRISE")   # reprise : mêmes textes et même tokenizer qu'au départ
+
+sys.path.insert(0, SRC)
+from core.locks import reserver_entrainement
+reserver_entrainement()
+
+# Sans nom choisi, une IA existante n'est jamais remplacée
+if not _REPRISE and not os.environ.get("WISHAI_NOM"):
+    _nom, _n = "quick", 1
+    while any(os.path.exists(os.path.join(ROOT, "model", _nom, f)) for f in ("modele.pt", "checkpoint.pt")):
+        _n += 1
+        _nom = f"quick-{_n}"
+    if _n > 1:
+        os.environ["WISHAI_NOM"] = _nom
+        print(f"  Une IA « quick » existe deja : la nouvelle s'appellera « {_nom} ».")
 
 # Données
 print("\n  📂  DONNÉES")
@@ -268,7 +281,8 @@ else:
 print("\n  🔤  TOKENIZER")
 print("  " + "-" * 40)
 if not _REPRISE:
-    run("tokenizer.py")
+    if run("tokenizer.py"):
+        sys.exit(1)                  # sinon : entraînement avec un ancien tokenizer
 
 # Dashboard (arrière-plan)
 print("\n  📊  DASHBOARD")
@@ -323,7 +337,7 @@ print()
 print("  🚀  ENTRAÎNEMENT")
 print("  " + "-" * 40)
 print("  Modèle   : quick (~20M paramètres)")
-print("  Durée    : automatique (arrêt à la convergence)")
+print("  Durée    : 30 minutes au plus")
 print("  Ctrl+C   : arrêt propre à tout moment")
 print()
 

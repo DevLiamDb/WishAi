@@ -4,6 +4,7 @@ N'importe pas torch : l'application l'utilise sans toucher à la carte graphique
 """
 
 import glob
+import hashlib
 import json
 import math
 import os
@@ -119,6 +120,8 @@ def sources(racine=ROOT):
             continue
         # mes textes restent proposés même petits
         if octets > 100_000 or miens in chemin:
-            vus.setdefault(octets, {"fichier": os.path.relpath(chemin, racine).replace(os.sep, "/"),
+            with open(chemin, "rb") as f:                # deux textes de même taille restent deux textes
+                empreinte = hashlib.sha1(f.read()).hexdigest()
+            vus.setdefault(empreinte, {"fichier": os.path.relpath(chemin, racine).replace(os.sep, "/"),
                                     "mo": max(round(octets / 1e6, 1), 0.1)})
     return list(vus.values())

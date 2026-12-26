@@ -13,7 +13,7 @@ import threading
 import unicodedata
 from contextlib import contextmanager
 import requests
-from core import licenses
+from core import licenses, locks
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # langdetect (optionnel — améliore la détection de langue, ~2 Mo)
@@ -283,20 +283,23 @@ def combiner_sources(langue=None, auto=False):
         print(f"  {f:<40} → {chars_par_src[f]//1_000_000:.1f} Mo")
     print()
 
-    with open(output_file, 'w', encoding='utf-8') as out:
-        for f in fichiers:
-            chemin    = os.path.join(sources_dir, f)
-            limite    = chars_par_src[f]
-            chars_lus = 0
-            with open(chemin, 'r', encoding='utf-8') as sf:
-                while chars_lus < limite:
-                    chunk = sf.read(65536)
-                    if not chunk:
-                        break
-                    restant = limite - chars_lus
-                    out.write(chunk[:restant])
-                    chars_lus += min(len(chunk), restant)
-            print(f"  ✅ {f}  ({chars_lus//1_000_000:.1f} Mo)")
+    # Deux téléchargements d'une même langue : chacun son tour, et jamais de fichier à moitié écrit
+    with locks.exclusif(output_file + ".lock"):
+        with open(output_file + ".tmp", 'w', encoding='utf-8') as out:
+            for f in fichiers:
+                chemin    = os.path.join(sources_dir, f)
+                limite    = chars_par_src[f]
+                chars_lus = 0
+                with open(chemin, 'r', encoding='utf-8') as sf:
+                    while chars_lus < limite:
+                        chunk = sf.read(65536)
+                        if not chunk:
+                            break
+                        restant = limite - chars_lus
+                        out.write(chunk[:restant])
+                        chars_lus += min(len(chunk), restant)
+                print(f"  ✅ {f}  ({chars_lus//1_000_000:.1f} Mo)")
+        os.replace(output_file + ".tmp", output_file)
 
     taille_finale = os.path.getsize(output_file) / 1_000_000
     principal = os.path.join(DATA_ROOT, "data.txt")
@@ -1156,6 +1159,16 @@ def _combiner_et_copier(cles_sources):
     print()
 
 
+def _autorisee(cle):
+    """Licence connue, ou source ajoutée par l'utilisateur lui-même."""
+    return bool(SOURCES.get(cle, {}).get("_custom")) or licenses.autorisee(cle, "perso")
+
+
+def _crediter(cle):
+    if not SOURCES.get(cle, {}).get("_custom"):
+        licenses.noter_credit(cle)
+
+
 def _telecharger_plan(sources_plan):
     """Telecharge une liste [(cle_source, mo), ...]."""
     for i, (cle, mo) in enumerate(sources_plan, 1):
@@ -1178,6 +1191,7 @@ def _telecharger_plan(sources_plan):
         else:
             ok = telecharger_hf(src, output_file, mo * 1_000_000, "w")
         if ok:
+            _crediter(cle)
             _creer_flag_reload(langue_src)
         print()
 
@@ -1311,6 +1325,14 @@ def auto_bot():
         mo_par_source = max(10, mo_total // len(cles))
         sources_plan  = [(cle, mo_par_source) for cle in cles]
 
+    refusees = [cle for cle, _ in sources_plan if not _autorisee(cle)]
+    if refusees:
+        print("  Sources ecartees (licence non verifiee) : " + ", ".join(refusees))
+        sources_plan = [(cle, mo) for cle, mo in sources_plan if cle not in refusees]
+    if not sources_plan:
+        print("  Rien a telecharger.")
+        return
+
     # Recapitulatif
     total_prevu = sum(mo for _, mo in sources_plan)
     print(f"  {'-'*58}")
@@ -1429,6 +1451,10 @@ def main():
 
     src = SOURCES[cle_finale]
 
+    if not _autorisee(cle_finale):
+        print("  Source refusee : sa licence n'est pas verifiee.")
+        return
+
     if src.get("gated"):
         print("  Ce dataset necessite un compte HuggingFace.")
         if input("   Continuer quand meme ? [o/N] > ").strip().lower() != "o":
@@ -1464,6 +1490,7 @@ def main():
         ok = telecharger_hf(src, output_file, limite, mode)
 
     if ok:
+        _crediter(cle_finale)
         maj_manifest(langue)
         _creer_flag_reload(langue)
 
@@ -1577,6 +1604,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.download:
+        if not _autorisee(args.download):
+            print("Source refusee (inconnue ou sans licence verifiee) : " + args.download)
+            sys.exit(1)
         if args.is_raw_hf:
             entree = _trouver_entree_datasets_json(args.download)
             if not entree or not entree.get("raw_id"):
@@ -1603,6 +1633,7 @@ if __name__ == "__main__":
         ok = telecharger_hf(src, output_file, args.mo * 1_000_000, "w")
         if not ok:
             sys.exit(1)
+        _crediter(args.download)
         if args.combine:
             combiner_sources(langue, auto=True)
     else:

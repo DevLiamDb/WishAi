@@ -46,7 +46,7 @@ Keep the `.bat`: without it, Windows opens the app (`wishai.exe`). The examples 
 Made a typo? WishAI suggests the closest command:
 
 ```text
-« trian » n'existe pas. Tu voulais dire « train » ?
+“trian” does not exist. Did you mean “train”?
 ```
 
 ---
@@ -152,7 +152,7 @@ A source without a known licence, or not compatible with your use, is refused. T
 | Option | Effect | Default |
 |--------|--------|---------|
 | `--size` | `NANO` (~2M), `SMALL` (~7M), `MINI` (~21M) or `MEDIUM` (~43M) | `MINI` |
-| `--data` | One specific text file | `data/data.txt`, if it exists |
+| `--data` | One specific text file | The first texts found in `data/` (manifest first, otherwise every `.txt` of one folder) |
 
 - The command **keeps the terminal busy** until the end. To follow or stop the training, open a second terminal and use `status` or `stop`.
 - A download never replaces an existing `data/data.txt`. To train on texts you have just downloaded, name them: `--data data/fr/data.txt` (French), `data/en/data.txt` (English) or `data/multi/data.txt`.
@@ -195,7 +195,7 @@ Learn more: [fine-tuning guide](SFT.md).
 ```
 
 ```text
-my-ai : en cours, étape 2400/4000, erreur 2.13
+my-ai: running, step 2400/4000, error 2.13
 ```
 
 `stop` is clean: the model is saved first.
@@ -263,7 +263,7 @@ Add `--json` to any command. Standard output then holds **a single JSON answer**
 When a command fails, the message is in `erreur`:
 
 ```json
-{"code": 1, "erreur": "Modèle introuvable : truc. Voir : wishai list"}
+{"code": 1, "erreur": "Model not found: truc. See: wishai list"}
 ```
 
 | Code | Meaning |
@@ -304,12 +304,13 @@ $env:WISHAI_SANS_NOTIF = "1"
 
 | Variable | Effect |
 |----------|--------|
+| `WISHAI_LANG=en` or `fr` | Forces the language of the messages |
 | `WISHAI_SANS_NOTIF=1` | Turns notifications off |
 | `WISHAI_PROTECTION` | Forces the protection level: `minim`, `standard`, `protection` or `max` |
 | `WISHAI_FORCE=1` | Starts despite a 🔴 verdict. You may run out of memory |
 | `WISHAI_TORCH_INDEX=cu126` | Forces a PyTorch build at installation |
 | `HF_TOKEN` | Your HuggingFace token, for sources that require it |
-| `WISHAI_UNSAFE_LOAD=1` | Accepts an old `.pt` file. **Only if it is yours**: a malicious file could run code |
+| `WISHAI_UNSAFE_LOAD=<path>` | Accepts that one old `.pt` file. **Only if it is yours**: a malicious file could run code |
 
 In PowerShell, set them before the command: `$env:WISHAI_SANS_NOTIF=1; .\wishai.bat train my-ai`.
 
@@ -323,7 +324,7 @@ Run them from the same folder: `.\wish` in PowerShell, `wish` in cmd, `./wish.ba
 | Command | What it does |
 |---------|--------------|
 | `wish go` | Guided training: texts, size, time, dashboard |
-| `wish quick` | ~20M model, no questions |
+| `wish quick` | ~20M model, no questions, 30 minutes at most (French prompts only) |
 | `wish chat` | Opens the chat in the browser |
 | `wish chat --terminal` | Chat in the terminal (`t=0.8`: temperature, `n=300`: length) |
 | `wish sft` | Guided fine-tuning, question by question |
@@ -336,7 +337,7 @@ Run them from the same folder: `.\wish` in PowerShell, `wish` in cmd, `./wish.ba
 | `wish repair` | Checks and repairs the dependencies |
 | `wish logs` | Latest messages. `wish logs erreurs`: errors only |
 
-> ⚠️ `wish token` also offers to delete the tokenizers stored with your AIs. An AI cannot be read correctly without its own: answer no if you care about your models.
+> ⚠️ `wish token` only resets the shared tokenizer. The tokenizers stored with your AIs are kept: an AI cannot be read without its own.
 
 To fine-tune with options, prefer `.\wishai.bat sft`: on Windows, `wish` only passes three words after the shortcut name.
 
@@ -351,9 +352,9 @@ Open the terminal in the WishAI folder. In PowerShell, type `.\wishai.bat`.
 
 **"ModuleNotFoundError" or a missing dependency**
 
-Run `python src/require.py`, or open `Start WishAI.bat` once.
+Installed version: run the installer again. From the source code: `python src/require.py`, or open `Start WishAI.bat` once.
 
-**"est inachevée" when I run `train`**
+**"is unfinished" when I run `train`**
 
 That name has an interrupted training: resume it with `.\wishai.bat resume <name>`, or pick another name.
 

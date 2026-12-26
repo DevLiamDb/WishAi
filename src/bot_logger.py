@@ -175,6 +175,8 @@ def auto_repair(paquet_import: str, pip_name: str = None) -> bool:
     """
     if pip_name is None:
         pip_name = paquet_import
+    # Jamais une version concernée par une faille connue
+    pip_name = {"torch": "torch>=2.10", "datasets": "datasets>=5.0.1"}.get(pip_name, pip_name)
 
     ok, statut = _tester_import(paquet_import)
 
@@ -188,7 +190,7 @@ def auto_repair(paquet_import: str, pip_name: str = None) -> bool:
         if statut == "corrompu":
             # Désinstaller d'abord
             subprocess.run(
-                [sys.executable, "-m", "pip", "uninstall", "-y", pip_name],
+                [sys.executable, "-m", "pip", "uninstall", "-y", pip_name.split(">=")[0]],
                 capture_output=True
             )
 

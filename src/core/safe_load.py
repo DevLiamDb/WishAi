@@ -8,7 +8,8 @@ charger_checkpoint(), qui refuse ce mode par défaut.
 
 Si un ancien checkpoint (créé avant que WishAI n'utilise que des types simples)
 ne se charge pas, tu peux, en connaissance de cause et uniquement pour un fichier
-que TU as créé, définir la variable d'environnement WISHAI_UNSAFE_LOAD=1.
+que TU as créé, définir la variable d'environnement WISHAI_UNSAFE_LOAD avec le
+chemin de CE fichier.
 """
 
 import os
@@ -20,8 +21,13 @@ class ChargementRefuse(RuntimeError):
     """Le checkpoint contient des objets non autorisés en mode sûr."""
 
 
-def _unsafe_autorise():
-    return os.environ.get("WISHAI_UNSAFE_LOAD", "").strip() == "1"
+def _unsafe_autorise(chemin):
+    """Un seul fichier à la fois : un « =1 » oublié n'ouvre pas tous les .pt."""
+    voulu = os.environ.get("WISHAI_UNSAFE_LOAD", "").strip().strip('"')
+    if not voulu:
+        return False
+    normaliser = lambda p: os.path.normcase(os.path.realpath(p))
+    return normaliser(voulu) == normaliser(chemin)
 
 
 def _resume(exc):
@@ -42,8 +48,8 @@ def charger_checkpoint(chemin, map_location="cpu"):
     except FileNotFoundError:
         raise
     except Exception as e:
-        if _unsafe_autorise():
-            print("  ⚠️  WISHAI_UNSAFE_LOAD=1 : chargement NON sécurisé de "
+        if _unsafe_autorise(chemin):
+            print("  ⚠️  WISHAI_UNSAFE_LOAD : chargement NON sécurisé de "
                   f"{chemin} — n'utilise ça que pour un fichier que tu as créé.")
             return torch.load(chemin, map_location=map_location, weights_only=False)
         raise ChargementRefuse(
@@ -51,5 +57,5 @@ def charger_checkpoint(chemin, map_location="cpu"):
             "  Le fichier contient des objets Python non autorisés : il est peut-être "
             "corrompu, ou créé par une ancienne version, ou malveillant.\n"
             "  Si c'est TON checkpoint (jamais un fichier reçu d'un tiers), relance avec "
-            "la variable d'environnement WISHAI_UNSAFE_LOAD=1."
+            f"la variable d'environnement WISHAI_UNSAFE_LOAD={chemin}"
         ) from e

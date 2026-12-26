@@ -24,7 +24,7 @@ def accueil(lang, telecharger, copier, copier_vers):
         return f'<a class="plus" href="{page}.html">{texte} <span aria-hidden="true">→</span></a>'
 
     def liste(*points):
-        return "<ul>" + "".join(f"<li><strong>{a}</strong> {b}</li>" for a, b in points) + "</ul>"
+        return "<ul>" + "".join(f"<li><strong>{a}</strong> <span>{b}</span></li>" for a, b in points) + "</ul>"
 
     def cote(sens, titre, texte, vue, sortie):
         """Texte d'un côté, carte de l'autre. Le trait passe derrière la carte et ressort à la fraction « sortie »."""
@@ -80,7 +80,7 @@ def accueil(lang, telecharger, copier, copier_vers):
         ("Dolly 15k", "Databricks", "databricks", 6, 95, anglais, instructions, "CC-BY-SA-3.0", t("15 000 consignes écrites par des humains.", "15,000 instructions written by people.")),
         (t("mC4 Français", "French mC4"), "Allen Institute for AI", "allenai", 333, 85, francais, "Web", "ODC-BY", t("Du texte web nettoyé, pour un vocabulaire varié.", "Cleaned web text, for a varied vocabulary.")),
         ("Wikitext-103", "Salesforce", "salesforce", 197, 95, anglais, encyclopedie, "CC-BY-SA-3.0", t("Un extrait de Wikipedia très bien formaté.", "A well formatted extract of Wikipedia.")),
-        (t("SQuAD Français", "French SQuAD"), "OpenAssistant", "openassistant", 214, 91, francais, instructions, "APACHE-2.0", t("Des questions dont la réponse est dans un texte.", "Questions whose answer is in a text.")),
+        ("OpenAssistant 2", "OpenAssistant", "openassistant", 214, 91, francais, instructions, "APACHE-2.0", t("Des conversations en plusieurs langues, dont le français.", "Conversations in several languages, French included.")),
     ))) + "</div></div>"
 
     # ── Les couleurs d'une IA : les mêmes que dans l'application (ui/common/common.js) ──
@@ -212,7 +212,7 @@ def accueil(lang, telecharger, copier, copier_vers):
              plus("export", t("Guide de l'export", "Export guide")), export, ".3"),
         cote("gauche", t("Tout, aussi, au clavier.", "All of it, by keyboard too."),
              f'<p>{t("La commande <code>wishai</code> ne pose jamais de question et sait répondre en JSON. Un script ou une autre IA peut donc s’en servir.", "The <code>wishai</code> command never asks a question and can answer in JSON. So a script or another AI can use it.")}</p>'
-             f'<pre><code>.\\wishai train {t("mon-ia", "my-ai")} --size MINI\n.\\wishai status\n.\\wishai chat {t("mon-ia", "my-ai")} "Once upon a time"</code></pre>' +
+             f'<pre><code>.\\wishai.bat train {t("mon-ia", "my-ai")} --size MINI\n.\\wishai.bat status\n.\\wishai.bat chat {t("mon-ia", "my-ai")} "Once upon a time"</code></pre>' +
              plus("cli", t("Toutes les commandes", "All commands")), image("cli", 1600, 852 if fr else 511, t("Terminal avec des commandes wishai", "Terminal running wishai commands")), ".6"),
         large(t("À côté des autres.", "Next to the others."),
               f'<p>{t("Ces outils n’ont pas le même but. WishAI est le plus simple, pas le plus puissant.", "These tools do not share the same goal. WishAI is the simplest, not the most powerful.")}</p>' + plus("comparison", t("La comparaison complète", "The full comparison")),

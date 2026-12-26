@@ -248,7 +248,7 @@ def desinstaller_dependances():
         print(f"    - {p}")
     print()
     print("  Note : deps.lock n est PAS supprime.")
-    print("         Pour reinstaller automatiquement, supprime-le ensuite (option 17).")
+    print("         Pour reinstaller automatiquement, supprime-le ensuite (option 15 « Reinitialiser les dependances »).")
     print()
 
     if not confirmer(f"Desinstaller {len(paquets)} paquet(s) ?"):
@@ -297,7 +297,7 @@ def reset_complet():
     ok("Modeles supprimes")
 
     # Caches BPE
-    for c in glob.glob(os.path.join(DATA_DIR, "**", "bpe_cache.pt"), recursive=True):
+    for c in glob.glob(os.path.join(DATA_DIR, "**", "bpe_cache*.pt"), recursive=True):
         os.remove(c)
     ok("Caches BPE supprimes")
 
@@ -319,7 +319,7 @@ def reset_complet():
     ok("deps.lock supprime")
 
     # Session / control
-    for f in ["session.json", "control.json", "control.json.tmp", "TEMP"]:
+    for f in ["system/session.json", "system/control.json", "system/control.json.tmp", "TEMP"]:
         p = os.path.join(ROOT, f)
         if os.path.exists(p):
             if os.path.isdir(p):

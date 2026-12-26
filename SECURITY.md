@@ -10,7 +10,9 @@ Please do not open a public issue. Use **Report a vulnerability** in the [Securi
 
 - Its servers listen on `localhost` only, and refuse requests from other sites or other local servers.
 - Your texts, conversations and AIs stay on your PC. The Internet is used to install components and to browse and download from the text library.
-- Checkpoints (`.pt`) are loaded without running the code they may contain. Do not set `WISHAI_UNSAFE_LOAD=1` for a file you received.
+- Each release installer carries a build attestation: `gh attestation verify WishAI-Setup-x.y.z.exe --repo DevLiamDb/WishAi` checks it really comes from this repository (the installer is not code-signed).
+- The local servers only answer the Windows account that started them.
+- Checkpoints (`.pt`) are loaded without running the code they may contain. Do not point `WISHAI_UNSAFE_LOAD` at a file you received.
 
 ---
 
@@ -26,4 +28,6 @@ N'ouvre pas de ticket public. Utilise **Report a vulnerability** dans l'[onglet 
 
 - Ses serveurs n'écoutent que sur `localhost`, et refusent les requêtes d'autres sites ou d'autres serveurs du PC.
 - Tes textes, tes conversations et tes IA restent sur ton PC. Internet sert à installer les composants, et à parcourir et télécharger la bibliothèque de textes.
-- Les checkpoints (`.pt`) sont chargés sans exécuter le code qu'ils peuvent contenir. N'utilise pas `WISHAI_UNSAFE_LOAD=1` pour un fichier reçu.
+- Chaque installateur publié porte une attestation de construction : `gh attestation verify WishAI-Setup-x.y.z.exe --repo DevLiamDb/WishAi` vérifie qu'il vient bien de ce dépôt (il n'est pas signé avec un certificat).
+- Les serveurs locaux ne répondent qu'au compte Windows qui les a lancés.
+- Les checkpoints (`.pt`) sont chargés sans exécuter le code qu'ils peuvent contenir. Ne désigne jamais un fichier reçu avec `WISHAI_UNSAFE_LOAD`.

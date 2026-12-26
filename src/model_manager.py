@@ -134,8 +134,11 @@ def migrate_examples(root=ROOT):
                 os.replace(source, target)
             except OSError:
                 pass                          # fichier ouvert ailleurs : au prochain lancement
-    if not os.listdir(old):
-        os.rmdir(old)
+    try:
+        if not os.listdir(old):
+            os.rmdir(old)
+    except OSError:
+        pass                                      # dossier retenu par un autre programme
 
 
 def inacheves():
@@ -230,7 +233,8 @@ def renommer(ancien, nouveau):
 
     _inscrire_nom(source, nouveau)
 
-    os.rename(source, cible)
+    # « cible » garde l'ancienne casse quand seule la casse change : repartir du nom voulu
+    os.rename(source, os.path.join(os.path.dirname(source), nouveau))
 
     actif = os.path.join(MODELES, "active.json")
     data = _lire_json(actif)

@@ -152,7 +152,7 @@ Une source sans licence connue, ou incompatible avec ton usage, est refusée. Le
 | Option | Effet | Par défaut |
 |--------|-------|------------|
 | `--size` | `NANO` (~2 M), `SMALL` (~7 M), `MINI` (~21 M) ou `MEDIUM` (~43 M) | `MINI` |
-| `--data` | Un fichier de textes précis | `data/data.txt`, s'il existe |
+| `--data` | Un fichier de textes précis | Les premiers textes trouvés dans `data/` (manifeste d'abord, sinon tous les `.txt` d'un dossier) |
 
 - La commande **occupe le terminal** jusqu'à la fin. Pour suivre ou arrêter l'entraînement, ouvre un deuxième terminal et utilise `status` ou `stop`.
 - Un téléchargement ne remplace jamais un `data/data.txt` existant. Pour apprendre des textes que tu viens de télécharger, indique-les : `--data data/fr/data.txt` (français), `data/en/data.txt` (anglais) ou `data/multi/data.txt`.
@@ -304,12 +304,13 @@ $env:WISHAI_SANS_NOTIF = "1"
 
 | Variable | Effet |
 |----------|-------|
+| `WISHAI_LANG=fr` ou `en` | Impose la langue des messages |
 | `WISHAI_SANS_NOTIF=1` | Coupe les notifications |
 | `WISHAI_PROTECTION` | Force le niveau de protection : `minim`, `standard`, `protection` ou `max` |
 | `WISHAI_FORCE=1` | Lance malgré un verdict 🔴. Risque de manque de mémoire |
 | `WISHAI_TORCH_INDEX=cu126` | Impose une version de PyTorch à l'installation |
 | `HF_TOKEN` | Ton jeton HuggingFace, pour les sources qui le demandent |
-| `WISHAI_UNSAFE_LOAD=1` | Accepte un ancien fichier `.pt`. **Seulement s'il vient de toi** : un fichier piégé pourrait exécuter du code |
+| `WISHAI_UNSAFE_LOAD=<chemin>` | Accepte cet ancien fichier `.pt`, lui seul. **Seulement s'il vient de toi** : un fichier piégé pourrait exécuter du code |
 
 Dans PowerShell, écris-les avant la commande : `$env:WISHAI_SANS_NOTIF=1; .\wishai.bat train mon-ia`.
 
@@ -323,7 +324,7 @@ Lance-les depuis le même dossier : `.\wish` dans PowerShell, `wish` dans cmd, `
 | Commande | Ce qu'elle fait |
 |----------|-----------------|
 | `wish go` | Entraînement guidé : textes, taille, durée, tableau de bord |
-| `wish quick` | Modèle d'environ 20 M, sans question |
+| `wish quick` | Modèle d'environ 20 M, sans question, 30 minutes au plus |
 | `wish chat` | Ouvre le chat dans le navigateur |
 | `wish chat --terminal` | Discute dans le terminal (`t=0.8` : température, `n=300` : longueur) |
 | `wish sft` | Affinage guidé, question par question |
@@ -336,7 +337,7 @@ Lance-les depuis le même dossier : `.\wish` dans PowerShell, `wish` dans cmd, `
 | `wish repair` | Vérifie et répare les dépendances |
 | `wish logs` | Derniers messages. `wish logs erreurs` : seulement les erreurs |
 
-> ⚠️ `wish token` propose aussi d'effacer les tokenizers rangés avec tes IA. Une IA ne peut plus être lue correctement sans le sien : réponds non si tu tiens à tes modèles.
+> ⚠️ `wish token` ne réinitialise que le tokenizer commun. Ceux rangés avec tes IA sont gardés : une IA ne peut pas être lue sans le sien.
 
 Pour affiner avec des options, préfère `.\wishai.bat sft` : sous Windows, `wish` ne transmet que trois mots après le nom du raccourci.
 
@@ -351,7 +352,7 @@ Ouvre le terminal dans le dossier de WishAI. Dans PowerShell, écris `.\wishai.b
 
 **« ModuleNotFoundError » ou une dépendance manque**
 
-Lance `python src/require.py`, ou ouvre une première fois `Start WishAI.bat`.
+Version installée : relance l'installateur. Depuis le code source : `python src/require.py`, ou ouvre une première fois `Start WishAI.bat`.
 
 **« est inachevée » quand je lance `train`**
 

@@ -30,7 +30,7 @@ Teste seulement sur ton propre PC, et laisse le temps de corriger avant d'en par
 ## Ce qui dépend de toi
 
 - **Télécharge WishAI** seulement depuis la [page des versions](https://github.com/DevLiamDb/WishAi/releases/latest). GitHub y affiche l'empreinte SHA-256 de chaque fichier.
-- **N'utilise jamais** `WISHAI_UNSAFE_LOAD=1` pour un fichier reçu : il pourrait prendre le contrôle de ton PC.
+- **Ne désigne jamais** avec `WISHAI_UNSAFE_LOAD` un fichier reçu : il pourrait prendre le contrôle de ton PC.
 - **Protège ton jeton Hugging Face** : un accès en lecture suffit. Il est enregistré en clair sur ton PC.
 - **Ne rends pas** les serveurs de WishAI accessibles depuis Internet : ils n'ont pas de mot de passe.
 - **Mets WishAI à jour** : seule la dernière version est suivie.

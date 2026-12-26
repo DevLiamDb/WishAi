@@ -10,6 +10,14 @@ from .utils import (
     MODEL_DIR, ROOT
 )
 
+
+def _gestion():
+    """Les mêmes actions que l'application : noms vérifiés et métadonnées tenues à jour."""
+    sys.path.insert(0, os.path.join(ROOT, "src"))
+    import model_manager
+    return model_manager
+
+
 # ════════════════════════════════════════════════════════════════
 #  1 — LISTER LES MODELES
 # ════════════════════════════════════════════════════════════════
@@ -50,8 +58,12 @@ def supprimer_modele():
     taille  = taille_dossier(dossier)
     print(f"\n  Modele : {nom}  ({taille:.1f} Mo)")
     if confirmer("Confirmer la suppression ?"):
-        shutil.rmtree(dossier)
-        ok(f"{nom} supprime ({taille:.1f} Mo liberes)")
+        try:
+            _gestion().supprimer(nom)            # Corbeille : récupérable, comme dans l'application
+        except ValueError as e:
+            err(str(e))
+            return
+        ok(f"{nom} mis a la Corbeille ({taille:.1f} Mo)")
     else:
         info("Annule.")
 
@@ -154,19 +166,11 @@ def renommer_modele():
     if os.path.exists(dest):
         err(f"Un modele '{nouveau}' existe deja.")
         return
-    os.rename(os.path.join(MODEL_DIR, nom), dest)
-    # Mettre a jour active.json si necessaire
-    active = os.path.join(MODEL_DIR, "active.json")
-    if os.path.exists(active):
-        try:
-            with open(active) as f:
-                a = json.load(f)
-            if a.get("model") == nom:
-                a["model"] = nouveau
-                with open(active, "w") as f:
-                    json.dump(a, f)
-        except Exception:
-            pass
+    try:
+        _gestion().renommer(nom, nouveau)
+    except (ValueError, OSError) as e:
+        err(str(e))
+        return
     ok(f"{nom}  ->  {nouveau}")
 
 
@@ -191,7 +195,11 @@ def dupliquer_modele():
     src = os.path.join(MODEL_DIR, nom)
     taille = taille_dossier(src)
     print(f"  Copie de {nom} -> {copie}  ({taille:.1f} Mo)...")
-    shutil.copytree(src, dest)
+    try:
+        _gestion().dupliquer(nom, copie)
+    except (ValueError, OSError) as e:
+        err(str(e))
+        return
     ok(f"Copie creee : {copie}")
 
 
@@ -217,10 +225,7 @@ def exporter_modele():
     print("\n  [2/2] Finalisation du dossier...")
     dest = os.path.join(MODEL_DIR, nom)
     
-    # Copier aussi le tokenizer (necessaire pour generer du texte)
-    tok = os.path.join(ROOT, "system", "tokenizer.json")
-    if os.path.exists(tok):
-        shutil.copy2(tok, dest)
-        ok("tokenizer.json ajoute au dossier du modele")
-        
+    # Le tokenizer de l'IA n'est jamais remplacé : celui de system/ a pu être réentraîné
+    # depuis, et export.py sait trouver le bon.
+
     ok(f"Modele '{nom}' exporte (GGUF + ONNX + PT) dans : {dest}")

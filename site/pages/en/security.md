@@ -30,7 +30,7 @@ Test on your own PC only, and allow time for a fix before you talk about it publ
 ## What depends on you
 
 - **Download WishAI** only from the [releases page](https://github.com/DevLiamDb/WishAi/releases/latest). GitHub shows the SHA-256 fingerprint of each file there.
-- **Never use** `WISHAI_UNSAFE_LOAD=1` for a file you received: it could take control of your PC.
+- **Never point** `WISHAI_UNSAFE_LOAD` at a file you received: it could take control of your PC.
 - **Protect your Hugging Face token**: read access is enough. It is stored as plain text on your PC.
 - **Do not make** WishAI's servers reachable from the Internet: they have no password.
 - **Keep WishAI up to date**: only the latest version is supported.

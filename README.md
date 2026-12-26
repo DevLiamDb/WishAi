@@ -10,9 +10,9 @@
 
 <h3>Train, fine-tune and chat with your own AI. On your PC.</h3>
 
-[![Version](https://img.shields.io/badge/Version-1.6.1-368AFD)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.6.2-368AFD)](docs/CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
 ![OS](https://img.shields.io/badge/OS-Windows-0078D4)
 [![Tests](https://img.shields.io/badge/Tests-198_passing-brightgreen)](tests/)
@@ -54,7 +54,7 @@
 <td align="center" width="16.6%"><b>🛡️ Auto protection</b><br><sub>RAM, VRAM, heat<br>and auto-resume</sub></td>
 <td align="center" width="16.6%"><b>📚 Text library</b><br><sub>6,000+ sources<br>with their licence</sub></td>
 <td align="center" width="16.6%"><b>🎓 Fine-tuning</b><br><sub>Turn a model into<br>an assistant (SFT)</sub></td>
-<td align="center" width="16.6%"><b>🧰 Command line</b><br><sub>Everything, scriptable<br>with <code>wishai</code></sub></td>
+<td align="center" width="16.6%"><b>🧰 Command line</b><br><sub>Scriptable<br>with <code>wishai</code></sub></td>
 </tr>
 </table>
 </div>
@@ -98,15 +98,17 @@ Then press **New AI** to create your first model. The interface is in English or
 <summary><b>Windows, from a terminal</b></summary>
 <br>
 
-You need **Python 3.11 or 3.12**, **pip** and **git**. WishAI is only tested on Windows for now.
+You need **Python 3.11 or 3.12**, **pip** and **git**. WishAI is only tried on Windows for now (the unit tests also run on Linux in CI).
 
-```bash
+```bat
 git clone https://github.com/DevLiamDb/WishAi
 cd WishAi
+python -m venv .venv
+.venv\Scripts\activate
 python go.py
 ```
 
-`go.py` installs the dependencies, prepares the tokenizer, opens the dashboard and starts training. It asks you a few questions first. To skip them all and train a ~20M model on TinyStories, use `python scripts/quick.py`.
+`go.py` (its questions are in French only, like `wish` and `Start WishAI.bat`) installs the dependencies, prepares the tokenizer, opens the dashboard and starts training. It asks you a few questions first. To skip them all and train a ~20M model on TinyStories, use `python scripts/quick.py`.
 
 **GPU:** with an NVIDIA card, `src/require.py` picks the right PyTorch build (override it with `WISHAI_TORCH_INDEX=cu126`). Without a GPU, WishAI runs on the CPU, slowly: choose the smallest size.
 
@@ -225,7 +227,7 @@ Licences are the ones declared by the authors. Check them before you publish or 
 ---
 
 <a id="cli"></a>
-## 🧰 Everything from the command line
+## 🧰 From the command line
 
 <div align="center">
 <img src="assets/images/English/cli.png" alt="Windows Terminal running wishai commands" width="92%" />
@@ -316,7 +318,7 @@ The protection level is selected **automatically from your total RAM** (≥ 30 G
 |-------|---------|--------|
 | **1 — Alert** | RAM ≥ alert | Console warning + automatic slowdown between steps |
 | **2 — Pause** | RAM ≥ pause | Pauses in memory until `monitor.py` signals safe RAM |
-| **3 — Critical** | RAM, VRAM > 85%, or GPU temp critical | Saves checkpoint, exits cleanly (code 3), waits for `monitor.py` `reprendre`, and auto-restarts with `--resume` (up to 8 restarts) |
+| **3 — Critical** | RAM, VRAM > 85%, or GPU temp critical | Saves checkpoint, exits cleanly (code 3), waits for `monitor.py` `reprendre`, and auto-restarts with `--resume` (up to 8 restarts). Fine-tuning does not restart by itself: resume it yourself |
 
 </details>
 
@@ -324,8 +326,8 @@ The protection level is selected **automatically from your total RAM** (≥ 30 G
 <summary><b>🔒 Security</b></summary>
 <br>
 
-- **Localhost-only hardened servers** (`dashboard`, `monitor`, `chat`): refuse non-local `Host`/`Origin` headers (blocks CSRF & DNS rebinding), enforce a strict static file whitelist (never serving `system/`, tokens, source code, or checkpoints), cap request bodies at 1 MB, and send `nosniff` / `X-Frame-Options: DENY` / `Referrer-Policy: no-referrer`.
-- **Safe checkpoint loading**: every `.pt` file is loaded with `weights_only=True` via `src/core/safe_load.py`. Never load untrusted `.pt` files; legacy personal checkpoints can opt in with `WISHAI_UNSAFE_LOAD=1`.
+- **Localhost-only hardened servers** (`dashboard`, `monitor`, `chat`): refuse non-local `Host`/`Origin` headers (blocks CSRF & DNS rebinding), only answer the Windows account that started them, enforce a strict static file whitelist (never serving tokens, source code or checkpoints; from `system/`, only `session.json`), cap request bodies at 1 MB, and send `nosniff` / `X-Frame-Options: DENY` / `Referrer-Policy: no-referrer`.
+- **Safe checkpoint loading**: every `.pt` file is loaded with `weights_only=True` via `src/core/safe_load.py`. Never load untrusted `.pt` files; legacy personal checkpoints can opt in, one file at a time, with `WISHAI_UNSAFE_LOAD=<path of the file>`.
 - **Local secrets**: Hugging Face tokens stay in `system/hf_token.txt` (gitignored and never served).
 
 </details>
@@ -337,7 +339,7 @@ The protection level is selected **automatically from your total RAM** (≥ 30 G
 
 **Training stopped on its own — is it broken?**
 
-No. In auto duration mode, early stopping triggers when `val_loss` stops improving for 5 consecutive evaluations.
+No. In the automatic mode of `python go.py` (and in fine-tuning without a step count), early stopping triggers when `val_loss` stops improving for 5 consecutive evaluations.
 
 **How do I resume a stopped run?**
 

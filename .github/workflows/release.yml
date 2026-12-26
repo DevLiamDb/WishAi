@@ -58,6 +58,15 @@ jobs:
           python installer/build_installer.py --uv "$RUNNER_TEMP/uv/uv.exe"
           python installer/build_installer.py --notes dist/notes.md
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installateur
+          path: |
+            dist/WishAI-Setup-*
+            dist/notes.md
+          if-no-files-found: error
+
+      # Après l'envoi : les paquets exécutés ici ne peuvent plus modifier ce qui sera signé
       - name: Essayer l'installateur
         env:
           UV_TORCH_BACKEND: cpu
@@ -69,14 +78,6 @@ jobs:
           if ($p.ExitCode) { throw "L'installation a échoué (code $($p.ExitCode))" }
           & "$dossier\wishai.bat" list
           if ($LASTEXITCODE) { throw "WishAI installé ne répond pas" }
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: installateur
-          path: |
-            dist/WishAI-Setup-*
-            dist/notes.md
-          if-no-files-found: error
 
   brouillon:
     if: github.ref_type == 'tag'

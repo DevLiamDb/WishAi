@@ -26,7 +26,7 @@ class TestInstallateur(unittest.TestCase):
         self.assertIn("src/dashboard.py", noms)
         self.assertIn("src/languages/en.json", noms)
         for nom in noms:
-            self.assertNotRegex(nom, r"^(model|data|system|TEMP|tests|outils|docs|assets|app)/|token\.txt|my_dataset|\.pt$|\.git")
+            self.assertNotRegex(nom, r"^(model|data|system|TEMP|tests|tools|docs|assets|app)/|token\.txt|my_dataset|\.pt$|\.git")
 
     def test_licences_du_code_tiers(self):
         """Le fichier part avec l'installateur et suit app/Cargo.lock et la version de uv."""
@@ -68,7 +68,7 @@ class TestInstallateur(unittest.TestCase):
         with open(os.path.join(ROOT, "installer", "versions.txt"), encoding="utf-8") as f:
             lignes = [l.strip() for l in f if l.strip() and not l.startswith("#")]
         figes = {l.split("==")[0] for l in lignes if "==" in l}
-        self.assertEqual([l for l in lignes if "==" not in l], ["torch>=2.9"])
+        self.assertEqual([l for l in lignes if "==" not in l], ["torch>=2.10"])
         with open(os.path.join(ROOT, "requirements.txt"), encoding="utf-8") as f:
             demandes = {re.split(r"[<>=]", l.strip())[0].lower().replace("_", "-")
                         for l in f if l.strip() and not l.startswith("#")}

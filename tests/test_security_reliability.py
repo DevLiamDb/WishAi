@@ -20,6 +20,7 @@ import os
 import pickle
 import re
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -65,7 +66,11 @@ class TestWebSecurity(unittest.TestCase):
     def test_static_whitelist_blocks_traversal(self):
         for chemin in ("/ui/../system/hf_token.txt", "/%2e%2e/system/hf_token.txt",
                        "/ui/%2e%2e/system/hf_token.txt", "/model/../src/model.py",
-                       "/ui/..%2fsystem/hf_token.txt", "/ui/x\\..\\y.html"):
+                       "/ui/..%2fsystem/hf_token.txt", "/ui/x\\..\\y.html",
+                       # « ;paramètres » : urlparse les retirait avant le contrôle, pas le serveur
+                       "/ui/chat/a.json;%2f..%2f..%2f..%2fsystem%2fhf_token.txt",
+                       "/ui/x.json%3b%2f..%2f..%2fsystem%2fhf_token.txt",
+                       "/ui/%5c..%5csystem%5chf_token.txt", "/ui/index.html::$DATA"):
             self.assertFalse(web_security.chemin_statique_ok(chemin), chemin)
 
     def test_host_and_origin(self):
@@ -79,6 +84,20 @@ class TestWebSecurity(unittest.TestCase):
         self.assertTrue(ok({"Host": "[::1]:8000", "Origin": "http://[::1]:8000"}))
         self.assertTrue(ok({"Host": "localhost:8000", "Origin": "http://evil.example"},
                            lecture_libre=True))                        # /api/ping seulement
+
+    def test_other_windows_accounts_are_refused(self):
+        from core import local_server
+        if os.name != "nt":
+            self.skipTest("Windows seulement")
+        with socket.create_server(("127.0.0.1", 0)) as serveur:
+            with socket.create_connection(serveur.getsockname()) as client:
+                ports = client.getsockname()[1], serveur.getsockname()[1]
+                self.assertEqual(local_server.pid_du_client(*ports), os.getpid())
+                self.assertTrue(local_server.meme_compte(*ports))
+                with unittest.mock.patch.object(local_server, "compte_du_processus",
+                                                lambda pid: b"moi" if pid == os.getpid() else None), \
+                        unittest.mock.patch.object(local_server, "pid_du_client", lambda *a: 4):
+                    self.assertFalse(local_server.meme_compte(*ports))
 
     def test_model_names(self):
         for bon in ("monIA", "GPT_v1", "swift-2", "a.b"):
@@ -121,7 +140,10 @@ class TestSafeLoad(unittest.TestCase):
 
     def test_explicit_opt_in_is_required_to_load_unsafe_files(self):
         anciennes = os.environ.get("WISHAI_UNSAFE_LOAD")
-        os.environ["WISHAI_UNSAFE_LOAD"] = "1"
+        os.environ["WISHAI_UNSAFE_LOAD"] = "1"      # l'ancienne forme n'ouvre plus rien
+        with self.assertRaises(safe_load.ChargementRefuse):
+            safe_load.charger_checkpoint(self.pt)
+        os.environ["WISHAI_UNSAFE_LOAD"] = self.pt
         try:
             _silencieux(safe_load.charger_checkpoint, self.pt)
         finally:
@@ -856,6 +878,53 @@ class TestTrainingSourceInvariants(unittest.TestCase):
 # ─────────────────────────────────────────────────────────────────────
 #  Dépendances
 # ─────────────────────────────────────────────────────────────────────
+class TestAuditRegressions(unittest.TestCase):
+    def test_downloader_refuses_a_source_without_known_licence(self):
+        r = subprocess.run([sys.executable, "-B", os.path.join(SRC, "downloader.py"), "--download", "fr_gutenberg", "--mo", "1"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env={**os.environ, "PYTHONUTF8": "1"}, timeout=120)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("Source refus", r.stdout)
+
+    @staticmethod
+    def _source(*chemin):
+        with open(os.path.join(ROOT, *chemin), encoding="utf-8") as f:
+            return f.read()
+
+    def test_console_export_leaves_the_tokenizer_alone(self):
+        source = self._source("scripts", "Config", "models.py")
+        self.assertNotIn("shutil.copy", source.split("def exporter_modele", 1)[1])
+
+    def test_fine_tuning_refuses_an_existing_name_in_both_modes(self):
+        source = self._source("src", "sft_train.py")
+        ligne = next(l for l in source.splitlines() if "nom_sortie == nom_base" in l)
+        self.assertNotIn("_ARGS", ligne)
+        self.assertTrue(ligne.startswith("    if "))
+
+    def test_any_text_file_counts_as_data(self):
+        source = self._source("scripts", "quick.py")
+        self.assertIn('"*.txt"', source.split("def donnees_existent", 1)[1][:600])
+
+    def test_inherited_lock_mark_is_ignored_once_the_lock_is_free(self):
+        from core import locks
+        with tempfile.TemporaryDirectory() as tmp, unittest.mock.patch.dict(os.environ, {locks._HERITE: "1"}):
+            chemin = os.path.join(tmp, "training.lock")
+            locks.reserver_entrainement(chemin)
+            try:
+                self.assertTrue(locks.entrainement_en_cours(chemin))
+            finally:
+                locks._garde.pop().close()
+
+    def test_only_one_training_at_a_time(self):
+        from core import locks
+        with tempfile.TemporaryDirectory() as tmp:
+            chemin = os.path.join(tmp, "training.lock")
+            self.assertFalse(locks.entrainement_en_cours(chemin))
+            with locks.exclusif(chemin):
+                self.assertTrue(locks.entrainement_en_cours(chemin))
+            self.assertFalse(locks.entrainement_en_cours(chemin))
+
+
 class TestDependencies(unittest.TestCase):
     @staticmethod
     def _dicts_require():
@@ -880,7 +949,7 @@ class TestDependencies(unittest.TestCase):
     def test_only_torch_is_installed_not_torchvision_or_torchaudio(self):
         with open(os.path.join(SRC, "require.py"), encoding="utf-8") as f:
             src = f.read()
-        self.assertIn('TORCH_PKGS = "torch"', src)
+        self.assertIn('TORCH_PKGS = "torch>=2.10"', src)
         self.assertNotIn("torchvision torchaudio", src.replace("uninstall torch torchvision torchaudio -y", ""))
 
 

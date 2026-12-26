@@ -154,7 +154,7 @@ Controls the size of the "step" at each parameter update.
 |---|---|---|
 | Both going down | ✅ Normal learning | Keep going |
 | train_loss ↓, val_loss ↑ | ⚠️ Overfitting | Increase dropout, add data |
-| Both stagnating | 🔄 Convergence | WishAI stops automatically |
+| Both stagnating | 🔄 Convergence | Stop it (only the automatic mode of `python go.py` stops by itself) |
 | val_loss → NaN | 🚨 LR too large | Divide learning_rate by 3 |
 
 ---

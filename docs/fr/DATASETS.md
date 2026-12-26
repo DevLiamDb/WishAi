@@ -86,7 +86,7 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
-| **SQuAD Français** | Français | ✅ | L'IA doit trouver la bonne réponse dans un texte. Compréhension de lecture. |
+| **OpenAssistant 2** | Français | ✅ | Conversations multilingues, dont en français. Pour un assistant. |
 | **OpenHermes 2.5** | Anglais | — | Le sommet de la qualité pour entraîner un LLM open-source intelligent. |
 | **Alpaca Clean** | Anglais | ✅ | Les données originelles de Stanford pour rendre l'IA obéissante. |
 | **Dolly 15k** | Anglais | ✅ | 15 000 instructions écrites par de vrais humains. Ton naturel et varié. |
@@ -108,8 +108,8 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 |---|---|:---:|---|
 | **FineWeb-Edu** | Anglais | ✅ | FineWeb filtré sur le contenu éducatif uniquement. Idéal pour le raisonnement. |
 | **Cosmopedia** | Anglais | ✅ | 2.7M textes synthétiques générés par Mixtral : textbooks, blog posts, histoires éducatives. Très riche pour l'apprentissage. |
-| **Open Textbooks** | Anglais | ✅ | Manuels scolaires open-source : mathématiques, physique, chimie, biologie, économie. Niveau lycée à universitaire. |
-| **KhanAcademy Content** | Anglais | ✅ | Contenu éducatif de Khan Academy : explications structurées niveau collège-lycée en maths, sciences, histoire, économie. |
+| **Cosmopedia (manuels)** | Anglais | ✅ | Manuels et cours rédigés par une IA, pas de vrais manuels. |
+| **Cosmopedia (cours)** | Anglais | ✅ | Même jeu que Cosmopedia : des cours rédigés par une IA. |
 
 ---
 
@@ -117,7 +117,7 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
-| **HackerNews (The Pile)** | Anglais | ✅ | Discussions tech de HackerNews. Haut niveau, sujets pointus. |
+| **CNN/DailyMail** | Anglais | ✅ | Articles de presse en anglais, avec leurs résumés. |
 
 ---
 
@@ -142,7 +142,7 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
 | **OpenWebMath** | Mathématiques | — | Mathématiques de haut niveau, inclut le format LaTeX. Pour les modèles logiques. |
-| **Proof-Pile** | Mathématiques | ✅ | Démonstrations mathématiques et preuves formelles. |
+| **MetaMath QA** | Mathématiques | ✅ | Questions de mathématiques avec leur raisonnement. |
 | **ArXiv ML Papers** | Anglais | ✅ | Résumés d'articles de recherche en Machine Learning issus d'ArXiv. |
 | **peS2o** | Anglais | ✅ | 60M papiers scientifiques de Semantic Scholar. Parfait pour l'anglais académique, les abstracts et les corpus scientifiques. |
 
@@ -161,7 +161,7 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
-| **PhilPapers** | Anglais | — | Articles académiques de philosophie. Style argumentatif structuré. |
+| **ArXiv (articles complets)** | Anglais | — | Articles scientifiques complets et leurs résumés. |
 
 ---
 
@@ -171,9 +171,9 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 |---|---|:---:|---|
 | **DailyDialog** | Anglais | ✅ | Conversations quotidiennes de bonne qualité. Pour des chatbots naturels. |
 | **OpenSubtitles** | Multilingue | ✅ | Millions de dialogues de films et séries TV. Répliques très naturelles. |
-| **Ubuntu Dialogue Corpus** | Anglais | ✅ | Conversations de support technique Ubuntu. Pour un assistant IT. |
-| **Reddit TL;DR** | Anglais | — | Apprenez à l'IA à résumer des discussions Reddit automatiquement. |
-| **PersonaChat** | Anglais | ✅ | Chaque personnage a un trait de personnalité. Pour des IA avec du caractère. |
+| **HH-RLHF (Anthropic)** | Anglais | ✅ | Dialogues avec un assistant, utiles et sans danger. |
+| **XSum (BBC)** | Anglais | — | Articles de la BBC résumés en une phrase. |
+| **SAMSum** | Anglais | ✅ | Discussions par messages et leurs résumés. Pas d'usage commercial. |
 | **Quora Question Pairs** | Anglais | — | Paires de questions similaires. Pour comprendre les nuances sémantiques. |
 | **ShareGPT Conversations** | Anglais | ✅ | 90k conversations réelles entre utilisateurs et ChatGPT. Parfait pour les dialogues multi-tours et le style conversationnel GPT. |
 
@@ -196,7 +196,7 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 | **OPUS-100** | Multilingue | — | 100 langues, corpus de traduction parallèle massif. Idéal pour le multilingue. |
 | **Europarl Français** | Français | — | Débats du Parlement Européen en français. Langue formelle et politique, parfait pour la traduction et le style institutionnel. |
 | **Tatoeba — Phrases Parallèles** | Multilingue | ✅ | 10M+ paires de phrases dans 400 langues. Créées par la communauté, idéales pour la traduction et l'apprentissage multilingue. |
-| **ParaCrawl** | Multilingue | — | Corpus de traduction parallèle 23 langues européennes — anglais. Extrait automatiquement du web. 450M+ paires de phrases. |
+| **Europarl (corpus parallèle)** | Multilingue | — | Débats du Parlement européen en plusieurs langues. |
 
 ---
 
@@ -234,7 +234,7 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
-| **Financial News** | Anglais | ✅ | Articles financiers de Bloomberg, Reuters, CNBC. Parfait pour les modèles finance, analyse de sentiments et NLP économique. |
+| **Financial tweets** | Anglais | ✅ | Courts messages Twitter sur la finance, classés par sentiment. |
 | **Finance Instruct** | Anglais | — | Instructions et Q&A dans le domaine financier : rapports annuels, analyse boursière, comptabilité, économie. |
 
 ---
@@ -255,6 +255,5 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 |---|---|
 | **Une IA en français** | Wikipedia Français + mC4 Français |
 | **Débuter avec un petit modèle** | TinyStories |
-| **Lui apprendre à répondre** | Dolly 15k + UltraChat 200k + SlimOrca |
 | **Du code** | CodeContests + APPS — Coding Problems + HumanEval |
 | **Les maths** | NuminaMath + MetaMath + GSM8K — Maths Primaire |

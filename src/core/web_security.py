@@ -113,11 +113,30 @@ def requete_locale_ok(headers, lecture_libre=False):
         return False
     if lecture_libre:
         return True
+    # Une page d'un autre site (image, script...) n'envoie pas toujours d'Origin
+    if (headers.get("Sec-Fetch-Site") == "cross-site"
+            and headers.get("Sec-Fetch-Mode") != "navigate"):
+        return False
     origin = headers.get("Origin")
     if not origin:
         return True
     return (origin != "null" and origine_locale(origin)
             and _port(urlparse(origin).netloc) == _port(headers.get("Host", "")))
+
+
+def chemin_normalise(chemin_url):
+    """
+    Le chemin que SimpleHTTPRequestHandler.translate_path ouvrira vraiment, ou None.
+
+    Même découpage et même décodage que lui : valider un autre chemin (urlparse retire
+    par exemple les « ;paramètres ») laisserait servir un fichier jamais vérifié.
+    """
+    chemin = unquote(chemin_url.split("?", 1)[0].split("#", 1)[0])
+    # « ; » et « : » (flux NTFS, lettre de lecteur) n'ont rien à faire dans nos adresses
+    if any(c in chemin for c in ("\x00", "\\", ";", ":")):
+        return None
+    norm = posixpath.normpath(chemin)
+    return norm if norm.startswith("/") else None
 
 
 def chemin_statique_ok(chemin_url):
@@ -127,11 +146,8 @@ def chemin_statique_ok(chemin_url):
     Le chemin est décodé et normalisé avant comparaison : « /ui/../system/x »
     ne passe pas.
     """
-    chemin = unquote(urlparse(chemin_url).path)
-    if "\x00" in chemin or "\\" in chemin:
-        return False
-    norm = posixpath.normpath(chemin)
-    if not norm.startswith("/"):
+    norm = chemin_normalise(chemin_url)
+    if norm is None:
         return False
     if norm in _STATIQUE_EXACT or _MODELE_FICHIERS.match(norm):
         return True

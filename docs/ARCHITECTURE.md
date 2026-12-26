@@ -34,7 +34,7 @@ LLaMA/Mistral style architecture (RoPE + RMSNorm + SwiGLU). The code is commente
 
 ## ⚙️ How the parts talk to each other
 
-When you run `python go.py`, three processes start:
+When you run `python go.py`, three processes start (plus `estimates.jl` if Julia is installed, which `require.py` offers to install):
 
 ```
 go.py (orchestrator)
@@ -62,7 +62,7 @@ go.py (orchestrator)
 {"commande": "pause", "raison": "RAM 82%", "timestamp": 1718700000.0}
 ```
 
-`nanogpt_bpe.py` reads this file at each step. `monitor.py` writes it when it is safe to resume. `go.py` reads it after each run to decide whether to restart.
+The training checks memory and temperature every 5 seconds at most, and reads this file while it is paused. Pause and stop requests from the app use `system/pause` and `system/stop`. `monitor.py` writes it when it is safe to resume. `go.py` reads it after each run to decide whether to restart.
 
 Export is separate: the app runs `src/exporter.py`, which writes [GGUF or ONNX files](EXPORT.md).
 

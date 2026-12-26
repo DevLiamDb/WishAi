@@ -47,4 +47,4 @@ Files go to `model/<model_name>/export/`, named `<model_name>-<precision>.gguf` 
 
 - llama.cpp and Ollama split your prompt a little differently than WishAI does, so answers from the GGUF file may be worse.
 - A fine-tuned AI expects this sequence of tokens, without added spaces or line breaks: `<|prompt|>`, your question, `<|response|>`. It ends its answer with `<|end|>`. No chat template is written in the file: your tool must build this sequence.
-- A missing module message means an incomplete installation: run the installer again, or `python src/require.py`.
+- A missing module message means an incomplete installation: run the installer again (from the source code: `python src/require.py`).
