@@ -15,7 +15,7 @@ import language
 
 lang = "fr"               # posée par la commande au démarrage
 _tables = None
-_UNITES = re.compile(r"(\d) ([KMG])o\b")        # « 1,0 Mo » → « 1,0 MB »
+_UNITES = re.compile(r"(\d) ([KMG])o(\)?)$")     # « … 1.0 Mo » en fin de ligne → « MB »
 _DEBUT = re.compile(r"^[\W\d_]*")         # « ✅ », « [2] », « ── » devant une phrase
 
 
@@ -43,6 +43,14 @@ def _charger():
     return _tables
 
 
+def _valeur(valeur):
+    """Une valeur replacée dans une phrase. Un mot seul est souvent un nom choisi par
+    l'utilisateur (« aucun », « jaune ») : seules les phrases de WishAI sont traduites."""
+    if re.fullmatch(r"\d+,\d+", valeur):
+        return valeur.replace(",", ".")
+    return _charger()[0].get(valeur, valeur) if " " in valeur else valeur
+
+
 def _phrase(phrase):
     """La traduction d'une phrase entière, ou None."""
     textes, motifs = _charger()
@@ -51,7 +59,7 @@ def _phrase(phrase):
     for motif, texte in motifs:
         m = motif.fullmatch(phrase)
         if m:
-            valeurs = {c[1:]: textes.get(v, v) for c, v in m.groupdict().items()}
+            valeurs = {c[1:]: _valeur(v) for c, v in m.groupdict().items()}
             return re.sub(r"\{(\d)\}", lambda t: valeurs.get(t.group(1), t.group()), texte)
     return None
 
@@ -70,17 +78,19 @@ def translate(line):
         traduit = _phrase(corps[debut:])
         if traduit is not None:
             res = corps[:debut].replace("« ", "“") + traduit
+            if res[debut:].startswith("« ") and "”" in res:
+                res = res.replace("« ", "“", 1)
             if cadre:
                 res = res.ljust(len(line.rstrip()) - 1) + cadre
-            return _UNITES.sub(r"\1 \2B", res + fin)
-    return _UNITES.sub(r"\1 \2B", line)
+            return res + fin
+    return _UNITES.sub(r"\1 \2B\3", line)
 
 
 class Stream:
     """Un flux de texte qui traduit chaque ligne terminée (ou réécrite par « \\r »)."""
 
     def __init__(self, sortie):
-        self.sortie, self.reste = sortie, ""
+        self.sortie, self.reste, self._retour = sortie, "", False
         self._verrou = threading.Lock()
 
     def write(self, texte):
@@ -89,11 +99,16 @@ class Stream:
             self.reste = morceaux.pop()
             for ligne, saut in zip(morceaux[::2], morceaux[1::2]):
                 self.sortie.write(translate(ligne) + saut)
+                self._retour = saut == "\r"
             if morceaux:
                 self.sortie.flush()
         return len(texte)
 
     def flush(self):
+        with self._verrou:
+            if self._retour and self.reste:        # barre de progression : « \r » puis la ligne
+                self.sortie.write(translate(self.reste))
+                self.reste = ""
         self.sortie.flush()
 
     def close(self):
@@ -110,6 +125,13 @@ class Stream:
 def relay(pipe, sortie):
     """Recopie la sortie d'un processus, traduite, au fil de l'eau."""
     decodeur = codecs.getincrementaldecoder("utf-8")("replace")
+    ouvert = True
     while bloc := pipe.read1(4096):
-        sortie.write(decodeur.decode(bloc))
+        if not ouvert:
+            continue                  # plus personne ne lit : on vide quand même, sinon le script bloque
+        try:
+            sortie.write(decodeur.decode(bloc))
+            sortie.flush()
+        except (OSError, ValueError):
+            ouvert = False
     pipe.close()

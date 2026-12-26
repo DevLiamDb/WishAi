@@ -41,6 +41,25 @@ class TestConsole(unittest.TestCase):
         stream.write("en cours.\n")
         self.assertEqual(out.getvalue(), "No training in progress.\n")
 
+    def test_names_chosen_by_the_user_are_kept(self):
+        self.assertEqual(console.translate("« aucun » s'appelle maintenant « pc »."), "“aucun” is now called “pc”.")
+        self.assertEqual(console.translate("« jaune » est dans la Corbeille."), "“jaune” is in the Recycle Bin.")
+        self.assertEqual(console.translate(r"C:\Mo 5 Go\a.txt"), r"C:\Mo 5 Go\a.txt")
+
+    def test_progress_line_is_shown_at_once(self):
+        out = io.StringIO()
+        stream = console.Stream(out)
+        stream.write("\r10 %")
+        stream.flush()
+        self.assertEqual(out.getvalue(), "\r10 %")
+
+    def test_relay_keeps_reading_when_nobody_listens(self):
+        pipe = io.BufferedReader(io.BytesIO(b"line\n" * 5000))
+        closed = io.StringIO()
+        closed.close()
+        console.relay(pipe, console.Stream(closed))
+        self.assertTrue(pipe.closed)
+
     def test_command_in_both_languages(self):
         for lang, expected in (("en", "No training in progress."), ("fr", "Aucun entraînement en cours.")):
             out = io.StringIO()

@@ -73,19 +73,44 @@ def lancer(script, args, en_json, **env):
     commande = [sys.executable, "-u", os.path.join(ROOT, *script), *args]
     options = {"cwd": ROOT, "stdin": subprocess.DEVNULL,
                "env": {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "WISHAI_APP": "1", **env}}
-    if console.lang != "en":
-        return subprocess.run(commande, stdout=sys.stderr if en_json else None, **options).returncode
     # En anglais, la sortie du script (et de ceux qu'il lance) passe par la traduction
-    with subprocess.Popen(commande, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **options) as p:
-        sorties = [console.Stream((sys.__stderr__ if en_json else sys.__stdout__)), console.Stream(sys.__stderr__)]
-        fils = [threading.Thread(target=console.relay, args=paire) for paire in zip((p.stdout, p.stderr), sorties)]
+    traduire = console.lang == "en" and sys.__stdout__ is not None
+    if traduire:
+        options.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    elif en_json:
+        options.update(stdout=sys.stderr)
+    with subprocess.Popen(commande, **options) as p:
+        sorties, fils = [], []
+        if traduire:
+            sorties = [console.Stream(sys.__stderr__ if en_json else sys.__stdout__), console.Stream(sys.__stderr__)]
+            fils = [threading.Thread(target=console.relay, args=paire, daemon=True)
+                    for paire in zip((p.stdout, p.stderr), sorties)]
         for fil in fils:
             fil.start()
+        code = attendre(p)
         for fil in fils:
-            fil.join()
+            fil.join(timeout=10)
         for sortie in sorties:
-            sortie.close()
-        return p.wait()
+            with contextlib.suppress(OSError, ValueError):
+                sortie.close()
+    return code
+
+
+def attendre(p):
+    """Attend le script. Au premier Ctrl+C il enregistre le modèle : on le laisse finir.
+    Un second Ctrl+C l'arrête tout de suite."""
+    interrompu = False
+    while True:
+        try:
+            code = p.wait()
+            break
+        except KeyboardInterrupt:
+            if interrompu:
+                p.kill()
+            interrompu = True
+    if interrompu:
+        raise KeyboardInterrupt
+    return code
 
 
 def suivre(nom, script, args, en_json, **env):
@@ -173,7 +198,7 @@ def cmd_sft(a):
 def cmd_resume(a):
     restes = {m["nom"]: m for m in gm.inacheves()}
     if a.nom not in restes:
-        raise ValueError(f"Rien à reprendre pour « {a.nom} ». Inachevées : {', '.join(restes) or 'aucune'}")
+        raise ValueError(f"Rien à reprendre pour « {a.nom} ». Inachevées : {', '.join(restes) or t('aucune')}")
     m = restes[a.nom]
     if m["vivant"]:
         raise ValueError("Cette IA s'entraîne peut-être encore. Réessaie dans deux minutes.")
@@ -231,7 +256,7 @@ def cmd_status(a):
         statut = "interrompu"
     pas = log.get("steps") or [{}]
     return 0, {"en_cours": vivant, "modele": nom, "statut": statut,
-               "etape": log.get("iteration_courante"),
+               "etape": log.get("iteration_courante") or 0,
                "etapes": (log.get("hyperparams") or {}).get("max_iters"),
                "erreur": pas[-1].get("val_loss")}
 
@@ -307,11 +332,11 @@ def cmd_cli(a):
     important = {
         "entrainement": t(f"{etat['modele']} en cours, étape {etat['etape']}/{etat['etapes']}"
                           if etat["en_cours"] else "aucun"),
-        "pc": f"{t(pc.get('niveau'))} : {t(pc.get('texte'))}",
+        "pc": f"{t(pc.get('niveau'))}{': ' if console.lang == 'en' else ' : '}{t(pc.get('texte'))}",
         "modeles": len(modeles),
         "textes_sur_ce_pc": t(f"{len(fichiers)} fichiers, {sum(f['mo'] for f in fichiers):.1f} Mo"),
     }
-    return 0, {"resume": " ; ".join(f"{t(c.replace('_', ' '))} : {v}" for c, v in important.items()),
+    return 0, {"resume": " ; ".join(f"{t(c.replace('_', ' '))}{': ' if console.lang == 'en' else ' : '}{v}" for c, v in important.items()),
                "important": important,
                "modeles": modeles, "textes": fichiers,
                "sources": {"total": len(sources), "telechargeables": libres,
@@ -450,7 +475,7 @@ def analyseur():
         return p
 
     p = commande("data", cmd_data, "les sources de textes")
-    p.add_argument("mot", nargs="?")
+    p.add_argument("mot", nargs="?", metavar=t("mot"))
     p.add_argument("--langue", help=t("fr, en, multi…"))
     p.add_argument("--usage", choices=["perso", "commercial"], default="perso")
     p.add_argument("--tout", action="store_true", help=t("aussi les sources non téléchargeables"))
@@ -494,15 +519,21 @@ def main(argv=None):
         if hasattr(flux, "reconfigure"):
             flux.reconfigure(encoding="utf-8", errors="replace")
     console.lang = console.choose()
-    if console.lang != "en":
+    if console.lang != "en" or sys.stdout is None or sys.stderr is None:
         return executer(argv)
     origine = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = (console.Stream(f) for f in origine)
     try:
         return executer(argv)
+    except SystemExit as e:
+        if not isinstance(e.code, str):
+            raise
+        print(e.code, file=sys.stderr)          # à traduire avant de rendre les flux
+        return 1
     finally:
-        sys.stdout.close()
-        sys.stderr.close()
+        with contextlib.suppress(OSError, ValueError):
+            sys.stdout.close()
+            sys.stderr.close()
         sys.stdout, sys.stderr = origine
 
 

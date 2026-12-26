@@ -962,7 +962,7 @@ async function update(injectedData) {
 
   const modeEl  = document.getElementById('b-mode');
   const modeVal = data.mode || 'auto';
-  modeEl.textContent = modeVal === 'sft' ? tr`Affinage de ${data.modele_base || '—'}` : modeVal === 'auto' ? tr('Mode auto') : tr`Mode ${modeVal}`;
+  modeEl.textContent = modeVal === 'sft' ? tr`Affinage de ${data.modele_base || '—'}` : modeVal === 'auto' ? tr('Mode auto') : modeVal === 'selon les textes' ? tr('Mode selon les textes') : tr`Mode ${modeVal}`;
   modeSft(modeVal === 'sft');
 
   set('b-gpu',   hp.gpu || hp.device || '—');

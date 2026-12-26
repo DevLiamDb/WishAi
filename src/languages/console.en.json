@@ -717,5 +717,18 @@
 "statut": "status",
 "etat_garde": "kept_state",
 "{0} : Pas de GPU": "{0} : No GPU",
-"GPU  : Pas de GPU": "GPU  : No GPU"
+"GPU  : Pas de GPU": "GPU  : No GPU",
+"mot": "word",
+"MONITEUR DEMARRE": "MONITOR STARTED",
+"Moniteur arrete.": "Monitor stopped.",
+"VRAM : {0} Go  |  Limite : {1} Go": "VRAM : {0} GB  |  Limit : {1} GB",
+"Serveur    : {0}": "Server     : {0}",
+"RAM  : {0} Go": "RAM  : {0} GB",
+"tokenizer.json introuvable": "tokenizer.json not found",
+"ERREUR Coherence encodage/decodage": "ERROR Encoding/decoding consistency",
+"OK Coherence encodage/decodage": "OK Encoding/decoding consistency",
+"Reprise": "Resuming",
+"Ctrl+C pour quitter": "Ctrl+C to quit",
+"--limite LIMITE  0 : tout afficher": "--limite LIMITE  0: show everything",
+"0 : tout afficher": "0: show everything"
 }
