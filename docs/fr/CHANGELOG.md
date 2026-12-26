@@ -12,7 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 - **Des téléchargements complets** : « Tout télécharger » prend tout le jeu, et un téléchargement interrompu n'enregistre plus un fichier incomplet.
 - **Un site web** en français et en anglais.
-- **Les noms des fichiers et des dossiers sont en anglais**. Tes IA, tes textes et tes exemples sont gardés.
+- **Les noms des fichiers et dossiers du programme sont en anglais**. Tes IA, tes textes et tes exemples sont gardés.
 
 ### 📚 Bibliothèque de textes
 
@@ -38,7 +38,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ### ♻️ Modifié
 
-- **Noms des fichiers et des dossiers en anglais** : par exemple `exemples/` devient `examples/`, et `Lancer WishAI.bat` devient `Start WishAI.bat`. À la mise à jour depuis la 1.6.0, tes propres exemples sont déplacés dans `examples/`, sans rien écraser.
+- **Noms des fichiers et dossiers du programme en anglais** : par exemple `exemples/` devient `examples/`, et `Lancer WishAI.bat` devient `Start WishAI.bat`. À la mise à jour depuis la 1.6.0, tes propres exemples sont déplacés dans `examples/`, sans rien écraser.
 
 ---
 

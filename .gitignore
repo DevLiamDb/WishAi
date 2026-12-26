@@ -86,7 +86,7 @@ tmp/
 *.tmp
 
 system/hf_token.txt
-system/language.json
+system/langue.json
 system/pause
 system/stop
 system/sft_stop

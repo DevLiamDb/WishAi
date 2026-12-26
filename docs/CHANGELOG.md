@@ -14,7 +14,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Downloads are complete**: "Download all" takes the whole dataset, and an interrupted download no longer saves an incomplete file.
 - **A website** in French and English.
-- **File and folder names are in English**. Your AIs, texts and examples are kept.
+- **The program's file and folder names are in English**. Your AIs, texts and examples are kept.
 
 ### 📚 Text library
 
@@ -40,7 +40,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### ♻️ Changed
 
-- **File and folder names in English**: for example `exemples/` is now `examples/`, and `Lancer WishAI.bat` is now `Start WishAI.bat`. When updating from 1.6.0, your own examples are moved to `examples/`, without overwriting anything.
+- **The program's file and folder names in English**: for example `exemples/` is now `examples/`, and `Lancer WishAI.bat` is now `Start WishAI.bat`. When updating from 1.6.0, your own examples are moved to `examples/`, without overwriting anything.
 
 ---
 
