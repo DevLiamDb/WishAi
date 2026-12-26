@@ -10,7 +10,7 @@
 
 <h3>Train, fine-tune and chat with your own AI. On your PC.</h3>
 
-[![Version](https://img.shields.io/badge/Version-1.6.0-368AFD)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.6.1-368AFD)](docs/CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
