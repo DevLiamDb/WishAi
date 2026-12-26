@@ -8,6 +8,38 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.6.1] - 2026-12-26
+
+### ⭐ Highlights
+
+- **Downloads are complete**: "Download all" takes the whole dataset, and an interrupted download no longer saves an incomplete file.
+- **A website** in French and English.
+- **File and folder names are in English**. Your AIs, texts and examples are kept.
+
+### 📚 Text library
+
+- **"Download all" really takes everything**: the size shown is only an estimate, and the download could stop before the end of the dataset.
+- **All or nothing**: an interrupted download is reported, and no longer saves an incomplete file. Your previous file is kept.
+- A spinner shows that a download is running, and a failure that happened while you were on another page is shown when you come back.
+
+### 🔒 Security
+
+- **Reporting a vulnerability in private works**: the "Report a vulnerability" button announced in `SECURITY.md` was not enabled on GitHub.
+
+### 📄 Documentation and licence
+
+- **Commands corrected**: once WishAI is installed, `.\wishai` opened the app. The documentation now gives `.\wishai.bat`, with the installation folder.
+- **Third-party licences**: the installer now contains `THIRD-PARTY-LICENSES.txt`, with the licence of every library in `wishai.exe`.
+- **Trailer music**: it was made with OpenArt and is for non-commercial use only. `NOTICE` states that it is not under the Apache License 2.0.
+- **PC protections**: the French README no longer promises that a PC "cannot die". They reduce the risks, without removing them.
+- **Website** in French and English (`site/`): presentation, documentation, command-line guide and legal pages.
+
+### ♻️ Changed
+
+- **File and folder names in English**: for example `exemples/` is now `examples/`, and `Lancer WishAI.bat` is now `Start WishAI.bat`. When updating from 1.6.0, your own examples are moved to `examples/`, without overwriting anything.
+
+---
+
 ## [1.6.0] - 2026-12-24
 
 🎬 **[WishAI trailer](../assets/video/English/trailer_wishai.mp4)** (1 min, 1080p, with music)
@@ -82,9 +114,6 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Your own texts**: add `.txt` files or write information, then add them to an AI's training.
 - The catalogue shows the maximum size of each source.
 - After a network drop, a download resumes without duplicating text.
-- **"Download all" really takes everything**: the size shown is only an estimate, and the download could stop before the end of the dataset.
-- **All or nothing**: an interrupted download is reported, and no longer saves an incomplete file. Your previous file is kept.
-- A spinner shows that a download is running, and a failure that happened while you were on another page is shown when you come back.
 
 ### 💬 Chat
 
@@ -120,7 +149,6 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Dependencies**: `datasets` 5.0.1 or later (older versions could read files outside the dataset). The installer uses fixed versions.
 - **`SECURITY.md`**: how to report a vulnerability privately.
 - Optional Julia install and virtual-env creation now require explicit confirmation (non-interactive runs answer "no").
-- **Reporting a vulnerability in private works**: the "Report a vulnerability" button announced in `SECURITY.md` was not enabled on GitHub.
 
 ### 🐛 Fixed
 
@@ -166,11 +194,6 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Automatic releases**: a `v*` tag runs the tests, builds and tries the installer, then prepares a draft release with its SHA256 and proof of origin.
 - **READMEs redone**, in English and French: new banner, trailer preview, screenshots of the current app and up-to-date figures.
 - **Command-line guide**: [`docs/CLI.md`](CLI.md), with every command, option and exit code.
-- **Commands corrected**: once WishAI is installed, `.\wishai` opened the app. The documentation now gives `.\wishai.bat`, with the installation folder.
-- **Third-party licences**: the installer now contains `THIRD-PARTY-LICENSES.txt`, with the licence of every library in `wishai.exe`.
-- **Trailer music**: it was made with OpenArt and is for non-commercial use only. `NOTICE` states that it is not under the Apache License 2.0.
-- **PC protections**: the French README no longer promises that a PC "cannot die". They reduce the risks, without removing them.
-- **Website** in French and English (`site/`): presentation, documentation, command-line guide and legal pages.
 
 ---
 
