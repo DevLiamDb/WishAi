@@ -6,7 +6,7 @@
     wishai list
     wishai check                 est-ce que ça passe sur ce PC ?
     wishai train mon-modele      nouveau modèle (--size NANO|SMALL|MINI|MEDIUM, --data fichier.txt)
-    wishai sft quick --data exemple.json --name quick-sft
+    wishai sft quick --data example.json --name quick-sft
     wishai resume mon-modele     reprendre un entraînement interrompu
     wishai chat quick "One day"
     wishai status | stop | rename A B | delete A --yes | bench
@@ -34,10 +34,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 sys.path.insert(0, SRC)
 
-import gestion_modeles as gm  # noqa: E402
+import model_manager as gm  # noqa: E402
 from core import verdict as vd  # noqa: E402
 
-DATASETS = os.path.join(ROOT, "exemples")
+DATASETS = os.path.join(ROOT, "examples")
 FICHIERS_STOP = [os.path.join(ROOT, "system", n) for n in ("stop", "sft_stop")]
 
 
@@ -125,17 +125,17 @@ def cmd_train(a):
 
 
 def cmd_download(a):
-    import telecharger
-    from core import licences as lic
+    import downloader
+    from core import licenses as lic
     if not lic.autorisee(a.id, a.usage):
         raise ValueError(f"Source refusée : « {propre(a.id)} » est inconnue, sans licence vérifiée ou "
                          "incompatible avec cet usage. Voir : wishai data")
-    entree = telecharger._trouver_entree_datasets_json(a.id) or {}
+    entree = downloader._trouver_entree_datasets_json(a.id) or {}
     args = ["--download", a.id, "--mo", str(a.mo), "--combine"]
     if entree.get("raw_id"):
         langue = entree.get("hf_lang")
         args += ["--is_raw_hf", "--lang", langue if langue in ("fr", "en") else "multi"]
-    if lancer(["src", "telecharger.py"], args, a.json):
+    if lancer(["src", "downloader.py"], args, a.json):
         raise ValueError("Le téléchargement a échoué (détail ci-dessus).")
     lic.noter_credit(a.id)
     return 0, {"message": f"« {a.id} » est téléchargé. Crédit noté dans data/CREDITS.md."}
@@ -256,7 +256,7 @@ def propre(texte):
 
 
 def toutes_les_sources(usage):
-    from core import licences as lic
+    from core import licenses as lic
     choisies = lic.table(avec_catalogue=False)
     fiches = [(e, choisies.get(e["id"]), e.get("hf_lang") or "multi", "" if e["id"] in choisies else "licence non vérifiée")
               for e in lire_json("src", "datasets.json") or [] if e.get("curated") is not False]
@@ -428,6 +428,7 @@ def analyseur():
 
 
 def main(argv=None):
+    gm.migrate_examples()
     for flux in (sys.stdout, sys.stderr):
         if hasattr(flux, "reconfigure"):
             flux.reconfigure(encoding="utf-8", errors="replace")

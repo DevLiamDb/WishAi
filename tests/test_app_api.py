@@ -12,7 +12,7 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 import app_api
-import carte_mots
+import word_map
 
 
 class TestDatasets(unittest.TestCase):
@@ -87,41 +87,41 @@ class TestCarteDesMots(unittest.TestCase):
     def test_voisins(self):
         import numpy as np
         p = np.array([[1, 0], [.9, .1], [0, 1], [.1, .9]], dtype="float32")
-        proches, scores = carte_mots.voisins(p, 2)
+        proches, scores = word_map.voisins(p, 2)
         self.assertEqual([v[0] for v in proches], [1, 0, 3, 2])
         self.assertTrue(all(a >= b for a, b in scores))
 
     def test_niveaux(self):
-        self.assertEqual(carte_mots.niveaux([[.9, .1], [.5, .3], [.2, .15]]), [[3, 1], [3, 2], [2, 1]])
+        self.assertEqual(word_map.niveaux([[.9, .1], [.5, .3], [.2, .15]]), [[3, 1], [3, 2], [2, 1]])
 
     def test_mots_entiers(self):
         vocab = {"ing</w>": 0, "Mom</w>": 1, "mom</w>": 2, "th": 3, "été</w>": 4, "12</w>": 5, "a</w>": 6, "Letâs</w>": 7}
         compte = Counter({"mom": 90, "Mom": 50, "été": 60, "Letâs": 70})
-        self.assertEqual(carte_mots._mots_entiers(vocab, compte), [("mom", 2), ("été", 4)])
-        self.assertEqual(len(carte_mots._mots_entiers(vocab, Counter())), 3)     # texte absent : on garde tout
+        self.assertEqual(word_map._mots_entiers(vocab, compte), [("mom", 2), ("été", 4)])
+        self.assertEqual(len(word_map._mots_entiers(vocab, Counter())), 3)     # texte absent : on garde tout
 
     def test_groupes_separes(self):
         import numpy as np
         rng = np.random.default_rng(0)
         centres = np.eye(3, 16) * 6
         poids = np.concatenate([c + rng.normal(size=(30, 16)) for c in centres]).astype("float32")
-        y = carte_mots.placer(poids)
+        y = word_map.placer(poids)
         self.assertEqual(y.shape, (90, 2))
         self.assertTrue(np.isfinite(y).all() and np.abs(y).max() <= 1.0001)
-        self.assertTrue(np.array_equal(y, carte_mots.placer(poids)))       # toujours la même carte
-        groupe, noms = carte_mots.grouper(y, poids, 3)
+        self.assertTrue(np.array_equal(y, word_map.placer(poids)))       # toujours la même carte
+        groupe, noms = word_map.grouper(y, poids, 3)
         self.assertEqual([len(set(groupe[i:i + 30])) for i in (0, 30, 60)], [1, 1, 1])
         self.assertEqual((len(set(groupe)), len(noms)), (3, 3))
         # Un mot isolé rejoint un groupe au lieu d'en former un tout seul
         seul = np.concatenate([y, [[9, 9]]])
-        groupe, noms = carte_mots.grouper(seul, np.concatenate([poids, poids[:1]]), 4)
+        groupe, noms = word_map.grouper(seul, np.concatenate([poids, poids[:1]]), 4)
         self.assertGreater(min(groupe.count(g) for g in set(groupe)), 1)
         self.assertEqual(set(groupe), set(range(len(noms))))
 
     def test_ia_inconnue(self):
         for nom in ("../x", "", None):
             with self.assertRaises(ValueError):
-                carte_mots.carte({"nom": nom})
+                word_map.carte({"nom": nom})
 
 
 class TestArrierePlan(unittest.TestCase):
@@ -189,7 +189,7 @@ class TestAvance(unittest.TestCase):
 
 class TestLicences(unittest.TestCase):
     def test_usage(self):
-        from core import licences as l
+        from core import licenses as l
         t = {"a": "mit", "b": "cc-by-sa-4.0", "c": "cc-by-nc-4.0"}
         self.assertEqual([l.categorie(x) for x in t.values()], ["libre", "partage", "nc"])
         self.assertTrue(l.autorisee("c", "perso", t))
@@ -197,7 +197,7 @@ class TestLicences(unittest.TestCase):
         self.assertFalse(l.autorisee("inconnue", "perso", t))
 
     def test_sources_retirees(self):
-        from core import licences as l
+        from core import licenses as l
         for cle in ("en_books3", "fr_cc", "lit_bookcorpus"):
             self.assertNotIn(cle, l.table())
 
@@ -221,7 +221,7 @@ class TestTextes(unittest.TestCase):
 
 class TestCombinaison(unittest.TestCase):
     def test_sans_questions(self):
-        import io, contextlib, telecharger
+        import io, contextlib, downloader
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "en", "sources"))
             for nom, n in (("a", 3000), ("b", 1000)):
@@ -229,9 +229,9 @@ class TestCombinaison(unittest.TestCase):
                     f.write(nom * n)
             with open(os.path.join(d, "data.txt"), "w") as f:
                 f.write("mes textes")
-            with mock.patch.object(telecharger, "DATA_ROOT", d), \
+            with mock.patch.object(downloader, "DATA_ROOT", d), \
                  mock.patch("builtins.input", side_effect=EOFError), contextlib.redirect_stdout(io.StringIO()):
-                telecharger.combiner_sources("en", auto=True)
+                downloader.combiner_sources("en", auto=True)
             with open(os.path.join(d, "en", "data.txt")) as f:
                 self.assertEqual(f.read(), "a" * 3000 + "b" * 1000)
             with open(os.path.join(d, "data.txt")) as f:

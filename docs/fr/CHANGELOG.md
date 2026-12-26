@@ -8,7 +8,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ## [1.6.0] - 2026-12-24
 
-🎬 **[Trailer de WishAI](../../assets/video/Francais/trailer_wishai.mp4)** (1 min, 1080p, avec musique)
+🎬 **[Trailer de WishAI](../../assets/video/French/trailer_wishai.mp4)** (1 min, 1080p, avec musique)
 
 ### ⭐ À retenir
 

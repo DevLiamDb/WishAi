@@ -17,7 +17,7 @@ The project has no server: it cannot see, recover or erase this data. Only you c
 |---|---|
 | Your texts and the list of your sources | The `data` folder of WishAI |
 | Your AIs | The `model` folder |
-| Your fine-tuning examples | The `exemples` folder; the current draft, in the application's local storage |
+| Your fine-tuning examples | The `examples` folder; the current draft, in the application's local storage |
 | Your settings and the logs | The `system` folder |
 | Your conversations and chat settings | The application's local storage, or your browser's if you open the chat there |
 | Working files of downloads | The `.cache\huggingface` folder of your Windows account |

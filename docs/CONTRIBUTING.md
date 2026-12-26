@@ -10,20 +10,20 @@ Thank you for wanting to improve WishAI! This guide explains how to contribute e
 
 ```
 WishAi/
-├── Lancer WishAI.bat   ← START HERE (Windows: double-click)
+├── Start WishAI.bat   ← START HERE (Windows: double-click)
 ├── ui/                 ← what you see: the application pages
 │   ├── index.html      ← home and training
-│   ├── affiner/        ← fine-tuning (SFT)
+│   ├── finetune/       ← fine-tuning (SFT)
 │   ├── chat/           ← talk to your AI
-│   ├── mots/           ← word map
-│   ├── donnees/        ← text library
-│   ├── accueil/        ← list of your AIs
-│   └── commun/         ← colours, icons, fonts, animations
+│   ├── words/          ← word map
+│   ├── library/        ← text library
+│   ├── home/           ← list of your AIs
+│   └── common/         ← colours, icons, fonts, animations
 ├── src/                ← the Python engine (training, fine-tuning, servers)
 ├── app/                ← desktop window (Tauri)
-├── installateur/       ← builds WishAI-Setup
-├── outils/             ← maintainer scripts, not in WishAI-Setup
-├── exemples/           ← question/answer examples for fine-tuning
+├── installer/       ← builds WishAI-Setup
+├── tools/             ← maintainer scripts, not in WishAI-Setup
+├── examples/           ← question/answer examples for fine-tuning
 ├── data/               ← your training texts (.txt)
 ├── model/              ← your AIs
 ├── scripts/            ← terminal commands
@@ -59,7 +59,7 @@ WishAi/
 
 - **Language**: comments and variable names in **French** (project convention). Critical error messages can be in English.
 - **Encoding**: UTF-8 everywhere. Avoid emojis in f-strings and Python dicts (risk of truncation by some editors).
-- **Imports**: no external dependencies not listed in `require.py`. If you add one, update it. Add it to `requirements.txt` and `installateur/versions.txt` too.
+- **Imports**: no external dependencies not listed in `require.py`. If you add one, update it. Add it to `requirements.txt` and `installer/versions.txt` too.
 - **Style**: no imposed linter, but stay consistent with existing code (4 spaces, no trailing whitespace).
 - **Checkpoints**: a training is saved at least every 5 minutes so that it can be resumed. The finished model is `modele.pt` + `modele.safetensors`.
 
@@ -105,7 +105,7 @@ WishAi/
    ```
 3. GitHub runs the tests, builds `WishAI-Setup`, tries it, and prepares a **draft** in Releases. Read it, then press **Publish**.
 
-To build the installer on your PC ([NSIS 3](https://nsis.sourceforge.io) and [uv](https://docs.astral.sh/uv/) needed): `cargo build --release` in `app/`, then `python installateur/construire.py --uv path/to/uv.exe`. The result goes to `dist/`.
+To build the installer on your PC ([NSIS 3](https://nsis.sourceforge.io) and [uv](https://docs.astral.sh/uv/) needed): `cargo build --release` in `app/`, then `python installer/build_installer.py --uv path/to/uv.exe`. The result goes to `dist/`.
 
 ---
 

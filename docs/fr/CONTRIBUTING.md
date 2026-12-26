@@ -8,20 +8,20 @@ Merci de vouloir améliorer WishAI ! Ce guide explique comment contribuer de man
 
 ```
 WishAi/
-├── Lancer WishAI.bat   ← COMMENCE ICI (Windows : double-clic)
+├── Start WishAI.bat   ← COMMENCE ICI (Windows : double-clic)
 ├── ui/                 ← ce que tu vois : les pages de l'application
 │   ├── index.html      ← accueil et entraînement
-│   ├── affiner/        ← affinage (SFT)
+│   ├── finetune/       ← affinage (SFT)
 │   ├── chat/           ← discuter avec ton IA
-│   ├── mots/           ← carte des mots
-│   ├── donnees/        ← bibliothèque de textes
-│   ├── accueil/        ← liste de tes IA
-│   └── commun/         ← couleurs, icônes, polices, animations
+│   ├── words/          ← carte des mots
+│   ├── library/        ← bibliothèque de textes
+│   ├── home/           ← liste de tes IA
+│   └── common/         ← couleurs, icônes, polices, animations
 ├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
 ├── app/                ← la fenêtre de bureau (Tauri)
-├── installateur/       ← construit WishAI-Setup
-├── outils/             ← scripts internes, absents de WishAI-Setup
-├── exemples/           ← exemples de questions/réponses pour l'affinage
+├── installer/       ← construit WishAI-Setup
+├── tools/             ← scripts internes, absents de WishAI-Setup
+├── examples/           ← exemples de questions/réponses pour l'affinage
 ├── data/               ← tes textes d'entraînement (.txt)
 ├── model/              ← tes IA
 ├── wishai, wishai.bat  ← ligne de commande principale (docs/fr/CLI.md)
@@ -59,7 +59,7 @@ WishAi/
 
 - **Langue** : commentaires et noms de variables en **français** (convention du projet). Les messages d'erreur critiques peuvent être en anglais.
 - **Encodage** : UTF-8 partout. Évite les emojis dans les f-strings et les dicts Python (risque de troncature par certains éditeurs).
-- **Imports** : pas de dépendances externes non listées dans `require.py`. Si tu en ajoutes une, mets-la à jour. Ajoute-la aussi à `requirements.txt` et `installateur/versions.txt`.
+- **Imports** : pas de dépendances externes non listées dans `require.py`. Si tu en ajoutes une, mets-la à jour. Ajoute-la aussi à `requirements.txt` et `installer/versions.txt`.
 - **Style** : pas de linter imposé, mais reste cohérent avec le code existant (4 espaces, pas de trailing whitespace).
 - **Checkpoints** : un entraînement est sauvegardé au moins toutes les 5 minutes pour pouvoir être repris. Le modèle terminé est `modele.pt` + `modele.safetensors`.
 
@@ -105,7 +105,7 @@ WishAi/
    ```
 3. GitHub lance les tests, construit `WishAI-Setup`, l'essaie, et prépare un **brouillon** dans Releases. Relis-le, puis appuie sur **Publish**.
 
-Pour construire l'installateur sur ton PC ([NSIS 3](https://nsis.sourceforge.io) et [uv](https://docs.astral.sh/uv/) nécessaires) : `cargo build --release` dans `app/`, puis `python installateur/construire.py --uv chemin/vers/uv.exe`. Le résultat va dans `dist/`.
+Pour construire l'installateur sur ton PC ([NSIS 3](https://nsis.sourceforge.io) et [uv](https://docs.astral.sh/uv/) nécessaires) : `cargo build --release` dans `app/`, puis `python installer/build_installer.py --uv chemin/vers/uv.exe`. Le résultat va dans `dist/`.
 
 ---
 

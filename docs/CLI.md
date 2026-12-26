@@ -66,7 +66,7 @@ Made a typo? WishAI suggests the closest command:
 
 Steps 2 and 3 are optional: if there is no text on the PC, `.\wishai.bat train my-ai` downloads some (stories in English).
 
-Fine-tune in the language your AI has read. The included `english_basics.json` and `histoires.json` files are in English.
+Fine-tune in the language your AI has read. The included `english_basics.json` and `stories.json` files are in English.
 
 ---
 
@@ -171,7 +171,7 @@ A source without a known licence, or not compatible with your use, is refused. T
 
 | Option | Effect | Default |
 |--------|--------|---------|
-| `--data` | **Required.** A `.json` or `.txt` file: a path, or the name of a file in the `exemples/` folder | |
+| `--data` | **Required.** A `.json` or `.txt` file: a path, or the name of a file in the `examples/` folder | |
 | `--name` | Name of the new AI | `<base>-sft` |
 | `--steps` | Number of steps, `0` for automatic | `0` |
 
@@ -351,7 +351,7 @@ Open the terminal in the WishAI folder. In PowerShell, type `.\wishai.bat`.
 
 **"ModuleNotFoundError" or a missing dependency**
 
-Run `python src/require.py`, or open `Lancer WishAI.bat` once.
+Run `python src/require.py`, or open `Start WishAI.bat` once.
 
 **"est inachevée" when I run `train`**
 

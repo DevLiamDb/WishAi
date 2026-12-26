@@ -15,7 +15,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
 ![OS](https://img.shields.io/badge/OS-Windows-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-184_passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-191_passing-brightgreen)](tests/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-8b5cf6)](LICENSE)
 
 **nanochat is great. But its main recipe needs 8 big GPUs, you train from the terminal, and you adjust the memory by hand.**
@@ -34,7 +34,7 @@
   <a href="#faq">FAQ</a>
 </p>
 
-<a href="assets/video/English/trailer_wishai.mp4"><img src="assets/video/English/trailer_apercu.webp" alt="Preview of the WishAI trailer" width="100%" /></a>
+<a href="assets/video/English/trailer_wishai.mp4"><img src="assets/video/English/trailer_preview.webp" alt="Preview of the WishAI trailer" width="100%" /></a>
 
 **[▶ Watch the WishAI trailer](assets/video/English/trailer_wishai.mp4)** (1 min, 1080p, with music)
 
@@ -90,7 +90,7 @@ Then press **New AI** to create your first model. The interface is in English or
 
 1. Install [Python 3.12](https://www.python.org/downloads/release/python-31210/) and tick **Add python.exe to PATH**.
 2. Download WishAI: green **Code** button, then **Download ZIP**, and unzip it.
-3. Double-click **`Lancer WishAI.bat`**. The first launch installs what is missing.
+3. Double-click **`Start WishAI.bat`**. The first launch installs what is missing.
 
 </details>
 
@@ -132,8 +132,6 @@ WishAI estimates the training time on **your** PC, and tells you before you star
 The **Advanced** mode opens every setting: layers, width, heads, context, batch, dropout, learning rate and number of reads.
 
 You can **pause**, close the window and come back: training continues behind an icon near the clock. An interrupted training can be resumed.
-
-From the home screen you can also **rename**, **duplicate**, **delete** (to the Recycle Bin) or **export** each AI.
 
 From the home screen you can also **rename**, **duplicate**, **delete** (to the Recycle Bin) or **export** each AI.
 
@@ -183,7 +181,7 @@ A new model only continues texts. **Fine-tuning (SFT)** shows it questions and a
 </tr>
 </table>
 
-- **Your examples**: use the files in [`exemples/`](exemples/), import a `.json` or `.txt`, or write them in the page.
+- **Your examples**: use the files in [`examples/`](examples/), import a `.json` or `.txt`, or write them in the page.
 - **Automatic settings**: number of steps and batch adapt to your examples and graphics card.
 - **Chat**: answers appear as they are written, history stays in your browser, and you can copy, regenerate or switch model.
 
@@ -287,7 +285,7 @@ Counted with a 4,000-token vocabulary. **MINI** is the default in the app and in
 
 > Compare these values only between models trained with the same tokenizer and the same kind of texts. They cannot be compared with GPT-2 or other projects.
 >
-> If `val_loss` climbs while `train_loss` keeps dropping, that's **overfitting** — raise `dropout` or add more data. See the **[Full Parameter Guide](docs/PARAMETRES.md)**.
+> If `val_loss` climbs while `train_loss` keeps dropping, that's **overfitting** — raise `dropout` or add more data. See the **[Full Parameter Guide](docs/PARAMETERS.md)**.
 
 ---
 
@@ -297,7 +295,7 @@ Counted with a 4,000-token vocabulary. **MINI** is the default in the app and in
 python -m unittest discover -s tests
 ```
 
-**190 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
+**191 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 ---
 
@@ -364,7 +362,7 @@ WishAI claims no rights over your models. The datasets you train on keep their o
 ## 📖 Documentation
 
 - [Command line](docs/CLI.md)
-- [Training settings explained](docs/PARAMETRES.md)
+- [Training settings explained](docs/PARAMETERS.md)
 - [Fine-tuning (SFT)](docs/SFT.md)
 - [Export to GGUF or ONNX](docs/EXPORT.md)
 - [The 109 selected datasets](docs/DATASETS.md)

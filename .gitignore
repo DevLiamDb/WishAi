@@ -32,10 +32,12 @@ model/*/export/
 model/*/reprise.json
 src/sizes_cache.json
 # Les exemples importés dans l'application sont personnels : seuls les trois fournis sont publiés
-exemples/*
-!exemples/english_basics.json
-!exemples/exemple.json
-!exemples/histoires.json
+examples/*
+!examples/english_basics.json
+!examples/example.json
+!examples/stories.json
+# Ancien nom (jusqu'à la 1.6.0) : les fichiers personnels qui s'y trouvent restent ignorés
+exemples/
 
 # ── Historique UI et Logs ───────────────────────────────────────────────
 system/logs/
@@ -84,7 +86,7 @@ tmp/
 *.tmp
 
 system/hf_token.txt
-system/langue.json
+system/language.json
 system/pause
 system/stop
 system/sft_stop
@@ -96,12 +98,12 @@ app/gen/
 # Fichiers locaux : caches, sauvegardes de design, réglages personnels
 bpe_cache.pt
 ui/_backup_*/
-exemples/my_dataset.json
+examples/my_dataset.json
 model/**/embeddings.json
 .claude/
 data/CREDITS.md
 data/recherche/
 
-# Installateur construit (installateur/construire.py)
+# Installateur construit (installer/build_installer.py)
 dist/
 system/serveur.log

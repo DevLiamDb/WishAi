@@ -5,7 +5,7 @@ wishai.exe, and uv. Each keeps its own license, and its authors do not endorse W
 The numbers in brackets refer to the license texts at the end of this file.
 Packages under MPL-2.0 are used unmodified. Their source code is at the "Source" address.
 
-Written by outils/licences_tierces.py. Do not edit by hand.
+Written by tools/third_party_licenses.py. Do not edit by hand.
 
 uv 0.13.8
   License: MIT OR Apache-2.0

@@ -52,7 +52,7 @@ def choisir_donnees(quick_mode):
     data_source = choisir_source_donnees(auto_select=quick_mode)
     if not data_source:
         print("\n❌ Aucun fichier de données trouvé dans data/")
-        print("   Lance d'abord : python telecharger.py ou ajoute des fichiers .txt")
+        print("   Lance d'abord : python downloader.py ou ajoute des fichiers .txt")
         raise SystemExit(1)
 
     data_lang = data_source["langue"] if data_source["type"] == "manifest" else "custom"

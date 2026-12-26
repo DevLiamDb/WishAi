@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Données — WishAI</title>
+<link rel="icon" href="data:,">
+<script src="/language.js"></script>
+<script src="../common/language.js"></script>
+<link rel="stylesheet" href="../common/geist.css">
+<link rel="stylesheet" href="../common/palette.css">
+<style>
+:root { --text: #ececf1; --muted: #b4b7c3; --dim: #8b8f9c; --line: rgba(255, 255, 255, .07); --tile: #0f1013; --tile-2: #17181d;
+  --red: #ff3b4a; --ok: #3ddc84; --fill: linear-gradient(135deg, #1f5cff 0%, #4c8dff 55%, #8db4ff 100%); --ease: cubic-bezier(.2, 0, 0, 1); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { min-height: 100vh; background: #000; color: var(--text); font: 15px/1.55 Geist, 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 40% 0 0; z-index: -1; pointer-events: none; opacity: .5;
+  background: radial-gradient(ellipse 80% 70% at 50% 112%, hsl(218 90% 55% / .5), transparent 72%); }
+main { max-width: 980px; margin: 0 auto; padding: 24px 20px 56px; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ia-vif); outline-offset: 2px; }
+
+.barre { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.marque { font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; color: var(--ia-doux); text-decoration: none; }
+.liens { display: flex; gap: 2px; margin-right: -12px; }
+.liens a { height: 40px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; font-size: .85rem; color: #9a9da9; text-decoration: none; }
+.liens a:hover, .liens a[aria-current] { color: #fff; background: rgba(255, 255, 255, .06); }
+h1 { margin-top: 26px; font: 800 1.9rem/1.15 Geist, sans-serif; letter-spacing: -.02em; }
+.sous { margin-top: 4px; color: var(--dim); font-size: .9rem; }
+
+.segment { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 22px; background: var(--tile-2); }
+.segment button { min-height: 36px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: .85rem; font-weight: 600; cursor: pointer; }
+.segment button[aria-pressed="true"] { background: var(--fill); color: #fff; }
+.onglets { margin: 20px 0 16px; }
+
+.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--tile-2);
+  box-shadow: inset 0 0 0 1px var(--line); font-size: .85rem; font-weight: 600; text-decoration: none; color: var(--text); white-space: nowrap; cursor: pointer;
+  transition: filter 200ms var(--ease), transform 160ms var(--ease); }
+.pill:hover { filter: brightness(1.2); }
+.pill:active { transform: scale(.97); }
+.pill:disabled { opacity: .5; cursor: default; transform: none; filter: none; }
+.pill.primary { background: var(--fill); box-shadow: none; color: #fff; }
+.pill.danger { background: color-mix(in srgb, var(--red) 18%, #0f1013); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 55%, transparent); }
+
+.champ { height: 46px; min-width: 0; padding: 0 16px; border: 1px solid transparent; border-radius: 14px; background: var(--tile-2); }
+.champ:focus { outline: none; border-color: var(--ia-vif); }
+.outils { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.outils input { flex: 1 1 100%; }
+.outils select { flex: 1 1 180px; }
+#tout { cursor: pointer; }
+#tout[aria-pressed="true"] { background: var(--fill); color: #fff; }
+.filtres { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.compte { color: var(--dim); font-size: .82rem; }
+
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+/* Les deux faces dans la même case : la carte prend la taille de la plus grande */
+.carte { display: grid; min-width: 0; perspective: 1200px; transform-style: preserve-3d; }
+.face { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 24px; border-radius: 32px; color: var(--text);
+  --c1: hsl(var(--h) var(--s, 80%) 58%); --c2: hsl(calc(var(--h) + 18) var(--s, 80%) 74%);
+  background: radial-gradient(ellipse 90% 60% at 100% 0%, hsl(var(--h) var(--s, 80%) 32% / .5), transparent 70%), #0b0c11;
+  box-shadow: inset 10px 0 10px -8px var(--c1), inset -10px 0 10px -8px var(--c2);
+  border: 1px solid hsl(var(--h) var(--s, 80%) 65% / .25); backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform 520ms var(--ease), border-color 200ms var(--ease), box-shadow 240ms var(--ease); }
+.devant { align-items: center; justify-content: center; gap: 6px; min-height: 250px; text-align: center; cursor: pointer; }
+.devant:hover, .dos { border-color: hsl(var(--h) var(--s, 80%) 68% / .5); box-shadow: inset 14px 0 14px -8px var(--c1), inset -14px 0 14px -8px var(--c2); }
+.devant b { margin-top: 8px; font-size: 1rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.devant .barre-prog { align-self: stretch; }
+.dos { transform: rotateY(-180deg); }
+.retournee .devant { transform: rotateY(180deg); }
+.retournee .dos { transform: none; }
+.logo { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 24px; overflow: hidden; font-weight: 800; font-size: 2.2rem; color: #fff;
+  background: radial-gradient(circle at 86% 4%, hsl(calc(var(--h) - 20) 100% 80% / .8), transparent 56%), radial-gradient(circle at 24% 110%, hsl(calc(var(--h) + 14) 85% 12%), transparent 70%), hsl(var(--h) 76% 42%); }
+.logo:has(img) { background: #fff; }
+.logo img { width: 100%; height: 100%; object-fit: cover; }
+.haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.haut h2 { font-size: 1.2rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.fermer { flex: none; width: 40px; height: 40px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .07); color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.fermer:hover { color: #fff; background: rgba(255, 255, 255, .12); }
+.chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.chiffres dt { font-size: .76rem; color: var(--dim); }
+.chiffres dd { font-weight: 600; font-size: 1.02rem; line-height: 1.35; overflow-wrap: anywhere; }
+.taille { display: inline-flex; align-items: baseline; gap: 4px; }
+.taille input { width: 4.2ch; padding: 0; border: 0; border-bottom: 1px dashed rgba(255, 255, 255, .3); background: none; color: var(--text); font-weight: 600; appearance: textfield; -moz-appearance: textfield; }
+.taille input::-webkit-inner-spin-button { display: none; }
+.meta { color: var(--dim); font-size: .76rem; }
+.desc { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.desc b { color: var(--text); font-weight: 600; }
+.point { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--muted); }
+.point::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--etat); box-shadow: 0 0 8px var(--etat); }
+.point.vert { --etat: #3ddc84; } .point.jaune { --etat: #ffd166; }
+.pied { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 6px; }
+.pied .pill { min-height: 42px; padding: 0 18px; background: #14151b; }
+.pied .vive { box-shadow: inset 12px 0 12px -8px var(--c1), inset -12px 0 12px -8px var(--c2), inset 0 0 0 1px hsl(var(--h) var(--s, 80%) 74% / .45); }
+.etat { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+.etat.ok { color: var(--ok); }
+.etat.echec { color: #ff8a93; }
+.barre-prog { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.barre-prog i { display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--fill); animation: va 1.4s var(--ease) infinite alternate; }
+@keyframes va { from { transform: translateX(0); } to { transform: translateX(150%); } }
+/* La roue : sur le bouton et devant le message, tant que le téléchargement dure */
+.etat.cours::before, .pill[aria-busy="true"]::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -2px; flex: none;
+  border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: tourne .8s linear infinite; }
+@keyframes tourne { to { transform: rotate(1turn); } }
+@keyframes bat { 50% { opacity: .25; } }
+.encore { display: flex; justify-content: center; margin-top: 18px; }
+.vide { grid-column: 1 / -1; padding: 40px 20px; text-align: center; color: var(--dim); border-radius: 24px; background: var(--tile); }
+
+.ajouts { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.ecrit { display: grid; gap: 10px; justify-items: start; margin-bottom: 12px; }
+.ecrit[hidden] { display: none; }
+.ecrit .champ { width: 100%; }
+textarea.champ { font: inherit; color: inherit; height: auto; padding: 12px 16px; resize: vertical; }
+.liste { display: grid; gap: 8px; }
+.ligne { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 18px; background: var(--tile); box-shadow: inset 0 0 0 1px var(--line); }
+.ligne > div { flex: 1; min-width: 0; }
+.ligne b { display: block; font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
+.poids { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+@media (max-width: 560px) { .grille { grid-template-columns: 1fr; } .ligne { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .face { transition: none; } .barre-prog i { animation: none; width: 100%; opacity: .6; } .pill { transition: none; } .etat.cours::before, .pill[aria-busy="true"]::before { animation: bat 1.6s ease-in-out infinite; } }
+</style>
+</head>
+<body class="teinte" style="--h: 218">
+<main>
+  <nav class="barre" aria-label="WishAI">
+    <a class="marque" href="../index.html#accueil">WishAI</a>
+    <div class="liens">
+      <a href="../index.html#accueil">Accueil</a>
+      <a href="library.html" aria-current="page">Données</a>
+      <a href="../finetune/index.html">Affiner</a>
+    </div>
+  </nav>
+  <h1>Données</h1>
+  <p class="sous">Les textes que tes IA lisent pour apprendre.</p>
+  <div class="segment onglets" id="onglets"></div>
+  <p class="sous" id="message" role="status"></p>
+
+  <section id="vue-biblio">
+    <div class="outils">
+      <input class="champ" type="search" id="recherche" placeholder="Rechercher des textes" aria-label="Rechercher des textes">
+      <select class="champ" id="domaine" aria-label="Domaine"></select>
+      <select class="champ" id="langue" aria-label="Langue"></select>
+      <select class="champ" id="editeur" aria-label="Source"></select>
+      <button type="button" class="champ" id="tout" aria-pressed="false">Tout</button>
+    </div>
+    <div class="filtres">
+      <div class="segment" id="sources"></div>
+      <div class="segment" id="usage"></div>
+      <span class="compte" id="compte" role="status"></span>
+    </div>
+    <div class="grille" id="grille"></div>
+    <div class="encore"><button type="button" class="pill" id="encore" hidden>Afficher plus</button></div>
+  </section>
+
+  <section id="vue-textes" hidden>
+    <div class="ajouts">
+      <button type="button" class="pill primary" id="ajouter-fichier">Ajouter des fichiers .txt</button>
+      <button type="button" class="pill" id="ecrire" aria-expanded="false">Écrire des informations</button>
+      <input type="file" id="fichiers" accept=".txt,text/plain" multiple hidden>
+    </div>
+    <form id="ecrit" class="ecrit" hidden>
+      <input class="champ" id="titre" maxlength="64" placeholder="Titre, par exemple : ma famille" aria-label="Titre" required>
+      <textarea class="champ" id="contenu" rows="8" placeholder="Ce que ton IA doit savoir, en phrases complètes." aria-label="Informations" required></textarea>
+      <button class="pill primary">Enregistrer</button>
+    </form>
+    <p class="meta">Au moment de créer une IA, coche « Ajouter aussi mes textes » pour qu’elle les lise.</p>
+    <p class="compte" id="total"></p>
+    <div class="liste" id="liste" style="margin-top: 10px"></div>
+  </section>
+</main>
+<script src="../common/translate.js"></script>
+<script src="../common/common.js"></script>
+<script src="library.js"></script>
+</body>
+</html>

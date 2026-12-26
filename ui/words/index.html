@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte des mots — WishAI</title>
+<link rel="icon" href="data:,">
+<script src="/language.js"></script>
+<script src="../common/language.js"></script>
+<link rel="stylesheet" href="../common/geist.css">
+<link rel="stylesheet" href="../common/states.css">
+<link rel="stylesheet" href="../common/colors.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="aurore" aria-hidden="true"></canvas>
+<canvas id="ciel" tabindex="0" role="application" aria-label="Carte des mots. Flèches pour se déplacer, plus et moins pour zoomer. Les groupes et la recherche donnent les mêmes informations en texte."></canvas>
+
+<header class="haut">
+  <a class="rond" href="../index.html#accueil" aria-label="Retour à l’accueil"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="lettre" aria-hidden="true"><b id="lettre"></b></div>
+  <div class="qui"><h1>Carte des mots</h1><label><span class="cache-visuel">IA affichée</span><select id="ia"></select></label></div>
+  <form id="chercher" role="search" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <input id="q" type="text" placeholder="Chercher un mot" aria-label="Chercher un mot" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="propositions">
+    <ul id="propositions" role="listbox" hidden></ul>
+  </form>
+  <dl id="infos" hidden></dl>
+</header>
+
+<aside id="groupes" class="panneau" aria-label="Filtres et groupes de mots" hidden>
+  <div class="titre"><h2>Filtres</h2><button type="button" id="tout" hidden>Tout afficher</button></div>
+  <div id="familles" role="group" aria-label="Familles de mots"></div>
+  <div id="frequence" role="group" aria-label="Fréquence des mots">
+    <button type="button" data-f="0" aria-pressed="true">Tous</button><button type="button" data-f="1" aria-pressed="false">Courants</button><button type="button" data-f="2" aria-pressed="false">Moyens</button><button type="button" data-f="3" aria-pressed="false">Rares</button>
+  </div>
+  <p id="bilan" role="status"></p>
+  <div class="titre"><h2>Groupes</h2><span id="nb-groupes"></span></div>
+  <ul id="liste-groupes"></ul>
+</aside>
+
+<aside id="fiche" class="panneau" aria-label="Détail" hidden></aside>
+
+<div class="bas" id="bas" hidden>
+  <div class="barre-outils">
+    <button type="button" class="outil" id="b-groupes" aria-pressed="true">Filtres</button>
+    <button type="button" class="outil" id="b-liens" aria-pressed="true">Liens</button>
+    <button type="button" class="outil" id="b-noms" aria-pressed="true">Noms</button>
+    <button type="button" class="outil" id="b-hasard">Au hasard</button>
+  </div>
+  <div class="barre-outils">
+    <button type="button" class="outil carre" id="moins" aria-label="Réduire">−</button>
+    <button type="button" class="outil taux" id="recentrer" aria-label="Voir toute la carte">100 %</button>
+    <button type="button" class="outil carre" id="plus" aria-label="Agrandir">+</button>
+  </div>
+</div>
+
+<div id="avis"></div>
+<script src="../common/translate.js"></script>
+<script src="../common/states.js"></script>
+<script src="../common/common.js"></script>
+<script src="visual.js"></script>
+</body>
+</html>

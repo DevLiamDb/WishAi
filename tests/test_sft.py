@@ -98,7 +98,7 @@ class TestSFTPipeline(unittest.TestCase):
         self.assertTrue((labels != sft_pipeline.IGNORE_INDEX).any().item())
 
     def test_load_example_dataset(self):
-        chemin = os.path.join(ROOT, "exemples", "exemple.json")
+        chemin = os.path.join(ROOT, "examples", "example.json")
         exemples = sft_pipeline.charger_dataset_instructions(chemin)
         self.assertGreaterEqual(len(exemples), 5)
         for p, r in exemples:

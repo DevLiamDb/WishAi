@@ -19,8 +19,8 @@ device = 'cuda' if torch.cuda.is_available() else 'cpu'
 from model import REGLAGES_CHAT, WishAI_BPE, ConfigModele
 from core.safe_load import charger_checkpoint
 from protection import lire_nvidia
-import gestion_modeles
-import langue
+import model_manager
+import language
 from core.web_security import (
     requete_locale_ok, chemin_statique_ok, nom_modele_valide, chemin_dans, entetes_securite, est_json,
 )
@@ -227,8 +227,8 @@ def _adresse_appli():
 
 
 def _statique_chat_ok(chemin):
-    """Le chat ne sert que son interface (/ui/chat/ et /ui/commun/), rien d'autre."""
-    return chemin_statique_ok(chemin) and urlparse(chemin).path.startswith(("/ui/chat/", "/ui/commun/"))
+    """Le chat ne sert que son interface (/ui/chat/ et /ui/common/), rien d'autre."""
+    return chemin_statique_ok(chemin) and urlparse(chemin).path.startswith(("/ui/chat/", "/ui/common/"))
 
 
 class ChatHandler(SimpleHTTPRequestHandler):
@@ -271,15 +271,15 @@ class ChatHandler(SimpleHTTPRequestHandler):
                 "params":  sum(x.numel() for x in mdl.parameters()) if mdl else 0,
                 "device":  device,
                 "temp":    _temp_gpu(),
-                "couleurs": [{c: m[c] for c in ("nom", "teinte", "date")} for m in gestion_modeles.lister()],
+                "couleurs": [{c: m[c] for c in ("nom", "teinte", "date")} for m in model_manager.lister()],
                 "appli":   _adresse_appli(),
             })
         elif p in ("", "/"):
             self.send_response(302)
             self.send_header("Location", "/ui/chat/index.html")
             self.end_headers()
-        elif p == "/langue.js":
-            langue.envoyer_script(self)
+        elif p == "/language.js":
+            language.envoyer_script(self)
         elif _statique_chat_ok(self.path):
             super().do_GET()
         else:
@@ -392,7 +392,7 @@ def _port_libre():
 
 def main():
     os.chdir(ROOT)
-    langue.activer()
+    language.activer()
     port = _port_libre()
     srv  = ThreadingHTTPServer(("localhost", port), ChatHandler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()

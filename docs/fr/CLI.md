@@ -7,7 +7,7 @@
 # 🧰 La ligne de commande de WishAI
 
 <div align="center">
-<img src="../../assets/images/Francais/cli.png" alt="Terminal Windows avec des commandes wishai" width="92%" />
+<img src="../../assets/images/French/cli.png" alt="Terminal Windows avec des commandes wishai" width="92%" />
 </div>
 
 WishAI a **deux** commandes. Dans le doute, prends `wishai`.
@@ -64,7 +64,7 @@ Une faute de frappe ? WishAI propose la commande la plus proche :
 
 Les étapes 2 et 3 sont facultatives : s'il n'y a aucun texte sur le PC, `.\wishai.bat train mon-ia` en télécharge (des histoires en anglais).
 
-Affine dans la langue que ton IA a lue. Les fichiers `english_basics.json` et `histoires.json` fournis sont en anglais.
+Affine dans la langue que ton IA a lue. Les fichiers `english_basics.json` et `stories.json` fournis sont en anglais.
 
 ---
 
@@ -169,7 +169,7 @@ Une source sans licence connue, ou incompatible avec ton usage, est refusée. Le
 
 | Option | Effet | Par défaut |
 |--------|-------|------------|
-| `--data` | **Obligatoire.** Un fichier `.json` ou `.txt` : un chemin, ou le nom d'un fichier du dossier `exemples/` | |
+| `--data` | **Obligatoire.** Un fichier `.json` ou `.txt` : un chemin, ou le nom d'un fichier du dossier `examples/` | |
 | `--name` | Nom de la nouvelle IA | `<base>-sft` |
 | `--steps` | Nombre d'étapes, `0` pour automatique | `0` |
 
@@ -349,7 +349,7 @@ Ouvre le terminal dans le dossier de WishAI. Dans PowerShell, écris `.\wishai.b
 
 **« ModuleNotFoundError » ou une dépendance manque**
 
-Lance `python src/require.py`, ou ouvre une première fois `Lancer WishAI.bat`.
+Lance `python src/require.py`, ou ouvre une première fois `Start WishAI.bat`.
 
 **« est inachevée » quand je lance `train`**
 

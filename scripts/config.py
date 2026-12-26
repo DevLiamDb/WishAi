@@ -7,14 +7,14 @@
 import sys
 if sys.stdout.encoding != 'utf-8':
     sys.stdout.reconfigure(encoding='utf-8')
-from Config.modeles import (
+from Config.models import (
     lister_modeles, supprimer_modele, supprimer_tous_modeles,
     voir_hyperparams, renommer_modele, dupliquer_modele, exporter_modele
 )
-from Config.donnees import (
+from Config.data import (
     voir_donnees, supprimer_donnees_demo, supprimer_cache_bpe, regenerer_tokenizer
 )
-from Config.systeme import (
+from Config.system import (
     infos_pc, tester_pytorch, voir_logs, supprimer_dependances,
     desinstaller_dependances, reset_complet
 )

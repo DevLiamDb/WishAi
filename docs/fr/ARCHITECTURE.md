@@ -7,7 +7,7 @@
 # 🔬 Architecture
 
 <div align="center">
-<img src="../../assets/images/Francais/architecture.png" alt="Les étapes de WishAI, des textes à l'export" width="100%" />
+<img src="../../assets/images/French/architecture.png" alt="Les étapes de WishAI, des textes à l'export" width="100%" />
 </div>
 
 ## 🔬 Architecture Transformer
@@ -48,7 +48,7 @@ go.py (chef d'orchestre)
 | Route | Méthode | Description |
 |-------|---------|-------------|
 | `/ui/index.html` | GET | Accueil et tableau de bord |
-| `/ui/donnees/library.html` | GET | Bibliothèque de textes |
+| `/ui/library/library.html` | GET | Bibliothèque de textes |
 | `/api/ping` | GET | Vérifie que le serveur est en ligne |
 | `/api/events` | GET | Flux SSE — logs d'entraînement + session + métriques système |
 | `/api/models` | GET | Historiques de tous les modèles pour la comparaison |
@@ -70,20 +70,20 @@ L'export est à part : l'application lance `src/exporter.py`, qui écrit les [fi
 
 ```
 WishAi/
-├── Lancer WishAI.bat   ← COMMENCE ICI (Windows : double-clic)
+├── Start WishAI.bat   ← COMMENCE ICI (Windows : double-clic)
 ├── ui/                 ← ce que tu vois : les pages de l'application
 │   ├── index.html      ← accueil et entraînement
-│   ├── affiner/        ← affinage (SFT)
+│   ├── finetune/       ← affinage (SFT)
 │   ├── chat/           ← discuter avec ton IA
-│   ├── mots/           ← carte des mots
-│   ├── donnees/        ← bibliothèque de textes
-│   ├── accueil/        ← liste de tes IA
-│   └── commun/         ← couleurs, icônes, polices, animations
+│   ├── words/          ← carte des mots
+│   ├── library/        ← bibliothèque de textes
+│   ├── home/           ← liste de tes IA
+│   └── common/         ← couleurs, icônes, polices, animations
 ├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
 ├── app/                ← la fenêtre de bureau (Tauri)
-├── installateur/       ← construit WishAI-Setup
-├── outils/             ← scripts internes, absents de WishAI-Setup
-├── exemples/           ← exemples de questions/réponses pour l'affinage
+├── installer/       ← construit WishAI-Setup
+├── tools/             ← scripts internes, absents de WishAI-Setup
+├── examples/           ← exemples de questions/réponses pour l'affinage
 ├── data/               ← tes textes d'entraînement (.txt)
 ├── model/              ← tes IA
 ├── wishai, wishai.bat  ← ligne de commande principale (docs/fr/CLI.md)

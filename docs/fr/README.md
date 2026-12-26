@@ -15,7 +15,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
 ![OS](https://img.shields.io/badge/OS-Windows-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-184_r%C3%A9ussis-brightgreen)](../../tests/)
+[![Tests](https://img.shields.io/badge/Tests-191_r%C3%A9ussis-brightgreen)](../../tests/)
 [![Licence](https://img.shields.io/badge/Licence-Apache%202.0-8b5cf6)](../../LICENSE)
 
 **nanochat, c'est bien. Mais sa recette principale demande 8 gros GPU, tu entraînes depuis le terminal, et tu règles la mémoire à la main.**
@@ -34,9 +34,9 @@
   <a href="#faq">FAQ</a>
 </p>
 
-<a href="../../assets/video/Francais/trailer_wishai.mp4"><img src="../../assets/video/Francais/trailer_apercu.webp" alt="Aperçu du trailer de WishAI" width="100%" /></a>
+<a href="../../assets/video/French/trailer_wishai.mp4"><img src="../../assets/video/French/trailer_preview.webp" alt="Aperçu du trailer de WishAI" width="100%" /></a>
 
-**[▶ Regarder le trailer de WishAI](../../assets/video/Francais/trailer_wishai.mp4)** (1 min, 1080p, avec musique)
+**[▶ Regarder le trailer de WishAI](../../assets/video/French/trailer_wishai.mp4)** (1 min, 1080p, avec musique)
 
 *Construit par Liam — avec l'aide de l'IA.*
 
@@ -79,7 +79,7 @@ Si elle correspond : **Informations complémentaires**, puis **Exécuter quand m
 Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface est en français ou en anglais : l'installateur te le demande, et **FR / EN** en haut de l'accueil la change.
 
 <div align="center">
-<img src="../../assets/images/Francais/screenshot_home.png" alt="Accueil de WishAI : chaque IA dans un carré de couleur" width="92%" />
+<img src="../../assets/images/French/screenshot_home.png" alt="Accueil de WishAI : chaque IA dans un carré de couleur" width="92%" />
 <br>
 <sub><i>L'accueil : toutes tes IA au même endroit. Les noms affichés sont des exemples.</i></sub>
 </div>
@@ -90,7 +90,7 @@ Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface 
 
 1. Installe [Python 3.12](https://www.python.org/downloads/release/python-31210/) en cochant **Add python.exe to PATH**.
 2. Télécharge WishAI : bouton vert **Code**, puis **Download ZIP**, et décompresse le dossier.
-3. Double-clique sur **`Lancer WishAI.bat`**. Le premier lancement installe ce qui manque.
+3. Double-clique sur **`Start WishAI.bat`**. Le premier lancement installe ce qui manque.
 
 </details>
 
@@ -137,7 +137,7 @@ Depuis l'accueil, tu peux aussi **renommer**, **dupliquer**, **supprimer** (vers
 
 </td>
 <td width="54%" valign="middle" align="center">
-<img src="../../assets/images/Francais/screenshot_create.png" alt="Création d'une IA : taille, textes, durée estimée, couleur et nom" width="100%" />
+<img src="../../assets/images/French/screenshot_create.png" alt="Création d'une IA : taille, textes, durée estimée, couleur et nom" width="100%" />
 </td>
 </tr>
 </table>
@@ -148,7 +148,7 @@ Depuis l'accueil, tu peux aussi **renommer**, **dupliquer**, **supprimer** (vers
 ## 📊 Regarde-la apprendre
 
 <div align="center">
-<img src="../../assets/images/Francais/screenshot_dashboard.png" alt="Tableau de bord de WishAI pendant un entraînement" width="92%" />
+<img src="../../assets/images/French/screenshot_dashboard.png" alt="Tableau de bord de WishAI pendant un entraînement" width="92%" />
 <br>
 <sub><i>Exemple d'entraînement, sur un portable avec une RTX 3050 Ti</i></sub>
 </div>
@@ -171,17 +171,17 @@ Une IA neuve ne fait que continuer des textes. **L'affinage (SFT)** lui montre d
 <table>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="../../assets/images/Francais/screenshot_finetune.png" alt="Page d'affinage : IA de départ, exemples et résumé" width="100%" />
+<img src="../../assets/images/French/screenshot_finetune.png" alt="Page d'affinage : IA de départ, exemples et résumé" width="100%" />
 <sub><b>Affiner</b> : choisis une IA, des exemples, et lance. L'IA de départ n'est pas modifiée.</sub>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="../../assets/images/Francais/screenshot_chat.png" alt="Chat local avec un modèle affiné" width="100%" />
+<img src="../../assets/images/French/screenshot_chat.png" alt="Chat local avec un modèle affiné" width="100%" />
 <sub><b>Discuter</b> : vraies réponses d'un modèle de 20 M affiné sur 250 exemples.</sub>
 </td>
 </tr>
 </table>
 
-- **Tes exemples** : prends ceux du dossier [`exemples/`](../../exemples/), importe un `.json` ou un `.txt`, ou écris-les dans la page.
+- **Tes exemples** : prends ceux du dossier [`examples/`](../../examples/), importe un `.json` ou un `.txt`, ou écris-les dans la page.
 - **Réglages automatiques** : le nombre d'étapes et le batch s'adaptent à tes exemples et à ta carte graphique.
 - **Chat** : la réponse s'affiche au fur et à mesure, l'historique reste dans ton navigateur, et tu peux copier, régénérer ou changer de modèle.
 
@@ -193,7 +193,7 @@ Ce sont de petits modèles : parfaits pour comprendre comment une IA fonctionne,
 ## ✨ Vois les mots qu'elle connaît
 
 <div align="center">
-<img src="../../assets/images/Francais/screenshot_wordmap.png" alt="Carte des mots : chaque point de lumière est un mot, coloré par groupe" width="100%" />
+<img src="../../assets/images/French/screenshot_wordmap.png" alt="Carte des mots : chaque point de lumière est un mot, coloré par groupe" width="100%" />
 </div>
 
 Chaque lumière est un mot. Plus deux mots sont proches, plus l'IA les trouve semblables. Zoome, cherche, filtre, ou clique sur un mot pour voir ses voisins. Pas besoin d'Internet.
@@ -206,7 +206,7 @@ Chaque lumière est un mot. Plus deux mots sont proches, plus l'IA les trouve se
 <table>
 <tr>
 <td width="54%" valign="middle" align="center">
-<img src="../../assets/images/Francais/screenshot_library.png" alt="Bibliothèque de textes, avec cartes et filtres" width="100%" />
+<img src="../../assets/images/French/screenshot_library.png" alt="Bibliothèque de textes, avec cartes et filtres" width="100%" />
 </td>
 <td width="46%" valign="top">
 
@@ -228,7 +228,7 @@ Les licences sont celles déclarées par les auteurs. Vérifie-les avant de publ
 ## 🧰 Tout faire depuis le terminal
 
 <div align="center">
-<img src="../../assets/images/Francais/cli.png" alt="Terminal Windows avec des commandes wishai" width="92%" />
+<img src="../../assets/images/French/cli.png" alt="Terminal Windows avec des commandes wishai" width="92%" />
 <br>
 <sub><i>De vraies commandes, sur un vrai modèle.</i></sub>
 </div>
@@ -287,7 +287,7 @@ Compté avec un vocabulaire de 4 000 tokens. **MINI** est la taille par défaut 
 >
 > Si `val_loss` monte alors que `train_loss` descend : **overfitting** — l'IA mémorise au lieu de comprendre. Solution : augmente `dropout` ou ajoute des données.
 
-👉 **[Guide complet des paramètres](PARAMETRES.md)**
+👉 **[Guide complet des paramètres](PARAMETERS.md)**
 
 ---
 
@@ -297,7 +297,7 @@ Compté avec un vocabulaire de 4 000 tokens. **MINI** est la taille par défaut 
 python -m unittest discover -s tests
 ```
 
-**190 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
+**191 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
 
 ---
 
@@ -390,7 +390,7 @@ WishAI ne revendique aucun droit sur tes modèles. Les données d'entraînement 
 ## 📖 Documentation
 
 - [Ligne de commande](CLI.md)
-- [Les réglages d'entraînement expliqués](PARAMETRES.md)
+- [Les réglages d'entraînement expliqués](PARAMETERS.md)
 - [Affinage (SFT)](SFT.md)
 - [Exporter en GGUF ou ONNX](EXPORT.md)
 - [Les 109 sources sélectionnées](DATASETS.md)

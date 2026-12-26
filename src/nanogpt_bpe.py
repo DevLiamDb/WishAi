@@ -8,7 +8,7 @@
 COMMENT UTILISER CE PROJET (dans l'ordre) :
 
   Étape 1 — Télécharge des données d'entraînement
-    python telecharger.py
+    python downloader.py
 
   Étape 2 — Entraîne le tokenizer (une seule fois !)
     python tokenizer.py
@@ -87,12 +87,12 @@ from model import WishAI_BPE, ConfigModele
 
 from core import protection_runtime as _prot
 from core import config_wizard as _wizard
-import perso
+import custom_data
 from core import data_pipeline as _data
 from core import checkpoints as _ckpt
 from core import verdict as _verdict
 from core import estimation as _estimation
-from core.reprise import CODE_ARRET_CRITIQUE as _CODE_ARRET_CRITIQUE
+from core.resume import CODE_ARRET_CRITIQUE as _CODE_ARRET_CRITIQUE
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -851,6 +851,6 @@ for _fini in (_RESUME_FILE, _REPRISE_IA, os.path.join(MODEL_DIR, "bpe_cache.pt")
         os.remove(_fini)
     except OSError:
         pass
-perso.nettoyer(nom_modele)
+custom_data.nettoyer(nom_modele)
 if _divergence:
     sys.exit(2)

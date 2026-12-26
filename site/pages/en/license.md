@@ -37,8 +37,8 @@ Some come with WishAI, others are downloaded during installation. Each keeps its
 
 | Component | Licence |
 |---|---|
-| Geist font | SIL OFL 1.1 ([text](../../../ui/commun/polices/LICENSE.txt)) |
-| `histoires.json` examples, derived from TinyStories | [CDLA-Sharing-1.0](https://cdla.dev/sharing-1-0/) |
+| Geist font | SIL OFL 1.1 ([text](../../../ui/common/fonts/LICENSE.txt)) |
+| `stories.json` examples, derived from TinyStories | [CDLA-Sharing-1.0](https://cdla.dev/sharing-1-0/) |
 | Tauri (application window) | Apache 2.0 or MIT; a few components under MPL 2.0 |
 | uv (installation) | Apache 2.0 |
 | PyTorch, psutil | BSD 3-Clause |
@@ -48,6 +48,6 @@ Some come with WishAI, others are downloaded during installation. Each keeps its
 | nvidia-ml-py | BSD |
 | certifi, tqdm | MPL 2.0 (and MIT for tqdm) |
 
-These are the main ones. The full list of Python packages is in [versions.txt](../../../installateur/versions.txt), that of the application's components is in [THIRD-PARTY-LICENSES.txt](../../../THIRD-PARTY-LICENSES.txt), and the required notices are in [NOTICE](../../../NOTICE).
+These are the main ones. The full list of Python packages is in [versions.txt](../../../installer/versions.txt), that of the application's components is in [THIRD-PARTY-LICENSES.txt](../../../THIRD-PARTY-LICENSES.txt), and the required notices are in [NOTICE](../../../NOTICE).
 
 ## Licence text

@@ -557,7 +557,7 @@ if __name__ == "__main__":
 
     if not source:
         print("❌ Aucun fichier de données trouvé !")
-        print("   Lance d'abord telecharger.py ou ajoute des .txt dans data/")
+        print("   Lance d'abord downloader.py ou ajoute des .txt dans data/")
         raise SystemExit(1)
 
     print(f"  Source de tokenisation : {source['chemin']}")

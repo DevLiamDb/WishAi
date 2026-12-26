@@ -5,9 +5,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[cfg_attr(windows, path = "windows.rs")]
-#[cfg_attr(not(windows), path = "autres.rs")]
+#[cfg_attr(not(windows), path = "other.rs")]
 mod systeme;
-mod langue;
+mod language;
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-use langue::{tr, trf};
+use language::{tr, trf};
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, Wry};
 
 #[derive(Default)]
@@ -259,7 +259,7 @@ fn ouvrir(app: &AppHandle, page: Option<&str>) {
     }
     let creer = || -> tauri::Result<_> {
         let bouton = MenuItem::with_id(app, "accueil", tr("Accueil"), true, None::<&str>)?;
-        WebviewWindowBuilder::new(app, "main", WebviewUrl::App(format!("index.html#{}", langue::courante()).into()))
+        WebviewWindowBuilder::new(app, "main", WebviewUrl::App(format!("index.html#{}", language::courante()).into()))
             .title("WishAI")
             .inner_size(1200.0, 820.0)
             .min_inner_size(420.0, 560.0)
