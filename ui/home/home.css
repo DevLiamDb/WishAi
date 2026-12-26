@@ -85,7 +85,7 @@ a.wordmark, a.brand { text-decoration: none; }
 .home-stat { padding: 12px 14px; border-radius: 18px; background: #0f1013; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); min-width: 0; }
 .home-stat small { display: block; font-size: .7rem; color: #8b8f9c; }
 .home-stat b { display: block; margin-top: 2px; font: 600 1.15rem/1.3 Geist, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-stat span { display: block; font-size: .72rem; color: #6f7380; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-stat span { display: block; font-size: .72rem; color: #8b8f9c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 560px) {
   .home-nav { margin-right: -8px; }
   .home-nav .home-link { padding: 0 5px; font-size: .78rem; }
@@ -350,7 +350,7 @@ button.home-link[aria-expanded="true"] { color: #fff; background: rgba(255, 255,
 .ai-restes h3 { font-size: .95rem; }
 .ai-reste { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; padding: 14px 18px; border-radius: 20px; background: #0f1013; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
 .new-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; list-style: none; }
-.new-steps li { padding-top: 12px; position: relative; font-size: .85rem; color: #6f7380; transition: color 300ms cubic-bezier(.2, 0, 0, 1); }
+.new-steps li { padding-top: 12px; position: relative; font-size: .85rem; color: #8b8f9c; transition: color 300ms cubic-bezier(.2, 0, 0, 1); }
 .new-steps li::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 4px; background: #202127; transition: background-color 300ms cubic-bezier(.2, 0, 0, 1); }
 .new-steps li.fait { color: var(--muted); } .new-steps li.fait::before { background: color-mix(in oklab, var(--ia-vif) 60%, #000); }
 .new-steps li.ici { color: #fff; font-weight: 600; } .new-steps li.ici::before { background: var(--ia-doux); }

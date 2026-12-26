@@ -47,4 +47,4 @@ Les fichiers vont dans `model/<nom_du_modele>/export/`, sous le nom `<nom_du_mod
 
 - llama.cpp et Ollama découpent ta question un peu autrement que WishAI, les réponses du fichier GGUF peuvent donc être moins bonnes.
 - Une IA affinée attend cette suite de jetons, sans espace ni retour à la ligne ajouté : `<|prompt|>`, ta question, `<|response|>`. Elle finit sa réponse par `<|end|>`. Aucun modèle de conversation n'est écrit dans le fichier : ton outil doit construire cette suite.
-- Un message de module manquant signale une installation incomplète : relance l'installateur, ou `python src/require.py`.
+- Un message de module manquant signale une installation incomplète : relance l'installateur (depuis le code source : `python src/require.py`).

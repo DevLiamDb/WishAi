@@ -34,7 +34,7 @@ Architecture style LLaMA/Mistral (RoPE + RMSNorm + SwiGLU). Tout est commenté l
 
 ## ⚙️ Architecture interne — comment les composants communiquent
 
-Quand tu lances `python go.py`, trois processus démarrent :
+Quand tu lances `python go.py`, trois processus démarrent (plus `estimates.jl` si Julia est installé, ce que `require.py` propose) :
 
 ```
 go.py (chef d'orchestre)
@@ -62,7 +62,7 @@ go.py (chef d'orchestre)
 {"commande": "pause", "raison": "RAM 82%", "timestamp": 1718700000.0}
 ```
 
-`nanogpt_bpe.py` lit ce fichier à chaque itération. `monitor.py` l'écrit quand les conditions de reprise sont réunies. `go.py` le lit après chaque run pour décider de relancer ou non.
+L'entraînement contrôle mémoire et température toutes les 5 secondes au plus, et lit ce fichier pendant une pause. Les demandes de pause et d'arrêt de l'application passent par `system/pause` et `system/stop`. `monitor.py` l'écrit quand les conditions de reprise sont réunies. `go.py` le lit après chaque run pour décider de relancer ou non.
 
 L'export est à part : l'application lance `src/exporter.py`, qui écrit les [fichiers GGUF ou ONNX](EXPORT.md).
 

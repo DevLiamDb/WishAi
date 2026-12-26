@@ -344,6 +344,8 @@ Section "Uninstall"
     !insertmacro Retirer ".venv"
     !insertmacro Retirer "python"
     !insertmacro Retirer "downloads"
+    ; Le jeton Hugging Face est un secret : il ne reste pas, même si les IA sont gardées
+    Delete "$INSTDIR\system\hf_token.txt"
     Delete "$SMPROGRAMS\WishAI.lnk"
     Delete "$DESKTOP\WishAI.lnk"
     DeleteRegKey HKCU "${CLE}"

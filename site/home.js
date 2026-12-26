@@ -546,6 +546,8 @@
     }
     // À l'arrêt, une image sur trois suffit pour la poussière
     if (cible !== courant) reveil = maintenant;
+    // Après 20 s sans rien faire, plus aucune image : pile et ventilateur au repos
+    if (maintenant - reveil > 20000) { tourne = false; return; }
     const suivant = () => { if (tourne) requestAnimationFrame(image); };
     if (maintenant - reveil < 900) suivant(); else setTimeout(suivant, 34);
   }
@@ -605,7 +607,7 @@
     toile.addEventListener('webglcontextrestored', () => { vapeur = window.Vapeur.creer(toile, titre); titres.forEach((x) => { x.m = null; }); preparer(); });
     preparer();
     courant = scrollY;
-    addEventListener('scroll', demarrer, { passive: true });
+    for (const geste of ['scroll', 'pointermove', 'pointerdown', 'keydown']) addEventListener(geste, demarrer, { passive: true });
     document.addEventListener('visibilitychange', () => { if (document.hidden) tourne = false; else demarrer(); });
     // La barre d'adresse des téléphones change la hauteur : on ne refait tout que si la largeur change.
     addEventListener('resize', () => { if (racine.clientWidth !== largeur || (W > 800 && Math.abs(colle.offsetHeight - Hc) > 2)) preparer(); });

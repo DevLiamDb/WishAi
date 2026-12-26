@@ -138,3 +138,9 @@ def lire_nvidia(champ, gpu=0, timeout=2, avertir=False):
             print(f"  ⚠️  nvidia-smi illisible ({champ}) : {type(e).__name__} — "
                   "la protection GPU (température/VRAM) est désactivée pour ce champ.")
         return None
+
+
+def vram_disponible(part_max=0.80):
+    """False si la carte est encore presque pleine : relancer retomberait sur le même arrêt."""
+    utilisee, totale = lire_nvidia("memory.used"), lire_nvidia("memory.total")
+    return utilisee is None or not totale or utilisee / totale <= part_max

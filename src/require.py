@@ -3,7 +3,8 @@
 # Systeme de lock : si tout est deja installe, demarre en < 1 seconde.
 # Reinstalle uniquement ce qui manque ou si les paquets ont change.
 
-import subprocess, sys, os, json, hashlib, time
+import subprocess, sys, os, json, hashlib, re, time
+from importlib import metadata
 
 ROOT      = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCK_FILE = os.path.join(ROOT, "system", "deps.lock")
@@ -23,12 +24,13 @@ PAQUETS_BASE = {
 }
 
 # WishAI n'utilise que torch (ni torchvision ni torchaudio : plusieurs Go inutiles).
-TORCH_PKGS = "torch"
+# 2.10 : les versions antérieures laissent un .pt piégé contourner le chargement sûr
+TORCH_PKGS = "torch>=2.10"
 TORCH_CPU  = TORCH_PKGS
 # Index CUDA essayés du plus récent au plus ancien : un index qui ne publie plus de
 # roues pour ta version de Python échoue vite, on passe au suivant. Pour forcer :
 #   WISHAI_TORCH_INDEX=cu126  python go.py
-TORCH_INDEX_CUDA = ["cu132", "cu130", "cu128", "cu126", "cu124", "cu121"]
+TORCH_INDEX_CUDA = ["cu132", "cu130", "cu128", "cu126"]   # les plus anciens n'ont pas torch 2.10
 TORCH_URL        = "https://download.pytorch.org/whl/"
 
 PAQUETS_GPU = {
@@ -46,11 +48,26 @@ def gpu_nvidia():
         return False
 
 
+# Versions sous lesquelles une faille connue oblige à mettre à jour
+MINIMUMS = {"torch": (2, 10), "datasets": (5, 0, 1)}
+
+
+def version_suffisante(nom_import):
+    minimum = MINIMUMS.get(nom_import)
+    if not minimum:
+        return True
+    try:
+        texte = metadata.version(nom_import).split("+")[0]
+    except metadata.PackageNotFoundError:
+        return False
+    return tuple(int(n) for n in re.findall(r"\d+", texte)[:len(minimum)]) >= minimum
+
+
 def importer_ok(nom_import):
     """Retourne True si le paquet est importable et fonctionnel."""
     try:
         __import__(nom_import)
-        return True
+        return version_suffisante(nom_import)
     except Exception:
         return False
 
@@ -59,7 +76,7 @@ def torch_status():
     """Retourne 'ok', 'absent' ou 'corrompu'."""
     try:
         __import__("torch")
-        return "ok"
+        return "ok" if version_suffisante("torch") else "ancien"
     except ImportError:
         return "absent"
     except OSError:
@@ -107,7 +124,7 @@ def _confirmer(question):
     if not sys.stdin or not sys.stdin.isatty():
         return False
     try:
-        return input("  " + question + " [o/N] > ").strip().lower() == "o"
+        return input("  " + question + " [o/N] > ").strip().lower() in ("o", "oui", "y", "yes")
     except EOFError:
         return False
 
@@ -177,6 +194,7 @@ def empreinte_env():
         sys.version + "|gpu=" + str(gpu)
         + "|" + str(sorted(PAQUETS_BASE.keys()))
         + "|" + str(sorted(PAQUETS_GPU.keys()))
+        + "|" + str(sorted(MINIMUMS.items()))
     )
     return hashlib.sha256(contenu.encode()).hexdigest()[:16], gpu
 
@@ -205,7 +223,18 @@ def _dans_venv():
         return True
     return False
 
-if not _dans_venv():
+# -- Verification rapide via lock file -------------------------------
+empreinte, gpu = empreinte_env()
+lock = lire_lock()
+
+if lock.get("empreinte") == empreinte:
+    if importer_ok("torch") and importer_ok("safetensors") and importer_ok("psutil"):
+        print("  dependances OK")
+        sys.exit(0)
+
+# On n'avertit que s'il y a quelque chose à installer
+_a_installer = torch_status() != "ok" or any(not importer_ok(n) for n in PAQUETS_BASE)
+if _a_installer and not _dans_venv():
     print()
     print("  /!\\ ATTENTION : pas de virtualenv detecte.")
     print("  Les paquets vont etre installes dans Python GLOBAL.")
@@ -217,17 +246,8 @@ if not _dans_venv():
     print()
     if not _confirmer("Continuer quand meme ?"):
         print("  Annule.")
-        sys.exit(0)
+        sys.exit(1)
     print()
-
-# -- Verification rapide via lock file -------------------------------
-empreinte, gpu = empreinte_env()
-lock = lire_lock()
-
-if lock.get("empreinte") == empreinte:
-    if importer_ok("torch") and importer_ok("safetensors") and importer_ok("psutil"):
-        print("  dependances OK")
-        sys.exit(0)
 
 # -- Installation necessaire -----------------------------------------
 print("\n  WishAI -- verification des dependances\n")
@@ -236,6 +256,9 @@ print("\n  WishAI -- verification des dependances\n")
 _torch = torch_status()
 if _torch == "ok":
     print("  torch : OK")
+elif _torch == "ancien":
+    print("  torch trop ancien (faille connue) -- mise a jour...")
+    installer_torch(gpu)
 elif _torch == "corrompu":
     print("  torch corrompu (DLL invalide) -- desinstallation + reinstallation...")
     pip_run("uninstall torch torchvision torchaudio -y")
@@ -270,7 +293,7 @@ if erreurs or _torch_final != "ok":
         print("  torch inaccessible -- essaie manuellement :")
         print("    pip uninstall torch -y")
         if gpu:
-            print("    pip install torch --index-url " + TORCH_URL + "cu126   (ou cu128, cu124...)")
+            print("    pip install torch --index-url " + TORCH_URL + "cu126   (ou cu128, cu130...)")
         else:
             print("    pip install torch")
     sys.exit(1)

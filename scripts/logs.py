@@ -1,6 +1,6 @@
 # logs.py — Affiche les logs du bot WishAI
 #
-#   ./wish logs           → dernières 30 lignes (INFO+)
+#   ./wish logs           → dernières 40 lignes (INFO+)
 #   ./wish logs erreurs   → erreurs uniquement
 #   ./wish logs repair    → vérifie et répare les dépendances cassées
 

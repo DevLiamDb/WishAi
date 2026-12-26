@@ -51,6 +51,7 @@ from core import protection_runtime as _prot
 from core import checkpoints as _ckpt
 from core import verdict as _verdict
 from core.safe_load import charger_checkpoint
+from core.locks import reserver_entrainement
 from core.web_security import nom_modele_valide
 
 import model_manager
@@ -213,6 +214,7 @@ def _demander(question, defaut, type_=str):
 def main():
     global _ARGS
     _ARGS = _lire_args()
+    reserver_entrainement()
     print("\n" + "=" * 62)
     print("  🎓  WISHAI — SUPERVISED FINE-TUNING (SFT)")
     print("=" * 62)
@@ -320,7 +322,7 @@ def main():
         print(f"  ❌ Nom de modèle invalide : {nom_sortie!r}")
         raise SystemExit(1)
     d = _ARGS or argparse.Namespace(steps=0, batch=0, lr=LR_SFT, eval=0)
-    if _ARGS and (nom_sortie == nom_base or os.path.exists(os.path.join(_ROOT, "model", nom_sortie, "modele.pt"))):
+    if (nom_sortie == nom_base or os.path.exists(os.path.join(_ROOT, "model", nom_sortie, "modele.pt"))):
         raise SystemExit(f"Un modèle « {nom_sortie} » existe déjà.")
     batch_auto    = d.batch or _verdict.batch_sft(cfg_modele.n_embd, cfg_modele.n_layer,
                                                   cfg_modele.block_size, tok.taille_vocab)
@@ -384,6 +386,7 @@ def main():
             start_iter = ckpt["iteration"] + 1
             log_data = ckpt.get("log_data", log_data)
             log_data["status"] = "en cours"
+            log_data["modele_base"] = nom_base      # la base a pu être renommée depuis
             log_data["pid"], log_data["last_update"] = os.getpid(), time.time()
             max_steps, batch_size, learning_rate, eval_interval = plan_de_reprise(
                 log_data, max_steps, batch_size, learning_rate, eval_interval)

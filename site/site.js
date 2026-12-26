@@ -48,7 +48,11 @@ for (const annee of document.querySelectorAll('.annee')) annee.textContent = new
 
   // Le menu des téléphones, et le panneau des guides : Échap ou un clic à côté les ferme
   const menu = (o) => { barre.classList.toggle('ouverte', o); bouton.setAttribute('aria-expanded', o); };
-  bouton.addEventListener('click', () => menu(!barre.classList.contains('ouverte')));
+  bouton.addEventListener('click', (e) => {
+    menu(!barre.classList.contains('ouverte'));
+    // Ouvert au clavier : le menu précède son bouton, on y porte le focus
+    if (!e.detail && barre.classList.contains('ouverte')) setTimeout(() => nav.querySelector('a').focus(), 220);
+  });
   document.addEventListener('pointerdown', (e) => { if (!barre.contains(e.target)) menu(false); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;

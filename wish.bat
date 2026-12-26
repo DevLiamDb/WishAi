@@ -8,20 +8,29 @@ if exist "%ROOT%.venv\Scripts\python.exe" (
     set PYTHON_CMD="%ROOT%.venv\Scripts\python.exe"
 )
 
+:: Tous les arguments apres la commande sont transmis (%* garderait la commande)
+set CMD=%1
+set ARGS=
 if "%1"=="" goto help
-if "%1"=="go"     ( %PYTHON_CMD% "%ROOT%go.py"              %2 %3 %4 & goto end )
-if "%1"=="chat"   ( %PYTHON_CMD% "%ROOT%scripts\chat.py"    %2 %3 %4 & goto end )
-if "%1"=="quick"  ( %PYTHON_CMD% "%ROOT%scripts\quick.py"   %2 %3 %4 & goto end )
-if "%1"=="config" ( %PYTHON_CMD% "%ROOT%scripts\config.py"  %2 %3 %4 & goto end )
-if "%1"=="serve"  ( %PYTHON_CMD% "%ROOT%scripts\serve.py"   %2 %3 %4 & goto end )
-if "%1"=="visual" ( %PYTHON_CMD% "%ROOT%scripts\serve.py"   visual %2 %3 %4 & goto end )
-if "%1"=="token"  ( %PYTHON_CMD% "%ROOT%scripts\reset_token.py"    %2 %3 %4 & goto end )
-if "%1"=="repair" ( %PYTHON_CMD% "%ROOT%src\bot_logger.py"   %2 %3 %4 & goto end )
-if "%1"=="logs"   ( %PYTHON_CMD% "%ROOT%scripts\logs.py"     %2 %3 %4 & goto end )
-if "%1"=="export" ( %PYTHON_CMD% "%ROOT%scripts\export.py"   %2 %3 %4 & goto end )
-if "%1"=="sft"    ( %PYTHON_CMD% "%ROOT%src\sft_train.py"    %2 %3 %4 & goto end )
+:collecte
+shift
+if "%~1"=="" goto lancer
+set ARGS=%ARGS% %1
+goto collecte
+:lancer
+if "%CMD%"=="go"     ( %PYTHON_CMD% "%ROOT%go.py"              %ARGS% & goto end )
+if "%CMD%"=="chat"   ( %PYTHON_CMD% "%ROOT%scripts\chat.py"    %ARGS% & goto end )
+if "%CMD%"=="quick"  ( %PYTHON_CMD% "%ROOT%scripts\quick.py"   %ARGS% & goto end )
+if "%CMD%"=="config" ( %PYTHON_CMD% "%ROOT%scripts\config.py"  %ARGS% & goto end )
+if "%CMD%"=="serve"  ( %PYTHON_CMD% "%ROOT%scripts\serve.py"   %ARGS% & goto end )
+if "%CMD%"=="visual" ( %PYTHON_CMD% "%ROOT%scripts\serve.py"   visual %ARGS% & goto end )
+if "%CMD%"=="token"  ( %PYTHON_CMD% "%ROOT%scripts\reset_token.py"    %ARGS% & goto end )
+if "%CMD%"=="repair" ( %PYTHON_CMD% "%ROOT%src\bot_logger.py"   %ARGS% & goto end )
+if "%CMD%"=="logs"   ( %PYTHON_CMD% "%ROOT%scripts\logs.py"     %ARGS% & goto end )
+if "%CMD%"=="export" ( %PYTHON_CMD% "%ROOT%scripts\export.py"   %ARGS% & goto end )
+if "%CMD%"=="sft"    ( %PYTHON_CMD% "%ROOT%src\sft_train.py"    %ARGS% & goto end )
 
-echo  Commande inconnue : %1
+echo  Commande inconnue : %CMD%
 goto help
 
 :help

@@ -3,7 +3,7 @@
 #   ./wish token          → supprime tokenizer.json et réentraîne
 #   ./wish token reset    → supprime uniquement (réentraînement au prochain go)
 
-import os, sys, subprocess, glob
+import os, sys, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC  = os.path.join(ROOT, "src")
@@ -13,8 +13,6 @@ sys.path.insert(0, SRC)
 MODE_RESET_ONLY = "reset" in sys.argv
 
 TOK_SYSTEME = os.path.join(SYS, "tokenizer.json")
-TOK_MODELES = glob.glob(os.path.join(ROOT, "model", "*", "tokenizer.json"))
-
 print()
 print("  ══════════════════════════════════════════")
 print("  RÉINITIALISATION DU TOKENIZER — WishAI")
@@ -24,7 +22,7 @@ print("  ═══════════════════════�
 fichiers = []
 if os.path.exists(TOK_SYSTEME):
     fichiers.append(TOK_SYSTEME)
-fichiers.extend(TOK_MODELES)
+# Le tokenizer de chaque IA reste : sans lui, elle devient illisible
 
 if not fichiers:
     print("  Aucun tokenizer.json trouvé — rien à réinitialiser.\n")

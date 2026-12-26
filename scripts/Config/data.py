@@ -53,8 +53,7 @@ def supprimer_donnees_demo():
     if confirmer("Supprimer le texte de demo ?"):
         os.remove(demo)
         # Supprimer aussi le cache BPE associe
-        cache = os.path.join(DATA_DIR, "bpe_cache.pt")
-        if os.path.exists(cache):
+        for cache in glob.glob(os.path.join(DATA_DIR, "bpe_cache*.pt")):
             os.remove(cache)
             ok("Cache BPE associe supprime aussi")
         ok("data/data.txt supprime")
@@ -68,8 +67,8 @@ def supprimer_donnees_demo():
 
 def supprimer_cache_bpe():
     sep("SUPPRIMER LE CACHE BPE")
-    caches = glob.glob(os.path.join(DATA_DIR, "**", "bpe_cache.pt"), recursive=True)
-    caches += glob.glob(os.path.join(DATA_DIR, "bpe_cache.pt"))
+    caches = glob.glob(os.path.join(DATA_DIR, "**", "bpe_cache*.pt"), recursive=True)
+    caches += glob.glob(os.path.join(DATA_DIR, "bpe_cache*.pt"))
     caches = list(set(caches))
     if not caches:
         info("Aucun cache BPE trouve.")
@@ -102,7 +101,7 @@ def regenerer_tokenizer():
         os.remove(tok)
         ok("tokenizer.json supprime")
     # Supprimer aussi tous les caches BPE (ils sont lies au tokenizer)
-    caches = glob.glob(os.path.join(DATA_DIR, "**", "bpe_cache.pt"), recursive=True)
+    caches = glob.glob(os.path.join(DATA_DIR, "**", "bpe_cache*.pt"), recursive=True)
     for c in caches:
         os.remove(c)
         ok(f"Cache BPE supprime : {c}")

@@ -18,7 +18,7 @@ Vérifié en décembre 2026, dans la documentation et le code de chaque projet. 
 | **Page de chat** | ✅ | ❌ | ✅ | ❌ Terminal, API | ❌ Terminal | ⚠️ En option (Gradio) | ❌ |
 | **Bibliothèque de textes** | ✅ Plus de 6 000, avec licences | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Si la mémoire manque** | ✅ Ralentit, met en pause, reprend | ⚠️ À la main | ⚠️ À la main | ⚠️ À la main | ⚠️ À la main | ⚠️ À la main | ⚠️ Offload à configurer |
-| **Arrêt automatique (early stopping)** | ✅ Automatique | ❌ | ❌ | ❌ | ❌ | ⚠️ En option | ❌ |
+| **Arrêt automatique (early stopping)** | ⚠️ Mode auto de `go.py` et affinage | ❌ | ❌ | ❌ | ❌ | ⚠️ En option | ❌ |
 | **Affinage** | ✅ SFT | ⚠️ Basique | ✅ SFT, RL | ✅ SFT, LoRA | ✅ SFT, DPO | ✅ LoRA, DPO, RL | ⚠️ Avec ton propre code |
 | **Export** | ✅ ONNX, GGUF (Int4 → FP32) | ❌ | ❌ | ⚠️ Hugging Face | ⚠️ Hugging Face | ✅ GGUF | ❌ |
 | **Plusieurs GPU** | ❌ | ✅ | ✅ Une machine | ✅ | ✅ | ✅ | ✅ |

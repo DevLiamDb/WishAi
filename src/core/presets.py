@@ -70,7 +70,7 @@ PRESETS = {
         "n_layer"         : 6,
         "dropout"         : 0.15,
         "learning_rate"   : 3e-4,
-        "nb_params_approx": "~10M",
+        "nb_params_approx": "~7M",
     },
     "MINI": {
         "emoji"           : "⚡",
@@ -112,7 +112,7 @@ PRESETS = {
         "n_layer"         : 16,
         "dropout"         : 0.2,
         "learning_rate"   : 1e-4,
-        "nb_params_approx": "~85M",
+        "nb_params_approx": "~119M",
     },
 }
 

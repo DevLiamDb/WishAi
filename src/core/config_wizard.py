@@ -505,7 +505,7 @@ def configurer(vocab_size):
 def configurer_quick():
     """
     Configuration automatique pour python go.py --quick (ou quick.py).
-    Aucune interaction : preset MINI, nom 'test_20M', mode auto.
+    Aucune interaction : preset MINI, nom 'quick', 30 minutes au plus.
     """
     print("\n" + "="*62)
     print("  ⚡  MODE RAPIDE — WishAI Quick")

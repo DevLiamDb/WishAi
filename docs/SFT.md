@@ -42,7 +42,7 @@ Fine-tune in the language your AI has read. The files in [`examples/`](../exampl
 
 ## During and after
 
-- Memory and temperature protections are the same as during training.
+- Memory and temperature protections are the same as during training, except that a critical stop does not restart by itself: resume it from the home screen or with `.\wishai.bat resume <name>`.
 - An interrupted fine-tuning can be resumed from the home screen, or with `.\wishai.bat resume <name>`.
 - At the end, the AI keeps its best moment. If the end differs, you choose: the best moment, the end, or both.
 

@@ -10,9 +10,9 @@
 
 <h3>Crée, entraîne et affine ta propre IA. Sur ton PC.</h3>
 
-[![Version](https://img.shields.io/badge/Version-1.6.1-368AFD)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.6.2-368AFD)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
 ![OS](https://img.shields.io/badge/OS-Windows-0078D4)
 [![Tests](https://img.shields.io/badge/Tests-198_r%C3%A9ussis-brightgreen)](../../tests/)
@@ -54,7 +54,7 @@
 <td align="center" width="16.6%"><b>🛡️ Protection auto</b><br><sub>RAM, VRAM, chaleur<br>et reprise seule</sub></td>
 <td align="center" width="16.6%"><b>📚 Bibliothèque</b><br><sub>Plus de 6 000 sources<br>avec leur licence</sub></td>
 <td align="center" width="16.6%"><b>🎓 Affinage</b><br><sub>Fais d'un modèle<br>un assistant (SFT)</sub></td>
-<td align="center" width="16.6%"><b>🧰 Terminal</b><br><sub>Tout faire avec<br>la commande <code>wishai</code></sub></td>
+<td align="center" width="16.6%"><b>🧰 Terminal</b><br><sub>Scriptable avec<br>la commande <code>wishai</code></sub></td>
 </tr>
 </table>
 </div>
@@ -98,11 +98,13 @@ Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface 
 <summary><b>Windows, depuis un terminal</b></summary>
 <br>
 
-Il te faut **Python 3.11 ou 3.12**, **pip** et **git**. WishAI n'est testé que sur Windows pour l'instant.
+Il te faut **Python 3.11 ou 3.12**, **pip** et **git**. WishAI n'est essayé que sur Windows pour l'instant (les tests unitaires tournent aussi sous Linux en CI).
 
-```bash
+```bat
 git clone https://github.com/DevLiamDb/WishAi
 cd WishAi
+python -m venv .venv
+.venv\Scripts\activate
 python go.py
 ```
 
@@ -225,7 +227,7 @@ Les licences sont celles déclarées par les auteurs. Vérifie-les avant de publ
 ---
 
 <a id="cli"></a>
-## 🧰 Tout faire depuis le terminal
+## 🧰 Depuis le terminal
 
 <div align="center">
 <img src="../../assets/images/French/cli.png" alt="Terminal Windows avec des commandes wishai" width="92%" />
@@ -322,7 +324,7 @@ Ces protections réduisent les risques pour ton PC, sans les supprimer. Le nivea
 |-------|------------|-----------------|
 | **1 — Alerte** | RAM dépasse le seuil alerte | Message console + ralentissement automatique entre chaque itération |
 | **2 — Pause** | RAM dépasse le seuil pause | L'entraînement se met en pause et attend en mémoire. `monitor.py` surveille et envoie le signal de reprise dès que la RAM redescend |
-| **3 — Critique** | RAM ou température dépasse le seuil critique | Checkpoint sauvegardé, arrêt propre (code de sortie 3). `monitor.py` surveille RAM/température et écrit `reprendre` dès que c'est sûr ; `go.py` (ou `quick.py`) l'attend, puis relance avec `--resume` depuis le checkpoint (8 relances automatiques max) |
+| **3 — Critique** | RAM ou température dépasse le seuil critique | Checkpoint sauvegardé, arrêt propre (code de sortie 3). `monitor.py` surveille RAM/température et écrit `reprendre` dès que c'est sûr ; `go.py` (ou `quick.py`) l'attend, puis relance avec `--resume` depuis le checkpoint (8 relances automatiques max). Un affinage ne se relance pas seul : reprends-le toi-même |
 
 **Autres protections toujours actives**
 
@@ -340,8 +342,8 @@ Pour changer de niveau : définis `WISHAI_PROTECTION` ou édite `system/protecti
 <summary><b>🔒 Sécurité</b></summary>
 <br>
 
-- Le dashboard, le monitor et le serveur de chat n'écoutent que sur **localhost** et refusent toute requête dont le `Host` ou l'`Origin` n'est pas local (protège contre les pages web malveillantes et le DNS rebinding). Ils ne servent qu'une liste blanche de fichiers — jamais `system/`, les tokens, le code source ou les checkpoints — et n'envoient aucun en-tête CORS.
-- Les checkpoints (`.pt`) sont toujours chargés avec `weights_only=True` : un `.pt` malveillant ne peut pas exécuter de code. **N'ouvre jamais un `.pt` en qui tu n'as pas confiance.** Si un ancien checkpoint à toi est refusé, définis `WISHAI_UNSAFE_LOAD=1` pour ce lancement uniquement.
+- Le dashboard, le monitor et le serveur de chat n'écoutent que sur **localhost** et refusent toute requête dont le `Host` ou l'`Origin` n'est pas local (protège contre les pages web malveillantes et le DNS rebinding). Sous Windows, ils ne répondent qu'au compte qui les a lancés. Ils ne servent qu'une liste blanche de fichiers — jamais les tokens, le code source ou les checkpoints (de `system/`, seul `session.json`) — et n'envoient aucun en-tête CORS.
+- Les checkpoints (`.pt`) sont toujours chargés avec `weights_only=True` : un `.pt` malveillant ne peut pas exécuter de code. **N'ouvre jamais un `.pt` en qui tu n'as pas confiance.** Si un ancien checkpoint à toi est refusé, donne son chemin dans `WISHAI_UNSAFE_LOAD` pour ce lancement uniquement.
 - Ton token Hugging Face reste dans `system/hf_token.txt` (local, jamais servi, jamais commité).
 
 </details>
@@ -353,7 +355,7 @@ Pour changer de niveau : définis `WISHAI_PROTECTION` ou édite `system/protecti
 
 **L'entraînement s'arrête tout seul, c'est cassé ?**
 
-Non. En mode automatique, il s'arrête quand la val_loss ne bouge plus depuis 5 évaluations. C'est la convergence.
+Non. En mode automatique de `python go.py` (et à l'affinage sans nombre d'étapes), il s'arrête quand la val_loss ne bouge plus depuis 5 évaluations. C'est la convergence.
 
 **Je veux reprendre un entraînement arrêté.**
 

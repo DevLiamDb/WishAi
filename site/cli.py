@@ -18,15 +18,15 @@ def guide_cli(lang, telecharger, ouverture, sections, reference):
     def titre(ancre, texte):
         return f'<h2 id="{ancre}">{texte}</h2>'
 
-    # ── Le terminal : sorties recopiées telles quelles. La commande répond en français, même dans la page anglaise. ──
+    # ── Le terminal : sorties recopiées telles quelles, dans la langue de la page. ──
     def ligne(commande, *reponses):
         return (f'<p class="tape"><i>&gt;</i> <b>{e(complete(commande))}</b></p>'
                 + "".join(f'<p class="sort"{langue}>{e(texte)}</p>' for texte, langue in reponses))
-    f, a = ("", ' lang="en"') if fr else (' lang="fr"', "")
+    f, a = "", (' lang="en"' if fr else "")
     terminal = ('<div class="terminal" data-terminal>'
-                + ligne("wishai list", ("quick-sft                assistant    20.8 M     85.8 Mo  erreur 0.41", f))
+                + ligne("wishai list", (t("quick-sft                assistant    20.8 M     85.8 Mo  erreur 0.41", "quick-sft                assistant    20.8 M     85.8 MB  error 0.41"), f))
                 + ligne('wishai chat quick-sft "Can you tell me what a flower is?"', ("A flower is the pretty part of a plant.", a))
-                + ligne("wishai trian", ("« trian » n'existe pas. Tu voulais dire « train » ?", f), ("Aide : wishai --help", f))
+                + ligne("wishai trian", (t("« trian » n'existe pas. Tu voulais dire « train » ?", '“trian” does not exist. Did you mean “train”?'), f), (t("Aide : wishai --help", "Help: wishai --help"), f))
                 + "</div>")
     haut = ouverture(t("Tout en une ligne.", "All in one line."),
                      t("L'essentiel de l'application, tapé dans un terminal. Pratique pour aller vite, automatiser, ou laisser une autre IA piloter WishAI.",
@@ -45,7 +45,7 @@ def guide_cli(lang, telecharger, ouverture, sections, reference):
               + f'<p>{t("Tu écris une phrase courte, WishAI fait une chose, puis te rend la main.", "You write a short sentence, WishAI does one thing, then hands back control.")}</p>{anatomie}'
               + f'<p>{t("La commande et l’application utilisent les mêmes dossiers : une IA créée ici apparaît dans l’application, et inversement. Tout se passe sur ton PC.", "The command and the application use the same folders: an AI created here appears in the application, and the other way round. Everything happens on your PC.")}</p>'
               + f'<p>{t("Il y a deux commandes :", "There are two commands:")}</p>{deux}'
-              + t("", "<p>For now, <code>wishai</code> answers in French, whatever the language of the application.</p>"))
+              + f'<p>{t("<code>wishai</code> répond dans la langue de l’application ; <code>WISHAI_LANG=en</code> ou <code>fr</code> en impose une.", "<code>wishai</code> answers in the language of the application; <code>WISHAI_LANG=en</code> or <code>fr</code> forces one.")}</p>')
 
     # ── L'ouvrir ──
     ouvrir = '<div class="trio">' + "".join(f'<div class="tuile point"><span>{n}</span>{bloc(c)}</div>' for n, c in (

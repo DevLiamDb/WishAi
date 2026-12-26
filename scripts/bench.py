@@ -37,7 +37,7 @@ def echantillon():
             with contextlib.redirect_stdout(sys.stderr):
                 ids = tok.encoder_dataset(texte)
             return tok, vocab, torch.tensor(ids, dtype=torch.long), len(texte.split()) / len(ids)
-    sys.exit("Pas de données dans data/ : lance d'abord un premier modèle.")
+    raise ValueError("Pas de données dans data/ : lance d'abord un premier modèle.")
 
 
 def mesurer(pas=100, generation=200):

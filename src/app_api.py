@@ -5,6 +5,7 @@ avec un message à afficher tel quel.
 """
 
 import atexit
+import functools
 import json
 import os
 import re
@@ -19,6 +20,7 @@ import urllib.request
 import word_map
 import exporter
 import model_manager as gm
+from core import locks
 import language
 import custom_data
 from core import estimation
@@ -81,13 +83,22 @@ def fermer():
 
 
 _export = threading.Lock()      # un export à la fois, et rien ne bouge les IA pendant ce temps
+_lancement = threading.RLock()  # le serveur a plusieurs fils : deux pages ne lancent pas deux entraînements
+
+
+def _un_lancement_a_la_fois(action):
+    @functools.wraps(action)
+    def protege(*a, **kw):
+        with _lancement:
+            return action(*a, **kw)
+    return protege
 
 
 def _libre():
     """Refuse une action pendant un entraînement."""
     if _export.locked():
         raise ValueError("Un export est en cours. Attends la fin.")
-    if _en_cours("train"):
+    if _en_cours("train") or locks.entrainement_en_cours():      # aussi celui d'un terminal
         raise ValueError("Un entraînement est en cours. Attends la fin ou arrête-le.")
 
 
@@ -241,10 +252,6 @@ def ajouter_texte(d):
     return custom_data.ajouter(d)
 
 
-def mes_textes(_=None):
-    return {"textes": custom_data.mes_textes()}
-
-
 def datasets(_=None):
     noms = os.listdir(DATASETS) if os.path.isdir(DATASETS) else []
     noms = sorted(n for n in noms if n.lower().endswith((".json", ".txt")))
@@ -380,7 +387,9 @@ def _session(nom):
         json.dump({"id": str(int(time.time())), "status": "starting", "ts": time.time(), "nom": nom}, f)
 
 
-def lancer_sft(d):
+@_un_lancement_a_la_fois
+def lancer_sft(d, chemin=None):
+    """chemin : le fichier d'origine d'un affinage repris, lancé hors de examples/ (jamais venu de la page)."""
     global _genre, _nom
     _libre()
     base, sortie = str(d.get("base", "")), str(d.get("nom", "")).strip()
@@ -397,7 +406,8 @@ def lancer_sft(d):
     reste = _inacheve(sortie)
     if reste and (reste["genre"], reste["base"], reste["donnees"]) != ("sft", base, donnees):
         raise ValueError(f"« {sortie} » est inachevée. Reprends-la depuis l'accueil, supprime-la ou change de nom.")
-    if not os.path.isfile(os.path.join(DATASETS, donnees)):
+    fichier = chemin if chemin and os.path.isfile(chemin) else os.path.join(DATASETS, donnees)
+    if not os.path.isfile(fichier):
         raise ValueError("Fichier d'exemples introuvable.")
     try:
         etapes = max(0, min(int(d.get("etapes") or 0), 1_000_000))   # 0 : automatique
@@ -409,12 +419,13 @@ def lancer_sft(d):
     _session(sortie)
     _genre, _nom = "sft", sortie
     _lancer("train", [os.path.join(ROOT, "src", "sft_train.py"), "--base", base,
-                      "--data", os.path.join(DATASETS, donnees), "--name", sortie,
+                      "--data", fichier, "--name", sortie,
                       "--steps", str(etapes)],
             "app_train.log")
     return {"ok": True}
 
 
+@_un_lancement_a_la_fois
 def premier_modele(d=None):
     """Crée une IA de zéro, de la taille et avec les textes choisis."""
     global _genre, _nom, _dossier_neuf
@@ -451,6 +462,7 @@ def _inacheve(nom):
     return next((m for m in gm.inacheves() if m["nom"].lower() == nom.lower()), None)
 
 
+@_un_lancement_a_la_fois
 def continuer(d):
     """Reprend une IA interrompue là où son dernier checkpoint l'a laissée."""
     global _genre, _nom, _dossier_neuf
@@ -462,7 +474,7 @@ def continuer(d):
         raise ValueError("Cette IA s'entraîne peut-être encore. Réessaie dans deux minutes.")
     global _reprise
     if m["genre"] == "sft":
-        lancer_sft({"base": m["base"], "nom": m["nom"], "donnees": m["donnees"]})
+        lancer_sft({"base": m["base"], "nom": m["nom"], "donnees": m["donnees"]}, chemin=m["chemin"])
         _reprise = True
         return {"ok": True}
     _dossier_neuf = False                    # jamais jetable : il contient le travail déjà fait
@@ -687,8 +699,7 @@ def arriere_plan(_=None):
 
 GET = {"/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/status": statut,
        "/api/app/options": options, "/api/app/texts": textes,
-       "/api/app/sources": sources_info, "/api/app/settings": reglages_generaux,
-       "/api/app/my-texts": mes_textes}
+       "/api/app/sources": sources_info, "/api/app/settings": reglages_generaux}
 POST = {"/api/app/lang": language.choisir, "/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
         "/api/app/sft": lancer_sft, "/api/app/first": premier_modele, "/api/app/stop": arreter,
         "/api/app/continue": continuer, "/api/app/keep": garder_etat,

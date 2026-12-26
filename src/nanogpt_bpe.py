@@ -85,6 +85,7 @@ import signal as _sig
 from tokenizer import VOCAB_SIZE as _VOCAB_SIZE
 from model import WishAI_BPE, ConfigModele
 
+from core.locks import reserver_entrainement
 from core import protection_runtime as _prot
 from core import config_wizard as _wizard
 import custom_data
@@ -154,6 +155,8 @@ max_iters           = 999_999_999   # sera ajusté par choisir_duree()
 # ================================================================
 #  TOKENIZER + DONNÉES D'ENTRAÎNEMENT
 # ================================================================
+
+reserver_entrainement()     # un seul entraînement à la fois (hérité de quick.py)
 
 # Une reprise relit le tokenizer de l'IA : celui du système a pu changer depuis
 _TOK_SYSTEME = os.path.join(_ROOT, "system", "tokenizer.json")

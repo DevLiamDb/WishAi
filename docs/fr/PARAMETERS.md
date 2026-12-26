@@ -154,7 +154,7 @@ Contrôle la taille du « pas » à chaque mise à jour des paramètres.
 |---|---|---|
 | Les deux descendent | ✅ Apprentissage normal | Continue |
 | train_loss ↓, val_loss ↑ | ⚠️ Surapprentissage | Augmente dropout, ajoute des données |
-| Les deux stagnent | 🔄 Convergence | WishAI s'arrête automatiquement |
+| Les deux stagnent | 🔄 Convergence | Arrête-le (seul le mode automatique de `python go.py` s'arrête de lui-même) |
 | val_loss → NaN | 🚨 LR trop grand | Divise learning_rate par 3 |
 
 ---

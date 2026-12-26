@@ -144,14 +144,22 @@ def cmd_check(a):
         h = lire_json("model", existant(a.modele), "log_active.json").get("hyperparams") or {}
         if "n_embd" not in h:
             raise ValueError("Forme de ce modèle inconnue (journal absent).")
-        v = vd.verdict(h["n_embd"], h["n_layer"], h["block_size"], 4, h.get("taille_vocab", 4000))
+        forme, vocab = (h["n_embd"], h["n_layer"], h["block_size"]), h.get("taille_vocab", 4000)
+        v = vd.verdict(*forme, vd.batch_sft(*forme, vocab), vocab)
     else:
         p = PRESETS["MINI"]
         v = vd.verdict(p["n_embd"], p["n_layer"], p["block_size"], p["batch_size"])
     return (vd.CODE_IMPOSSIBLE if v["niveau"] == "rouge" else 0), v
 
 
+def libre():
+    from core import locks
+    if locks.entrainement_en_cours():
+        raise ValueError("Un entraînement est déjà en cours. Attends la fin ou arrête-le.")
+
+
 def cmd_train(a):
+    libre()
     nom = nouveau(a.nom)
     for f in FICHIERS_STOP:
         if os.path.exists(f):
@@ -182,6 +190,7 @@ def cmd_download(a):
 
 
 def cmd_sft(a):
+    libre()
     base = existant(a.base)
     nom = a.name or f"{a.base}-sft"
     reste = next((m for m in gm.inacheves() if m["nom"].lower() == nom.lower()), None)
@@ -251,7 +260,7 @@ def cmd_status(a):
     if not log:
         return 0, {"en_cours": False, "modele": None}
     statut = log.get("status")
-    vivant = statut == "en cours" and time.time() - log.get("last_update", 0) < 120
+    vivant = gm._vivant(log)                                 # en pause, le processus attend toujours
     if statut == "en cours" and not vivant:
         statut = "interrompu"
     pas = log.get("steps") or [{}]

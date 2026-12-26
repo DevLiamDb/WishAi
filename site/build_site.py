@@ -97,6 +97,7 @@ def convertir(texte):
     corps = re.sub(r"<h([1-6])>(.*?)</h\1>",
                    lambda m: f'<h{m[1]} id="{ancre(m[2], vues)}">{m[2]}</h{m[1]}>', corps, flags=re.S)
     corps = re.sub(r"<td><code>(--[\w-]+)</code>", r'<td><code class="option">\1</code>', corps)   # jamais coupé après les tirets
+    corps = corps.replace("<img ", '<img loading="lazy" decoding="async" ')
     return re.sub(r"<table\b.*?</table>", lambda m: f'<div class="large" tabindex="0">{m[0]}</div>', corps, flags=re.S)
 
 
@@ -161,11 +162,18 @@ def relier(corps, source, lang):
     return re.sub(r'\b(href|src|poster)="([^"]*)"', un, corps)
 
 
+ADRESSE = "https://wishai.devliam.com/"
+
+
+def adresse(lang, nom):
+    return ADRESSE + ("" if lang == "fr" else "en/") + ("" if nom == "index" else f"{nom}.html")
+
+
 def page(lang, nom, titre, corps, classe="", base=None):
     t = T[lang]
     racine = base if base is not None else ("" if lang == "fr" else "../")
     ici = racine + ("" if lang == "fr" else "en/") if base is not None else ""
-    autre = racine + ("en/" if lang == "fr" else "") + nom + ".html"
+    autre = racine + ("en/" if lang == "fr" else "") + ("index" if nom == "404" else nom) + ".html"
     actuel = lambda n: ' aria-current="page"' if n == nom else ""
     lien_menu = lambda n, c: f'<a class="lien" href="{ici}{n}.html"{actuel(n)}>{t[c]}</a>'
     guides = "".join(f'<a href="{ici}{n}.html"{actuel(n)}><strong>{v[3 if lang == "fr" else 2]}</strong><span>{html.escape(v[5 if lang == "fr" else 4])}</span></a>'
@@ -181,18 +189,37 @@ def page(lang, nom, titre, corps, classe="", base=None):
     pied_projet = "".join(lien(n, titre_de(n)) for n in ("guide", "cli", "changelog", "contributing"))
     pied_legal = "".join(lien(n, PAGES[n][1 if fr else 0]) for n in ("privacy", "license", "terms", "legal", "security"))
     nom_complet = "WishAI" if nom == "index" else f"{titre} · WishAI"
+    description = "Train, fine-tune and chat with your own AI, on your PC." if lang == "en" else "Entraîne, affine et discute avec ta propre IA, sur ton PC."
+    premier = re.search(r'<p(?: class="?accroche"?)?>(.*?)</p>', corps, flags=re.S)
+    if nom != "index" and premier:
+        texte = " ".join(html.unescape(re.sub(r"<[^>]+>", "", premier[1])).split())
+        if len(texte) > 30:
+            description = texte if len(texte) <= 160 else texte[:159].rsplit(" ", 1)[0] + "…"
+    description = html.escape(description)
+    if nom == "404":
+        partage = '<meta name="robots" content="noindex">'
+    else:
+        url = {l: adresse(l, nom) for l in ("fr", "en")}
+        partage = "\n".join([f'<link rel="canonical" href="{url[lang]}">']
+                            + [f'<link rel="alternate" hreflang="{l}" href="{url[c]}">' for l, c in (("fr", "fr"), ("en", "en"), ("x-default", "en"))]
+                            + [f'<meta property="og:{c}" content="{v}">' for c, v in (
+                                ("type", "website"), ("title", html.escape(nom_complet)), ("description", description),
+                                ("url", url[lang]), ("image", ADRESSE + "icon.png"))]
+                            + ['<meta name="twitter:card" content="summary">'])
     return f"""<!doctype html>
 <html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="{'Train, fine-tune and chat with your own AI, on your PC.' if lang == 'en' else 'Entraîne, affine et discute avec ta propre IA, sur ton PC.'}">
+<meta name="description" content="{description}">
+{partage}
 <meta name="color-scheme" content="dark">
 <title>{html.escape(nom_complet)}</title>
 <link rel="icon" href="{racine}icon.png">
 <link rel="preload" href="{racine}Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{racine}style.css">
+<noscript><style>@media (max-width: 800px) {{ header nav {{ position: static; opacity: 1; visibility: visible; translate: 0; width: 100%; order: 9; }} .barre .ouvre {{ display: none; }} }}</style></noscript>
 {f'<script src="{racine}start.js"></script>' if classe in ("accueil", "dossier") else ""}
 <script src="{racine}site.js" defer></script>
 {f'<script src="{racine}vapor.js" defer></script><script src="{racine}folder.js" defer></script>' if classe == "dossier" else ""}
@@ -308,7 +335,12 @@ def construire():
     perdu = ('<section class="hero"><h1>Page introuvable</h1><p lang="en">Page not found.</p>'
              f'<div class="actions"><a class="btn plein" href="{BASE}index.html">Accueil</a>'
              f'<a class="btn" href="{BASE}en/index.html" lang="en">Home</a></div></section>')
-    (SORTIE / "404.html").write_text(page("fr", "index", "404", perdu, base=BASE), encoding="utf-8")
+    (SORTIE / "404.html").write_text(page("fr", "404", "404", perdu, base=BASE), encoding="utf-8")
+    urls = [adresse(lang, f.stem) for lang, d in (("fr", SORTIE), ("en", SORTIE / "en"))
+            for f in sorted(d.glob("*.html")) if f.stem != "404"]
+    (SORTIE / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                        + "".join(f"<url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
+    (SORTIE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {ADRESSE}sitemap.xml\n", encoding="utf-8")
     dater()
 
 
@@ -335,7 +367,7 @@ def verifier():
         for balise, attribut, url in re.findall(r'<(\w+)\b[^>]*?\b(href|src|poster)="([^"]*)"', contenu):
             url = html.unescape(url)
             if re.match(r"(https?:|mailto:)", url):
-                if attribut != "href" or balise == "link":
+                if attribut != "href" or balise == "link" and not url.startswith(ADRESSE):
                     erreurs.append(f"{p.name} : ressource externe {url}")
                 continue
             total += 1

@@ -42,7 +42,7 @@ Affine dans la langue que ton IA a lue. Les fichiers du dossier [`examples/`](..
 
 ## Pendant et après
 
-- Les protections mémoire et température sont les mêmes qu'à l'entraînement.
+- Les protections mémoire et température sont les mêmes qu'à l'entraînement, sauf qu'un arrêt critique ne relance pas tout seul : reprends depuis l'accueil ou avec `.\wishai.bat resume <nom>`.
 - Un affinage interrompu se reprend depuis l'accueil, ou avec `.\wishai.bat resume <nom>`.
 - À la fin, l'IA garde son meilleur moment. Si la fin est différente, tu choisis : le meilleur moment, la fin, ou les deux.
 

@@ -8,6 +8,45 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.6.2] - 2026-12-26
+
+### ⭐ Highlights
+
+- **Security fixes**: update as soon as you can. The local pages no longer let a crafted address read files they should not.
+- **Your AIs are better protected**: an export, a token reset or a fine-tune can no longer overwrite a tokenizer or an existing AI.
+- **Dataset names match what is downloaded**, and sources without a clear licence are no longer downloaded.
+
+### 🔒 Security
+
+- The local servers refuse ambiguous file addresses and cross-site requests, and on Windows only answer the account that started them.
+- PyTorch 2.10 or newer is now required: older versions have known security flaws. `datasets` 5.0.1 or newer is too. WishAI updates them at the next launch.
+- Loading an older, unsafe model file must now name that exact file in `WISHAI_UNSAFE_LOAD`.
+- Uninstalling removes the saved Hugging Face token.
+- `SECURITY.md` explains how to check where a downloaded installer comes from.
+
+### 🤖 Models and training
+
+- One training at a time, whether it starts from the application or the command line.
+- Fine-tuning refuses a name already used, and `wish token` keeps the tokenizers stored with your AIs.
+- `wish quick` accepts any `.txt` in `data/` and never replaces an existing AI.
+- A protective stop for graphics memory waits for enough free memory before resuming.
+- Resume keeps the original texts and settings, and renaming only the letter case works.
+- Deleting a model from the model menu goes to the Recycle Bin, and `wish.bat` passes all its arguments.
+- Installing from the source code accepts “oui” or “yes”, and stops cleanly if you cancel.
+- Several smaller fixes: status, memory display, downloads, and the dashboard when the error is not a number.
+
+### 🖥️ Application and website
+
+- The temperature messages now describe what really happens: a protective stop around 90 °C.
+- The error chart can be read with the keyboard, and two grey texts are easier to read.
+- Website: English and French examples, better mobile and keyboard navigation, list titles shown on phones, sitemap and link previews, and the animation rests after 20 seconds without activity.
+
+### 📄 Documentation
+
+- Installation in a virtual environment, automatic stopping, fine-tuning restarts and the command line have been corrected.
+
+---
+
 ## [1.6.1] - 2026-12-26
 
 ### ⭐ Highlights

@@ -5,8 +5,7 @@ import os, sys, json, socket, threading, time, glob, webbrowser
 import torch
 import torch.nn as nn
 from torch.nn import functional as F
-from http.server import HTTPServer, SimpleHTTPRequestHandler
-from socketserver import ThreadingMixIn
+from http.server import SimpleHTTPRequestHandler
 from urllib.parse import urlparse
 import mimetypes
 
@@ -21,8 +20,9 @@ from core.safe_load import charger_checkpoint
 from protection import lire_nvidia
 import model_manager
 import language
+from core.local_server import ServeurLocal
 from core.web_security import (
-    requete_locale_ok, chemin_statique_ok, nom_modele_valide, chemin_dans, entetes_securite, est_json,
+    requete_locale_ok, chemin_statique_ok, chemin_normalise, nom_modele_valide, chemin_dans, entetes_securite, est_json,
 )
 
 _MAX_BODY   = 1_000_000     # 1 Mo
@@ -33,7 +33,7 @@ _MAX_PROMPT = 20_000        # caracteres
 _gen_lock = threading.Lock()
 
 
-class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
+class ThreadingHTTPServer(ServeurLocal):
     request_queue_size = 128   # 5 par défaut : une page qui demande 12 fichiers était à moitié refusée
     daemon_threads = True
 
@@ -228,7 +228,7 @@ def _adresse_appli():
 
 def _statique_chat_ok(chemin):
     """Le chat ne sert que son interface (/ui/chat/ et /ui/common/), rien d'autre."""
-    return chemin_statique_ok(chemin) and urlparse(chemin).path.startswith(("/ui/chat/", "/ui/common/"))
+    return chemin_statique_ok(chemin) and chemin_normalise(chemin).startswith(("/ui/chat/", "/ui/common/"))
 
 
 class ChatHandler(SimpleHTTPRequestHandler):

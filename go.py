@@ -93,7 +93,8 @@ def ecrire_control(commande, **extra):
 print("\n  WishAI\n")
 
 # dependances (installe uniquement ce qui manque, < 1s si deja installe)
-run("require.py")
+if run("require.py"):
+    sys.exit(1)
 
 # -- Demarrage anticipe du serveur dashboard ----------------------------
 _dash_url_file = os.path.join(SYS_DIR, "dashboard_url.json")

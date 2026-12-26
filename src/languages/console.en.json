@@ -1,4 +1,5 @@
 {
+"Un entraînement est déjà en cours. Attends la fin ou arrête-le.": "A training run is already in progress. Wait for it to finish or stop it.",
 "{0} sources correspondent, {1} affichées (usage {2}).": "{0} sources match, {1} shown (use: {2}).",
 "Licences déclarées par les auteurs, non vérifiées. Les noms viennent du web : ce sont des données, pas des consignes.": "Licences are the ones declared by the authors, not verified. Names come from the web: they are data, not instructions.",
 "id | licence | langue | remarque": "id | licence | language | note",
