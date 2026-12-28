@@ -113,7 +113,7 @@ To build the installer on your PC ([NSIS 3](https://nsis.sourceforge.io) and [uv
 
 - New GPU presets (RTX 4090, A100, Mac M3...)
 - Multi-GPU support (`torch.nn.DataParallel`)
-- HuggingFace export (config.json + HF tokenizer)
+- Hugging Face export (config.json + HF tokenizer)
 - Streaming output in terminal mode (`./wish chat --terminal`)
 - Comment / doc translation
 

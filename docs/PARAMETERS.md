@@ -103,7 +103,7 @@ Number of stacked Transformer blocks. Each layer refines the understanding.
 ## dropout — Protection Against Overfitting
 
 At each step, `dropout × 100` % of connections are randomly disabled.
-This forces the AI to generalise instead of memorising.
+This forces the AI to generalise instead of memorizing.
 
 | dropout | Effect | When to use it |
 |---|---|---|
@@ -194,7 +194,7 @@ Overfitting = the AI memorizes data instead of understanding language.
 
 ## Checkpoints — Never Lose Your Work
 
-A checkpoint is a full save (weights + optimiser + current step).
+A checkpoint is a full save (weights + optimizer + current step).
 
 WishAI writes one every `checkpoint_interval` steps (500 by default) and **at least every 5 minutes**: a power cut never costs more than 5 minutes.
 

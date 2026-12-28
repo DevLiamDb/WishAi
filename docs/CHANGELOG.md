@@ -14,7 +14,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Security fixes**: update as soon as you can. The local pages no longer let a crafted address read files they should not.
 - **Your AIs are better protected**: an export, a token reset or a fine-tune can no longer overwrite a tokenizer or an existing AI.
-- **Dataset names match what is downloaded**, and sources without a clear licence are no longer downloaded.
+- **Dataset names match what is downloaded**, and sources without a clear license are no longer downloaded.
 
 ### 🔒 Security
 
@@ -38,7 +38,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### 🖥️ Application and website
 
 - The temperature messages now describe what really happens: a protective stop around 90 °C.
-- The error chart can be read with the keyboard, and two grey texts are easier to read.
+- The error chart can be read with the keyboard, and two gray texts are easier to read.
 - Website: English and French examples, better mobile and keyboard navigation, list titles shown on phones, sitemap and link previews, and the animation rests after 20 seconds without activity.
 
 ### 📄 Documentation
@@ -65,10 +65,10 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Reporting a vulnerability in private works**: the "Report a vulnerability" button announced in `SECURITY.md` was not enabled on GitHub.
 
-### 📄 Documentation and licence
+### 📄 Documentation and license
 
 - **Commands corrected**: once WishAI is installed, `.\wishai` opened the app. The documentation now gives `.\wishai.bat`, with the installation folder.
-- **Third-party licences**: the installer now contains `THIRD-PARTY-LICENSES.txt`, with the licence of every library in `wishai.exe`.
+- **Third-party licenses**: the installer now contains `THIRD-PARTY-LICENSES.txt`, with the license of every library in `wishai.exe`.
 - **Trailer music**: it was made with OpenArt and is for non-commercial use only. `NOTICE` states that it is not under the Apache License 2.0.
 - **PC protections**: the French README no longer promises that a PC "cannot die". They reduce the risks, without removing them.
 - **Website** in French and English (`site/`): presentation, documentation, command-line guide and legal pages.
@@ -93,7 +93,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Create, train and fine-tune your AIs without commands**, with pause, resume and a report at the end.
 - **The app speaks English and French**, chosen in the installer and on the home screen.
 - **Everything has been redesigned**: home, dashboard, chat, library and word map.
-- **A much larger text library**, with the licence of every source.
+- **A much larger text library**, with the license of every source.
 - **Less repetitive answers**, about 3x faster on CPU.
 - **Safer and more open**: protected local servers and the Apache 2.0 license.
 - **Export your AIs** to GGUF or ONNX (Int4, Int8, FP16, FP32), add your own texts, and pick any model size your PC can handle.
@@ -121,7 +121,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Animated AI states**: an atom while the model thinks, a network while it loads, and a thermometer when the GPU reaches 80 °C. Animations are gentler when the system asks for reduced motion.
 - New application icon and new font, Geist (SIL OFL), bundled and usable offline. The "WishAI" titles lead back home, and AIs without fine-tuning are labelled "Writer".
 - **Duplicate an AI** under another name.
-- **Settings**: PC protection level and HuggingFace token, with the steps to follow.
+- **Settings**: PC protection level and Hugging Face token, with the steps to follow.
 
 ### 🧠 Create and train
 
@@ -145,17 +145,17 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Detailed prompt by category** to have an AI write your examples.
 - **Two example files in English**: `english_basics.json` (250 simple questions and answers) and `histoires.json` (5,250 story requests with their answers).
 - **Automatic settings**: batch up to 16 depending on the graphics card, learning rate 1e-4 with cosine decay, number of steps chosen from the number of examples, shuffled and complete validation, best model restored at the end.
-- Technical format: special tokens (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), prompt-masked loss, gradient clipping. The web and terminal chats recognise these models and stop on `<|end|>`.
+- Technical format: special tokens (`<|prompt|>`, `<|response|>`, `<|end|>`, `<|pad|>`), prompt-masked loss, gradient clipping. The web and terminal chats recognize these models and stop on `<|end|>`.
 
 ### 📚 Text library
 
 - **Library redesigned**: publisher logos, live download state on each card, and a "My texts" tab to see and delete your files. Tap a card to flip it and read what your AI learns from it.
-- **More sources**: it also lists those found by `outils/chercher_sources.py` (declared licences, unverified). Filter by publisher, or use the "All" button to see the whole library.
-- **Licences**: only sources with a known licence can be downloaded; non-commercial ones are offered for personal use only. Credits are written to `data/CREDITS.md`.
+- **More sources**: it also lists those found by `outils/chercher_sources.py` (declared licenses, unverified). Filter by publisher, or use the "All" button to see the whole library.
+- **Licenses**: only sources with a known license can be downloaded; non-commercial ones are offered for personal use only. Credits are written to `data/CREDITS.md`.
 - **Download everything**: each card shows the maximum size and word count, with a "download all" button.
 - **Papers with Code removed** (the service was shut down); the `/api/pwc` route is gone.
 - **Your own texts**: add `.txt` files or write information, then add them to an AI's training.
-- The catalogue shows the maximum size of each source.
+- The catalog shows the maximum size of each source.
 - After a network drop, a download resumes without duplicating text.
 
 ### 💬 Chat
@@ -246,8 +246,8 @@ Internal refactor, security hardening, and dataset library fixes.
 
 ### 📚 Dataset library
 
-- **Fixed raw HuggingFace downloads**: `--is_raw_hf` was never a recognized argument in `telecharger.py`, silently breaking 99 of the 135 curated sources (73% of the library) regardless of whether the underlying HuggingFace dataset was valid. `telecharger.py` now auto-detects the HF config, split, and text field from the `raw_id`, so these sources work again.
-- **Removed 26 non-working sources**: 18 dead HuggingFace identifiers (confirmed via search — renamed, removed, or never valid) and 8 gated datasets (require an HF account + license acceptance) removed from `datasets.json`, `library.html`, and `DATASETS.md` (EN+FR). Library goes from 135 to 109 sources — all verified as existing and accessible without extra manual steps.
+- **Fixed raw Hugging Face downloads**: `--is_raw_hf` was never a recognized argument in `telecharger.py`, silently breaking 99 of the 135 curated sources (73% of the library) regardless of whether the underlying Hugging Face dataset was valid. `telecharger.py` now auto-detects the HF config, split, and text field from the `raw_id`, so these sources work again.
+- **Removed 26 non-working sources**: 18 dead Hugging Face identifiers (confirmed via search — renamed, removed, or never valid) and 8 gated datasets (require an HF account + license acceptance) removed from `datasets.json`, `library.html`, and `DATASETS.md` (EN+FR). Library goes from 135 to 109 sources — all verified as existing and accessible without extra manual steps.
 
 ### ♻️ Changed
 
@@ -325,10 +325,10 @@ Major update improving training reliability, logging, and internal architecture.
 ### ✨ Added
 
 - **Download bot — real sizes & custom sources**
-  - **Real HuggingFace dataset sizes** — `obtenir_taille_hf()` queries the HuggingFace API for actual dataset sizes.
+  - **Real Hugging Face dataset sizes** — `obtenir_taille_hf()` queries the Hugging Face API for actual dataset sizes.
   - **Size display in source menu** — each source now shows its max and typical size.
-  - **Custom sources** (`src/custom_sources.json`) — add your own HuggingFace datasets without touching the Python code.
-  - **Language filter on HuggingFace datasets** — new `langue_cible` field on sources that mix multiple languages.
+  - **Custom sources** (`src/custom_sources.json`) — add your own Hugging Face datasets without touching the Python code.
+  - **Language filter on Hugging Face datasets** — new `langue_cible` field on sources that mix multiple languages.
   - **Mandatory language selection** — forces an explicit language choice in both preset and custom bot modes.
   - **`langdetect` integration** — optional library imported at startup via `try/except`.
 - **Hot-reload & checkpoints during training**
@@ -350,11 +350,11 @@ Major update improving training reliability, logging, and internal architecture.
 
 - **Auto-bot & data download**
   - **Auto-bot** (`[a]` in the library) — intelligent download system detecting free disk space (Preset or Custom mode).
-  - **HuggingFace retry** — up to 4 attempts with exponential backoff on connection reset.
+  - **Hugging Face retry** — up to 4 attempts with exponential backoff on connection reset.
 - **Logging & auto-repair**
   - **`src/bot_logger.py`** — logging system for the bot.
   - **Auto-repair** — automatically uninstalls and reinstalls missing or corrupted dependencies via pip.
-  - **`tests/test_sources.py`** — sends a request to every HuggingFace source and reports speed/status.
+  - **`tests/test_sources.py`** — sends a request to every Hugging Face source and reports speed/status.
 - **New commands**
   - `./wish token`, `./wish repair`, `./wish logs`, `./wish chat --terminal`
 

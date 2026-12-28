@@ -7,7 +7,7 @@ Last updated: 25 December 2026
 - **LiamDB** Publishes this website and develops WishAI.
 - **GitHub** Hosts the website and the downloads.
 - **Non-professional** Nothing sold, no advertising.
-- **Apache 2.0** The licence of the code and documentation.
+- **Apache 2.0** The license of the code and documentation.
 
 ## Publisher
 
@@ -31,10 +31,10 @@ You can also contact the host directly: [report content to GitHub](https://suppo
 
 ## Intellectual property
 
-- **Code and documentation**: [Apache 2.0 licence](license.md), © 2026 DevLiamDb.
-- **Geist font**: © 2023 Vercel, SIL OFL 1.1 licence.
+- **Code and documentation**: [Apache 2.0 license](license.md), © 2026 DevLiamDb.
+- **Geist font**: © 2023 Vercel, SIL OFL 1.1 license.
 - **Trailer music**: made with [OpenArt](https://openart.ai), an AI tool. It is for non-commercial use only and is not under the Apache License 2.0.
-- **WishAI name and logo**: the licence does not let you use them as if your version were the official one.
+- **WishAI name and logo**: the license does not let you use them as if your version were the official one.
 
 ## Trademarks mentioned
 

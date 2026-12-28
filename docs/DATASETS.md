@@ -6,11 +6,11 @@
 
 # 📚 Dataset Library — WishAI
 
-WishAI's catalogue has **6,300 sources**. This page lists the **109 selected ones**; **80** of them can be downloaded (✅). The others have no known licence, so WishAI does not download them.
+WishAI's catalog has **6,300 sources**. This page lists the **109 selected ones**; **80** of them can be downloaded (✅). The others have no known license, so WishAI does not download them.
 
-Browse them in the app's text library, or with `.\wishai.bat data --tout --limite 0` and `.\wishai.bat download <id>`. The library also searches HuggingFace and GitHub.
+Browse them in the app's text library, or with `.\wishai.bat data --tout --limite 0` and `.\wishai.bat download <id>`. The library also searches Hugging Face and GitHub.
 
-Licences are the ones declared by the authors. Some allow personal use only: check them before you publish or sell a model.
+Licenses are the ones declared by the authors. Some allow personal use only: check them before you publish or sell a model.
 
 ---
 
@@ -172,7 +172,7 @@ Licences are the ones declared by the authors. Some allow personal use only: che
 | **DailyDialog** | English | ✅ | Good-quality everyday conversations. For natural chatbots. |
 | **OpenSubtitles** | Multilingual | ✅ | Millions of movie and TV show dialogues. Very natural lines. |
 | **HH-RLHF (Anthropic)** | English | ✅ | Dialogues with an assistant, helpful and harmless. |
-| **XSum (BBC)** | English | — | BBC articles summarised in one sentence. |
+| **XSum (BBC)** | English | — | BBC articles summarized in one sentence. |
 | **SAMSum** | English | ✅ | Chat conversations and their summaries. No commercial use. |
 | **Quora Question Pairs** | English | — | Pairs of similar questions. To understand semantic nuances. |
 | **ShareGPT Conversations** | English | ✅ | 90k real conversations between users and ChatGPT. Perfect for multi-turn dialogues and GPT conversational style. |

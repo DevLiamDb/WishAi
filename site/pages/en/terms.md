@@ -5,13 +5,13 @@ The rules of this website, and what to know before you use WishAI.
 Last updated: 25 December 2026
 
 - **Free** No subscription, no payment, no account.
-- **Open source** The software is under the Apache 2.0 licence.
-- **No warranty** It is provided as is, as the licence says.
+- **Open source** The software is under the Apache 2.0 license.
+- **No warranty** It is provided as is, as the license says.
 - **Yours** The project claims nothing over your AIs.
 
 ## What this page covers
 
-These terms cover **this website**. The **software** is covered by the [Apache 2.0 licence](license.md). Nothing here limits the rights it gives you: if the two differ, the licence prevails.
+These terms cover **this website**. The **software** is covered by the [Apache 2.0 license](license.md). Nothing here limits the rights it gives you: if the two differ, the license prevails.
 
 ## The website
 
@@ -29,9 +29,9 @@ Training puts a heavy load on the processor, graphics card and disk, sometimes f
 
 ## The texts you use
 
-You choose the texts, and you answer for their use. The licences shown in the library are **declared by the authors**: WishAI has not verified them.
+You choose the texts, and you answer for their use. The licenses shown in the library are **declared by the authors**: WishAI has not verified them.
 
-- Read the licence of each source before you publish, share or sell a model.
+- Read the license of each source before you publish, share or sell a model.
 - Respect copyright and the law where you live.
 - Do not use other people's personal data without the right to do so. A model can repeat what it has read.
 
@@ -49,7 +49,7 @@ Hugging Face, GitHub, Common Crawl and Microsoft have their own terms, including
 
 ## Warranty and liability
 
-The website and the software are provided "as is", without warranty. The software's limits of liability are those of sections 7 and 8 of the licence. They apply as far as the law allows: your mandatory rights, such as consumer rights, remain in full.
+The website and the software are provided "as is", without warranty. The software's limits of liability are those of sections 7 and 8 of the license. They apply as far as the law allows: your mandatory rights, such as consumer rights, remain in full.
 
 ## Changes and questions
 

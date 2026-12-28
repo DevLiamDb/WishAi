@@ -125,7 +125,7 @@ Shows the current training, the state of the PC, your models, your texts, the nu
 | `--limite` | Number of lines, `0` for all | `20` |
 | `--tout` | Also shows sources that cannot be downloaded, with the reason | no |
 
-Each line gives `id | licence | language | remark`. Pass the `id` to `download`. Licences are declared by the authors; WishAI has not verified them.
+Each line gives `id | licence | language | remark`. Pass the `id` to `download`. Licenses are declared by the authors; WishAI has not verified them.
 
 <a id="c-download"></a>
 ### `wishai download <id>`: download a source
@@ -139,7 +139,7 @@ Each line gives `id | licence | language | remark`. Pass the `id` to `download`.
 | `--mo` | Maximum amount, in MB | `50` |
 | `--usage` | `perso` or `commercial` | `perso` |
 
-A source without a known licence, or not compatible with your use, is refused. The author's credit is added to `data/CREDITS.md`.
+A source without a known license, or not compatible with your use, is refused. The author's credit is added to `data/CREDITS.md`.
 
 <a id="c-train"></a>
 ### `wishai train <name>`: create an AI
@@ -289,7 +289,7 @@ if ($r.code -eq 0) { .\wishai.bat chat my-ai "Once upon a time" }
 <a id="notifications"></a>
 ## Notifications
 
-`train`, `sft` and `resume` send a system notification at the end, and when something goes wrong: not enough memory, graphics card at 83 °C or more, an AI that memorises or no longer improves.
+`train`, `sft` and `resume` send a system notification at the end, and when something goes wrong: not enough memory, graphics card at 83 °C or more, an AI that memorizes or no longer improves.
 
 To turn them off in PowerShell:
 
@@ -309,7 +309,7 @@ $env:WISHAI_SANS_NOTIF = "1"
 | `WISHAI_PROTECTION` | Forces the protection level: `minim`, `standard`, `protection` or `max` |
 | `WISHAI_FORCE=1` | Starts despite a 🔴 verdict. You may run out of memory |
 | `WISHAI_TORCH_INDEX=cu126` | Forces a PyTorch build at installation |
-| `HF_TOKEN` | Your HuggingFace token, for sources that require it |
+| `HF_TOKEN` | Your Hugging Face token, for sources that require it |
 | `WISHAI_UNSAFE_LOAD=<path>` | Accepts that one old `.pt` file. **Only if it is yours**: a malicious file could run code |
 
 In PowerShell, set them before the command: `$env:WISHAI_SANS_NOTIF=1; .\wishai.bat train my-ai`.

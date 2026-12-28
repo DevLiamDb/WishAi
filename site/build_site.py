@@ -40,7 +40,7 @@ GUIDES = {
     "sft": ("docs/SFT.md", "docs/fr/SFT.md", "Fine-tuning", "Affinage",
             "Teach your AI to answer.", "Apprendre à ton IA à répondre."),
     "datasets": ("docs/DATASETS.md", "docs/fr/DATASETS.md", "Text library", "Bibliothèque de textes",
-                 "Selected sources and their licences.", "Les sources choisies et leurs licences."),
+                 "Selected sources and their licenses.", "Les sources choisies et leurs licences."),
     "export": ("docs/EXPORT.md", "docs/fr/EXPORT.md", "Export", "Export",
                "GGUF and ONNX, from Int4 to FP32.", "GGUF et ONNX, de Int4 à FP32."),
     "architecture": ("docs/ARCHITECTURE.md", "docs/fr/ARCHITECTURE.md", "Architecture", "Architecture",
@@ -55,7 +55,7 @@ GUIDES = {
 
 # pages écrites pour le site : nom -> (titre anglais, titre français)
 PAGES = {
-    "license": ("Licence", "Licence"),
+    "license": ("License", "Licence"),
     "terms": ("Terms of use", "Conditions d'utilisation"),
     "privacy": ("Privacy", "Confidentialité"),
     "legal": ("Legal notice", "Mentions légales"),
@@ -69,7 +69,7 @@ T = {
     "en": {"docs": "Documentation", "cli": "Command line", "news": "Changelog", "community": "Community",
            "download": "Download", "menu": "Main menu", "other": "Français", "copy": "Copy", "copied": "Copied",
            "switch": "Lire cette page en français", "lang": "Language", "skip": "Skip to content", "project": "Project", "legal": "Legal", "contents": "All guides",
-           "foot": "Free software under the Apache 2.0 licence."},
+           "foot": "Free software under the Apache 2.0 license."},
     "fr": {"docs": "Documentation", "cli": "Ligne de commande", "news": "Nouveautés", "community": "Communauté",
            "download": "Télécharger", "menu": "Menu principal", "other": "English", "copy": "Copier", "copied": "Copié",
            "switch": "Read this page in English", "lang": "Langue", "skip": "Aller au contenu", "project": "Projet", "legal": "Informations légales", "contents": "Tous les guides",
@@ -248,7 +248,7 @@ def page(lang, nom, titre, corps, classe="", base=None):
   </div>
   <p class="marques">{"Microsoft et Windows sont des marques du groupe Microsoft. NVIDIA, Hugging Face, PyTorch et les autres noms cités appartiennent à leurs propriétaires ; WishAI n'est affilié à aucun d'eux." if fr else "Microsoft and Windows are trademarks of the Microsoft group of companies. NVIDIA, Hugging Face, PyTorch and the other names mentioned belong to their owners; WishAI is not affiliated with them."}</p>
   <p class="geant" aria-hidden="true">WishAI</p>
-  <div class="bas"><span>© <span class="annee">{date.today().year}</span> LiamDB – WishAi</span><span>{'100 % local · Gratuit · Windows' if fr else '100% local · Free · Windows'}</span></div>
+  <div class="bas"><span>© <span class="annee">{date.today().year}</span> LiamDB – WishAI</span><span>{'100 % local · Gratuit · Windows' if fr else '100% local · Free · Windows'}</span></div>
 </footer>
 </body>
 </html>
@@ -290,7 +290,7 @@ def index_docs(lang):
     i = 0 if lang == "en" else 1
     cartes = "".join(f'<a class="carte" href="{n}.html"><strong>{v[2 + i]}</strong><span>{html.escape(v[4 + i])}</span></a>'
                      for n, v in GUIDES.items())
-    return f'<h1>{T[lang]["docs"]}</h1><div class="grille">{cartes}</div>'
+    return f'<h1>{T[lang]["docs"]}</h1><div class="grille guides">{cartes}</div>'
 
 
 def construire():
@@ -329,7 +329,7 @@ def construire():
             source = f"site/pages/{lang}/{nom}.md"
             corps = relier(convertir(lire(source)), source, lang)
             if nom == "license":
-                corps += licence.format("Read the full licence" if lang == "en" else "Lire la licence en entier (en anglais)")
+                corps += licence.format("Read the full license" if lang == "en" else "Lire la licence en entier (en anglais)")
             ecrire(nom, titres[i], page_info(nom, lang, corps), "dossier")
 
     perdu = ('<section class="hero"><h1>Page introuvable</h1><p lang="en">Page not found.</p>'

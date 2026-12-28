@@ -52,7 +52,7 @@
 <td align="center" width="16.6%"><b>🖥️ Desktop app</b><br><sub>One double-click<br>on Windows</sub></td>
 <td align="center" width="16.6%"><b>📊 Live dashboard</b><br><sub>Progress, health<br>and a clear report</sub></td>
 <td align="center" width="16.6%"><b>🛡️ Auto protection</b><br><sub>RAM, VRAM, heat<br>and auto-resume</sub></td>
-<td align="center" width="16.6%"><b>📚 Text library</b><br><sub>6,000+ sources<br>with their licence</sub></td>
+<td align="center" width="16.6%"><b>📚 Text library</b><br><sub>6,000+ sources<br>with their license</sub></td>
 <td align="center" width="16.6%"><b>🎓 Fine-tuning</b><br><sub>Turn a model into<br>an assistant (SFT)</sub></td>
 <td align="center" width="16.6%"><b>🧰 Command line</b><br><sub>Scriptable<br>with <code>wishai</code></sub></td>
 </tr>
@@ -127,7 +127,7 @@ Press **New AI**, then choose:
 
 - **a size**, from 2 to 43 million parameters
 - **the texts** it will read
-- **a colour and a name**
+- **a color and a name**
 
 WishAI estimates the training time on **your** PC, and tells you before you start whether it fits your graphics card: 🟢 fine, 🟡 tight, 🔴 impossible.
 
@@ -139,7 +139,7 @@ From the home screen you can also **rename**, **duplicate**, **delete** (to the 
 
 </td>
 <td width="54%" valign="middle" align="center">
-<img src="assets/images/English/screenshot_create.png" alt="Creating a new AI: size, texts, estimated time, colour and name" width="100%" />
+<img src="assets/images/English/screenshot_create.png" alt="Creating a new AI: size, texts, estimated time, color and name" width="100%" />
 </td>
 </tr>
 </table>
@@ -157,7 +157,7 @@ From the home screen you can also **rename**, **duplicate**, **delete** (to the 
 
 - **One clear status**: is everything fine, and how long is left?
 - **What it writes right now**: a sample at each test, more readable as it learns.
-- **A report in plain words**: is it learning well, is it memorising, what should you do?
+- **A report in plain words**: is it learning well, is it memorizing, what should you do?
 - **The details if you want them**: loss curves, model comparison, speed, memory, temperature and event log.
 - **Automatic protection**: if the PC runs short of memory or gets too hot, WishAI slows down, pauses, or saves and resumes later.
 
@@ -198,7 +198,7 @@ These are small models: they are great for learning how an AI works, not for rep
 <img src="assets/images/English/screenshot_wordmap.png" alt="Word map: each point of light is a word, coloured by group" width="100%" />
 </div>
 
-Each light is a word. The closer two words are, the more similar the AI finds them. Zoom, search and filter, or click a word to see its neighbours. No Internet needed.
+Each light is a word. The closer two words are, the more similar the AI finds them. Zoom, search and filter, or click a word to see its neighbors. No Internet needed.
 
 ---
 
@@ -212,13 +212,13 @@ Each light is a word. The closer two words are, the more similar the AI finds th
 </td>
 <td width="46%" valign="top">
 
-- **A catalogue of 6,000+ sources**, including **[109 selected ones](docs/DATASETS.md)**
-- **HuggingFace and GitHub search**
+- **A catalog of 6,000+ sources**, including **[109 selected ones](docs/DATASETS.md)**
+- **Hugging Face and GitHub search**
 - **Filters** by field, language, publisher and use (personal or commercial)
-- **Licences shown**: a source without a known licence cannot be downloaded, and credits are written for you in `data/CREDITS.md`
+- **Licenses shown**: a source without a known license cannot be downloaded, and credits are written for you in `data/CREDITS.md`
 - **Your own texts**: add `.txt` files or write them in the app, or put UTF-8 files in `data/en/` or `data/fr/`
 
-Licences are the ones declared by the authors. Check them before you publish or sell a model.
+Licenses are the ones declared by the authors. Check them before you publish or sell a model.
 
 </td>
 </tr>
@@ -305,7 +305,7 @@ python -m unittest discover -s tests
 <summary><b>🛡️ Automatic protections — 4 levels, 3 phases</b></summary>
 <br>
 
-The protection level is selected **automatically from your total RAM** (≥ 30 GB → Minim, ≥ 15 GB → Standard, ≥ 7.5 GB → Protection, otherwise Max). Override with `WISHAI_PROTECTION` (`minim`, `standard`, `protection`, `max`) or `system/protection.json` (`{"niveau": "protection"}`). In the app, choose it in **Settings**, where you can also save your HuggingFace token.
+The protection level is selected **automatically from your total RAM** (≥ 30 GB → Minim, ≥ 15 GB → Standard, ≥ 7.5 GB → Protection, otherwise Max). Override with `WISHAI_PROTECTION` (`minim`, `standard`, `protection`, `max`) or `system/protection.json` (`{"niveau": "protection"}`). In the app, choose it in **Settings**, where you can also save your Hugging Face token.
 
 | Level | Target machine | RAM alert | RAM pause | Critical RAM / °C |
 |-------|----------------|-----------|-----------|-------------------|

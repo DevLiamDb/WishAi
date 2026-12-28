@@ -138,6 +138,7 @@ body.dossier footer { position: relative; z-index: 1; }
 .suivi { --rail: 6; position: relative; padding: 72px 64px 0; }   /* même largeur que la barre du haut */
 .trait-page { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; }
 .trait-page .fond { stroke: #5f93ea; stroke-width: 2; stroke-opacity: .6; }
+@media (min-width: 620px) { .grille.guides { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .point { padding: 24px 22px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .point > strong { font-size: 1.4rem; font-weight: 750; letter-spacing: -.03em; line-height: 1.15; }
@@ -353,7 +354,7 @@ body.accueil footer { position: relative; }
 .dos p { margin: 0; color: var(--doux); font-size: .84rem; line-height: 1.45; }
 html:not(.anime) .dos { display: none; }
 .fente { display: none; }
-.anime .anneau { height: min(470px, 100%); perspective: 1300px; --l: 232px; --ht: 330px; --r: 292px; }
+.anime .anneau { height: min(470px, 100%); perspective: 1300px; --l: 232px; --ht: 330px; --r: 332px; }
 .anime .roue { position: absolute; left: 50%; top: 50%; display: block; transform-style: preserve-3d; will-change: transform; }
 .anime .source { position: absolute; width: var(--l); height: var(--ht); left: calc(var(--l) / -2); top: calc(var(--ht) / -2); transform-style: preserve-3d; }
 .anime .face { position: absolute; inset: 0; backface-visibility: hidden; filter: brightness(var(--jour, 1)); will-change: filter; }
@@ -422,7 +423,7 @@ html:not(.anime) .dos { display: none; }
 .compare td:nth-child(2), .compare thead th:nth-child(2) { background: #0f1420; font-weight: 650; box-shadow: inset 22px 0 24px -20px #4c8dffe6, inset -22px 0 24px -20px #8db4ffcc; }
 .compare thead th:nth-child(2) { border-radius: 16px 16px 0 0; }
 .compare tr:last-child td:nth-child(2) { border-radius: 0 0 16px 16px; }
-.compare .no { color: #8a91a5; }
+.compare .no { color: #a9b0c4; }
 .faq details { padding: 0 26px; }
 /* La réponse se déplie sans à-coup (instantané si le navigateur ne sait pas l'animer) */
 .faq { interpolate-size: allow-keywords; overflow-anchor: none; }
@@ -501,7 +502,7 @@ html:not(.anime) .dos { display: none; }
   .anime .scene-fixe .propos li > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sources .cadre { grid-template-columns: minmax(0, 1fr); gap: 0; align-content: start; }
   .anime .sources .cadre { grid-template-rows: auto minmax(0, 1fr); padding-top: 12px; }
-  .anime .anneau { height: 100%; --l: 164px; --ht: 256px; --r: 186px; }
+  .anime .anneau { height: 100%; --l: 164px; --ht: 256px; --r: 212px; }
   .anime .face { padding: 14px; border-radius: 26px; }
   .anime .dos p, .anime .face > span { font-size: .76rem; }
   .face .logo-source { width: 64px; height: 64px; border-radius: 19px; }

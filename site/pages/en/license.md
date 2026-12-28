@@ -1,6 +1,6 @@
-# Licence
+# License
 
-WishAI is free software under the Apache License 2.0. Here is the essence. Only the licence text at the bottom of the page is legally binding.
+WishAI is free software under the Apache License 2.0. Here is the essence. Only the license text at the bottom of the page is legally binding.
 
 - **Use** At home, at school or in a company.
 - **Modify** The code is public: change what you like.
@@ -11,31 +11,31 @@ WishAI is free software under the Apache License 2.0. Here is the essence. Only 
 
 You must:
 
-- include a copy of the licence;
+- include a copy of the license;
 - keep the copyright notices and the content of the [NOTICE](../../../NOTICE) file;
 - state which files you changed.
 
 Using WishAI at home, even modified, requires none of this.
 
-## What the licence does not give
+## What the license does not give
 
 - **The name**: you cannot use WishAI as a trademark, or suggest that your version is the official one.
 - **The trailer music**: it is for non-commercial use only. Remove it if you reuse the video in a product you sell.
 - **A warranty**: the software is provided as is.
 
-The licence also grants rights on the contributors' patents. They end if you sue over a patent related to WishAI.
+The license also grants rights on the contributors' patents. They end if you sue over a patent related to WishAI.
 
 ## Your models
 
-WishAI claims no rights over the models you train, or over what they write. The texts used keep their own licence: check it before you publish or sell a model.
+WishAI claims no rights over the models you train, or over what they write. The texts used keep their own license: check it before you publish or sell a model.
 
-For each text you download, WishAI adds the author's credit to `data/CREDITS.md`. Include this file with the model when the licence requires attribution.
+For each text you download, WishAI adds the author's credit to `data/CREDITS.md`. Include this file with the model when the license requires attribution.
 
 ## Components by other authors
 
-Some come with WishAI, others are downloaded during installation. Each keeps its own licence.
+Some come with WishAI, others are downloaded during installation. Each keeps its own license.
 
-| Component | Licence |
+| Component | License |
 |---|---|
 | Geist font | SIL OFL 1.1 ([text](../../../ui/common/fonts/LICENSE.txt)) |
 | `stories.json` examples, derived from TinyStories | [CDLA-Sharing-1.0](https://cdla.dev/sharing-1-0/) |
@@ -50,4 +50,4 @@ Some come with WishAI, others are downloaded during installation. Each keeps its
 
 These are the main ones. The full list of Python packages is in [versions.txt](../../../installer/versions.txt), that of the application's components is in [THIRD-PARTY-LICENSES.txt](../../../THIRD-PARTY-LICENSES.txt), and the required notices are in [NOTICE](../../../NOTICE).
 
-## Licence text
+## License text

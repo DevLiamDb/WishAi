@@ -76,7 +76,7 @@ def guide_cli(lang, telecharger, ouverture, sections, reference):
         (t("Reprends au lieu de recommencer", "Resume instead of starting over"), t("après une coupure, <code>wishai resume mon-ia</code> continue avec les mêmes textes.", "after an interruption, <code>wishai resume my-ai</code> continues with the same texts.")),
         (t("Mets les phrases entre guillemets", "Put sentences in quotes"), t("sinon le terminal les coupe à chaque espace.", "otherwise the terminal cuts them at each space.")),
         (t("Indique tes textes", "Name your texts"), t("ajoute <code>--data</code> pour être sûr du fichier utilisé.", "add <code>--data</code> to be sure which file is used.")),
-        (t("Pense à la licence", "Mind the licence"), t("pour un projet vendu, cherche avec <code>--usage commercial</code>, puis lis la licence de la source.", "for a product you sell, search with <code>--usage commercial</code>, then read the source’s licence.")),
+        (t("Pense à la licence", "Mind the license"), t("pour un projet vendu, cherche avec <code>--usage commercial</code>, puis lis la licence de la source.", "for a product you sell, search with <code>--usage commercial</code>, then read the source’s license.")),
         (t("Relis avant d’effacer", "Read twice before you delete"), t("<code>delete</code> met l’IA à la Corbeille, et demande <code>--yes</code>.", "<code>delete</code> moves the AI to the Recycle Bin, and requires <code>--yes</code>.")),
         (t("Ne partage pas ton jeton", "Do not share your token"), t("ni dans un script, ni dans un ticket. Voir <a href=\"security.html\">Sécurité</a>.", "neither in a script nor in an issue. See <a href=\"security.html\">Security</a>.")),
     ))
