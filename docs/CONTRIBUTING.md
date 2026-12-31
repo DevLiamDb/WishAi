@@ -20,15 +20,20 @@ WishAi/
 │   ├── home/           ← list of your AIs
 │   └── common/         ← colours, icons, fonts, animations
 ├── src/                ← the Python engine (training, fine-tuning, servers)
+│   ├── core/           ← presets, protection, checkpoints, security
+│   └── languages/      ← English translations
 ├── app/                ← desktop window (Tauri)
-├── installer/       ← builds WishAI-Setup
-├── tools/             ← maintainer scripts, not in WishAI-Setup
+├── installer/          ← builds WishAI-Setup
+├── tools/              ← maintainer scripts, not in WishAI-Setup
 ├── examples/           ← question/answer examples for fine-tuning
 ├── data/               ← your training texts (.txt)
 ├── model/              ← your AIs
+├── wishai, wishai.bat  ← main command line (docs/CLI.md)
+├── wish, wish.bat      ← interactive shortcuts
 ├── scripts/            ← terminal commands
 ├── tests/              ← automated checks
 ├── docs/               ← documentation (French: docs/fr/)
+├── site/               ← website, built from README.md and docs/
 └── system/             ← runtime files, do not edit
 ```
 
@@ -57,7 +62,7 @@ WishAi/
 
 ## Code standards
 
-- **Language**: comments and variable names in **French** (project convention). Critical error messages can be in English.
+- **Language**: comments and variable names in **French** (project convention). User-facing pages and the `wishai` command follow the language chosen in the app. Translations live in `src/languages/`. Critical error messages can be in English.
 - **Encoding**: UTF-8 everywhere. Avoid emojis in f-strings and Python dicts (risk of truncation by some editors).
 - **Imports**: no external dependencies not listed in `require.py`. If you add one, update it. Add it to `requirements.txt` and `installer/versions.txt` too.
 - **Style**: no imposed linter, but stay consistent with existing code (4 spaces, no trailing whitespace).
@@ -111,11 +116,12 @@ To build the installer on your PC ([NSIS 3](https://nsis.sourceforge.io) and [uv
 
 ## Welcome contribution ideas
 
-- New GPU presets (RTX 4090, A100, Mac M3...)
+- New GPU presets for Windows cards (RTX 4090, and others)
 - Multi-GPU support (`torch.nn.DataParallel`)
 - Hugging Face export (config.json + HF tokenizer)
-- Streaming output in terminal mode (`./wish chat --terminal`)
-- Comment / doc translation
+- Streaming output in terminal mode (`.\wish chat --terminal`)
+- Linux and macOS support (Windows is the only system tried for now)
+- Keep the French and English documentation in sync
 
 ---
 

@@ -3,9 +3,20 @@
 Un bug, une idée, une question ? Voici où écrire.
 
 - **Bug** Un ticket GitHub, avec ta version.
-- **Idée** Un ticket GitHub aussi, même courte.
+- **Idée** Un ticket GitHub, même s'il est court.
+- **Question** D'abord la [FAQ](faq.md) et le [guide](../../../docs/fr/README.md).
 - **Faille** Jamais en public : voir plus bas.
-- **Privé** Depuis devliam.com.
+
+## Questions
+
+La plupart des questions ont déjà une réponse :
+
+- [FAQ](faq.md) : entraînement, reprise, textes, licence, Windows.
+- [Guide d'utilisation](../../../docs/fr/README.md) : installer, créer une IA, discuter.
+- [Tutoriels](tutorials.md) : premiers pas, avec des exemples.
+- [Télécharger](download.md) : l'avertissement Windows et l'empreinte SHA-256.
+
+Si tu ne trouves pas, ouvre un ticket ou écris en privé. Dis ce que tu as déjà essayé.
 
 ## Signaler un bug ou proposer une idée
 

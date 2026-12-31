@@ -10,12 +10,12 @@
 
 <h3>Train, fine-tune and chat with your own AI. On your PC.</h3>
 
-[![Version](https://img.shields.io/badge/Version-1.6.2-368AFD)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.6.3-368AFD)](docs/CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
 ![OS](https://img.shields.io/badge/OS-Windows-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-198_passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-220_passing-brightgreen)](tests/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-8b5cf6)](LICENSE)
 
 **nanochat is great. But its main recipe needs 8 big GPUs, you train from the terminal, and you adjust the memory by hand.**
@@ -52,7 +52,7 @@
 <td align="center" width="16.6%"><b>🖥️ Desktop app</b><br><sub>One double-click<br>on Windows</sub></td>
 <td align="center" width="16.6%"><b>📊 Live dashboard</b><br><sub>Progress, health<br>and a clear report</sub></td>
 <td align="center" width="16.6%"><b>🛡️ Auto protection</b><br><sub>RAM, VRAM, heat<br>and auto-resume</sub></td>
-<td align="center" width="16.6%"><b>📚 Text library</b><br><sub>6,000+ sources<br>with their license</sub></td>
+<td align="center" width="16.6%"><b>📚 Text library</b><br><sub>6,300 sources<br>80 selected with a known license</sub></td>
 <td align="center" width="16.6%"><b>🎓 Fine-tuning</b><br><sub>Turn a model into<br>an assistant (SFT)</sub></td>
 <td align="center" width="16.6%"><b>🧰 Command line</b><br><sub>Scriptable<br>with <code>wishai</code></sub></td>
 </tr>
@@ -79,7 +79,7 @@ If it matches: **More info**, then **Run anyway**. If not, delete the file.
 Then press **New AI** to create your first model. The interface is in English or French: the installer asks you, and **FR / EN** at the top of the home screen changes it.
 
 <div align="center">
-<img src="assets/images/English/screenshot_home.png" alt="WishAI home screen: every AI in a coloured square" width="92%" />
+<img src="assets/images/English/screenshot_home.webp" srcset="assets/images/English/screenshot_home-800.webp 800w, assets/images/English/screenshot_home.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="WishAI home screen: every AI in a coloured square" />
 <br>
 <sub><i>Home: all your AIs in one place. The names shown are examples.</i></sub>
 </div>
@@ -108,7 +108,7 @@ python -m venv .venv
 python go.py
 ```
 
-`go.py` (its questions are in French only, like `wish` and `Start WishAI.bat`) installs the dependencies, prepares the tokenizer, opens the dashboard and starts training. It asks you a few questions first. To skip them all and train a ~20M model on TinyStories, use `python scripts/quick.py`.
+`go.py` installs the dependencies, prepares the tokenizer, opens the dashboard and starts training. It asks you a few questions first, in French or English. To skip them all and train a ~21M model on TinyStories, use `python scripts/quick.py`.
 
 **GPU:** with an NVIDIA card, `src/require.py` picks the right PyTorch build (override it with `WISHAI_TORCH_INDEX=cu126`). Without a GPU, WishAI runs on the CPU, slowly: choose the smallest size.
 
@@ -139,7 +139,7 @@ From the home screen you can also **rename**, **duplicate**, **delete** (to the 
 
 </td>
 <td width="54%" valign="middle" align="center">
-<img src="assets/images/English/screenshot_create.png" alt="Creating a new AI: size, texts, estimated time, color and name" width="100%" />
+<img src="assets/images/English/screenshot_create.webp" srcset="assets/images/English/screenshot_create-800.webp 800w, assets/images/English/screenshot_create.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="902" alt="Creating a new AI: size, texts, estimated time, color and name" />
 </td>
 </tr>
 </table>
@@ -150,7 +150,7 @@ From the home screen you can also **rename**, **duplicate**, **delete** (to the 
 ## 📊 Watch it learn
 
 <div align="center">
-<img src="assets/images/English/screenshot_dashboard.png" alt="WishAI dashboard during training" width="92%" />
+<img src="assets/images/English/screenshot_dashboard.webp" srcset="assets/images/English/screenshot_dashboard-800.webp 800w, assets/images/English/screenshot_dashboard.webp 1600w" sizes="(max-width: 800px) 100vw, 800px" width="1600" height="1031" alt="WishAI dashboard during training" />
 <br>
 <sub><i>Example of a training run, on a laptop with an RTX 3050 Ti</i></sub>
 </div>
@@ -173,12 +173,12 @@ A new model only continues texts. **Fine-tuning (SFT)** shows it questions and a
 <table>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="assets/images/English/screenshot_finetune.png" alt="Fine-tuning page: starting AI, examples and summary" width="100%" />
+<img src="assets/images/English/screenshot_finetune.webp" srcset="assets/images/English/screenshot_finetune-800.webp 800w, assets/images/English/screenshot_finetune.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="904" alt="Fine-tuning page: starting AI, examples and summary" />
 <sub><b>Fine-tune</b>: pick an AI, pick examples, start. The original AI is not modified.</sub>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="assets/images/English/screenshot_chat.png" alt="Local chat with a fine-tuned model" width="100%" />
-<sub><b>Chat</b>: real answers from a 20M model fine-tuned on 250 examples.</sub>
+<img src="assets/images/English/screenshot_chat.webp" srcset="assets/images/English/screenshot_chat-800.webp 800w, assets/images/English/screenshot_chat.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="Local chat with a fine-tuned model" />
+<sub><b>Chat</b>: real answers from a 21M model fine-tuned on 250 examples.</sub>
 </td>
 </tr>
 </table>
@@ -195,7 +195,7 @@ These are small models: they are great for learning how an AI works, not for rep
 ## ✨ See the words it knows
 
 <div align="center">
-<img src="assets/images/English/screenshot_wordmap.png" alt="Word map: each point of light is a word, coloured by group" width="100%" />
+<img src="assets/images/English/screenshot_wordmap.webp" srcset="assets/images/English/screenshot_wordmap-800.webp 800w, assets/images/English/screenshot_wordmap.webp 1600w" sizes="(max-width: 800px) 100vw, 800px" width="1600" height="900" alt="Word map: each point of light is a word, coloured by group" />
 </div>
 
 Each light is a word. The closer two words are, the more similar the AI finds them. Zoom, search and filter, or click a word to see its neighbors. No Internet needed.
@@ -208,11 +208,11 @@ Each light is a word. The closer two words are, the more similar the AI finds th
 <table>
 <tr>
 <td width="54%" valign="middle" align="center">
-<img src="assets/images/English/screenshot_library.png" alt="Text library with source cards and filters" width="100%" />
+<img src="assets/images/English/screenshot_library.webp" srcset="assets/images/English/screenshot_library-800.webp 800w, assets/images/English/screenshot_library.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="Text library with source cards and filters" />
 </td>
 <td width="46%" valign="top">
 
-- **A catalog of 6,000+ sources**, including **[109 selected ones](docs/DATASETS.md)**
+- **A catalog of 6,300 sources**, including **[109 selected ones](docs/DATASETS.md)**
 - **Hugging Face and GitHub search**
 - **Filters** by field, language, publisher and use (personal or commercial)
 - **Licenses shown**: a source without a known license cannot be downloaded, and credits are written for you in `data/CREDITS.md`
@@ -230,7 +230,7 @@ Licenses are the ones declared by the authors. Check them before you publish or 
 ## 🧰 From the command line
 
 <div align="center">
-<img src="assets/images/English/cli.png" alt="Windows Terminal running wishai commands" width="92%" />
+<img src="assets/images/English/cli.webp" srcset="assets/images/English/cli-800.webp 800w, assets/images/English/cli.webp 1600w" sizes="(max-width: 800px) 100vw, 800px" width="1600" height="511" alt="Windows Terminal running wishai commands" />
 <br>
 <sub><i>Real commands on a real model. The command line answers in English or French, following the app.</i></sub>
 </div>
@@ -297,7 +297,7 @@ Counted with a 4,000-token vocabulary. **MINI** is the default in the app and in
 python -m unittest discover -s tests
 ```
 
-**198 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
+**220 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 ---
 
@@ -318,7 +318,15 @@ The protection level is selected **automatically from your total RAM** (≥ 30 G
 |-------|---------|--------|
 | **1 — Alert** | RAM ≥ alert | Console warning + automatic slowdown between steps |
 | **2 — Pause** | RAM ≥ pause | Pauses in memory until `monitor.py` signals safe RAM |
-| **3 — Critical** | RAM, VRAM > 85%, or GPU temp critical | Saves checkpoint, exits cleanly (code 3), waits for `monitor.py` `reprendre`, and auto-restarts with `--resume` (up to 8 restarts). Fine-tuning does not restart by itself: resume it yourself |
+| **3 — Critical** | RAM or temperature goes past the critical threshold | Checkpoint saved, clean stop (exit code 3). `monitor.py` watches RAM and temperature and writes `reprendre` once it is safe; `go.py` (or `quick.py`) waits, then restarts with `--resume` from the checkpoint (8 automatic restarts max). Fine-tuning does not restart by itself: resume it yourself |
+
+**Other protections that stay on**
+
+| Situation | What happens |
+|-----------|----------------|
+| VRAM > 85% | Clean stop + save |
+| Ctrl+C | Clean stop + save |
+| PC shuts down | Checkpoint at least every 5 minutes, to resume afterwards |
 
 </details>
 
@@ -339,7 +347,7 @@ The protection level is selected **automatically from your total RAM** (≥ 30 G
 
 **Training stopped on its own — is it broken?**
 
-No. In the automatic mode of `python go.py` (and in fine-tuning without a step count), early stopping triggers when `val_loss` stops improving for 5 consecutive evaluations.
+No. In the automatic mode of `python go.py`, early stopping triggers when `val_loss` stops improving for 5 consecutive evaluations. Fine-tuning without a step count uses the same patience, after the smaller of 200 steps and a quarter of the planned steps.
 
 **How do I resume a stopped run?**
 
@@ -352,6 +360,18 @@ Normal when `val_loss > 4`. Let training run longer or use a slightly larger dat
 **Can I add my own text data?**
 
 Yes. In the app, open the text library to add `.txt` files or write your own. You can also place UTF-8 `.txt` files inside `data/en/` or `data/fr/`. Then pick them when you create an AI. The tokenizer retrains itself when the texts change.
+
+**How do I change the protection level?**
+
+It is automatic, based on your RAM. To force one: `WISHAI_PROTECTION=max` (or `minim` / `standard` / `protection`), or create `system/protection.json` with `{"niveau": "max"}`. In the app: **Settings**.
+
+**Do I need to retrain the tokenizer when I change my data?**
+
+No. WishAI detects the change automatically (via a signature in `tokenizer.json`) and retrains it at the next training.
+
+**I want to download a Hugging Face dataset that is not in the list.**
+
+Open the library (**Data** in the app), choose **Hugging Face** and type a keyword.
 
 **Can I sell or publish models I train with WishAI?**
 

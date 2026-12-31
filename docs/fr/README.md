@@ -10,12 +10,12 @@
 
 <h3>Crée, entraîne et affine ta propre IA. Sur ton PC.</h3>
 
-[![Version](https://img.shields.io/badge/Version-1.6.2-368AFD)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.6.3-368AFD)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
 ![OS](https://img.shields.io/badge/OS-Windows-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-198_r%C3%A9ussis-brightgreen)](../../tests/)
+[![Tests](https://img.shields.io/badge/Tests-220_r%C3%A9ussis-brightgreen)](../../tests/)
 [![Licence](https://img.shields.io/badge/Licence-Apache%202.0-8b5cf6)](../../LICENSE)
 
 **nanochat, c'est bien. Mais sa recette principale demande 8 gros GPU, tu entraînes depuis le terminal, et tu règles la mémoire à la main.**
@@ -52,7 +52,7 @@
 <td align="center" width="16.6%"><b>🖥️ Application</b><br><sub>Un double-clic<br>sous Windows</sub></td>
 <td align="center" width="16.6%"><b>📊 Suivi en direct</b><br><sub>Progression, santé<br>et bilan clair</sub></td>
 <td align="center" width="16.6%"><b>🛡️ Protection auto</b><br><sub>RAM, VRAM, chaleur<br>et reprise seule</sub></td>
-<td align="center" width="16.6%"><b>📚 Bibliothèque</b><br><sub>Plus de 6 000 sources<br>avec leur licence</sub></td>
+<td align="center" width="16.6%"><b>📚 Bibliothèque</b><br><sub>6 300 sources<br>80 sélectionnées avec licence connue</sub></td>
 <td align="center" width="16.6%"><b>🎓 Affinage</b><br><sub>Fais d'un modèle<br>un assistant (SFT)</sub></td>
 <td align="center" width="16.6%"><b>🧰 Terminal</b><br><sub>Scriptable avec<br>la commande <code>wishai</code></sub></td>
 </tr>
@@ -79,7 +79,7 @@ Si elle correspond : **Informations complémentaires**, puis **Exécuter quand m
 Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface est en français ou en anglais : l'installateur te le demande, et **FR / EN** en haut de l'accueil la change.
 
 <div align="center">
-<img src="../../assets/images/French/screenshot_home.png" alt="Accueil de WishAI : chaque IA dans un carré de couleur" width="92%" />
+<img src="../../assets/images/French/screenshot_home.webp" srcset="../../assets/images/French/screenshot_home-800.webp 800w, ../../assets/images/French/screenshot_home.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="Accueil de WishAI : chaque IA dans un carré de couleur" />
 <br>
 <sub><i>L'accueil : toutes tes IA au même endroit. Les noms affichés sont des exemples.</i></sub>
 </div>
@@ -108,7 +108,7 @@ python -m venv .venv
 python go.py
 ```
 
-`go.py` installe les dépendances, prépare le tokenizer, ouvre le tableau de bord et lance l'entraînement, après quelques questions. Pour n'en avoir aucune et entraîner un modèle d'environ 20 M sur TinyStories, utilise `python scripts/quick.py`.
+`go.py` installe les dépendances, prépare le tokenizer, ouvre le tableau de bord et lance l'entraînement, après quelques questions, en français ou en anglais. Pour n'en avoir aucune et entraîner un modèle d'environ 21 M sur TinyStories, utilise `python scripts/quick.py`.
 
 **GPU :** avec une carte NVIDIA, `src/require.py` choisit la bonne version de PyTorch (pour l'imposer : `WISHAI_TORCH_INDEX=cu126`). Sans GPU, WishAI tourne sur le processeur, lentement : choisis la plus petite taille.
 
@@ -139,7 +139,7 @@ Depuis l'accueil, tu peux aussi **renommer**, **dupliquer**, **supprimer** (vers
 
 </td>
 <td width="54%" valign="middle" align="center">
-<img src="../../assets/images/French/screenshot_create.png" alt="Création d'une IA : taille, textes, durée estimée, couleur et nom" width="100%" />
+<img src="../../assets/images/French/screenshot_create.webp" srcset="../../assets/images/French/screenshot_create-800.webp 800w, ../../assets/images/French/screenshot_create.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="902" alt="Création d'une IA : taille, textes, durée estimée, couleur et nom" />
 </td>
 </tr>
 </table>
@@ -150,7 +150,7 @@ Depuis l'accueil, tu peux aussi **renommer**, **dupliquer**, **supprimer** (vers
 ## 📊 Regarde-la apprendre
 
 <div align="center">
-<img src="../../assets/images/French/screenshot_dashboard.png" alt="Tableau de bord de WishAI pendant un entraînement" width="92%" />
+<img src="../../assets/images/French/screenshot_dashboard.webp" srcset="../../assets/images/French/screenshot_dashboard-800.webp 800w, ../../assets/images/French/screenshot_dashboard.webp 1600w" sizes="(max-width: 800px) 100vw, 800px" width="1600" height="1031" alt="Tableau de bord de WishAI pendant un entraînement" />
 <br>
 <sub><i>Exemple d'entraînement, sur un portable avec une RTX 3050 Ti</i></sub>
 </div>
@@ -173,12 +173,12 @@ Une IA neuve ne fait que continuer des textes. **L'affinage (SFT)** lui montre d
 <table>
 <tr>
 <td width="50%" valign="top" align="center">
-<img src="../../assets/images/French/screenshot_finetune.png" alt="Page d'affinage : IA de départ, exemples et résumé" width="100%" />
+<img src="../../assets/images/French/screenshot_finetune.webp" srcset="../../assets/images/French/screenshot_finetune-800.webp 800w, ../../assets/images/French/screenshot_finetune.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="Page d'affinage : IA de départ, exemples et résumé" />
 <sub><b>Affiner</b> : choisis une IA, des exemples, et lance. L'IA de départ n'est pas modifiée.</sub>
 </td>
 <td width="50%" valign="top" align="center">
-<img src="../../assets/images/French/screenshot_chat.png" alt="Chat local avec un modèle affiné" width="100%" />
-<sub><b>Discuter</b> : vraies réponses d'un modèle de 20 M affiné sur 250 exemples.</sub>
+<img src="../../assets/images/French/screenshot_chat.webp" srcset="../../assets/images/French/screenshot_chat-800.webp 800w, ../../assets/images/French/screenshot_chat.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="Chat local avec un modèle affiné" />
+<sub><b>Discuter</b> : vraies réponses d'un modèle de 21 M affiné sur 250 exemples.</sub>
 </td>
 </tr>
 </table>
@@ -195,7 +195,7 @@ Ce sont de petits modèles : parfaits pour comprendre comment une IA fonctionne,
 ## ✨ Vois les mots qu'elle connaît
 
 <div align="center">
-<img src="../../assets/images/French/screenshot_wordmap.png" alt="Carte des mots : chaque point de lumière est un mot, coloré par groupe" width="100%" />
+<img src="../../assets/images/French/screenshot_wordmap.webp" srcset="../../assets/images/French/screenshot_wordmap-800.webp 800w, ../../assets/images/French/screenshot_wordmap.webp 1600w" sizes="(max-width: 800px) 100vw, 800px" width="1600" height="900" alt="Carte des mots : chaque point de lumière est un mot, coloré par groupe" />
 </div>
 
 Chaque lumière est un mot. Plus deux mots sont proches, plus l'IA les trouve semblables. Zoome, cherche, filtre, ou clique sur un mot pour voir ses voisins. Pas besoin d'Internet.
@@ -208,11 +208,11 @@ Chaque lumière est un mot. Plus deux mots sont proches, plus l'IA les trouve se
 <table>
 <tr>
 <td width="54%" valign="middle" align="center">
-<img src="../../assets/images/French/screenshot_library.png" alt="Bibliothèque de textes, avec cartes et filtres" width="100%" />
+<img src="../../assets/images/French/screenshot_library.webp" srcset="../../assets/images/French/screenshot_library-800.webp 800w, ../../assets/images/French/screenshot_library.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="Bibliothèque de textes, avec cartes et filtres" />
 </td>
 <td width="46%" valign="top">
 
-- **Un catalogue de plus de 6 000 sources**, dont **[109 sélectionnées](DATASETS.md)**
+- **Un catalogue de 6 300 sources**, dont **[109 sélectionnées](DATASETS.md)**
 - **La recherche HuggingFace et GitHub**
 - **Des filtres** par domaine, langue, éditeur et usage (personnel ou commercial)
 - **La licence affichée** : une source sans licence connue ne se télécharge pas, et les crédits sont notés pour toi dans `data/CREDITS.md`
@@ -230,7 +230,7 @@ Les licences sont celles déclarées par les auteurs. Vérifie-les avant de publ
 ## 🧰 Depuis le terminal
 
 <div align="center">
-<img src="../../assets/images/French/cli.png" alt="Terminal Windows avec des commandes wishai" width="92%" />
+<img src="../../assets/images/French/cli.webp" srcset="../../assets/images/French/cli-800.webp 800w, ../../assets/images/French/cli.webp 2552w" sizes="(max-width: 800px) 100vw, 800px" width="2552" height="1359" alt="Terminal Windows avec des commandes wishai" />
 <br>
 <sub><i>De vraies commandes, sur un vrai modèle.</i></sub>
 </div>
@@ -299,7 +299,7 @@ Compté avec un vocabulaire de 4 000 tokens. **MINI** est la taille par défaut 
 python -m unittest discover -s tests
 ```
 
-**198 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
+**220 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
 
 ---
 
@@ -355,7 +355,7 @@ Pour changer de niveau : définis `WISHAI_PROTECTION` ou édite `system/protecti
 
 **L'entraînement s'arrête tout seul, c'est cassé ?**
 
-Non. En mode automatique de `python go.py` (et à l'affinage sans nombre d'étapes), il s'arrête quand la val_loss ne bouge plus depuis 5 évaluations. C'est la convergence.
+Non. En mode automatique de `python go.py`, il s'arrête quand la val_loss ne bouge plus depuis 5 évaluations. C'est la convergence. L'affinage sans nombre d'étapes utilise la même patience, après le plus petit des deux nombres : 200 étapes, ou un quart des étapes prévues.
 
 **Je veux reprendre un entraînement arrêté.**
 

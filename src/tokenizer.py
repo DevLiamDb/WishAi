@@ -295,7 +295,7 @@ class TokenizerBPE:
           "The cat"  →  [412, 87, 203, 5, 99, 201]
         """
         ids  = []
-        mots = texte.split(' ')
+        mots = texte.split()
         for mot in mots:
             if mot:
                 ids.extend(self._encoder_mot(mot))

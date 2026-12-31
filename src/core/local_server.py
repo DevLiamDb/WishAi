@@ -46,8 +46,9 @@ def pid_du_client(port_client, port_serveur):
     nombre = ctypes.cast(table, ctypes.POINTER(wintypes.DWORD))[0]
     lignes = ctypes.cast(ctypes.byref(table, 4), ctypes.POINTER(wintypes.DWORD * 6))
     for i in range(nombre):
-        _etat, _adr, port_local, _adr2, port_distant, pid = lignes[i]
-        if (socket.ntohs(port_local & 0xFFFF) == port_client
+        _etat, adr, port_local, adr2, port_distant, pid = lignes[i]
+        if (adr == 0x0100007F and adr2 == 0x0100007F
+                and socket.ntohs(port_local & 0xFFFF) == port_client
                 and socket.ntohs(port_distant & 0xFFFF) == port_serveur):
             return pid
     return None
@@ -76,12 +77,26 @@ def compte_du_processus(pid):
 
 
 def meme_compte(port_client, port_serveur):
-    """False si la connexion vient d'un autre compte. True si on ne peut pas le savoir."""
-    pid = pid_du_client(port_client, port_serveur)
-    if not pid:
+    """True seulement si le client et le serveur ont le même SID Windows.
+
+    La table TCP peut retarder : le PID est recherché plusieurs fois. Si le PID
+    reste introuvable, ou si l'un des deux SID est illisible, la connexion est
+    refusée. Ailleurs que sous Windows, le contrôle n'est pas appliqué.
+    """
+    if not _WINDOWS:
         return True
+    pid = None
+    for essai in range(5):
+        pid = pid_du_client(port_client, port_serveur)
+        if pid:
+            break
+        if essai < 4:
+            time.sleep(0.05)
+    if not pid:
+        return False
     moi = compte_du_processus(os.getpid())
-    return moi is None or compte_du_processus(pid) == moi
+    lui = compte_du_processus(pid)
+    return moi is not None and lui is not None and lui == moi
 
 
 class ServeurLocal(ThreadingHTTPServer):

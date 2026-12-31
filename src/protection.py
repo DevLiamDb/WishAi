@@ -129,6 +129,7 @@ def lire_nvidia(champ, gpu=0, timeout=2, avertir=False):
             ["nvidia-smi", "--id=" + str(gpu), "--query-gpu=" + champ,
              "--format=csv,noheader,nounits"],
             capture_output=True, text=True, timeout=timeout,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         ligne = r.stdout.strip().splitlines()[0]
         return float(ligne.split(",")[0])

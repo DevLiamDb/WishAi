@@ -40,6 +40,7 @@ import model_manager as gm  # noqa: E402
 from core import verdict as vd  # noqa: E402
 
 t = console.translate                      # sans effet en français
+VERSION = "1.6.3"
 DATASETS = os.path.join(ROOT, "examples")
 FICHIERS_STOP = [os.path.join(ROOT, "system", n) for n in ("stop", "sft_stop")]
 
@@ -221,6 +222,9 @@ def cmd_resume(a):
 
 
 def cmd_chat(a):
+    from core.locks import entrainement_en_cours
+    if entrainement_en_cours():
+        raise ValueError("Un entraînement est en cours. Attends la fin ou arrête-le.")
     existant(a.modele)
     import torch
     from core.safe_load import charger_checkpoint
@@ -238,11 +242,14 @@ def cmd_chat(a):
     chemin = os.path.join(gm.MODELES, a.modele, "tokenizer.json")
     tok = TokenizerBPE()
     with contextlib.redirect_stdout(io.StringIO()):     # pas de bavardage autour de la réponse
-        tok.charger(chemin if os.path.exists(chemin) else os.path.join(ROOT, "system", "tokenizer.json"))
+        if not os.path.exists(chemin):
+            raise ValueError("Tokenizer introuvable pour ce modèle.")
+        tok.charger(chemin)
     ids = tok.encoder(" ".join(a.texte.split()))
     t2i = tok.token_vers_id
     fin = None
-    if all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>")):   # modèle SFT
+    log = lire_json("model", a.modele, "log_active.json")
+    if log.get("genre") != "texte" and all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>")):   # modèle SFT
         ids = [t2i["<|prompt|>"]] + ids + [t2i["<|response|>"]]
         fin = t2i["<|end|>"]
     if not ids:
@@ -316,8 +323,9 @@ def toutes_les_sources(usage):
         classe = lic.categorie(licence) if licence else None
         if not raison and usage == "commercial" and classe == "nc":
             raison = "usage personnel seulement"
+        remarque = raison or ("compte Hugging Face requis" if e.get("gated") else "")
         sources.append({"id": e["id"], "nom": propre(e["nom"]), "licence": licence, "classe": classe,
-                        "langue": langue, "telechargeable": not raison, "raison": t(raison)})
+                        "langue": langue, "telechargeable": not raison, "raison": t(remarque)})
     return sources
 
 
@@ -475,6 +483,7 @@ def analyseur():
     commun.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     ap = Analyseur(prog="wishai", parents=[commun], description=AIDE_EN if console.lang == "en" else __doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--version", action="version", version=f"WishAI {VERSION}")
     ap.set_defaults(fonction=cmd_cli, commande="cli")           # « wishai » seul
     sous = ap.add_subparsers(dest="commande")
 

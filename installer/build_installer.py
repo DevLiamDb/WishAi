@@ -2,7 +2,7 @@
 
     python installer/build_installer.py --uv chemin/uv.exe [--app chemin/wishai.exe] [--makensis chemin]
     python installer/build_installer.py --notes notes.md
-    python installer/build_installer.py --verifier v1.6.0
+    python installer/build_installer.py --verifier v1.6.3
 
 L'application doit déjà être compilée (cargo build --release dans app/). NSIS 3 est nécessaire.
 """
@@ -49,6 +49,9 @@ def verifier(tag=None):
     v = version()
     if json.loads(lire("app", "tauri.conf.json"))["version"] != v:
         raise SystemExit("app/tauri.conf.json et app/Cargo.toml n'ont pas la même version.")
+    m_cli = re.search(r'(?m)^VERSION = "(.+)"', lire("scripts", "cli.py"))
+    if not m_cli or m_cli[1] != v:
+        raise SystemExit("scripts/cli.py et app/Cargo.toml n'ont pas la même version.")
     section(v, "docs", "CHANGELOG.md")
     section(v, "docs", "fr", "CHANGELOG.md")
     if tag and tag != "v" + v:

@@ -148,7 +148,7 @@
     "lang": "Anglais",
     "hf_lang": "en",
     "flag": "🇬🇧",
-    "domain": "Forum",
+    "domain": "Actualités",
     "sval": 200,
     "max_mo": 1500,
     "curated": true
@@ -258,7 +258,7 @@
     "lang": "Anglais",
     "hf_lang": "en",
     "flag": "🇬🇧",
-    "domain": "Philosophie",
+    "domain": "Science",
     "sval": 200,
     "max_mo": 5000,
     "curated": true
@@ -266,7 +266,7 @@
   {
     "id": "inst_hermes",
     "nom": "OpenHermes 2.5",
-    "desc": "Le sommet de la qualité pour entraîner un LLM open-source intelligent.",
+    "desc": "Jeu d'instructions OpenHermes 2.5. Pas de licence connue : WishAI ne le télécharge pas.",
     "lang": "Anglais",
     "hf_lang": "en",
     "flag": "🇬🇧",
@@ -605,8 +605,8 @@
   },
   {
     "id": "en_openhermes",
-    "nom": "OpenHermes 2.5",
-    "desc": "1M instructions synthétiques de haute qualité. L'un des meilleurs datasets d'instruction tuning, généré par GPT-4. Références dans Hermes-2.",
+    "nom": "OpenHermes 2.5 (teknium)",
+    "desc": "1M instructions synthétiques de haute qualité (teknium/OpenHermes-2.5). Pas de licence connue : WishAI ne le télécharge pas.",
     "lang": "Anglais",
     "hf_lang": "en",
     "flag": "🇬🇧",

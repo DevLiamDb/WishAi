@@ -3,6 +3,7 @@
 (() => {
   const racine = document.documentElement, $ = (s, o = document) => o.querySelector(s), $$ = (s, o = document) => [...o.querySelectorAll(s)];
   const suivi = $('.suivi'), titre = $('.ouverture h1'), svg = $('.trait-page'), toile = $('.lumiere');
+  if (!suivi || !titre || !svg) return;
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), VIDE = new Float32Array(0);
   const cree = (nom, attributs, parent) => {

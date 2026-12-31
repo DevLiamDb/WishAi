@@ -90,3 +90,4 @@ if result.returncode == 0:
 else:
     print("\n  Le réentraînement a rencontré une erreur.")
     print("  Vérifie que les données existent dans data/\n")
+    sys.exit(1)

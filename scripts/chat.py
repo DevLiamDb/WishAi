@@ -35,6 +35,10 @@ def lister_modeles():
 # ════════════════════════════════════════════════════════════════
 
 def mode_web():
+    from core.locks import entrainement_en_cours
+    if entrainement_en_cours():
+        print("  Un entraînement est en cours. Attends la fin ou arrête-le.")
+        sys.exit(1)
     modeles = lister_modeles()
 
     print("\n  ╔══════════════════════════════════════╗")
@@ -92,6 +96,11 @@ def mode_web():
 # ════════════════════════════════════════════════════════════════
 
 def mode_terminal():
+    from core.locks import entrainement_en_cours
+    if entrainement_en_cours():
+        print("  Un entraînement est en cours. Attends la fin ou arrête-le.")
+        sys.exit(1)
+    import json
     import torch
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -156,7 +165,15 @@ def mode_terminal():
         encoder = lambda t, _e=tok.encoder: _e(" ".join(t.split()))
         decoder = tok.decoder
         t2i = tok.token_vers_id
-        if all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>")):
+        log_path = os.path.join(ROOT, "model", nom, "log_active.json")
+        genre = ""
+        if os.path.isfile(log_path):
+            try:
+                with open(log_path, encoding="utf-8") as _lf:
+                    genre = json.load(_lf).get("genre", "")
+            except Exception:
+                pass
+        if genre != "texte" and all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>")):
             sft_tokens = {
                 "prompt":   t2i["<|prompt|>"],
                 "response": t2i["<|response|>"],
@@ -255,7 +272,8 @@ def mode_terminal():
 #  POINT D'ENTRÉE
 # ════════════════════════════════════════════════════════════════
 
-if TERMINAL_MODE:
-    mode_terminal()
-else:
-    mode_web()
+if __name__ == "__main__":
+    if TERMINAL_MODE:
+        mode_terminal()
+    else:
+        mode_web()

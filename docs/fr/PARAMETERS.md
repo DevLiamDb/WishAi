@@ -6,8 +6,8 @@
 
 # 🔧 Paramètres WishAI — Guide Expert
 
-Ce fichier explique chaque paramètre de la configuration Expert.
-Reviens ici quand tu as une question sur un paramètre spécifique.
+Cette page explique chaque réglage de la configuration Expert.
+Reviens ici quand tu as une question sur un réglage.
 
 ---
 
@@ -154,7 +154,7 @@ Contrôle la taille du « pas » à chaque mise à jour des paramètres.
 |---|---|---|
 | Les deux descendent | ✅ Apprentissage normal | Continue |
 | train_loss ↓, val_loss ↑ | ⚠️ Surapprentissage | Augmente dropout, ajoute des données |
-| Les deux stagnent | 🔄 Convergence | Arrête-le (seul le mode automatique de `python go.py` s'arrête de lui-même) |
+| Les deux stagnent | 🔄 Convergence | Arrête-le. Seuls le mode automatique de `python go.py` et l'affinage avec un nombre d'étapes automatique s'arrêtent d'eux-mêmes |
 | val_loss → NaN | 🚨 LR trop grand | Divise learning_rate par 3 |
 
 ---
@@ -188,7 +188,7 @@ Surapprentissage = l'IA mémorise les données au lieu de comprendre le langage.
 1. Ajouter plus de données d'entraînement
 2. Augmenter `dropout` (ex. 0.2 → 0.3)
 3. Réduire la taille du modèle (`n_layer` ou `n_embd`)
-4. Arrêter l'entraînement tôt — WishAI détecte ça automatiquement
+4. Arrêter l'entraînement tôt. WishAI le fait tout seul seulement dans le mode automatique de `python go.py` et à l'affinage avec un nombre d'étapes automatique
 
 ---
 
@@ -206,7 +206,7 @@ WishAI en enregistre un toutes les `checkpoint_interval` étapes (500 par défau
 
 | Preset | n_embd | n_head | n_layer | block_size | dropout | Paramètres | Carte graphique conseillée |
 |--------|--------|--------|---------|------------|---------|------------|----------------------------|
-| 🐢 NANO | 128 | 4 | 4 | 128 | 0.1 | ~2 M | Aucune, ou moins de 4 Go |
+| 🐢 NANO | 128 | 4 | 4 | 256 | 0.1 | ~2 M | Aucune, ou moins de 4 Go |
 | 🚀 SMALL | 256 | 4 | 6 | 256 | 0.15 | ~7 M | 4 à 6 Go |
 | ⚡ MINI *(par défaut)* | 384 | 6 | 10 | 256 | 0.15 | ~21 M | 4 à 8 Go |
 | ⚡ MEDIUM | 512 | 8 | 12 | 256 | 0.2 | ~43 M | 6 à 8 Go |

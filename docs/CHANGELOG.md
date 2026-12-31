@@ -4,7 +4,64 @@ All notable changes and improvements to WishAI.
 
 Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-[🇫🇷 Version française](fr/CHANGELOG.md)
+[🇫🇷 Français](fr/CHANGELOG.md)
+
+---
+
+## [1.6.3] - 2026-12-31
+
+### ⭐ Highlights
+
+- **The guides now match the code**: MINI **~21M**, MEDIUM **~43M**.
+- **The text library and the dataset list use the same categories**.
+- **Fine-tuning can stop by itself**, and a periodic checkpoint no longer skips the step that was just trained. Resume keeps the early-stop count.
+- **The local servers refuse a connection when they cannot prove it comes from the same Windows account**.
+- **Chat waits until training is finished**, and starting a training closes the chat.
+- **Resume no longer skips an unfinished step**, a crash no longer throws the checkpoint away, and chat now sends the conversation history.
+
+### 📚 Text library
+
+- CNN/DailyMail is under News. ArXiv full papers are under Science.
+- The two OpenHermes sources have distinct names. Both say that WishAI does not download them, because their license is unknown.
+- MADLAD-400 is marked as needing a Hugging Face account. A download request without a usage now defaults to personal use. A custom Hugging Face source still needs a known license.
+
+### 🏷️ Names shown
+
+- `wish quick`, the MINI preset and the model comment now say **~21M**. The MEDIUM preset says **~43M**.
+- The comment on attention heads now says that `n_embd` must be divisible by `2 × n_head`.
+
+### 🤖 Models and training
+
+- Automatic fine-tuning stops after 5 evaluations without progress, once at least the smaller of 200 steps and a quarter of the planned steps is done. A 2,000-step run can stop at step 200. A short run can stop after a quarter of its budget. The old floor of 200 steps made that stop almost impossible on short runs.
+- A periodic checkpoint is saved after the training step, so resume no longer skips that step.
+- Resume keeps the early-stop count, the fine-tuning evaluation interval, and the remaining time of a timed or quick run.
+- The custom wizard now requires an even attention-head size, the same rule as Advanced mode.
+- Chat refuses to start while a training is running, and a new training closes an open chat.
+- A critical stop during evaluation saves the last finished step, so resume does not skip the unfinished one. The same rule applies to fine-tuning at step 0.
+- A `--quick` run that finds a checkpoint resumes it instead of deleting it. An automatic resume with an unreadable checkpoint stops instead of starting from zero.
+- fp16 steps with a non-finite gradient count as invalid, so repeated NaNs can stop the run.
+- The expert wizard asks again when a stored head count is invalid, instead of looping.
+- Chat sends the conversation history. A text file attached to a message is included. A text fine-tune is no longer treated as an assistant. The chat server now supports switching the app language (`/api/app/lang`).
+- Chat from the command line refuses to start while training is running (web and terminal modes).
+- GGUF export of a base model appends a dedicated `<|endoftext|>` control token so `eos_token_id` stays in range and is not the comma token.
+- NANO now uses a context of 256 tokens, so short stories are no longer cut almost every time.
+- Downloads refuse a gated source unless a Hugging Face token is saved. Cleaning keeps letters from every writing system along with useful code and math symbols.
+- `wish.bat` and `go.py` now return the real exit code (with safe argument forwarding in `wish.bat`). `wishai --version` prints the current version, and `wishai data` notes gated sources.
+- Hardening: model names cannot start with `-`, the saved Hugging Face token file uses restrictive permissions (`0600` on POSIX), and Windows loopback SID lookup checks `127.0.0.1` addresses explicitly.
+
+### 📄 Documentation
+
+- The README badges and the test section say **220 tests**. The chat caption and `wish quick` say a **~21M** model.
+- The English guide now has the same FAQ and the same protection table as the French guide.
+- The website now has a FAQ, a download page, tutorials, a search box on Datasets and Changelog, and the full WishAI `dossier` design across every documentation page (`docs`, guides, changelog, comparison, datasets, 404). Guide screenshots are WebP and source PNGs are compressed. `go.py`, `wish` and `wish quick` follow the app language.
+- Architecture describes the desktop app, the local servers, the current routes and the current folders.
+- The fine-tuning guide states the real stop rule: 5 evaluations without progress, after the smaller of 200 steps and a quarter of the planned steps. Automatic `go.py` stops after 5 evaluations without progress, with no step floor.
+- The README FAQ, the parameter guide and the comparison mention early stopping for the automatic mode of `go.py`, and for fine-tuning with an automatic step count.
+- The comparison table says **4 or 8-bit training**. WishAI trains in full precision; Int4 and Int8 are export formats.
+- Contributing lists `src/core/`, `src/languages/`, `wishai`, `wish` and the website. Contribution ideas match Windows, and ask to keep the French and English guides in sync.
+- Translation files are in `src/languages/`. Older notes still mention `src/langues/`, `Lancer WishAI.bat`, `exemples/`, `telecharger.py`, that `wishai` stays in French, and that every source has a license. Today the launcher is `Start WishAI.bat`, the examples folder is `examples/`, downloads live in `src/downloader.py`, `wishai` follows the app language, and 80 of the 109 selected sources have a known license.
+- `wish export` can take several formats in one command. `wish` passes every remaining argument. The command runs `scripts/export.py`, which uses `src/exporter.py`.
+- A stuck training now tells you to check the log, not a terminal.
 
 ---
 

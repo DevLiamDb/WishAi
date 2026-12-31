@@ -235,7 +235,7 @@ function renderReport() {
   const [level, text, todo] =
     old ? ['cb', tr('Voici les chiffres du dernier entraînement.'), tr('Pour continuer, reviens à l’accueil.')]
     : estArrete(data) ? ['cb', tr('L’entraînement est arrêté.'), tr('Pour continuer, reviens à l’accueil.')]
-    : stopped ? ['cr', tr('L’entraînement ne répond plus.'), tr('Regarde le terminal, il est peut-être arrêté ou bloqué.')]
+    : stopped ? ['cr', tr('L’entraînement ne répond plus.'), tr('Regarde le journal, il est peut-être arrêté ou bloqué.')]
     : done ? ['cg', tr('C’est fini. Il est prêt à discuter.'), mem[0] === 'co'
       ? tr('Essaie-le dans le chat. Pour l’améliorer, ajoute des textes plus variés.') : tr('Essaie-le dans le chat.')]
     : data.status === 'pause_voulue' ? ['cb', tr('En pause, comme tu l’as demandé.'), tr('Clique sur « Reprendre » quand tu veux continuer.')]
@@ -311,7 +311,10 @@ let manual = location.hash === '#dashboard';
 // « Accueil » demandé : on y reste, même si un entraînement tourne
 let pinned = location.hash === '#accueil';
 // Bilan d'une IA précise (#bilan=nom), même si une autre s'est entraînée depuis
-const bilanVoulu = () => location.hash.startsWith('#bilan=') ? decodeURIComponent(location.hash.slice(7)) : null;
+const bilanVoulu = () => {
+  if (!location.hash.startsWith('#bilan=')) return null;
+  try { return decodeURIComponent(location.hash.slice(7)); } catch { return null; }
+};
 let bilan = bilanVoulu();
 window.addEventListener('hashchange', () => {
   pinned = location.hash === '#accueil'; manual = location.hash === '#dashboard'; bilan = bilanVoulu();
@@ -876,12 +879,13 @@ async function fetchLog() {
     if (bilan || ar.ok) {
       const nom = bilan || (await ar.json()).model;
       if (nom) {
-        const r = await fetch(`/model/${nom}/log_active.json?t=` + Date.now());
+        const nomUrl = encodeURIComponent(nom);
+        const r = await fetch(`/model/${nomUrl}/log_active.json?t=` + Date.now());
         if (r.ok) {
           let logData = await r.json();
           // Fetch Julia insights if available
           try {
-            const ri = await fetch(`/model/${nom}/insights.json?t=` + Date.now());
+            const ri = await fetch(`/model/${nomUrl}/insights.json?t=` + Date.now());
             if (ri.ok) {
               logData.insights = await ri.json();
             }

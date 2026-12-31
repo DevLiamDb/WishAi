@@ -95,6 +95,8 @@ def lire_dataset(chemin):
             raise ValueError("Le fichier doit contenir une liste.")
         paires = [p for p in map(_paire, data) if p]
         if paires:
+            if len(paires) != len(data):
+                raise ValueError("Le fichier mélange des questions/réponses et d'autres lignes.")
             return "qa", paires
         textes = [str(x.get("text", "") if isinstance(x, dict) else x).strip() for x in data]
         textes = [t for t in textes if t]

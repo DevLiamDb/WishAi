@@ -35,11 +35,9 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
     start_iter = 0
     log_data   = log_data_defaut
 
-    if quick_mode and not auto_reprise:
-        # Mode quick : repartir de zéro sans question, sauf reprise demandée
-        if os.path.exists(checkpoint_file):
-            os.remove(checkpoint_file)
-        return start_iter, log_data
+    if quick_mode and not auto_reprise and os.path.exists(checkpoint_file):
+        # Un checkpoint encore là après un crash : on le reprend au lieu de l'effacer.
+        auto_reprise = True
 
     if os.path.exists(checkpoint_file):
         print("\n" + "="*62)
@@ -52,11 +50,14 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
             # Checkpoint illisible (écriture interrompue, fichier non sûr...) :
             # on ne plante pas, on repart proprement.
             print(f"  ⚠️  Checkpoint illisible : {e}")
-            print("  → Nouveau départ depuis zéro (le fichier est conservé en .corrompu)")
             try:
                 os.replace(checkpoint_file, checkpoint_file + ".corrompu")
             except OSError:
                 pass
+            if auto_reprise:
+                print("  → Le fichier est conservé en .corrompu")
+                raise SystemExit("Reprise impossible : le checkpoint est illisible.")
+            print("  → Nouveau départ depuis zéro (le fichier est conservé en .corrompu)")
             return start_iter, log_data
         print(f"  Sauvegarde trouvée à l'étape {ckpt_iter:,}")
         if auto_reprise:
@@ -70,7 +71,7 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
         if choix != 'n':
             modele_brut(modele).load_state_dict(_ckpt_tmp["modele_state"])
             optimiseur.load_state_dict(_ckpt_tmp["optimiseur_state"])
-            start_iter = ckpt_iter + 1
+            start_iter = max(0, ckpt_iter + 1)
             log_data   = _ckpt_tmp.get("log_data", log_data)
             log_data["status"] = "en cours"
             print(f"  → Reprise à l'étape {start_iter:,}")
@@ -79,9 +80,12 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
             print("  → Nouveau départ depuis zéro")
         return start_iter, log_data
 
-    # Pas de checkpoint : proposer le fine-tuning depuis un modèle existant
+    if auto_reprise:
+        raise SystemExit("Reprise impossible : aucun checkpoint lisible.")
+
+    # Pas de checkpoint : proposer le fine-tuning depuis un modèle existant (hors mode rapide / auto)
     modeles_dispo = sorted(glob.glob(os.path.join(root, "model", "*", "modele.pt")))
-    if modeles_dispo and not auto_reprise:
+    if modeles_dispo and not auto_reprise and not quick_mode:
         print("\n" + "="*62)
         print("  🔄  FINE-TUNING — partir d'un modèle existant ?")
         print("="*62)

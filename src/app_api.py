@@ -102,6 +102,12 @@ def _libre():
         raise ValueError("Un entraînement est en cours. Attends la fin ou arrête-le.")
 
 
+def _fermer_chat():
+    """Le chat et l'entraînement ne doivent pas se partager la carte graphique."""
+    if _en_cours("chat"):
+        _tuer(_taches["chat"])
+
+
 def modeles(_=None):
     liste = gm.lister()
     gpu = vd.carte_graphique() or ()          # une seule lecture pour toute la liste
@@ -214,6 +220,7 @@ def dupliquer(d):
 
 def exporter_ia(d):
     _libre()
+    _fermer_chat()
     nom, format_ = str(d.get("nom", "")), str(d.get("format", ""))
     with _export:
         r = subprocess.run([sys.executable, os.path.join(ROOT, "src", "exporter.py"), nom, format_],
@@ -244,6 +251,8 @@ def reglages_generaux(_=None):
 
 def regler(d):
     custom_data.regler(d)
+    if _en_cours("train") or locks.entrainement_en_cours():
+        _demarrer_moniteur()
     return reglages_generaux()
 
 
@@ -318,6 +327,7 @@ def _verifier_exemples(contenu):
 
 
 def enregistrer_dataset(d):
+    _libre()
     nom = _nom_fichier(str(d.get("fichier", "")))
     contenu = str(d.get("contenu", ""))
     if not contenu.strip():
@@ -357,7 +367,7 @@ def sources_info(_=None):
     import downloader
     infos = {cle: {"chemin": s.get("hf_path"), "config": s.get("hf_config"), "split": s.get("hf_split"),
                    "max_mo": s.get("taille_max_mo")} for cle, s in downloader.SOURCES.items()}
-    return {"sources": infos, "licences": {c: [l, licenses.categorie(l)] for c, l in licenses.table(avec_catalogue=False).items()},
+    return {"sources": infos, "licences": {c: [l, licenses.categorie(l)] for c, l in licenses.table(avec_catalogue=True).items()},
             "libre_mo": shutil.disk_usage(ROOT).free // 1_000_000}
 
 
@@ -415,6 +425,7 @@ def lancer_sft(d, chemin=None):
         raise ValueError("Nombre d'étapes invalide.")
     _exiger(_verdict_sft(base))
     gm.choisir_teinte(sortie, d.get("teinte"))
+    _fermer_chat()
     _demarrer_moniteur()
     _session(sortie)
     _genre, _nom = "sft", sortie
@@ -452,6 +463,7 @@ def premier_modele(d=None):
         env["WISHAI_DONNEES"] = custom_data.melanger(donnees, nom)
     _dossier_neuf = not os.path.exists(os.path.join(gm.MODELES, nom))
     gm.choisir_teinte(nom, (d or {}).get("teinte"))
+    _fermer_chat()
     _genre, _nom = "premier", nom
     _session(nom)                            # l'écran affiche le bon nom dès la préparation
     _lancer("train", [os.path.join(ROOT, "scripts", "quick.py")], "app_train.log", **env)
@@ -478,6 +490,7 @@ def continuer(d):
         _reprise = True
         return {"ok": True}
     _dossier_neuf = False                    # jamais jetable : il contient le travail déjà fait
+    _fermer_chat()
     _genre, _nom = "premier", m["nom"]
     _session(m["nom"])
     _lancer("train", [os.path.join(ROOT, "scripts", "quick.py")], "app_train.log",
@@ -668,7 +681,16 @@ def _charger_dans_chat(url, nom):
         pass                                  # le menu des modèles du chat reste disponible
 
 
+@_un_lancement_a_la_fois
+def _carte_mots(d):
+    _libre()
+    return word_map.carte(d)
+
+
+@_un_lancement_a_la_fois
 def chat(d=None):
+    if _en_cours("train") or locks.entrainement_en_cours():
+        raise ValueError("Un entraînement est en cours. Attends la fin ou arrête-le.")
     nom = str((d or {}).get("nom", ""))
     url_file = os.path.join(SYS, "chat_url.json")
     if not _en_cours("chat"):
@@ -680,13 +702,18 @@ def chat(d=None):
             with open(url_file, encoding="utf-8") as f:
                 info = json.load(f)
             url = info.get("url") or info.get("chat_url")
+            if _en_cours("train") or locks.entrainement_en_cours():
+                _fermer_chat()
+                raise ValueError("Un entraînement est en cours. Attends la fin ou arrête-le.")
             if gm.nom_modele_valide(nom):
                 _charger_dans_chat(url, nom)
             return {"url": url}
-        except (OSError, ValueError):
+        except (OSError, json.JSONDecodeError):
             if not _en_cours("chat"):
                 break
             time.sleep(0.25)
+        except ValueError:
+            raise
     raise ValueError("Le chat n'a pas démarré. Détails dans system/logs/app_chat.log.")
 
 
@@ -704,6 +731,6 @@ POST = {"/api/app/lang": language.choisir, "/api/app/rename": renommer, "/api/ap
         "/api/app/sft": lancer_sft, "/api/app/first": premier_modele, "/api/app/stop": arreter,
         "/api/app/continue": continuer, "/api/app/keep": garder_etat,
         "/api/app/pause": pause, "/api/app/estimate": estimer, "/api/app/text-delete": supprimer_texte, "/api/app/resume": reprendre,
-        "/api/app/chat": chat, "/api/app/background": arriere_plan, "/api/app/words": word_map.carte,
+        "/api/app/chat": chat, "/api/app/background": arriere_plan, "/api/app/words": _carte_mots,
         "/api/app/duplicate": dupliquer, "/api/app/export": exporter_ia, "/api/app/export-open": ouvrir_export,
         "/api/app/settings": regler, "/api/app/my-text": ajouter_texte}

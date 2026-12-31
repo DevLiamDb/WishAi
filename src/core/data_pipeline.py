@@ -78,7 +78,7 @@ def cache_valide(cache_file, root, data_source):
                 if os.path.exists(fp) and os.path.getmtime(fp) > os.path.getmtime(cache_file):
                     return False
         except Exception:
-            pass
+            return False
     else:
         for fp in data_source["fichiers"]:
             if os.path.exists(fp) and os.path.getmtime(fp) > os.path.getmtime(cache_file):
@@ -101,7 +101,7 @@ def _morceaux(texte, taille=_TAILLE_MORCEAU):
             coupe = texte.find(" ", fin)
             coupe_nl = texte.find("\n", fin)
             candidats = [c for c in (coupe, coupe_nl) if c != -1]
-            fin = min(candidats) if candidats else n
+            fin = min(candidats) if candidats else min(n, debut + taille)
         yield texte[debut:fin]
         debut = fin
 
@@ -238,6 +238,8 @@ def get_batch(train_data, val_data, block_size, batch_size, device, split):
     le token suivant à partir des tokens précédents.
     """
     d  = train_data if split == 'train' else val_data
+    if len(d) <= block_size:
+        raise ValueError(f"Pas assez de tokens ({len(d)}) pour block_size={block_size}.")
     ix = torch.randint(len(d) - block_size, (batch_size,))
     x  = torch.stack([d[i:i+block_size]     for i in ix]).long()
     y  = torch.stack([d[i+1:i+block_size+1] for i in ix]).long()

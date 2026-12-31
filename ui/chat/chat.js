@@ -463,6 +463,7 @@ function explain(message) {
   if (/failed to fetch|networkerror|load failed/i.test(m)) return [tr('Le serveur ne répond plus.'), tr('Relance le chat depuis le terminal, puis réessaie.')];
   if (/aucun mod[eè]le/i.test(m)) return [tr('Aucun modèle n’est chargé.'), tr('Choisis un modèle à côté du bouton d’envoi, puis réessaie.')];
   if (/out of memory|alloc/i.test(m)) return [tr('Le modèle ne tient pas dans la mémoire.'), tr('Ferme d’autres applications ou choisis un modèle plus petit.')];
+  if (/entra[iî]nement est en cours|training is running/i.test(m)) return [tr('Un entraînement est en cours.'), tr('Attends la fin ou arrête-le avant de discuter.')];
   if (/introuvable|not found/i.test(m)) return [tr('Le fichier du modèle est introuvable.'), tr('Vérifie qu’il est bien dans le dossier « model », ou choisis-en un autre.')];
   return [tr('Quelque chose n’a pas marché.'), tr('Réessaie. Si ça recommence, recharge le modèle.')];
 }
@@ -510,7 +511,8 @@ async function send() {
   const prompt  = inputEl.value.trim();
   if (!prompt) return;
 
-  const att = _attachment ? { ..._attachment } : null;
+  if (_attachment && _attachment._lecture) await _attachment._lecture;
+  const att = _attachment ? { name: _attachment.name, size: _attachment.size, kind: _attachment.kind, thumb: _attachment.thumb, ...(_attachment.texte ? { texte: _attachment.texte } : {}) } : null;
   inputEl.value = '';
   autoResize(inputEl);
   clearAttachment();
@@ -558,9 +560,12 @@ async function _doGenerate(prompt) {
   const condense = window.WishState.condenser(body, () => fxOn('stream') && 320 / (settings.fx.speed / 60));
 
   try {
+    const messages = (currentConv?.messages || []).slice(-20).map((m, i, arr) => ({
+      role: m.role, text: m.text, att: m.att && m.att.texte && i >= arr.length - 4 ? { texte: m.att.texte } : undefined,
+    }));
     const resp = await fetch('/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, temperature, max_tokens }), signal: _abortCtrl.signal,
+      body: JSON.stringify({ prompt, temperature, max_tokens, messages }), signal: _abortCtrl.signal,
     });
     if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).error || tr`Erreur HTTP ${resp.status}`);
 
@@ -1032,7 +1037,13 @@ function renderAttachment(still = false) {
     $('input').focus();
   });
   box.appendChild(card);
-  $('attach-note').hidden = false;
+  const note = $('attach-note');
+  if (note) {
+    note.textContent = _attachment.texte
+      ? tr('Le texte du fichier sera envoyé avec ton message.')
+      : tr('Ce modèle ne comprend que le texte : le fichier sera ignoré.');
+    note.hidden = false;
+  }
 }
 function clearAttachment() { _attachment = null; renderAttachment(); }
 
@@ -1175,6 +1186,15 @@ function bindEvents() {
     const kind = fileKind(f);
     _attachment = { name: f.name, size: f.size, kind, thumb: null };
     renderAttachment();
+    if (kind === 'file' && (f.type.startsWith('text/') || /\.(txt|md|json|csv)$/i.test(f.name))) {
+      _attachment._lecture = f.text().then(texte => {
+        if (_attachment && _attachment.name === f.name) {
+          _attachment.texte = String(texte).slice(0, 20000);
+          const note = $('attach-note');
+          if (note) { note.hidden = false; note.textContent = tr('Le texte du fichier sera envoyé avec ton message.'); }
+        }
+      }).catch(() => {});
+    }
     makeThumb(f, kind).then(th => {
       if (th && _attachment && _attachment.name === f.name) { _attachment.thumb = th; renderAttachment(true); }
     });

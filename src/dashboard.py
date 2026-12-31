@@ -47,6 +47,45 @@ class ThreadingHTTPServer(ServeurLocal):
 
 # --- Garde en memoire les telechargements en cours ---
 _downloads_en_cours = app_api.telechargements
+_dl_lock = threading.Lock()
+
+
+def _autorisee_hf(dataset_id, usage):
+    try:
+        import downloader
+        src = downloader.SOURCES.get(dataset_id) or {}
+        hf_id = src.get("hf_path") if src.get("_custom") else None
+        return bool(hf_id) and licenses.autorisee(hf_id, usage)
+    except Exception:
+        return False
+
+
+def _jeton_hf():
+    if os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_HUB_TOKEN"):
+        return True
+    try:
+        with open(os.path.join(ROOT, "system", "hf_token.txt"), encoding="utf-8") as f:
+            return bool(f.read().strip())
+    except OSError:
+        return False
+
+
+def _source_gated(dataset_id):
+    try:
+        import downloader
+        src = downloader.SOURCES.get(dataset_id) or {}
+        if src.get("gated"):
+            return True
+        with open(os.path.join(SRC, "datasets.json"), encoding="utf-8") as f:
+            for e in json.load(f):
+                if e.get("id") == dataset_id or e.get("cle") == dataset_id:
+                    return bool(e.get("gated"))
+        for e in licenses.catalogue():
+            if e.get("id") == dataset_id:
+                return bool(e.get("compte") or e.get("gated"))
+    except Exception:
+        return False
+    return False
 
 
 class WishAIHandler(SimpleHTTPRequestHandler):
@@ -122,9 +161,10 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         try:
             payload = json.loads(body)
             if not isinstance(payload, dict):
-                payload = {}
+                raise ValueError("objet JSON attendu")
         except Exception:
-            payload = {}
+            self._error(400, "JSON invalide")
+            return
 
         if not est_json(self.headers):
             self._error(415, "JSON attendu")
@@ -151,7 +191,7 @@ class WishAIHandler(SimpleHTTPRequestHandler):
         except (TypeError, ValueError):
             self._error(400, "mo invalide")
             return
-        is_raw_hf  = bool(payload.get("is_raw_hf", False))
+        is_raw_hf  = payload.get("is_raw_hf") is True
         lang       = payload.get("lang", "multi")
 
         if not dataset_id:
@@ -164,15 +204,19 @@ class WishAIHandler(SimpleHTTPRequestHandler):
             self._error(400, "lang invalide")
             return
 
-        if not licenses.autorisee(dataset_id, payload.get("usage", "commercial")):
+        usage = payload.get("usage") or "perso"
+        if not licenses.autorisee(dataset_id, usage) and not _autorisee_hf(dataset_id, usage):
             self._error(400, "Source refusée : licence inconnue ou incompatible avec ton usage.")
             return
-
-        if dataset_id in _downloads_en_cours and _downloads_en_cours[dataset_id] == "running":
-            self._json({"status": "already_running"}, 200)
+        if _source_gated(dataset_id) and not _jeton_hf():
+            self._error(400, "Cette source demande un compte Hugging Face. Ajoute ton jeton dans les réglages.")
             return
 
-        _downloads_en_cours[dataset_id] = "running"
+        with _dl_lock:
+            if dataset_id in _downloads_en_cours and _downloads_en_cours[dataset_id] == "running":
+                self._json({"status": "already_running"}, 200)
+                return
+            _downloads_en_cours[dataset_id] = "running"
 
         def run_dl():
             try:

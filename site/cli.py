@@ -84,7 +84,9 @@ def guide_cli(lang, telecharger, ouverture, sections, reference):
 
     guide = sections(marche + lancer + parcours + bien)
     # Ces deux chapitres sont déjà expliqués au-dessus : la référence commence à la liste des commandes.
-    reference = reference[reference.index(f'<a id="{t("commandes", "commands")}"></a>'):]
+    ancre_cmd = f'<a id="{t("commandes", "commands")}"></a>'
+    marque = f"<p>{ancre_cmd}</p>"
+    reference = reference[reference.index(marque if marque in reference else ancre_cmd):]
     reference = re.sub(r"<pre>.*?</pre>", lambda m: re.sub(r"(^|<code[^>]*>|= |\{ )(?:\.\\)?wishai(?= |$|<)", lambda n: n[1] + ".\\wishai.bat", m[0], flags=re.M), reference, flags=re.S)
     return (haut + f'<div class="suivi"><svg class="trait-page" aria-hidden="true"></svg>{terminal}{guide}'
             + sections(reference.replace("<hr />", ""), "reference") + "</div>")

@@ -7,7 +7,7 @@
 # 🧰 La ligne de commande de WishAI
 
 <div align="center">
-<img src="../../assets/images/French/cli.png" alt="Terminal Windows avec des commandes wishai" width="92%" />
+<img src="../../assets/images/French/cli.webp" srcset="../../assets/images/French/cli-800.webp 800w, ../../assets/images/French/cli.webp 2552w" sizes="(max-width: 800px) 100vw, 800px" width="2552" height="1359" alt="Terminal Windows avec des commandes wishai" />
 </div>
 
 WishAI a **deux** commandes. Dans le doute, prends `wishai`.
@@ -324,11 +324,11 @@ Lance-les depuis le même dossier : `.\wish` dans PowerShell, `wish` dans cmd, `
 | Commande | Ce qu'elle fait |
 |----------|-----------------|
 | `wish go` | Entraînement guidé : textes, taille, durée, tableau de bord |
-| `wish quick` | Modèle d'environ 20 M, sans question, 30 minutes au plus |
+| `wish quick` | Modèle d'environ 21 M, sans question, 30 minutes au plus |
 | `wish chat` | Ouvre le chat dans le navigateur |
 | `wish chat --terminal` | Discute dans le terminal (`t=0.8` : température, `n=300` : longueur) |
 | `wish sft` | Affinage guidé, question par question |
-| `wish export <nom> [format ...]` | Exporte en GGUF ou ONNX : `gguf-q4_0`, `gguf-q8_0`, `gguf-f16`, `gguf-f32`, `onnx-int4`, `onnx-int8`, `onnx-fp16`, `onnx-fp32` (par défaut : les deux en FP32). Deux formats au plus par commande sous Windows. [Guide de l'export](EXPORT.md) |
+| `wish export <nom> [format ...]` | Exporte en GGUF ou ONNX : `gguf-q4_0`, `gguf-q8_0`, `gguf-f16`, `gguf-f32`, `onnx-int4`, `onnx-int8`, `onnx-fp16`, `onnx-fp32`. Tu peux passer plusieurs formats. Sans format, tu obtiens `gguf-f32` et `onnx-fp32`. `wishai` n'a pas de commande d'export. [Guide de l'export](EXPORT.md) |
 | `wish serve` | Ouvre l'application dans le navigateur |
 | `wish serve library` | Ouvre la bibliothèque de textes |
 | `wish visual` | Ouvre la carte des mots |
@@ -339,7 +339,7 @@ Lance-les depuis le même dossier : `.\wish` dans PowerShell, `wish` dans cmd, `
 
 > ⚠️ `wish token` ne réinitialise que le tokenizer commun. Ceux rangés avec tes IA sont gardés : une IA ne peut pas être lue sans le sien.
 
-Pour affiner avec des options, préfère `.\wishai.bat sft` : sous Windows, `wish` ne transmet que trois mots après le nom du raccourci.
+Pour affiner avec des options, préfère `.\wishai.bat sft`. `wish` transmet tous les arguments restants après le nom du raccourci.
 
 ---
 

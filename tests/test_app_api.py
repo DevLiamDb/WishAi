@@ -124,6 +124,39 @@ class TestCarteDesMots(unittest.TestCase):
                 word_map.carte({"nom": nom})
 
 
+class TestChat(unittest.TestCase):
+    def test_refuse_pendant_entrainement(self):
+        train = mock.Mock()
+        train.poll.return_value = None
+        with mock.patch.dict(app_api._taches, {"train": train}, clear=True), \
+                mock.patch.object(app_api.locks, "entrainement_en_cours", return_value=False), \
+                mock.patch.object(app_api, "_lancer") as lancer:
+            with self.assertRaises(ValueError) as leve:
+                app_api.chat({"nom": "x"})
+        self.assertIn("entraînement est en cours", str(leve.exception))
+        lancer.assert_not_called()
+
+        with mock.patch.dict(app_api._taches, {}, clear=True), \
+                mock.patch.object(app_api.locks, "entrainement_en_cours", return_value=True), \
+                mock.patch.object(app_api, "_lancer") as lancer:
+            with self.assertRaises(ValueError) as leve:
+                app_api.chat()
+        self.assertIn("entraînement est en cours", str(leve.exception))
+        lancer.assert_not_called()
+
+
+class TestWizardTetes(unittest.TestCase):
+    def test_rope_exige_tete_paire(self):
+        from core import config_wizard as w
+        self.assertTrue(w.tete_compatible(64, 4))          # head size 16
+        self.assertFalse(w.tete_compatible(66, 2))         # head size 33, impair
+        self.assertFalse(w.tete_compatible(64, 3))         # 64 n'est pas divisible
+        self.assertEqual(w.tetes_valides(64), [1, 2, 4, 8, 16])
+        self.assertEqual(w.tetes_valides(96), [1, 2, 4, 8, 12, 16])
+        self.assertNotIn(12, w.tetes_valides(128))         # 128 % 12 != 0
+        self.assertEqual(w.tetes_valides(66), [1])         # 2 têtes → taille 33
+
+
 class TestArrierePlan(unittest.TestCase):
     def test_serveur_sans_torch(self):
         """Le serveur reste ouvert pendant tout l'entraînement : torch lui coûterait 450 Mo."""

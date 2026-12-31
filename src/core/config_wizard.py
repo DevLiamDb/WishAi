@@ -56,8 +56,17 @@ def demander_session(question, defaut, cle, type_=str, mini=None, maxi=None):
     """Demande avec défaut, ou récupère depuis la session."""
     if cle in _session_state:
         val = _session_state[cle]
-        print(f"  {question} [{defaut}] > {val}  [repris]")
-        return type_(val)
+        try:
+            val = type_(val)
+        except (TypeError, ValueError):
+            del _session_state[cle]
+        else:
+            hors = (mini is not None and val < mini) or (maxi is not None and val > maxi)
+            if hors:
+                del _session_state[cle]
+            else:
+                print(f"  {question} [{defaut}] > {val}  [repris]")
+                return val
 
     valeur_str = input(f"  {question} [{defaut}] > ").strip()
     if not valeur_str:
@@ -78,6 +87,19 @@ def demander_session(question, defaut, cle, type_=str, mini=None, maxi=None):
     _session_state[cle] = valeur
     _sauvegarder_session()
     return valeur
+
+
+_TETES_CANDIDATES = (1, 2, 4, 8, 12, 16)
+
+
+def tete_compatible(n_embd, n_head):
+    """RoPE exige une taille de tête entière et paire : n_embd % (2 * n_head) == 0."""
+    return isinstance(n_head, int) and n_head > 0 and n_embd % (2 * n_head) == 0
+
+
+def tetes_valides(n_embd, candidats=_TETES_CANDIDATES):
+    """Têtes proposées dont la taille est paire (RoPE)."""
+    return [d for d in candidats if tete_compatible(n_embd, d)]
 
 
 # ================================================================
@@ -192,7 +214,7 @@ def configurer(vocab_size):
         print()
         print("     2M   → très rapide, petit modèle (CPU ok)")
         print("    10M   → bon départ, quelques heures")
-        print("    40M   → niveau MEDIUM, bonne qualité (6 Go VRAM)")
+        print("    43M   → niveau MEDIUM, bonne qualité (6 Go VRAM)")
         print("   100M   → niveau GPT-2 small (8+ Go VRAM)")
         print("   200M   → ambitieux, GPU solide requis")
         print()
@@ -208,20 +230,23 @@ def configurer(vocab_size):
             return int(float(s))
 
         while True:
-            cible_str = input_session("Params cibles [40M]", "cible_str")
+            cible_str = input_session("Params cibles [43M]", "cible_str")
             if not cible_str:
-                cible_str = "40M"
+                cible_str = "43M"
             try:
                 cible = _parser_params(cible_str)
                 if cible < 500_000:
+                    _session_state.pop("cible_str", None)
                     print("  ⚠️  Minimum 500k params recommandé.")
                     continue
                 if cible > 1_500_000_000:
+                    _session_state.pop("cible_str", None)
                     print("  ⚠️  Plus d'1.5 milliard — hors de portée sur machine locale.")
                     continue
                 break
             except Exception:
-                print("  ❌ Format invalide. Exemples : 2M, 10M, 40M, 100M")
+                _session_state.pop("cible_str", None)
+                print("  ❌ Format invalide. Exemples : 2M, 10M, 43M, 100M")
 
         def _calculer_config(cible):
             import math as _math
@@ -328,6 +353,10 @@ def configurer(vocab_size):
             print("\n  ─── TAILLE INTERNE (n_embd) ─────────────────────────────────────")
             print(f"  Calculé automatiquement : {n_embd_calc}. Doit être multiple de 64.")
             n_embd = demander_session("N_embd", n_embd_calc, "n_embd", int, mini=64, maxi=2048)
+            while n_embd % 2:
+                print("  ⚠️  n_embd doit être pair : RoPE exige une taille de tête paire.")
+                _session_state.pop("n_embd", None)
+                n_embd = demander_session("N_embd (corriger)", n_embd_calc if n_embd_calc % 2 == 0 else n_embd_calc + 1, "n_embd", int, mini=64, maxi=2048)
             if n_embd % 64 != 0:
                 _conseil(f"{n_embd} n'est pas multiple de 64 — moins efficace sur GPU. Essaie {(n_embd//64)*64} ou {(n_embd//64+1)*64}.")
             else:
@@ -337,15 +366,19 @@ def configurer(vocab_size):
                 _conseil(f"n_embd={n_embd} donne ~{_p_new/1e6:.1f}M params ({_sign}{_delta_pct:.0f}% vs cible {params_label}).")
 
             # ── N_HEAD ──────────────────────────────────────────────────────────
-            diviseurs_valides = [d for d in [1, 2, 4, 8, 12, 16] if n_embd % d == 0]
+            diviseurs_valides = tetes_valides(n_embd) or tetes_valides(n_embd, range(1, 33))
             print("\n  ─── TÊTES D'ATTENTION (n_head) ─────────────────────────────────────")
             print(f"  Valides pour n_embd={n_embd} : {diviseurs_valides}")
-            print(f"  Head size cible ≈ 64 (stable) — recommandé : {diviseurs_valides[-1]} (head size = {n_embd // diviseurs_valides[-1]}).")
-            n_head_def = n_head_calc if n_embd % n_head_calc == 0 else diviseurs_valides[-1]
+            if diviseurs_valides:
+                print(f"  Head size cible ≈ 64 (stable) — recommandé : {diviseurs_valides[-1]} (head size = {n_embd // diviseurs_valides[-1]}).")
+            else:
+                print("  ⚠️  n_embd doit être pair : RoPE exige une taille de tête paire.")
+            n_head_def = n_head_calc if tete_compatible(n_embd, n_head_calc) else (diviseurs_valides[-1] if diviseurs_valides else 1)
             n_head = demander_session("N_head", n_head_def, "n_head", int, mini=1, maxi=32)
-            while n_embd % n_head != 0:
-                print(f"  ⚠️  {n_head} ne divise pas {n_embd} — valides : {diviseurs_valides}")
-                n_head = demander_session("N_head (corriger)", diviseurs_valides[-1], "n_head", int, mini=1, maxi=32)
+            while not tete_compatible(n_embd, n_head):
+                print(f"  ⚠️  {n_head} têtes ne vont pas avec n_embd={n_embd} (taille de tête paire requise) — valides : {diviseurs_valides}")
+                _session_state.pop("n_head", None)
+                n_head = demander_session("N_head (corriger)", diviseurs_valides[-1] if diviseurs_valides else 1, "n_head", int, mini=1, maxi=32)
             _hs = n_embd // n_head
             if _hs < 32:
                 _conseil(f"Head size {_hs} est petit — peut limiter la capacité d'attention. Essaie {diviseurs_valides[max(0,len(diviseurs_valides)-2)]} têtes.")
@@ -515,7 +548,8 @@ def configurer_quick():
     taille = os.environ.get("WISHAI_TAILLE") or "MINI"
     reglages = os.environ.get("WISHAI_REGLAGES")     # mode avancé de l'application
     if reglages:
-        p = json.loads(reglages)
+        from core.estimation import valider
+        p = valider(json.loads(reglages))
         print(f"\n  Réglages personnalisés : {p}")
     else:
         p = _presets.PRESETS[taille]

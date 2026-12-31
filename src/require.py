@@ -228,7 +228,7 @@ empreinte, gpu = empreinte_env()
 lock = lire_lock()
 
 if lock.get("empreinte") == empreinte:
-    if importer_ok("torch") and importer_ok("safetensors") and importer_ok("psutil"):
+    if importer_ok("torch") and importer_ok("safetensors") and importer_ok("psutil") and importer_ok("datasets"):
         print("  dependances OK")
         sys.exit(0)
 

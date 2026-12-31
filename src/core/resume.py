@@ -44,7 +44,7 @@ def _conditions_ok(seuils):
         temp_ok = temp is None or temp <= seuils["resume_temp"]
         return ram_ok and temp_ok and vram_disponible()
     except Exception:
-        return True   # impossible de mesurer : on ne bloque pas indéfiniment
+        return False  # impossible de mesurer : on n'autorise pas une reprise aveugle
 
 
 def attendre_reprise(control_file, seuils, moniteur=None, intervalle_s=3.0,

@@ -21,6 +21,7 @@ from protection import lire_nvidia
 import model_manager
 import language
 from core.local_server import ServeurLocal
+from core.locks import entrainement_en_cours
 from core.web_security import (
     requete_locale_ok, chemin_statique_ok, chemin_normalise, nom_modele_valide, chemin_dans, entetes_securite, est_json,
 )
@@ -111,7 +112,7 @@ def _charger_modele(nom):
             from tokenizer import TokenizerBPE
             tok_path = os.path.join(ROOT, "model", nom, "tokenizer.json")
             if not os.path.exists(tok_path):
-                tok_path = os.path.join(ROOT, "system", "tokenizer.json")
+                raise FileNotFoundError(f"tokenizer.json introuvable pour '{nom}'")
             tok = TokenizerBPE()
             tok.charger(tok_path)
             # Meme pre-tokenisation qu'a l'entrainement (split() : espaces ET retours
@@ -120,7 +121,13 @@ def _charger_modele(nom):
             dec = tok.decoder
             # Détection automatique d'un modèle SFT (tokens spéciaux présents dans le vocab)
             t2i = tok.token_vers_id
-            if all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>")):
+            genre = None
+            try:
+                with open(os.path.join(ROOT, "model", nom, "log_active.json"), encoding="utf-8") as f:
+                    genre = json.load(f).get("genre")
+            except (OSError, ValueError):
+                genre = None
+            if genre != "texte" and all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>")):
                 sft_tokens = {
                     "prompt":   t2i["<|prompt|>"],
                     "response": t2i["<|response|>"],
@@ -168,18 +175,19 @@ def _charger_modele(nom):
         mdl.load_state_dict(ckpt["modele_state"])
         mdl.eval()
 
-        _st.update({
-            "model":        mdl,
-            "encoder":      enc,
-            "decoder":      dec,
-            "decode_token": decode_token,
-            "sft_tokens":   sft_tokens,
-            "hp":           hp,
-            "name":         nom,
-            "type":         _type,
-            "loading":      False,
-            "error":        None,
-        })
+        with _gen_lock:
+            _st.update({
+                "model":        mdl,
+                "encoder":      enc,
+                "decoder":      dec,
+                "decode_token": decode_token,
+                "sft_tokens":   sft_tokens,
+                "hp":           hp,
+                "name":         nom,
+                "type":         _type,
+                "loading":      False,
+                "error":        None,
+            })
         sft_tag = " [SFT]" if sft_tokens else ""
         print(f"  Modele charge : {nom}  ({_type}{sft_tag})  {sum(p.numel() for p in mdl.parameters()):,} params")
 
@@ -304,6 +312,16 @@ class ChatHandler(SimpleHTTPRequestHandler):
             self._json({"error": "JSON attendu"}, 415); return
         p = urlparse(self.path).path.rstrip("/")
 
+        if p == "/api/app/lang":
+            try:
+                self._json(language.choisir(payload))
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+            return
+
+        if entrainement_en_cours():
+            self._json({"error": language.traduire("Un entraînement est en cours. Attends la fin ou arrête-le.")}, 409); return
+
         if p == "/api/load":
             nom = str(payload.get("name", "")).strip()
             if not nom:
@@ -320,13 +338,14 @@ class ChatHandler(SimpleHTTPRequestHandler):
                 prompt  = str(payload.get("prompt", ""))[:_MAX_PROMPT]
                 temp    = max(0.1, min(2.0, float(payload.get("temperature", 0.8))))
                 max_tok = max(10,  min(500,  int(payload.get("max_tokens", 200))))
+                messages = payload.get("messages")
             except (TypeError, ValueError):
                 self._json({"error": "parametres invalides"}, 400); return
-            self._stream(prompt, temp, max_tok)
+            self._stream(prompt, temp, max_tok, messages)
         else:
             self._json({"error": "route inconnue"}, 404)
 
-    def _stream(self, prompt, temperature, max_tokens):
+    def _stream(self, prompt, temperature, max_tokens, messages=None):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
@@ -351,10 +370,8 @@ class ChatHandler(SimpleHTTPRequestHandler):
                     emit({"error": "Aucun modele charge", "done": True})
                     return
 
-                ids = enc(prompt) if prompt.strip() else []
-                if sft is not None:
-                    ids = [sft["prompt"]] + ids + [sft["response"]]
-                elif not ids:
+                ids = _ids_conversation(prompt, messages, enc, sft, (_st.get("hp") or {}).get("block_size") or 256)
+                if not ids:
                     ids = [0]
                 idx = torch.tensor([ids], dtype=torch.long, device=device)
                 end_id = sft["end"] if sft is not None else None
@@ -390,9 +407,42 @@ def _port_libre():
                 continue
             return s.getsockname()[1]
 
+def _ids_conversation(prompt, messages, enc, sft, block):
+    """Construit les ids du contexte : historique + dernier message, tronqué à block_size."""
+    tours = []
+    if isinstance(messages, list):
+        for m in messages:
+            if not isinstance(m, dict):
+                continue
+            texte = str(m.get("text") or "")
+            piece = m.get("att") if isinstance(m.get("att"), dict) else {}
+            extra = str(piece.get("texte") or "").strip()
+            if extra:
+                texte = (texte + "\n" + extra).strip()
+            role = "ai" if m.get("role") in ("ai", "assistant") else "user"
+            if texte.strip():
+                tours.append((role, texte[:_MAX_PROMPT]))
+    if not tours and prompt.strip():
+        tours = [("user", prompt)]
+    ids = []
+    if sft is not None:
+        for role, texte in tours:
+            morceau = enc(texte) if texte.strip() else []
+            if role == "user":
+                ids += [sft["prompt"]] + morceau + [sft["response"]]
+            else:
+                ids += morceau + ([sft["end"]] if sft.get("end") is not None else [])
+    else:
+        texte = "\n".join(t for _, t in tours)
+        ids = enc(texte) if texte.strip() else []
+    return ids[-max(1, int(block)):]
+
+
 def main():
     os.chdir(ROOT)
     language.activer()
+    if entrainement_en_cours():
+        raise SystemExit("Un entraînement est en cours. Attends la fin ou arrête-le.")
     port = _port_libre()
     srv  = ThreadingHTTPServer(("localhost", port), ChatHandler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -401,8 +451,11 @@ def main():
     print("\n  WishAI Chat -> " + url)
     print("  Ctrl+C pour quitter\n")
 
-    with open(os.path.join(ROOT, "system", "chat_url.json"), "w", encoding="utf-8") as f:
+    url_file = os.path.join(ROOT, "system", "chat_url.json")
+    tmp_url = url_file + ".tmp"
+    with open(tmp_url, "w", encoding="utf-8") as f:
         json.dump({"port": port, "url": url}, f)
+    os.replace(tmp_url, url_file)
 
     if not os.environ.get("WISHAI_APP"):
         webbrowser.open(url)

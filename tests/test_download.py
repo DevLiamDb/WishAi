@@ -107,6 +107,12 @@ class TestIncomplet(unittest.TestCase):
             self.assertFalse(downloader.telecharger_common_crawl(sortie, None, 10**6))
             self.assertFalse(os.path.exists(sortie))
 
+    def test_nettoyer_texte_garde_ecritures_et_symboles(self):
+        ligne = "Привет мир 日本語 مرحبا — x + y = z et prix 10$ pour tester le filtre proprement."
+        propre = downloader.nettoyer_texte(ligne)
+        for morceau in ("Привет", "日本語", "مرحبا", "+", "=", "$"):
+            self.assertIn(morceau, propre)
+
 
 class TestVisualCpp(unittest.TestCase):
     def test_message_et_arret_sans_autre_telechargement(self):

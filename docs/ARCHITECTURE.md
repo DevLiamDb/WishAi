@@ -7,8 +7,10 @@
 # 🔬 Architecture
 
 <div align="center">
-<img src="../assets/images/English/architecture.png" alt="How WishAI works: texts, tokenizer, training, fine-tuning, your AI" width="100%" />
+    <img src="../assets/images/English/architecture.webp" srcset="../assets/images/English/architecture-800.webp 800w, ../assets/images/English/architecture.webp 2800w" sizes="(max-width: 800px) 100vw, 800px" width="2800" height="1530" alt="How WishAI works: texts, tokenizer, training, fine-tuning, your AI" />
 </div>
+
+WishAI is a Windows app. The usual path is the desktop window. The same engine can also be started from the terminal with `python go.py`, `wishai` or `wish`.
 
 ## 🔬 Transformer architecture
 
@@ -18,10 +20,11 @@
  Token Embedding  (+ RoPE applied inside attention)
        ↓
 ┌──────────────────────────────────────┐
-│  × N layers (4 to 16 by preset)      │
+│  × N layers (4 to 16 by preset;      │
+│    1 to 48 in Advanced mode)         │
 │                                      │
 │  RMSNorm → Multi-Head Attention      │  ← RoPE rotates Q and K by position
-│          + residual connection       │
+│          + residual connection       │     PyTorch SDPA computes the attention
 │                                      │
 │  RMSNorm → SwiGLU Feed-Forward (8/3×)│  ← SiLU(gate) × up → down
 │          + residual connection       │
@@ -30,11 +33,35 @@
   RMSNorm → Linear → Softmax → Predicted token
 ```
 
-LLaMA/Mistral style architecture (RoPE + RMSNorm + SwiGLU). The code is commented line by line.
+LLaMA/Mistral style architecture (RoPE + RMSNorm + SwiGLU, no bias on linear layers). Sizes, counted with a 4,000-token vocabulary:
 
-## ⚙️ How the parts talk to each other
+| Size | Parameters | Layers | Width | Heads | Context |
+|------|------------|--------|-------|-------|---------|
+| NANO | ~2M | 4 | 128 | 4 | 256 |
+| SMALL | ~7M | 6 | 256 | 4 | 256 |
+| MINI *(default)* | ~21M | 10 | 384 | 6 | 256 |
+| MEDIUM | ~43M | 12 | 512 | 8 | 256 |
+| LARGE (`wish go` only) | ~119M | 16 | 768 | 12 | 512 |
 
-When you run `python go.py`, three processes start (plus `estimates.jl` if Julia is installed, which `require.py` offers to install):
+`n_embd` must be divisible by `2 × n_head`. Details: [training settings](PARAMETERS.md).
+
+## 🖥️ Desktop app
+
+```
+WishAI window (app/, Tauri)
+  └── dashboard.py          → localhost, automatic port
+        ├── ui/ pages
+        ├── /api/…          → training, library, settings
+        └── chat_server.py  → started when you open Chat
+```
+
+Closing the window during training does **not** stop the run: the window and the chat leave memory, and an icon stays near the clock. Training, fine-tuning, pause, resume, export and the word map go through `src/app_api.py`.
+
+The app starts **one training at a time**, whether it begins in the window or on the command line.
+
+## ⚙️ Terminal path (`python go.py`)
+
+When you run `python go.py`, three processes start (plus `src/estimates.jl` if Julia is installed, which `require.py` offers to install):
 
 ```
 go.py (orchestrator)
@@ -43,28 +70,43 @@ go.py (orchestrator)
   └── nanogpt_bpe.py    → terminal        (the training itself)
 ```
 
-**`dashboard.py`: the HTTP server**
+`wishai train` and the app use the same training script. `wishai` never asks a question. `wish` opens menus.
+
+## 🌐 Local servers
+
+All three listen on **localhost** only, refuse a non-local `Host` or `Origin`, and on Windows only answer the account that started them. Details: [SECURITY.md](../SECURITY.md).
+
+**`dashboard.py`**
 
 | Route | Method | Description |
 |-------|--------|-------------|
 | `/ui/index.html` | GET | Home and dashboard |
 | `/ui/library/library.html` | GET | Text library |
+| `/ui/finetune/index.html` | GET | Fine-tuning |
+| `/ui/chat/index.html` | GET | Chat page (talks to `chat_server.py`) |
+| `/ui/words/index.html` | GET | Word map |
 | `/api/ping` | GET | Checks that the server is up |
 | `/api/events` | GET | SSE stream: training logs, session, system metrics |
 | `/api/models` | GET | History of all models, for comparison |
 | `/api/downloads` | GET | Status of running downloads |
 | `/api/download` | POST | Starts a background download |
-| `/api/app/…` | GET, POST | App actions: create, fine-tune, pause, resume, rename, duplicate, delete, export, own texts, settings, word map |
+| `/api/app/…` | GET, POST | App actions: create, fine-tune, pause, resume, rename, duplicate, delete, export, own texts, settings, word map, language |
 
-**`system/control.json`: communication between processes**
+**`chat_server.py`**: `/api/models`, `/api/status`, `/api/load`, `/api/chat`.
+
+**`monitor.py`**: live RAM, VRAM and temperature, used by the dashboard and by the protection loop.
+
+## 📁 Files that processes share
+
+**`system/control.json`**
 
 ```json
 {"commande": "pause", "raison": "RAM 82%", "timestamp": 1718700000.0}
 ```
 
-The training checks memory and temperature every 5 seconds at most, and reads this file while it is paused. Pause and stop requests from the app use `system/pause` and `system/stop`. `monitor.py` writes it when it is safe to resume. `go.py` reads it after each run to decide whether to restart.
+The training checks memory and temperature every 5 seconds at most, and reads this file while it is paused. Pause and stop requests from the app use `system/pause` and `system/stop`. `monitor.py` writes `control.json` when it is safe to resume. `go.py` reads it after each run to decide whether to restart.
 
-Export is separate: the app runs `src/exporter.py`, which writes [GGUF or ONNX files](EXPORT.md).
+Each finished AI lives in `model/<name>/`: `modele.pt`, `modele.safetensors`, its own `tokenizer.json`, and `log_active.json`. Export is separate: the app or `wish export` runs `src/exporter.py`, which writes [GGUF or ONNX files](EXPORT.md).
 
 ## 🗂️ Project structure
 
@@ -80,9 +122,11 @@ WishAi/
 │   ├── home/           ← list of your AIs
 │   └── common/         ← colours, icons, fonts, animations
 ├── src/                ← the Python engine (training, fine-tuning, servers)
+│   ├── core/           ← presets, protection, checkpoints, security
+│   └── languages/      ← English translations
 ├── app/                ← desktop window (Tauri)
-├── installer/       ← builds WishAI-Setup
-├── tools/             ← maintainer scripts, not in WishAI-Setup
+├── installer/          ← builds WishAI-Setup
+├── tools/              ← maintainer scripts, not in WishAI-Setup
 ├── examples/           ← question/answer examples for fine-tuning
 ├── data/               ← your training texts (.txt)
 ├── model/              ← your AIs
@@ -91,5 +135,6 @@ WishAi/
 ├── scripts/            ← terminal commands
 ├── tests/              ← automated checks
 ├── docs/               ← documentation (French: docs/fr/)
+├── site/               ← website, built from README.md and docs/
 └── system/             ← runtime files, do not edit
 ```

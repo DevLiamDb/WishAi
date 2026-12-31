@@ -254,4 +254,5 @@ if __name__ == "__main__":
     print(f"\n  Résultat : {ok} OK  |  {repares} réparés  |  {echecs} échecs")
     if echecs:
         print("  Consulte les logs pour les détails :", LOG_ERREURS)
+        raise SystemExit(1)
     print()

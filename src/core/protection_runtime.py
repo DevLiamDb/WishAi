@@ -157,11 +157,13 @@ def check_securite(log_data, log_file):
 
     Retourne True (continuer) ou False (arrêt, go.py prend le relais).
     """
-    global _ralentir
+    global _ralentir, temps_pause, _temp_illisible_dite
     s    = _PROT_SEUILS
     mem  = get_memoire()
     temp = lire_temp_gpu()
     ram_pct = mem["ram_pct"]
+    if LIMITE_RAM_GO and mem.get("ram_go", 0) >= LIMITE_RAM_GO:
+        ram_pct = max(ram_pct, s["critique_ram"])
 
     def _ecrire_log(status):
         log_data["status"]      = status
@@ -175,6 +177,10 @@ def check_securite(log_data, log_file):
     # ── Phase 3 : critique — arrêt + reprise automatique ─────────
     crit_ram  = ram_pct >= s["critique_ram"]
     crit_temp = temp > 0 and temp >= s["critique_temp"]
+    global _temp_illisible_dite
+    if temp == 0 and torch.cuda.is_available() and not _temp_illisible_dite:
+        print("  ⚠️  Température GPU illisible — la protection thermique ne peut pas s'appliquer.")
+        _temp_illisible_dite = True
     if crit_ram or crit_temp:
         raison = []
         if crit_ram:  raison.append(f"RAM {ram_pct:.1f}% ≥ {s['critique_ram']}%")
@@ -197,9 +203,11 @@ def check_securite(log_data, log_file):
 
         # Boucle d'attente — monitor.py écrira "resume" quand c'est OK.
         # Filet de sécurité : si le moniteur ne tourne pas, on vérifie nous-mêmes.
+        debut_pause = time.time()
         while True:
             time.sleep(4)
             if _stop_check():
+                temps_pause += time.time() - debut_pause
                 _ralentir = False
                 return True          # Ctrl+C pendant la pause : la boucle principale s'arrête
             ctrl = _lire_control()
@@ -212,6 +220,7 @@ def check_securite(log_data, log_file):
                 _ecrire_control("resume")
                 _ecrire_log("en cours")
                 _ralentir = False
+                temps_pause += time.time() - debut_pause
                 break
 
     # ── Phase 1 : alerte — ralentit via _ralentir ────────────────
@@ -243,6 +252,7 @@ def check_securite(log_data, log_file):
 
 
 temps_pause = 0.0      # secondes passées en pause demandée, à retirer des durées
+_temp_illisible_dite = False
 _DEMARRAGE = psutil.Process().create_time()
 
 

@@ -5,6 +5,9 @@ import os, sys, subprocess, time, json, webbrowser, atexit
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC  = os.path.join(ROOT, "src")
+sys.path.insert(0, SRC)
+import console
+console.brancher()
 
 SYS_DIR      = os.path.join(ROOT, "system")
 os.makedirs(SYS_DIR, exist_ok=True)
@@ -125,7 +128,7 @@ if not donnees_existent():
     print("  [m] Mode manuel — choisir moi-meme dans la bibliotheque")
     print("  [n] Plus tard")
     print()
-    choix_dl = input("  Choix [O] > ").strip().lower()
+    choix_dl = console.demander("  Choix [O] > ").strip().lower()
     if choix_dl == "n":
         print("\n  Lance ./wish serve library quand tu es pret, puis relance go.py.\n")
         sys.exit(0)
@@ -149,8 +152,8 @@ if not donnees_existent():
 else:
     print("\n  [?] Des donnees existent deja.")
     print("  Veux-tu ouvrir la bibliotheque pour en rajouter ? [o/N]")
-    choix_dl = input("  Choix [N] > ").strip().lower()
-    if choix_dl == "o":
+    choix_dl = console.demander("  Choix [N] > ").strip().lower()
+    if choix_dl in ("o", "y"):
         print("\n  Demarrage du serveur en cours...")
         _dash_info = _wait_dash_url(timeout=10)
         if _dash_info and _dash_info.get("lib_url"):
@@ -159,7 +162,7 @@ else:
             _lib = os.path.join(ROOT, "ui", "library", "library.html")
             webbrowser.open("file:///" + _lib.replace("\\", "/"))
         print("\n  Bibliotheque ouverte dans le navigateur.")
-        input("  Appuie sur Entree quand tu as fini... ")
+        console.demander("  Appuie sur Entree quand tu as fini... ")
         print("\n  Retour a go.py...")
 
 # tokenizer -- se reentraine automatiquement si le dataset a change
@@ -226,4 +229,6 @@ while True:
     args_train = ["--resume"]
     time.sleep(2)
 
-print("\n  Termine. Pour discuter avec ton IA : ./wish chat --terminal\n")
+if code == 0:
+    print("\n  Termine. Pour discuter avec ton IA : ./wish chat --terminal\n")
+sys.exit(code)

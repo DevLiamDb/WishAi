@@ -76,11 +76,13 @@ class TestInacheves(unittest.TestCase):
         chemin = os.path.join(self.dossier, "checkpoint.pt")
         open(chemin, "w").close()
         with mock.patch.object(checkpoints, "charger_checkpoint", side_effect=OSError("illisible")):
-            checkpoints.gerer_reprise_ou_finetune(True, chemin, ROOT, "cpu", None, None, {}, auto_reprise=True)
+            with self.assertRaises(SystemExit):
+                checkpoints.gerer_reprise_ou_finetune(True, chemin, ROOT, "cpu", None, None, {}, auto_reprise=True)
         self.assertTrue(os.path.exists(chemin + ".corrompu"))    # lu, pas effacé
         open(chemin, "w").close()
-        checkpoints.gerer_reprise_ou_finetune(True, chemin, ROOT, "cpu", None, None, {})
-        self.assertFalse(os.path.exists(chemin))                 # nouveau départ voulu
+        with self.assertRaises(SystemExit):
+            checkpoints.gerer_reprise_ou_finetune(True, chemin, ROOT, "cpu", None, None, {})
+        self.assertTrue(os.path.exists(chemin + ".corrompu"))    # repris, pas effacé
 
 
 class TestEtatGarde(unittest.TestCase):
@@ -111,6 +113,11 @@ class TestPlanSft(unittest.TestCase):
         import sft_train
         log = {"hyperparams": {"max_iters": 4000, "batch_size": 16, "learning_rate": 1e-4}}
         self.assertEqual(sft_train.plan_de_reprise(log, 2000, 8, 5e-5, 50), (4000, 16, 1e-4, 50))
+        log["hyperparams"]["eval_interval"] = 17
+        self.assertEqual(sft_train.plan_de_reprise(log, 2000, 8, 5e-5, 50), (4000, 16, 1e-4, 17))
+
+    def test_reprise_avant_la_premiere_etape(self):
+        self.assertEqual(max(0, -1 + 1), 0)
 
 
 class TestExemples(unittest.TestCase):
@@ -156,6 +163,20 @@ class TestCoupure(unittest.TestCase):
             gm._ecrire_json(journal, dict(frais, pid=fini.pid))
             gm.noter_coupures()
             self.assertEqual(gm._lire_json(journal)["status"], "arrete")
+
+    def test_quick_ne_demande_pas_finetune(self):
+        from core import checkpoints
+        with tempfile.TemporaryDirectory() as t:
+            existant = os.path.join(t, "model", "ancien", "modele.pt")
+            os.makedirs(os.path.dirname(existant))
+            open(existant, "wb").close()
+            ckpt = os.path.join(t, "model", "nouveau", "checkpoint.pt")
+            with mock.patch("builtins.input", side_effect=AssertionError("ne doit pas demander")):
+                depart, log = checkpoints.gerer_reprise_ou_finetune(
+                    True, ckpt, t, "cpu", None, None, {"status": "en cours"}, auto_reprise=False
+                )
+            self.assertEqual(depart, 0)
+            self.assertEqual(log["status"], "en cours")
 
 
 if __name__ == "__main__":

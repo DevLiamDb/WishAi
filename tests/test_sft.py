@@ -97,6 +97,14 @@ class TestSFTPipeline(unittest.TestCase):
         self.assertEqual(inputs.shape, (1, 12))
         self.assertTrue((labels != sft_pipeline.IGNORE_INDEX).any().item())
 
+    def test_mixed_json_is_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            chemin = os.path.join(d, "mix.json")
+            with open(chemin, "w", encoding="utf-8") as f:
+                json.dump([{"prompt": "a", "response": "b"}, {"text": "seul"}], f)
+            with self.assertRaisesRegex(ValueError, "mélange"):
+                sft_pipeline.lire_dataset(chemin)
+
     def test_load_example_dataset(self):
         chemin = os.path.join(ROOT, "examples", "example.json")
         exemples = sft_pipeline.charger_dataset_instructions(chemin)
@@ -172,6 +180,17 @@ class TestSFTTraining(unittest.TestCase):
         self.assertLess(lr_start, lr_peak)
         self.assertAlmostEqual(lr_peak, 1e-4, places=6)
         self.assertAlmostEqual(lr_end, 1e-5, places=6)
+
+    def test_arret_auto_possible_sur_un_budget_court(self):
+        # english_basics : 225 exemples d'entraînement, batch 16 → 120 étapes.
+        self.assertEqual(sft_train._etapes_auto(225, 16), 120)
+        self.assertEqual(sft_train.PATIENCE_SFT, 5)
+        self.assertLess(sft_train._min_etapes_sft(120), 120)
+        self.assertFalse(sft_train.arret_sft_auto(5, 20, 120))
+        self.assertTrue(sft_train.arret_sft_auto(5, 30, 120))
+        self.assertFalse(sft_train.arret_sft_auto(4, 80, 120))
+        self.assertFalse(sft_train.arret_sft_auto(5, 100, 2000))
+        self.assertTrue(sft_train.arret_sft_auto(5, 200, 2000))
 
 
 class TestJournalOccupe(unittest.TestCase):

@@ -25,6 +25,7 @@ if mode == "repair":
     print(f"\n  OK : {ok}  |  Réparés : {repares}  |  Échecs : {echecs}")
     if echecs:
         print(f"  Détails : {LOG_ERREURS}")
+        sys.exit(1)
 
 elif mode == "erreurs":
     lignes = lire_derniers_logs(n=50, niveau_min="ERROR")

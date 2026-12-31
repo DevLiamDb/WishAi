@@ -11,7 +11,7 @@ Inspiré de LLaMA / Mistral :
                    (meilleure loss à paramètres égaux)
   • Sans biais     sur les couches linéaires (comme LLaMA)
 
-Nombre de paramètres MINI (n_embd=384, n_head=6, n_layer=10) : ~20M
+Nombre de paramètres MINI (n_embd=384, n_head=6, n_layer=10) : ~21M
 =================================================================
 """
 from dataclasses import dataclass
@@ -230,7 +230,7 @@ def filtrer_logits(logits, recents, temperature=1.0, top_p=1.0, penalite=1.0, fi
             vus[:, fin] = False   # ne jamais gêner la fin de réponse
         freine = torch.where(logits > 0, logits / penalite, logits * penalite)
         logits = torch.where(vus, freine, logits)
-    logits = logits / temperature
+    logits = logits / max(float(temperature), 1e-5)
     if top_p < 1.0:
         tri, ordre = logits.sort(dim=-1, descending=True)
         probs = F.softmax(tri, dim=-1)

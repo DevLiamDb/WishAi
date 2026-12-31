@@ -17,7 +17,7 @@ Turn an AI into a file that other tools can read. WishAI itself does not need it
 .\wish export <model_name> gguf-q4_0 onnx-int8
 ```
 
-With no format, you get `gguf-f32` and `onnx-fp32`. On Windows, `wish` accepts **two formats at most** per command: run it again for more. `wishai` has no export command.
+You can pass several formats. With no format, you get `gguf-f32` and `onnx-fp32`. `wishai` has no export command.
 
 ## Formats
 

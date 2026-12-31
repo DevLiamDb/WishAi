@@ -16,6 +16,117 @@ for (const bloc of document.querySelectorAll('pre:not(.texte)')) {
 // L'année du pied de page suit l'horloge du visiteur ; sans JavaScript, c'est celle de la construction.
 for (const annee of document.querySelectorAll('.annee')) annee.textContent = new Date().getFullYear();
 
+// Recherche dans une longue page : Datasets et Nouveautés.
+(() => {
+  const champ = document.querySelector('[data-filtre]');
+  if (!champ) return;
+  const vide = document.createElement('p');
+  vide.className = 'vide-filtre';
+  vide.textContent = champ.dataset.vide || '';
+  vide.hidden = true;
+  champ.closest('.outils').after(vide);
+
+  champ.addEventListener('input', () => {
+    const q = champ.value.trim().toLowerCase();
+    const parties = [...document.querySelectorAll('.suivi > .partie')];
+    let visibles = 0;
+    if (parties.length) {
+      for (const sec of parties) {
+        const titre = sec.querySelector(':scope > h2');
+        const titreOk = !!(titre && titre.textContent.toLowerCase().includes(q));
+        const items = [...sec.querySelectorAll('li, tbody tr')];
+        if (!q) {
+          sec.hidden = false;
+          for (const el of sec.querySelectorAll('[hidden]')) el.hidden = false;
+          visibles++;
+          continue;
+        }
+        if (items.length) {
+          let matchItem = 0;
+          // Découpe par h3 pour gérer aussi les sous-groupes <p><strong>...</strong></p> + <ul>
+          const h3s = [...sec.querySelectorAll('h3')];
+          if (h3s.length) {
+            for (const h3 of h3s) {
+              const h3Ok = titreOk || h3.textContent.toLowerCase().includes(q);
+              const bloc = [];
+              for (let n = h3.nextElementSibling; n && n.tagName !== 'H3'; n = n.nextElementSibling) bloc.push(n);
+              let blocVis = 0;
+              for (let i = 0; i < bloc.length; i++) {
+                const el = bloc[i];
+                const subItems = [...el.querySelectorAll('li, tbody tr')];
+                if (subItems.length) {
+                  let sVis = 0;
+                  for (const it of subItems) {
+                    const show = h3Ok || it.textContent.toLowerCase().includes(q);
+                    it.hidden = !show;
+                    if (show) sVis++;
+                  }
+                  el.hidden = sVis === 0;
+                  blocVis += sVis;
+                } else {
+                  const next = bloc[i + 1];
+                  if (next && (next.tagName === 'UL' || next.tagName === 'OL')) {
+                    const nextItems = [...next.querySelectorAll('li')];
+                    const subOk = h3Ok || el.textContent.toLowerCase().includes(q) || nextItems.some((it) => it.textContent.toLowerCase().includes(q));
+                    el.hidden = !subOk;
+                    if (el.textContent.toLowerCase().includes(q)) {
+                      for (const it of nextItems) it.hidden = false;
+                      next.hidden = false;
+                      blocVis += nextItems.length;
+                      i++;
+                    }
+                  } else {
+                    const show = h3Ok || el.textContent.toLowerCase().includes(q);
+                    el.hidden = !show;
+                    if (show) blocVis++;
+                  }
+                }
+              }
+              h3.hidden = blocVis === 0;
+              matchItem += blocVis;
+            }
+          } else {
+            for (const it of items) {
+              const show = titreOk || it.textContent.toLowerCase().includes(q);
+              it.hidden = !show;
+              if (show) matchItem++;
+            }
+          }
+          sec.hidden = matchItem === 0;
+          if (matchItem > 0) visibles++;
+        } else {
+          const ok = titreOk || sec.textContent.toLowerCase().includes(q);
+          sec.hidden = !ok;
+          if (ok) visibles++;
+        }
+      }
+      for (const a of document.querySelectorAll('.sommaire a[href^="#"]')) {
+        const cible = document.getElementById(a.getAttribute('href').slice(1));
+        const sec = cible && cible.closest('.partie');
+        a.hidden = !!(q && sec && sec.hidden);
+      }
+      vide.hidden = !q || visibles > 0;
+      return;
+    }
+    for (const titre of document.querySelectorAll('.doc h2')) {
+      const bloc = [titre];
+      for (let n = titre.nextElementSibling; n && n.tagName !== 'H2'; n = n.nextElementSibling) bloc.push(n);
+      const section = bloc.map((el) => el.textContent).join(' ').toLowerCase();
+      const ok = !q || section.includes(q);
+      for (const el of bloc) {
+        el.hidden = !ok;
+        if (!ok || !q) {
+          for (const item of el.querySelectorAll('li, tr')) item.hidden = false;
+          continue;
+        }
+        for (const item of el.querySelectorAll('li, tbody tr')) {
+          item.hidden = !item.textContent.toLowerCase().includes(q) && !titre.textContent.toLowerCase().includes(q);
+        }
+      }
+    }
+  });
+})();
+
 // ── La barre : une lueur glisse sous le lien visé, et la lumière fait le tour de la barre pendant la lecture ──
 (() => {
   document.documentElement.classList.add('js');

@@ -16,12 +16,14 @@ Vérifié en décembre 2026, dans la documentation et le code de chaque projet. 
 | **Niveau** | Débutant | Développeur | Développeur | Ingénieur ML | Labo de recherche | Praticien ML | Ingénieur ML |
 | **Tableau de bord d'entraînement** | ✅ Intégré | ⚠️ W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B | ⚠️ TensorBoard, W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B |
 | **Page de chat** | ✅ | ❌ | ✅ | ❌ Terminal, API | ❌ Terminal | ⚠️ En option (Gradio) | ❌ |
-| **Bibliothèque de textes** | ✅ Plus de 6 000, avec licences | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Bibliothèque de textes** | ✅ 6 300 sources, 80 sélectionnées avec licence connue | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Si la mémoire manque** | ✅ Ralentit, met en pause, reprend | ⚠️ À la main | ⚠️ À la main | ⚠️ À la main | ⚠️ À la main | ⚠️ À la main | ⚠️ Offload à configurer |
 | **Arrêt automatique (early stopping)** | ⚠️ Mode auto de `go.py` et affinage | ❌ | ❌ | ❌ | ❌ | ⚠️ En option | ❌ |
 | **Affinage** | ✅ SFT | ⚠️ Basique | ✅ SFT, RL | ✅ SFT, LoRA | ✅ SFT, DPO | ✅ LoRA, DPO, RL | ⚠️ Avec ton propre code |
 | **Export** | ✅ ONNX, GGUF (Int4 → FP32) | ❌ | ❌ | ⚠️ Hugging Face | ⚠️ Hugging Face | ✅ GGUF | ❌ |
 | **Plusieurs GPU** | ❌ | ✅ | ✅ Une machine | ✅ | ✅ | ✅ | ✅ |
-| **4 ou 8 bits** | ❌ | ❌ | ⚠️ FP8 | ✅ | ⚠️ FP8 | ✅ | ✅ |
+| **Entraînement en 4 ou 8 bits** | ❌ | ❌ | ⚠️ FP8 | ✅ | ⚠️ FP8 | ✅ | ✅ |
+
+WishAI entraîne en précision complète. L'export en Int4 ou Int8 est décrit dans le [guide de l'export](EXPORT.md).
 
 WishAI s'inspire beaucoup du moteur de **nanoGPT**.

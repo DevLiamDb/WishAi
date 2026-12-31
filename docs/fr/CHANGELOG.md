@@ -1,8 +1,71 @@
-# Changelog
+<div align="right">
+
+[🇬🇧 English](../CHANGELOG.md) | 🇫🇷 Français
+
+</div>
+
+# Nouveautés
 
 Toutes les corrections et améliorations notables de WishAI.
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
+
+---
+
+## [1.6.3] - 2026-12-31
+
+### ⭐ À retenir
+
+- **Les guides disent maintenant la même chose que le code** : MINI **~21 M**, MEDIUM **~43 M**.
+- **La bibliothèque de textes et la liste des sources utilisent les mêmes catégories**.
+- **L'affinage peut s'arrêter tout seul**, et un checkpoint périodique ne saute plus l'étape qui vient d'être faite. La reprise garde le compteur d'arrêt automatique.
+- **Les serveurs locaux refusent une connexion s'ils ne peuvent pas prouver qu'elle vient du même compte Windows**.
+- **Le chat attend la fin de l'entraînement**, et lancer un entraînement ferme le chat.
+- **La reprise ne saute plus une étape inachevée**, un crash n'efface plus le checkpoint, et le chat envoie l'historique de la conversation.
+
+### 📚 Bibliothèque de textes
+
+- CNN/DailyMail est dans Actualités. ArXiv (articles complets) est dans Science.
+- Les deux sources OpenHermes ont des noms distincts. Les deux disent que WishAI ne les télécharge pas, faute de licence connue.
+- MADLAD-400 est marquée comme demandant un compte Hugging Face. Un téléchargement sans usage part maintenant de l'usage personnel. Une source Hugging Face perso a toujours besoin d'une licence connue.
+
+### 🏷️ Noms affichés
+
+- `wish quick`, le preset MINI et le commentaire du modèle disent maintenant **~21 M**. Le preset MEDIUM dit **~43 M**.
+- Le commentaire sur les têtes d'attention dit maintenant que `n_embd` doit être divisible par `2 × n_head`.
+
+### 🤖 Modèles et entraînement
+
+- L'affinage automatique s'arrête après 5 évaluations sans progrès, une fois atteint le plus petit des deux nombres : 200 étapes, ou un quart des étapes prévues. Un run de 2 000 étapes peut s'arrêter à l'étape 200. Un run court peut s'arrêter après un quart de son budget. L'ancien plancher de 200 étapes rendait cet arrêt presque impossible sur les runs courts.
+- Un checkpoint périodique est sauvé après le pas d'entraînement : la reprise ne saute plus cette étape.
+- La reprise garde le compteur d'arrêt automatique, l'intervalle d'évaluation de l'affinage, et le temps restant d'un run minuté ou rapide.
+- Le wizard custom exige maintenant une taille de tête paire, comme le mode Avancé.
+- Le chat refuse de démarrer pendant un entraînement, et un nouvel entraînement ferme un chat ouvert.
+- Un arrêt critique pendant l'évaluation sauve la dernière étape terminée : la reprise ne saute plus l'étape inachevée. Même règle pour l'affinage à l'étape 0.
+- Un lancement `--quick` qui trouve un checkpoint le reprend au lieu de l'effacer. Une reprise automatique avec un checkpoint illisible s'arrête au lieu de repartir de zéro.
+- Les pas fp16 dont le gradient n'est pas fini comptent comme invalides : des NaN répétés peuvent arrêter le run.
+- Le wizard expert redemande un nombre de têtes invalide, au lieu de boucler.
+- Le chat envoie l'historique. Un fichier texte joint à un message est inclus. Un affinage texte n'est plus traité comme un assistant. Le serveur de chat permet désormais de changer la langue (`/api/app/lang`).
+- Le chat en ligne de commande refuse de démarrer pendant un entraînement (modes web et terminal).
+- L'export GGUF d'un modèle de base ajoute un token de fin dédié `<|endoftext|>` afin que `eos_token_id` reste valide dans le vocabulaire et ne soit pas la virgule.
+- NANO utilise maintenant un contexte de 256 tokens : les histoires courtes ne sont plus coupées presque à chaque fois.
+- Un téléchargement refuse une source gated tant qu'aucun jeton Hugging Face n'est enregistré. Le nettoyage garde les lettres de toutes les écritures ainsi que les symboles utiles au code et aux mathématiques.
+- `wish.bat` et `go.py` renvoient maintenant le vrai code de sortie (avec transmission sûre des arguments dans `wish.bat`). `wishai --version` affiche la version, et `wishai data` signale les sources demandant un compte Hugging Face.
+- Sécurité renforcée : un nom de modèle ne peut plus commencer par `-`, le fichier du jeton Hugging Face est créé avec des droits restreints (`0600` sur POSIX), et le contrôle de compte local Windows vérifie explicitement les adresses `127.0.0.1`.
+
+### 📄 Documentation
+
+- Les badges du README et la section des tests disent **220 tests**. La légende du chat et `wish quick` parlent d'un modèle d'environ **21 M**.
+- Le guide anglais a maintenant la même FAQ et le même tableau de protections que le guide français.
+- Le site a maintenant une FAQ, une page de téléchargement, des tutoriels, une recherche sur Datasets et Nouveautés, et le design `dossier` WishAI sur toutes les pages de documentation (`docs`, guides, nouveautés, comparaison, datasets, 404). Les captures du guide sont en WebP et les PNG sources sont compressés. `go.py`, `wish` et `wish quick` suivent la langue de l'application.
+- L'architecture décrit l'application de bureau, les serveurs locaux, les routes actuelles et les dossiers actuels.
+- Le guide d'affinage dit la vraie règle d'arrêt : 5 évaluations sans progrès, après le plus petit des deux nombres : 200 étapes, ou un quart des étapes prévues. Le mode automatique de `go.py` s'arrête après 5 évaluations sans progrès, sans plancher d'étapes.
+- La FAQ du README, le guide des paramètres et la comparaison parlent de l'arrêt automatique pour le mode auto de `go.py`, et pour l'affinage avec un nombre d'étapes automatique.
+- Le tableau de comparaison dit **entraînement en 4 ou 8 bits**. WishAI entraîne en précision complète ; Int4 et Int8 sont des formats d'export.
+- Contribuer liste `src/core/`, `src/languages/`, `wishai`, `wish` et le site. Les idées de contribution collent à Windows, et demandent de garder les guides français et anglais alignés.
+- Les fichiers de traduction sont dans `src/languages/`. D'anciennes notes mentionnent encore `src/langues/`, `Lancer WishAI.bat`, `exemples/`, `telecharger.py`, que `wishai` reste en français, et que chaque source a une licence. Aujourd'hui le lanceur est `Start WishAI.bat`, le dossier d'exemples est `examples/`, les téléchargements sont dans `src/downloader.py`, `wishai` suit la langue de l'app, et 80 des 109 sources sélectionnées ont une licence connue.
+- `wish export` peut prendre plusieurs formats en une commande. `wish` transmet tous les arguments restants. La commande lance `scripts/export.py`, qui utilise `src/exporter.py`.
+- Un entraînement bloqué dit maintenant de regarder le journal, plus le terminal.
 
 ---
 

@@ -33,7 +33,7 @@ _STATIQUE_EXACT = {
 _STATIQUE_PREFIXES = ("/ui/",)
 # Fichiers de données par modèle lus par les interfaces
 _MODELE_FICHIERS = re.compile(
-    r"^/model/[\w\-][\w.\- ]{0,63}/"
+    r"^/model/\w[\w.\- ]{0,63}/"
     r"(log_active|insights)\.json$"
 )
 _EXT_STATIQUES = {
@@ -41,7 +41,7 @@ _EXT_STATIQUES = {
     ".ico", ".gif", ".webp", ".woff", ".woff2", ".map",
 }
 
-_NOM_MODELE = re.compile(r"[\w\-][\w.\- ]{0,63}")
+_NOM_MODELE = re.compile(r"\w[\w.\- ]{0,63}")
 # Windows réserve ces noms, même suivis d'une extension
 _NOM_RESERVE = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", re.IGNORECASE)
 

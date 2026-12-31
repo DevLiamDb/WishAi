@@ -6,7 +6,7 @@
 
 # 📚 Bibliothèque de textes — WishAI
 
-Le catalogue de WishAI compte **6 300 sources**. Cette page liste les **109 sélectionnées** ; **80** d'entre elles se téléchargent (✅). Les autres n'ont pas de licence connue : WishAI ne les télécharge pas.
+Le catalogue de WishAI compte **6 300 sources**. Cette page liste les **109 sélectionnées** ; **80** d'entre elles ont une licence connue. **79** se téléchargent comme les autres sources libres (✅). **1** source licenciée, MADLAD-400, demande un compte Hugging Face. Les autres n'ont pas de licence connue : WishAI ne les télécharge pas. Les catégories ci-dessous sont les mêmes que dans la bibliothèque de textes de l'application.
 
 Parcours-les dans la bibliothèque de textes de l'application, ou avec `.\wishai.bat data --tout --limite 0` et `.\wishai.bat download <id>`. La bibliothèque cherche aussi sur HuggingFace et GitHub.
 
@@ -61,7 +61,7 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 | **C4 (Google)** | Anglais | ✅ | Corpus web propre utilisé pour entraîner T5 et Flan. |
 | **Common Crawl Anglais** | Anglais | — | Web brut en anglais, extrêmement massif. |
 | **Common Crawl Multilingue** | Multilingue | — | Web brut dans toutes les langues. Extrêmement massif. |
-| **MADLAD-400 (Google)** | Multilingue | ✅ | 400 langues, produit par Google. Le dataset multilingue le plus complet. |
+| **MADLAD-400 (Google)** | Multilingue | compte HF | 400 langues, produit par Google. Le dataset multilingue le plus complet. Un compte Hugging Face est requis. |
 | **RedPajama** | Anglais | — | Reproduction open-source de LLaMA training data : Wikipedia, C4, GitHub, Books, ArXiv, StackExchange. 1.2T tokens. |
 | **Dolmino** | Anglais | ✅ | Dataset de préentraînement d'AI2 : web, code, academic, books. Filtré et nettoyé, licence ouverte. Excellent pour un GPT général. |
 | **RefinedWeb** | Anglais | ✅ | Web corpus ultra-filtré utilisé pour entraîner Falcon. 968B tokens de données web de haute qualité. |
@@ -87,12 +87,12 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
 | **OpenAssistant 2** | Français | ✅ | Conversations multilingues, dont en français. Pour un assistant. |
-| **OpenHermes 2.5** | Anglais | — | Le sommet de la qualité pour entraîner un LLM open-source intelligent. |
+| **OpenHermes 2.5** | Anglais | — | Jeu d'instructions (`inst_hermes`). Pas de licence connue : WishAI ne le télécharge pas. |
 | **Alpaca Clean** | Anglais | ✅ | Les données originelles de Stanford pour rendre l'IA obéissante. |
 | **Dolly 15k** | Anglais | ✅ | 15 000 instructions écrites par de vrais humains. Ton naturel et varié. |
 | **UltraChat 200k** | Anglais | ✅ | 200k conversations synthétiques de haute qualité. Excellent pour les chatbots. |
 | **OpenAssistant OASST1** | Multilingue | ✅ | Conversations humaines annotées pour l'alignement. Qualité exceptionnelle. |
-| **OpenHermes 2.5** | Anglais | — | 1M instructions synthétiques de haute qualité. L'un des meilleurs datasets d'instruction tuning, généré par GPT-4. Références dans Hermes-2. |
+| **OpenHermes 2.5 (teknium)** | Anglais | — | Même famille qu'OpenHermes 2.5 (`en_openhermes`, Hugging Face `teknium/OpenHermes-2.5`). 1M instructions synthétiques. Pas de licence connue : WishAI ne le télécharge pas. |
 | **SlimOrca** | Anglais | ✅ | 517k instructions sélectionnées par qualité depuis OpenOrca. Subset de haute qualité, très efficace pour le fine-tuning. |
 | **UltraFeedback** | Anglais | ✅ | 254k instructions avec évaluations GPT-4 pour l'apprentissage par préférence (RLHF/DPO). Très utilisé pour l'alignement. |
 | **Capybara** | Anglais | ✅ | Instructions synthétiques multi-tours basées sur de la connaissance diverse. Couvre 16 domaines académiques. |
@@ -113,38 +113,31 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 
 ---
 
-## 🗨️ Forum (1)
-
-| Dataset | Langue | Téléchargeable | Description |
-|---|---|:---:|---|
-| **CNN/DailyMail** | Anglais | ✅ | Articles de presse en anglais, avec leurs résumés. |
-
----
-
 ## 💻 Programmation (9)
 
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
-| **CodeSearchNet** | Code | — | Code Python couplé à ses docstrings. Pour apprendre à documenter. |
-| **StackOverflow Q&A** | Code | — | Questions et réponses de développeurs. Pour apprendre à déboguer. |
-| **LeetCode Problems** | Code | ✅ | Problèmes algorithmiques (algo, structures de données) avec solutions en code. |
-| **Python Code Instructions** | Anglais | — | 18k instructions Python avec code commenté, généré à partir de questions StackOverflow et GitHub Copilot prompts. |
-| **HumanEval** | Anglais | ✅ | 164 problèmes de programmation Python créés par OpenAI. Benchmark de référence pour évaluer la génération de code. |
+| **CodeSearchNet** | Anglais | — | Code Python couplé à ses docstrings. Pour apprendre à documenter. |
+| **StackOverflow Q&A** | Anglais | — | Questions et réponses de développeurs. Pour apprendre à déboguer. |
+| **LeetCode Problems** | Anglais | ✅ | Problèmes algorithmiques (algo, structures de données) avec solutions en code. |
+| **Python Code Instructions** | Anglais | — | 18 000 instructions Python avec code commenté, générées à partir de questions StackOverflow et d'invites GitHub Copilot. |
+| **HumanEval** | Anglais | ✅ | 164 problèmes de programmation Python créés par OpenAI. Référence pour évaluer la génération de code. |
 | **MBPP — Python Problems** | Anglais | ✅ | 974 problèmes de programmation Python du niveau débutant à intermédiaire. Inclut les énoncés, solutions et tests. |
 | **APPS — Coding Problems** | Anglais | ✅ | 10k problèmes de programmation compétitifs avec solutions en Python. Difficulté variable : débutant, interview, compétition. |
 | **CodeContests** | Anglais | ✅ | Problèmes et solutions de Codeforces, AtCoder, HackerEarth — compilation de DeepMind. Niveau compétitif avancé. |
-| **Jupyter Notebooks** | Anglais | — | Notebooks Jupyter publics collectés depuis GitHub. Python, données scientifiques, ML : code avec contexte et explications. |
+| **Carnets Jupyter** | Anglais | — | Carnets Jupyter publics collectés depuis GitHub. Python, données scientifiques, apprentissage automatique : code avec contexte et explications. |
 
 ---
 
-## 🔬 Science (4)
+## 🔬 Science (5)
 
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
-| **OpenWebMath** | Mathématiques | — | Mathématiques de haut niveau, inclut le format LaTeX. Pour les modèles logiques. |
-| **MetaMath QA** | Mathématiques | ✅ | Questions de mathématiques avec leur raisonnement. |
+| **OpenWebMath** | Anglais | — | Mathématiques de haut niveau, avec des formules LaTeX. Pour les modèles logiques. |
+| **MetaMath QA** | Anglais | ✅ | Questions de mathématiques avec leur raisonnement. |
 | **ArXiv ML Papers** | Anglais | ✅ | Résumés d'articles de recherche en Machine Learning issus d'ArXiv. |
-| **peS2o** | Anglais | ✅ | 60M papiers scientifiques de Semantic Scholar. Parfait pour l'anglais académique, les abstracts et les corpus scientifiques. |
+| **peS2o** | Anglais | ✅ | 60 millions d'articles scientifiques de Semantic Scholar. Pour l'anglais académique, les résumés et les corpus scientifiques. |
+| **ArXiv (articles complets)** | Anglais | — | Articles scientifiques complets et leurs résumés. |
 
 ---
 
@@ -154,14 +147,6 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 |---|---|:---:|---|
 | **PubMed** | Anglais | — | Littérature médicale et biologique. Pour créer un assistant médical. |
 | **MedQA** | Anglais | ✅ | Questions d'examens médicaux USMLE avec explications. 12k QCM de niveau médecin généraliste / spécialiste. |
-
----
-
-## 🧠 Philosophie (1)
-
-| Dataset | Langue | Téléchargeable | Description |
-|---|---|:---:|---|
-| **ArXiv (articles complets)** | Anglais | — | Articles scientifiques complets et leurs résumés. |
 
 ---
 
@@ -179,10 +164,11 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 
 ---
 
-## 📰 Actualités (3)
+## 📰 Actualités (4)
 
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
+| **CNN/DailyMail** | Anglais | ✅ | Articles de presse en anglais, avec leurs résumés. |
 | **CC-News** | Multilingue | — | Actualités mondiales extraites de Common Crawl. Écriture journalistique. |
 | **Actualités Françaises** | Français | — | Corpus de presse francophone : Le Monde, Le Figaro, Libération, AFP. Idéal pour l'actualité et le style journalistique. |
 | **CC-News Corpus** | Multilingue | — | Articles de presse du monde entier collectés depuis CommonCrawl News. 200k articles/jour, 60+ langues. |
@@ -216,7 +202,7 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
-| **XNLI — Inférence 15 langues** | Multilingue | — | Inférence en langage naturel en 15 langues. Benchmark de référence pour le NLI multilingue cross-lingual. |
+| **XNLI — Inférence 15 langues** | Multilingue | — | Inférence en langage naturel en 15 langues. Référence pour l'inférence multilingue. |
 | **HotpotQA** | Anglais | ✅ | 113k questions multi-saut nécessitant de raisonner sur plusieurs documents Wikipedia. Raisonnement complexe et enchaîné. |
 | **CommonsenseQA** | Anglais | ✅ | 12k questions de bon sens nécessitant une connaissance du monde réel. Les modèles doivent raisonner comme les humains. |
 
@@ -243,7 +229,7 @@ Les licences sont celles déclarées par les auteurs. Certaines n'autorisent qu'
 
 | Dataset | Langue | Téléchargeable | Description |
 |---|---|:---:|---|
-| **SQuAD 2.0** | Anglais | ✅ | 150k questions sur Wikipedia (dont 50k sans réponse). Benchmark de lecture compréhensive de référence depuis Stanford. |
+| **SQuAD 2.0** | Anglais | ✅ | 150 000 questions sur Wikipedia (dont 50 000 sans réponse). Référence de Stanford pour la lecture compréhensive. |
 | **Natural Questions** | Anglais | ✅ | 307k vraies questions Google avec réponses extraites de Wikipedia. Représente les vraies requêtes d'utilisateurs réels. |
 | **TriviaQA** | Anglais | — | 650k paires question-réponse de quiz avec preuves documentaires. Connaissances générales, histoire, science, culture populaire. |
 

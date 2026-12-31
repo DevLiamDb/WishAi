@@ -7,7 +7,7 @@
 # 🧰 The WishAI command line
 
 <div align="center">
-<img src="../assets/images/English/cli.png" alt="Windows Terminal running wishai commands" width="92%" />
+<img src="../assets/images/English/cli.webp" srcset="../assets/images/English/cli-800.webp 800w, ../assets/images/English/cli.webp 1600w" sizes="(max-width: 800px) 100vw, 800px" width="1600" height="511" alt="Windows Terminal running wishai commands" />
 </div>
 
 WishAI has **two** commands. When in doubt, use `wishai`.
@@ -263,7 +263,7 @@ Add `--json` to any command. Standard output then holds **a single JSON answer**
 When a command fails, the message is in `erreur`:
 
 ```json
-{"code": 1, "erreur": "Model not found: truc. See: wishai list"}
+{"code": 1, "erreur": "Model not found: ghost. See: wishai list"}
 ```
 
 | Code | Meaning |
@@ -324,11 +324,11 @@ Run them from the same folder: `.\wish` in PowerShell, `wish` in cmd, `./wish.ba
 | Command | What it does |
 |---------|--------------|
 | `wish go` | Guided training: texts, size, time, dashboard |
-| `wish quick` | ~20M model, no questions, 30 minutes at most (French prompts only) |
+| `wish quick` | ~21M model, no questions, 30 minutes at most |
 | `wish chat` | Opens the chat in the browser |
 | `wish chat --terminal` | Chat in the terminal (`t=0.8`: temperature, `n=300`: length) |
 | `wish sft` | Guided fine-tuning, question by question |
-| `wish export <name> [format ...]` | Exports to GGUF or ONNX: `gguf-q4_0`, `gguf-q8_0`, `gguf-f16`, `gguf-f32`, `onnx-int4`, `onnx-int8`, `onnx-fp16`, `onnx-fp32` (default: both FP32). Two formats at most per command on Windows. [Export guide](EXPORT.md) |
+| `wish export <name> [format ...]` | Exports to GGUF or ONNX: `gguf-q4_0`, `gguf-q8_0`, `gguf-f16`, `gguf-f32`, `onnx-int4`, `onnx-int8`, `onnx-fp16`, `onnx-fp32`. You can pass several formats. Without a format you get `gguf-f32` and `onnx-fp32`. `wishai` has no export command. [Export guide](EXPORT.md) |
 | `wish serve` | Opens the app in the browser |
 | `wish serve library` | Opens the text library |
 | `wish visual` | Opens the word map |
@@ -339,7 +339,7 @@ Run them from the same folder: `.\wish` in PowerShell, `wish` in cmd, `./wish.ba
 
 > ⚠️ `wish token` only resets the shared tokenizer. The tokenizers stored with your AIs are kept: an AI cannot be read without its own.
 
-To fine-tune with options, prefer `.\wishai.bat sft`: on Windows, `wish` only passes three words after the shortcut name.
+To fine-tune with options, prefer `.\wishai.bat sft`. `wish` collects all remaining arguments after the shortcut name.
 
 ---
 

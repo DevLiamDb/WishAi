@@ -107,9 +107,9 @@ def _charger_tokenizer_modele(nom_modele):
     sinon le tokenizer courant du système)."""
     tok = TokenizerBPE()
     chemin_local = os.path.join(_ROOT, "model", nom_modele, "tokenizer.json")
-    chemin_sys   = os.path.join(_ROOT, "system", "tokenizer.json")
-    chemin       = chemin_local if os.path.exists(chemin_local) else chemin_sys
-    tok.charger(chemin)
+    if not os.path.exists(chemin_local):
+        raise SystemExit(f"Tokenizer introuvable pour « {nom_modele} ».")
+    tok.charger(chemin_local)
     return tok
 
 
@@ -164,7 +164,7 @@ def _oublier_vieil_arret():
 
 # Réglages conseillés du SFT
 LR_SFT = 1e-4
-PATIENCE_SFT, MIN_ETAPES_SFT = 10, 200     # évaluations sans progrès avant l'arrêt automatique
+PATIENCE_SFT, MIN_ETAPES_SFT = 5, 200      # évaluations sans progrès avant l'arrêt automatique
 
 
 def _lire_args():
@@ -184,6 +184,16 @@ def _etapes_auto(nb_exemples, batch):
     return max(100, min(2000, 8 * math.ceil(nb_exemples / batch)))
 
 
+def _min_etapes_sft(max_steps):
+    """Le plancher de 200 étapes ne doit pas dépasser un budget auto souvent plus court."""
+    return min(MIN_ETAPES_SFT, max(1, max_steps // 4))
+
+
+def arret_sft_auto(sans_progres, iteration, max_steps):
+    """Vrai si l'affinage automatique peut s'arrêter : patience atteinte, après le plancher."""
+    return sans_progres >= PATIENCE_SFT and iteration >= _min_etapes_sft(max_steps)
+
+
 def _statut(log_data, log_file, statut):
     log_data["status"] = statut
     log_data["last_update"] = time.time()
@@ -194,8 +204,9 @@ def plan_de_reprise(log_data, max_steps, batch_size, learning_rate, eval_interva
     """Une reprise garde le plan d'origine : étapes, lot, vitesse d'apprentissage."""
     hp = log_data.get("hyperparams") or {}
     max_steps = hp.get("max_iters") or max_steps
+    eval_sauve = hp.get("eval_interval")
     return (max_steps, hp.get("batch_size") or batch_size, hp.get("learning_rate") or learning_rate,
-            max(1, min(50, max_steps // 10)))
+            int(eval_sauve) if eval_sauve else max(1, min(50, max_steps // 10)))
 
 
 def _demander(question, defaut, type_=str):
@@ -251,11 +262,7 @@ def main():
     tok = _charger_tokenizer_modele(nom_base)
 
     if tok.taille_vocab != arch["vocab_size"]:
-        if _ARGS:
-            raise SystemExit("Le tokenizer ne correspond pas à ce modèle.")
-        print(f"  ⚠️  Le tokenizer chargé ({tok.taille_vocab} tokens) ne correspond pas "
-              f"exactement au modèle ({arch['vocab_size']} tokens) — vérifie que tu utilises "
-              f"le bon tokenizer.json.")
+        raise SystemExit("Le tokenizer ne correspond pas à ce modèle.")
 
     ajoutes = tok.ajouter_tokens_speciaux(SPECIAL_TOKENS)
     if ajoutes:
@@ -351,6 +358,7 @@ def main():
         "hyperparams": {
             "batch_size": batch_size, "block_size": block_size,
             "max_iters": max_steps, "learning_rate": learning_rate,
+            "eval_interval": eval_interval,
             "n_embd": cfg_modele.n_embd, "n_head": cfg_modele.n_head,
             "n_layer": cfg_modele.n_layer, "dropout": cfg_modele.dropout,
             "nb_params": nb_params, "taille_vocab": tok.taille_vocab,
@@ -383,21 +391,30 @@ def main():
             ckpt = charger_checkpoint(CHECKPOINT_FILE, map_location=device)
             modele.load_state_dict(ckpt["modele_state"])
             optimiseur.load_state_dict(ckpt["optimiseur_state"])
-            start_iter = ckpt["iteration"] + 1
-            log_data = ckpt.get("log_data", log_data)
+            start_iter = max(0, ckpt["iteration"] + 1)
+            ancien = ckpt.get("log_data") or {}
+            chemin_sauve = ancien.get("dataset_chemin")
+            if chemin_sauve and os.path.abspath(chemin_dataset) != os.path.abspath(chemin_sauve):
+                raise SystemExit("Ce checkpoint vient d'un autre fichier d'exemples. Reprends avec le même fichier.")
+            if ancien.get("genre") and ancien.get("genre") != genre:
+                raise SystemExit("Ce checkpoint vient d'un autre type d'exemples.")
+            log_data = ancien or log_data
             log_data["status"] = "en cours"
             log_data["modele_base"] = nom_base      # la base a pu être renommée depuis
             log_data["pid"], log_data["last_update"] = os.getpid(), time.time()
             max_steps, batch_size, learning_rate, eval_interval = plan_de_reprise(
                 log_data, max_steps, batch_size, learning_rate, eval_interval)
             print(f"  → Reprise à l'étape {start_iter} sur {max_steps}")
+        except SystemExit:
+            raise
         except Exception as e:
             print(f"  ⚠️  Checkpoint SFT illisible : {e}")
-            print("  → Nouveau départ depuis zéro (ancien conservé en .corrompu)")
+            print("  → Reprise impossible (ancien conservé en .corrompu)")
             try:
                 os.replace(CHECKPOINT_FILE, CHECKPOINT_FILE + ".corrompu")
             except OSError:
                 pass
+            raise SystemExit(1)
 
     # Le dashboard suit ce modèle
     _ecrire_json_atomique(LOG_FILE, log_data)
@@ -450,12 +467,14 @@ def main():
             meilleure_val = charger_checkpoint(BEST_FILE, map_location="cpu")["val_loss"]
         except Exception as e:
             print(f"  ⚠️  best_model.pt illisible : {e}")
+            meilleure_val = float(log_data.get("meilleure_val", float("inf")))
     elif os.path.exists(BEST_FILE):
         os.remove(BEST_FILE)
 
     # Arrêt automatique quand l'erreur ne baisse plus (seulement si le nombre d'étapes est automatique)
     auto = log_data.get("etapes_auto", False)
-    repere, sans_progres = meilleure_val, 0
+    repere = log_data.get("sft_repere", meilleure_val)
+    sans_progres = int(log_data.get("sft_sans_progres", 0) or 0)
     dernier_ckpt = time.time()
 
     def essai():
@@ -480,16 +499,15 @@ def main():
     _prot.set_stop_check(lambda: os.path.exists(FICHIER_STOP))
     try:
         for iteration in range(start_iter, max_steps):
-            derniere_iter = iteration
             if not _prot.verifier_periodiquement(log_data, LOG_FILE):
-                _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, max(0, iteration - 1), modele, optimiseur, log_data)
+                _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, derniere_iter, modele, optimiseur, log_data)
                 print("  Arrêt propre — relance pour reprendre depuis le checkpoint.")
                 _statut(log_data, LOG_FILE, "arret_critique")
                 raise SystemExit(CODE_PAUSE)
 
             if os.path.exists(FICHIER_STOP):
                 os.remove(FICHIER_STOP)
-                _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, max(0, iteration - 1), modele, optimiseur, log_data)
+                _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, derniere_iter, modele, optimiseur, log_data)
                 _statut(log_data, LOG_FILE, "arrete")
                 raise SystemExit(CODE_ARRET)
 
@@ -509,6 +527,7 @@ def main():
                 optimiseur.zero_grad(set_to_none=True)
                 if nan_consecutifs >= 20:
                     print("  ❌ 20 étapes NaN/Inf consécutives — arrêt pour protéger les poids.")
+                    _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, derniere_iter, modele, optimiseur, log_data)
                     _statut(log_data, LOG_FILE, "echec")
                     raise SystemExit(CODE_ECHEC)
                 continue
@@ -518,13 +537,34 @@ def main():
             if scaler.is_enabled():
                 scaler.scale(perte).backward()
                 scaler.unscale_(optimiseur)
-                torch.nn.utils.clip_grad_norm_(modele.parameters(), 1.0)
+                norme = torch.nn.utils.clip_grad_norm_(modele.parameters(), 1.0)
+                if not torch.isfinite(norme):
+                    scaler.update()
+                    optimiseur.zero_grad(set_to_none=True)
+                    nan_consecutifs += 1
+                    if nan_consecutifs >= 20:
+                        print("  ❌ 20 étapes NaN/Inf consécutives — arrêt pour protéger les poids.")
+                        _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, derniere_iter, modele, optimiseur, log_data)
+                        _statut(log_data, LOG_FILE, "echec")
+                        raise SystemExit(CODE_ECHEC)
+                    continue
                 scaler.step(optimiseur)
                 scaler.update()
             else:
                 perte.backward()
-                torch.nn.utils.clip_grad_norm_(modele.parameters(), 1.0)
+                norme = torch.nn.utils.clip_grad_norm_(modele.parameters(), 1.0)
+                if not torch.isfinite(norme):
+                    optimiseur.zero_grad(set_to_none=True)
+                    nan_consecutifs += 1
+                    if nan_consecutifs >= 20:
+                        print("  ❌ 20 étapes NaN/Inf consécutives — arrêt pour protéger les poids.")
+                        _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, derniere_iter, modele, optimiseur, log_data)
+                        _statut(log_data, LOG_FILE, "echec")
+                        raise SystemExit(CODE_ECHEC)
+                    continue
                 optimiseur.step()
+            nan_consecutifs = 0
+            derniere_iter = iteration
 
             log_data["iteration_courante"] = iteration + 1
 
@@ -565,11 +605,14 @@ def main():
                     }, tmp_best)
                     os.replace(tmp_best, BEST_FILE)
 
-                if val_courante < repere - 0.005:
+                if math.isfinite(val_courante) and val_courante < repere - 0.005:
                     repere, sans_progres = val_courante, 0
                 else:
                     sans_progres += 1
-                if auto and sans_progres >= PATIENCE_SFT and iteration >= MIN_ETAPES_SFT:
+                if math.isfinite(repere):
+                    log_data["sft_repere"] = repere
+                log_data["sft_sans_progres"] = sans_progres
+                if auto and arret_sft_auto(sans_progres, iteration, max_steps):
                     print(f"  ✅ L'erreur ne baisse plus : arrêt à l'étape {iteration}.")
                     log_data["arret_auto"] = True
                     log_data["etapes_prevues"] = max_steps
@@ -583,9 +626,9 @@ def main():
 
     except KeyboardInterrupt:
         print("\n  ⏹️  Interruption manuelle — sauvegarde du checkpoint SFT...")
-        _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, max(0, derniere_iter), modele, optimiseur, log_data)
+        _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, derniere_iter, modele, optimiseur, log_data)
         print("  Relance ./wish sft pour reprendre.")
-        return
+        raise SystemExit(CODE_ARRET)
 
     # ── SAUVEGARDE FINALE ────────────────────────────────────────
     val_restauree = _ckpt.restaurer_meilleur_modele(modele, BEST_FILE, val_courante, device)
@@ -596,7 +639,8 @@ def main():
     if log_data["steps"]:
         garde = (min(log_data["steps"], key=lambda s: s["val_loss"]) if val_restauree is not None
                  else log_data["steps"][-1])
-        log_data["etat_garde"] = {"etape": garde["step"], "erreur": round(val_finale, 4)}
+        err_fin = val_finale if val_finale is not None else garde.get("val_loss")
+        log_data["etat_garde"] = {"etape": garde["step"], "erreur": round(err_fin, 4) if err_fin is not None else None}
     _ckpt.sauvegarder_modele_final(
         MODEL_DIR, CHECKPOINT_FILE, nom_sortie, {"preset": "SFT"}, modele, device,
         cfg_modele.n_embd, cfg_modele.n_head, cfg_modele.n_layer, cfg_modele.block_size,

@@ -480,7 +480,7 @@ def nettoyer_texte(texte):
     1. Supprime les balises HTML résiduelles
     2. Filtre ligne par ligne : longueur, densité de ponctuation, URLs
     3. Déduplique les lignes (spam répétitif)
-    4. Retire les caractères non-latins
+    4. Garde les lettres de toutes les écritures et les symboles utiles
     """
     import re as _re
 
@@ -526,8 +526,13 @@ def nettoyer_texte(texte):
 
     texte = "\n".join(lignes_ok)
 
-    # 3. Retire les caractères non-latins (garde \n \t)
-    texte = "".join(c for c in texte if ord(c) < 0x0250 or c in "\n\t")
+    # 4. Garde les lettres de toutes les écritures et les symboles utiles (code/maths), retire les contrôles
+    def _utile(c):
+        if c in "\n\t":
+            return True
+        cat = unicodedata.category(c)
+        return cat[0] in "LMNP" or cat in ("Sm", "Sc", "Sk", "Zs")
+    texte = "".join(c for c in texte if _utile(c))
 
     return texte
 
@@ -1044,7 +1049,7 @@ def supprimer_donnees():
 # ================================================================
 
 BOT_PRESETS = [
-    ("nano",   "Nano   — ~100 Mo",  "test rapide, idéal pour ~20M params",   100),
+    ("nano",   "Nano   — ~100 Mo",  "test rapide, idéal pour ~21M params",   100),
     ("small",  "Small  — ~300 Mo",  "bon départ, ~50-100M params",            300),
     ("medium", "Medium — ~700 Mo",  "bonne qualité, ~100-300M params",        700),
     ("large",  "Large  — ~1.5 Go",  "haute qualité, ~300M+ params",          1500),
@@ -1160,8 +1165,25 @@ def _combiner_et_copier(cles_sources):
 
 
 def _autorisee(cle):
-    """Licence connue, ou source ajoutée par l'utilisateur lui-même."""
-    return bool(SOURCES.get(cle, {}).get("_custom")) or licenses.autorisee(cle, "perso")
+    """Licence connue et compatible. Une source Hugging Face perso n'échappe pas à ce contrôle.
+
+    Les textes locaux de l'utilisateur passent par custom_data, pas par ici.
+    """
+    if licenses.autorisee(cle, "perso"):
+        return True
+    src = SOURCES.get(cle) or {}
+    hf_id = src.get("hf_path") if src.get("_custom") else None
+    if hf_id and licenses.autorisee(hf_id, "perso"):
+        return True
+    try:
+        with open(os.path.join(_ROOT, "src", "datasets.json"), encoding="utf-8") as f:
+            entrees = json.load(f)
+        for e in entrees:
+            if e.get("id") == cle or e.get("cle") == cle:
+                return licenses.autorisee(e.get("raw_id") or e.get("hf_path") or "", "perso")
+    except (OSError, ValueError, TypeError):
+        pass
+    return False
 
 
 def _crediter(cle):
@@ -1218,7 +1240,7 @@ def auto_bot():
     print(f"  Plafond bot (30 %)        : {plafond:.0f} Mo (max 2 Go)\n")
 
     if libre_mo < 80:
-        print("  Moins de 100 Mo libres - libere de l'espace et reessaie.")
+        print("  Moins de 80 Mo libres - libere de l'espace et reessaie.")
         return
 
     # Presets disponibles
@@ -1606,6 +1628,13 @@ if __name__ == "__main__":
     if args.download:
         if not _autorisee(args.download):
             print("Source refusee (inconnue ou sans licence verifiee) : " + args.download)
+            sys.exit(1)
+        src_gate = SOURCES.get(args.download) or {}
+        if not src_gate and args.is_raw_hf:
+            entree_g = _trouver_entree_datasets_json(args.download)
+            src_gate = {"gated": bool(entree_g and entree_g.get("gated"))}
+        if src_gate.get("gated") and not _lire_hf_token():
+            print("Ce dataset necessite un compte HuggingFace.")
             sys.exit(1)
         if args.is_raw_hf:
             entree = _trouver_entree_datasets_json(args.download)

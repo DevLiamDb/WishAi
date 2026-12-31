@@ -53,6 +53,7 @@ from core.local_server import ServeurLocal
 from core.web_security import requete_locale_ok, entetes_securite
 
 class ThreadingHTTPServer(ServeurLocal):
+    request_queue_size = 128
     daemon_threads = True
 
 _PROT_SEUILS, _PROT_NIVEAU = _charger_seuils(_PROTECTION_FILE)
@@ -219,7 +220,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(403)
             self.end_headers()
             return
-        if self.path == "/events":
+        if self.path.split("?", 1)[0] == "/events":
             self._sse()
         else:
             with etat_lock:

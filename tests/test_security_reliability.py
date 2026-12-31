@@ -98,6 +98,11 @@ class TestWebSecurity(unittest.TestCase):
                                                 lambda pid: b"moi" if pid == os.getpid() else None), \
                         unittest.mock.patch.object(local_server, "pid_du_client", lambda *a: 4):
                     self.assertFalse(local_server.meme_compte(*ports))
+                with unittest.mock.patch.object(local_server, "pid_du_client", lambda *a: None):
+                    self.assertFalse(local_server.meme_compte(*ports))
+                with unittest.mock.patch.object(local_server, "compte_du_processus",
+                                                lambda pid: None if pid == os.getpid() else b"client"):
+                    self.assertFalse(local_server.meme_compte(*ports))
 
     def test_model_names(self):
         for bon in ("monIA", "GPT_v1", "swift-2", "a.b"):
@@ -300,6 +305,19 @@ class TestDashboardServer(unittest.TestCase):
             statut, _, _ = _requete(self.s.port, "POST", "/api/download", corps)
             self.assertEqual(statut, 400, corps)
 
+    def test_download_defaults_to_personal_use(self):
+        vus = []
+
+        def faux(cle, usage, licences=None):
+            vus.append((cle, usage))
+            return False
+
+        with unittest.mock.patch.object(self.dashboard.licenses, "autorisee", faux):
+            statut, _, _ = _requete(self.s.port, "POST", "/api/download",
+                                    {"dataset_id": "dial_persona", "mo": 1})
+        self.assertEqual(statut, 400)
+        self.assertEqual(vus, [("dial_persona", "perso")])
+
     def test_huge_body_is_rejected(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.s.port, timeout=10)
         conn.putrequest("POST", "/api/download", skip_host=True)
@@ -369,6 +387,8 @@ class TestChatServer(unittest.TestCase):
         # Faux projet : un modele valide et un modele malveillant
         cls.racine_avant = chat_server.ROOT
         chat_server.ROOT = cls.s.tmp.name
+        cls._sans_train = unittest.mock.patch.object(chat_server, "entrainement_en_cours", return_value=False)
+        cls._sans_train.start()
         os.makedirs(os.path.join(cls.s.tmp.name, "model", "bon"))
         os.makedirs(os.path.join(cls.s.tmp.name, "model", "evil"))
         _petit_checkpoint_char(os.path.join(cls.s.tmp.name, "model", "bon", "modele.pt"))
@@ -378,6 +398,7 @@ class TestChatServer(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        cls._sans_train.stop()
         cls.chat.ROOT = cls.racine_avant
         cls.s.arreter()
 
@@ -788,10 +809,9 @@ class TestCheckpoints(unittest.TestCase):
         with open(self.ckpt, "wb") as f:
             f.write(b"ceci n'est pas un checkpoint")
         with contextlib.redirect_stdout(io.StringIO()):
-            start, log = checkpoints.gerer_reprise_ou_finetune(
-                False, self.ckpt, self.tmp.name, "cpu", *_mini_modele(), {"a": 1}, auto_reprise=True)
-        self.assertEqual(start, 0)
-        self.assertEqual(log, {"a": 1})
+            with self.assertRaises(SystemExit):
+                checkpoints.gerer_reprise_ou_finetune(
+                    False, self.ckpt, self.tmp.name, "cpu", *_mini_modele(), {"a": 1}, auto_reprise=True)
         self.assertTrue(os.path.exists(self.ckpt + ".corrompu"))
 
     def test_best_model_is_restored_only_if_it_is_better(self):
@@ -863,6 +883,7 @@ class TestTrainingSourceInvariants(unittest.TestCase):
         i = self.src.index("if _arret_critique:")
         bloc = self.src[i:self.src.index("SAUVEGARDE FINALE DU MODÈLE")]
         self.assertIn("sauvegarder_checkpoint_periodique", bloc)
+        self.assertIn("_etape_faite", bloc)
         self.assertIn("sys.exit(_CODE_ARRET_CRITIQUE)", bloc)
         self.assertNotIn("sauvegarder_modele_final", bloc)
 
@@ -873,6 +894,17 @@ class TestTrainingSourceInvariants(unittest.TestCase):
 
     def test_timed_mode_has_a_hard_deadline(self):
         self.assertIn("_DEADLINE = time.time() + duree_s", self.src)
+
+    def test_periodic_checkpoint_is_saved_after_the_training_step(self):
+        train = self.src.index("# ── Etape d'entrainement")
+        ckpt = self.src.index("sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, _etape_faite")
+        self.assertLess(train, ckpt)
+
+    def test_resume_restores_early_stop_and_remaining_time(self):
+        self.assertIn('log_data.get("early_meilleur_val"', self.src)
+        self.assertIn('log_data.get("early_sans_progres"', self.src)
+        self.assertIn('(_etat_reprise or {}).get("duree_s")', self.src)
+        self.assertIn('"duree_s": _DUREE_S', self.src)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -885,6 +917,20 @@ class TestAuditRegressions(unittest.TestCase):
                            env={**os.environ, "PYTHONUTF8": "1"}, timeout=120)
         self.assertEqual(r.returncode, 1)
         self.assertIn("Source refus", r.stdout)
+
+    def test_custom_hf_source_still_needs_a_known_licence(self):
+        import downloader
+        inconnue = "essai_custom_sans_licence"
+        connue = "essai_custom_licence_connue"
+        downloader.SOURCES[inconnue] = {"_custom": True, "type": "hf", "hf_path": "someone/unknown-dataset"}
+        downloader.SOURCES[connue] = {"_custom": True, "type": "hf", "hf_path": "fr_wiki"}
+        try:
+            self.assertFalse(downloader._autorisee(inconnue))
+            self.assertTrue(downloader._autorisee(connue))
+            self.assertTrue(downloader._autorisee("fr_wiki"))
+        finally:
+            downloader.SOURCES.pop(inconnue, None)
+            downloader.SOURCES.pop(connue, None)
 
     @staticmethod
     def _source(*chemin):

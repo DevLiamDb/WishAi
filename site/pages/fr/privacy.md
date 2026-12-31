@@ -49,7 +49,7 @@ Pour l'effacer, choisis **Retirer** dans les réglages. Si la variable d'environ
 - **Une conversation** : supprime-la dans l'application.
 - **Une IA** : supprime-la dans l'application, puis vide la Corbeille de Windows.
 - **Tout** : désinstalle WishAI et réponds **Oui** quand le désinstallateur propose de supprimer tes IA, tes textes et tes conversations. C'est définitif.
-- **Si tu réponds Non**, tout reste dans le dossier de WishAI, jeton compris.
+- **Si tu réponds Non**, tes IA, tes textes et tes exemples restent dans le dossier de WishAI ; le jeton Hugging Face est toujours supprimé à la désinstallation.
 - **Si tu ouvrais le chat dans ton navigateur**, efface aussi les données de `localhost` dans ce navigateur : le désinstallateur n'y a pas accès.
 - **Le dossier `.cache\huggingface`** n'est pas supprimé non plus, car d'autres logiciels peuvent s'en servir. Tu peux l'effacer toi-même.
 

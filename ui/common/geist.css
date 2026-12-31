@@ -5,3 +5,10 @@
   font-weight: 100 900;
   font-display: swap;
 }
+
+/* Sélecteur FR / EN partagé sur toutes les pages de l'application */
+.langues { display: inline-flex; align-items: center; margin-left: 6px; }
+.langues button { height: 40px; min-width: 34px; padding: 0 7px; border: 0; background: none; color: #9a9da9; font: inherit; font-size: .78rem; font-weight: 500; cursor: pointer; border-radius: 999px; transition: color 200ms cubic-bezier(.2, 0, 0, 1); }
+.langues button:hover, .langues button[aria-pressed="true"] { color: #fff; }
+.langues button[aria-pressed="true"] { font-weight: 700; cursor: default; }
+.langues button:focus-visible { outline: 2px solid var(--ia-vif, #4c8dff); outline-offset: -4px; }

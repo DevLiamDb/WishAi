@@ -49,7 +49,7 @@ To erase it, choose **Remove** in the settings. If the `HF_TOKEN` or `HUGGINGFAC
 - **One conversation**: delete it in the application.
 - **One AI**: delete it in the application, then empty the Windows Recycle Bin.
 - **Everything**: uninstall WishAI and answer **Yes** when the uninstaller offers to delete your AIs, texts and conversations. This cannot be undone.
-- **If you answer No**, everything stays in the WishAI folder, including the token.
+- **If you answer No**, your AIs, texts and examples stay in the WishAI folder; the Hugging Face token is always deleted on uninstall.
 - **If you opened the chat in your browser**, also clear the data for `localhost` in that browser: the uninstaller cannot reach it.
 - **The `.cache\huggingface` folder** is not deleted either, because other software may use it. You can erase it yourself.
 

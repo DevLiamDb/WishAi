@@ -1,3 +1,9 @@
+<div align="right">
+
+[🇬🇧 English](../CONTRIBUTING.md) | 🇫🇷 Français
+
+</div>
+
 # Contribuer à WishAI
 
 Merci de vouloir améliorer WishAI ! Ce guide explique comment contribuer de manière efficace.
@@ -18,9 +24,11 @@ WishAi/
 │   ├── home/           ← liste de tes IA
 │   └── common/         ← couleurs, icônes, polices, animations
 ├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
+│   ├── core/           ← presets, protection, checkpoints, sécurité
+│   └── languages/      ← traductions anglaises
 ├── app/                ← la fenêtre de bureau (Tauri)
-├── installer/       ← construit WishAI-Setup
-├── tools/             ← scripts internes, absents de WishAI-Setup
+├── installer/          ← construit WishAI-Setup
+├── tools/              ← scripts internes, absents de WishAI-Setup
 ├── examples/           ← exemples de questions/réponses pour l'affinage
 ├── data/               ← tes textes d'entraînement (.txt)
 ├── model/              ← tes IA
@@ -29,6 +37,7 @@ WishAi/
 ├── scripts/            ← commandes du terminal
 ├── tests/              ← vérifications automatiques
 ├── docs/               ← documentation (version française : docs/fr/)
+├── site/               ← site web, construit à partir de README.md et docs/
 └── system/             ← fichiers créés pendant l'exécution, ne pas modifier
 ```
 
@@ -57,7 +66,7 @@ WishAi/
 
 ## Standards de code
 
-- **Langue** : commentaires et noms de variables en **français** (convention du projet). Les messages d'erreur critiques peuvent être en anglais.
+- **Langue** : commentaires et noms de variables en **français** (convention du projet). Les pages visibles et la commande `wishai` suivent la langue choisie dans l'application. Les traductions sont dans `src/languages/`. Les messages d'erreur critiques peuvent être en anglais.
 - **Encodage** : UTF-8 partout. Évite les emojis dans les f-strings et les dicts Python (risque de troncature par certains éditeurs).
 - **Imports** : pas de dépendances externes non listées dans `require.py`. Si tu en ajoutes une, mets-la à jour. Ajoute-la aussi à `requirements.txt` et `installer/versions.txt`.
 - **Style** : pas de linter imposé, mais reste cohérent avec le code existant (4 espaces, pas de trailing whitespace).
@@ -111,14 +120,15 @@ Pour construire l'installateur sur ton PC ([NSIS 3](https://nsis.sourceforge.io)
 
 ## Idées de contributions bienvenues
 
-- Nouveaux presets GPU (RTX 4090, A100, Mac M3...)
+- Nouveaux presets GPU pour les cartes Windows (RTX 4090, et d'autres)
 - Support multi-GPU (`torch.nn.DataParallel`)
-- Export HuggingFace (config.json + tokenizer HF)
-- Streaming dans le mode terminal (`./wish chat --terminal`)
-- Traduction de commentaires / docs
+- Export Hugging Face (config.json + tokenizer HF)
+- Streaming dans le mode terminal (`.\wish chat --terminal`)
+- Support de Linux et macOS (Windows est le seul système essayé pour l'instant)
+- Garder la documentation française et anglaise alignée
 
 ---
 
 ## Questions ?
 
-Ouvre une **issue** avant de commencer un gros chantier. Ca évite les doublons et permet d'aligner sur la direction du projet.
+Ouvre une **issue** avant de commencer un gros chantier. Ça évite les doublons et permet de s'aligner sur la direction du projet.

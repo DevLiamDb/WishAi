@@ -6,8 +6,8 @@
 
 # 🔧 WishAI Parameters — Expert Guide
 
-This file explains every parameter in the Expert configuration.
-Come back here whenever you have a question about a specific parameter.
+This page explains every setting in the Expert configuration.
+Come back here whenever you have a question about a specific setting.
 
 ---
 
@@ -154,7 +154,7 @@ Controls the size of the "step" at each parameter update.
 |---|---|---|
 | Both going down | ✅ Normal learning | Keep going |
 | train_loss ↓, val_loss ↑ | ⚠️ Overfitting | Increase dropout, add data |
-| Both stagnating | 🔄 Convergence | Stop it (only the automatic mode of `python go.py` stops by itself) |
+| Both stagnating | 🔄 Convergence | Stop it. Only the automatic mode of `python go.py` and fine-tuning with an automatic step count stop by themselves |
 | val_loss → NaN | 🚨 LR too large | Divide learning_rate by 3 |
 
 ---
@@ -188,7 +188,7 @@ Overfitting = the AI memorizes data instead of understanding language.
 1. Add more training data
 2. Increase `dropout` (e.g. 0.2 → 0.3)
 3. Reduce model size (`n_layer` or `n_embd`)
-4. Stop training early — WishAI detects this automatically
+4. Stop training early. WishAI does this by itself only in the automatic mode of `python go.py` and in fine-tuning with an automatic step count
 
 ---
 
@@ -206,7 +206,7 @@ WishAI writes one every `checkpoint_interval` steps (500 by default) and **at le
 
 | Preset | n_embd | n_head | n_layer | block_size | dropout | Parameters | Recommended graphics card |
 |--------|--------|--------|---------|------------|---------|------------|---------------------------|
-| 🐢 NANO | 128 | 4 | 4 | 128 | 0.1 | ~2M | None, or less than 4 GB |
+| 🐢 NANO | 128 | 4 | 4 | 256 | 0.1 | ~2M | None, or less than 4 GB |
 | 🚀 SMALL | 256 | 4 | 6 | 256 | 0.15 | ~7M | 4 to 6 GB |
 | ⚡ MINI *(default)* | 384 | 6 | 10 | 256 | 0.15 | ~21M | 4 to 8 GB |
 | ⚡ MEDIUM | 512 | 8 | 12 | 256 | 0.2 | ~43M | 6 to 8 GB |

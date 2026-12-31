@@ -29,7 +29,7 @@ FORMATS = {
     "onnx-fp16": ("ONNX FP16", "Moitié moins lourd, sans perte visible.", 2.0),
     "onnx-fp32": ("ONNX FP32", "Précision d'origine.", 4.0),
 }
-SPECIAUX = {"<|prompt|>", "<|response|>", "<|end|>", "<|pad|>"}
+SPECIAUX = {"<|prompt|>", "<|response|>", "<|end|>", "<|pad|>", "<|endoftext|>"}
 
 
 def _fichier_modele(dossier):
@@ -53,9 +53,14 @@ def _extraire_config(ckpt, dossier):
     try:
         with open(os.path.join(dossier, "log_active.json"), encoding="utf-8") as f:
             hp = json.load(f)["hyperparams"]
-        return ConfigModele(vocab_size=hp.get("taille_vocab", 4000), n_embd=hp["n_embd"], n_head=hp["n_head"],
+        vocab = hp.get("taille_vocab") or hp.get("vocab_size")
+        if not vocab:
+            raise ValueError("Impossible de lire la taille du vocabulaire de cette IA.")
+        return ConfigModele(vocab_size=vocab, n_embd=hp["n_embd"], n_head=hp["n_head"],
                             n_layer=hp["n_layer"], block_size=hp["block_size"], dropout=0.0)
-    except (OSError, ValueError, KeyError):
+    except ValueError:
+        raise
+    except (OSError, KeyError):
         raise ValueError("Impossible de lire l'architecture de cette IA.")
 
 
@@ -142,6 +147,7 @@ def exporter_gguf(modele, dossier, sortie, precision):
 
     # Metadonnees du tokenizer BPE
     chemin_tok = _tokenizer(dossier)
+    ajout_eos = False
     if chemin_tok:
         with open(chemin_tok, encoding="utf-8") as f:
             tok = json.load(f)
@@ -149,6 +155,14 @@ def exporter_gguf(modele, dossier, sortie, precision):
         t2i = tok.get("token_vers_id", {})
         par_id = par_id or {int(v): k for k, v in t2i.items()}
         jetons = [par_id.get(i, f"<unk_{i}>") for i in range(cfg.vocab_size)]
+        if "<|end|>" in t2i:
+            eos_id = int(t2i["<|end|>"])
+        else:
+            # llama.cpp GPT-2 retombe sinon sur l'id 11 (souvent une virgule) :
+            # on ajoute un token de fin dédié dans le vocabulaire et les matrices d'embedding.
+            eos_id = len(jetons)
+            jetons.append("<|endoftext|>")
+            ajout_eos = True
         table = _table_gpt2()
         writer.add_tokenizer_model("gpt2")
         writer.add_token_list([_jeton_gguf(t, table) for t in jetons])
@@ -156,15 +170,20 @@ def exporter_gguf(modele, dossier, sortie, precision):
         fusions = [f"{_jeton_gguf(a, table)} {_jeton_gguf(b, table)}" for a, b in tok.get("merges", []) if isinstance(a, str) and isinstance(b, str)]
         if fusions:
             writer.add_token_merges(fusions)
-        if "<|end|>" in t2i:
-            writer.add_eos_token_id(int(t2i["<|end|>"]))
+        writer.add_eos_token_id(eos_id)
         if "<|pad|>" in t2i:
             writer.add_pad_token_id(int(t2i["<|pad|>"]))
+        try:
+            writer.add_tokenizer_pre("gpt-2")
+        except Exception:
+            pass
 
     for nom, tenseur in etat.items():
         if nom not in noms:                      # masque_causal : inutile hors de WishAI
             continue
         poids = tenseur.float().numpy()
+        if ajout_eos and nom in ("token_embedding.weight", "tete_lm.weight"):
+            poids = np.vstack([poids, np.zeros((1, poids.shape[1]), dtype=poids.dtype)])
         # les normes (1 dimension) restent toujours en FP32
         if poids.ndim == 1 or precision == "f32":
             writer.add_tensor(noms[nom], poids)
@@ -239,6 +258,6 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     try:
         print(json.dumps(exporter(sys.argv[1], sys.argv[2]), ensure_ascii=False))
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError, RuntimeError) as e:
         print(json.dumps({"erreur": str(e)}, ensure_ascii=False))
         sys.exit(1)

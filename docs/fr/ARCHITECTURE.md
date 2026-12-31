@@ -7,8 +7,10 @@
 # 🔬 Architecture
 
 <div align="center">
-<img src="../../assets/images/French/architecture.png" alt="Les étapes de WishAI, des textes à l'export" width="100%" />
+    <img src="../../assets/images/French/architecture.webp" srcset="../../assets/images/French/architecture-800.webp 800w, ../../assets/images/French/architecture.webp 2800w" sizes="(max-width: 800px) 100vw, 800px" width="2800" height="1580" alt="Les étapes de WishAI, des textes à l'export" />
 </div>
+
+WishAI est une application Windows. Le chemin habituel est la fenêtre de bureau. Le même moteur peut aussi partir du terminal avec `python go.py`, `wishai` ou `wish`.
 
 ## 🔬 Architecture Transformer
 
@@ -18,10 +20,11 @@
  Token Embedding  (+ RoPE appliqué dans l'attention)
        ↓
 ┌──────────────────────────────────────┐
-│  × N couches (4 à 16 selon preset)   │
+│  × N couches (4 à 16 selon preset ;  │
+│    1 à 48 en mode Avancé)            │
 │                                      │
 │  RMSNorm → Multi-Head Attention      │  ← RoPE fait tourner Q et K par position
-│          + connexion résiduelle      │
+│          + connexion résiduelle      │     PyTorch SDPA calcule l'attention
 │                                      │
 │  RMSNorm → SwiGLU Feed-Forward (8/3×)│  ← SiLU(gate) × up → down
 │          + connexion résiduelle      │
@@ -30,41 +33,80 @@
   RMSNorm → Linear → Softmax → Token prédit
 ```
 
-Architecture style LLaMA/Mistral (RoPE + RMSNorm + SwiGLU). Tout est commenté ligne par ligne dans le code.
+Architecture style LLaMA/Mistral (RoPE + RMSNorm + SwiGLU, sans biais sur les couches linéaires). Tailles, comptées avec un vocabulaire de 4 000 tokens :
 
-## ⚙️ Architecture interne — comment les composants communiquent
+| Taille | Paramètres | Couches | Largeur | Têtes | Contexte |
+|--------|------------|---------|---------|-------|----------|
+| NANO | ~2 M | 4 | 128 | 4 | 256 |
+| SMALL | ~7 M | 6 | 256 | 4 | 256 |
+| MINI *(par défaut)* | ~21 M | 10 | 384 | 6 | 256 |
+| MEDIUM | ~43 M | 12 | 512 | 8 | 256 |
+| LARGE (`wish go` seulement) | ~119 M | 16 | 768 | 12 | 512 |
 
-Quand tu lances `python go.py`, trois processus démarrent (plus `estimates.jl` si Julia est installé, ce que `require.py` propose) :
+`n_embd` doit être divisible par `2 × n_head`. Détail : [réglages d'entraînement](PARAMETERS.md).
+
+## 🖥️ Application de bureau
+
+```
+Fenêtre WishAI (app/, Tauri)
+  └── dashboard.py          → localhost, port automatique
+        ├── pages de ui/
+        ├── /api/…          → entraînement, bibliothèque, réglages
+        └── chat_server.py  → lancé quand tu ouvres Discuter
+```
+
+Fermer la fenêtre pendant un entraînement **n'arrête pas** le travail : la fenêtre et le chat quittent la mémoire, et une icône reste près de l'horloge. L'entraînement, l'affinage, la pause, la reprise, l'export et la carte des mots passent par `src/app_api.py`.
+
+L'application lance **un seul entraînement à la fois**, qu'il parte de la fenêtre ou de la ligne de commande.
+
+## ⚙️ Chemin terminal (`python go.py`)
+
+Quand tu lances `python go.py`, trois processus démarrent (plus `src/estimates.jl` si Julia est installé, ce que `require.py` propose) :
 
 ```
 go.py (chef d'orchestre)
   ├── monitor.py        → port auto  (métriques système en temps réel)
   ├── dashboard.py      → port auto  (sert les pages de ui/ + API REST)
-  └── nanogpt_bpe.py   → terminal   (l'entraînement lui-même)
+  └── nanogpt_bpe.py    → terminal   (l'entraînement lui-même)
 ```
 
-**`dashboard.py` — serveur HTTP complet**
+`wishai train` et l'application utilisent le même script d'entraînement. `wishai` ne pose jamais de question. `wish` ouvre des menus.
+
+## 🌐 Serveurs locaux
+
+Les trois n'écoutent que sur **localhost**, refusent un `Host` ou un `Origin` non local, et sous Windows ne répondent qu'au compte qui les a lancés. Détail : [SECURITY.md](../../SECURITY.md).
+
+**`dashboard.py`**
 
 | Route | Méthode | Description |
 |-------|---------|-------------|
 | `/ui/index.html` | GET | Accueil et tableau de bord |
 | `/ui/library/library.html` | GET | Bibliothèque de textes |
+| `/ui/finetune/index.html` | GET | Affinage |
+| `/ui/chat/index.html` | GET | Page de chat (parle à `chat_server.py`) |
+| `/ui/words/index.html` | GET | Carte des mots |
 | `/api/ping` | GET | Vérifie que le serveur est en ligne |
-| `/api/events` | GET | Flux SSE — logs d'entraînement + session + métriques système |
-| `/api/models` | GET | Historiques de tous les modèles pour la comparaison |
-| `/api/downloads` | GET | Statut de tous les téléchargements en cours |
+| `/api/events` | GET | Flux SSE : logs d'entraînement, session, métriques système |
+| `/api/models` | GET | Historiques de tous les modèles, pour la comparaison |
+| `/api/downloads` | GET | Statut des téléchargements en cours |
 | `/api/download` | POST | Lance un téléchargement en arrière-plan |
-| `/api/app/…` | GET, POST | Actions de l'application : créer, affiner, pause, reprise, renommer, dupliquer, supprimer, exporter, mes textes, réglages, carte des mots |
+| `/api/app/…` | GET, POST | Actions de l'application : créer, affiner, pause, reprise, renommer, dupliquer, supprimer, exporter, mes textes, réglages, carte des mots, langue |
 
-**`system/control.json` — communication inter-processus**
+**`chat_server.py`** : `/api/models`, `/api/status`, `/api/load`, `/api/chat`.
+
+**`monitor.py`** : RAM, VRAM et température en direct, utilisées par le tableau de bord et par la boucle de protection.
+
+## 📁 Fichiers partagés entre processus
+
+**`system/control.json`**
 
 ```json
 {"commande": "pause", "raison": "RAM 82%", "timestamp": 1718700000.0}
 ```
 
-L'entraînement contrôle mémoire et température toutes les 5 secondes au plus, et lit ce fichier pendant une pause. Les demandes de pause et d'arrêt de l'application passent par `system/pause` et `system/stop`. `monitor.py` l'écrit quand les conditions de reprise sont réunies. `go.py` le lit après chaque run pour décider de relancer ou non.
+L'entraînement contrôle mémoire et température toutes les 5 secondes au plus, et lit ce fichier pendant une pause. Les demandes de pause et d'arrêt de l'application passent par `system/pause` et `system/stop`. `monitor.py` écrit `control.json` quand les conditions de reprise sont réunies. `go.py` le lit après chaque run pour décider de relancer ou non.
 
-L'export est à part : l'application lance `src/exporter.py`, qui écrit les [fichiers GGUF ou ONNX](EXPORT.md).
+Chaque IA terminée vit dans `model/<nom>/` : `modele.pt`, `modele.safetensors`, son propre `tokenizer.json`, et `log_active.json`. L'export est à part : l'application ou `wish export` lance `src/exporter.py`, qui écrit les [fichiers GGUF ou ONNX](EXPORT.md).
 
 ## 🗂️ Structure des fichiers
 
@@ -80,9 +122,11 @@ WishAi/
 │   ├── home/           ← liste de tes IA
 │   └── common/         ← couleurs, icônes, polices, animations
 ├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
+│   ├── core/           ← presets, protection, checkpoints, sécurité
+│   └── languages/      ← traductions anglaises
 ├── app/                ← la fenêtre de bureau (Tauri)
-├── installer/       ← construit WishAI-Setup
-├── tools/             ← scripts internes, absents de WishAI-Setup
+├── installer/          ← construit WishAI-Setup
+├── tools/              ← scripts internes, absents de WishAI-Setup
 ├── examples/           ← exemples de questions/réponses pour l'affinage
 ├── data/               ← tes textes d'entraînement (.txt)
 ├── model/              ← tes IA
@@ -91,5 +135,6 @@ WishAi/
 ├── scripts/            ← commandes du terminal
 ├── tests/              ← vérifications automatiques
 ├── docs/               ← documentation (version française : docs/fr/)
+├── site/               ← site web, construit à partir de README.md et docs/
 └── system/             ← fichiers créés pendant l'exécution, ne pas modifier
 ```

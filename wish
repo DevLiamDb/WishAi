@@ -10,32 +10,21 @@ elif [ -f "$ROOT/.venv/Scripts/python.exe" ]; then
 fi
 
 case "$1" in
-    go)     $PYTHON_CMD "$ROOT/go.py" "${@:2}" ;;
-    chat)   $PYTHON_CMD "$ROOT/scripts/chat.py" "${@:2}" ;;
-    quick)  $PYTHON_CMD "$ROOT/scripts/quick.py" "${@:2}" ;;
-    config) $PYTHON_CMD "$ROOT/scripts/config.py" "${@:2}" ;;
-    serve)  $PYTHON_CMD "$ROOT/scripts/serve.py" "${@:2}" ;;
-    visual) $PYTHON_CMD "$ROOT/scripts/serve.py" visual "${@:2}" ;;
-    token)  $PYTHON_CMD "$ROOT/scripts/reset_token.py" "${@:2}" ;;
-    repair) $PYTHON_CMD "$ROOT/src/bot_logger.py" "${@:2}" ;;
-    logs)   $PYTHON_CMD "$ROOT/scripts/logs.py" "${@:2}" ;;
-    export) $PYTHON_CMD "$ROOT/scripts/export.py" "${@:2}" ;;
-    sft)    $PYTHON_CMD "$ROOT/src/sft_train.py" "${@:2}" ;;
+    go)     "$PYTHON_CMD" "$ROOT/go.py" "${@:2}"; exit $? ;;
+    chat)   "$PYTHON_CMD" "$ROOT/scripts/chat.py" "${@:2}"; exit $? ;;
+    quick)  "$PYTHON_CMD" "$ROOT/scripts/quick.py" "${@:2}"; exit $? ;;
+    config) "$PYTHON_CMD" "$ROOT/scripts/config.py" "${@:2}"; exit $? ;;
+    serve)  "$PYTHON_CMD" "$ROOT/scripts/serve.py" "${@:2}"; exit $? ;;
+    visual) "$PYTHON_CMD" "$ROOT/scripts/serve.py" visual "${@:2}"; exit $? ;;
+    token)  "$PYTHON_CMD" "$ROOT/scripts/reset_token.py" "${@:2}"; exit $? ;;
+    repair) "$PYTHON_CMD" "$ROOT/src/bot_logger.py" "${@:2}"; exit $? ;;
+    logs)   "$PYTHON_CMD" "$ROOT/scripts/logs.py" "${@:2}"; exit $? ;;
+    export) "$PYTHON_CMD" "$ROOT/scripts/export.py" "${@:2}"; exit $? ;;
+    sft)    "$PYTHON_CMD" "$ROOT/src/sft_train.py" "${@:2}"; exit $? ;;
+    "")     "$PYTHON_CMD" "$ROOT/scripts/wish_aide.py"; exit $? ;;
     *)
-        echo ""
-        echo "  WishAI — Raccourcis"
-        echo "  -------------------"
-        echo "  ./wish go        Lance le menu principal"
-        echo "  ./wish chat      Interface de chat"
-        echo "  ./wish quick     Entrainement rapide (zero config)"
-        echo "  ./wish config    Gestion des modeles et donnees"
-        echo "  ./wish export    Exporter un modele (GGUF / ONNX)"
-        echo "  ./wish serve     Serveur local (dashboard / library)"
-        echo "  ./wish visual    Carte des mots d'une IA"
-        echo "  ./wish token     Reinitialise et reentrainer le tokenizer BPE"
-        echo "  ./wish repair    Verifie et repare les dependances cassees"
-        echo "  ./wish logs      Affiche les derniers logs du bot"
-        echo "  ./wish sft       Fine-tuning d'un modele deja entraine (instructions)"
-        echo ""
+        echo "  Commande inconnue : $1"
+        "$PYTHON_CMD" "$ROOT/scripts/wish_aide.py"
+        exit 1
         ;;
 esac

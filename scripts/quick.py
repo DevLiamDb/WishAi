@@ -6,7 +6,7 @@
 #   1. Télécharge TinyStories (anglais, 50 Mo) si aucune donnée n'existe
 #   2. Entraîne le tokenizer BPE automatiquement
 #   3. Démarre le dashboard de surveillance
-#   4. Lance l'entraînement avec le preset MINI (~20M paramètres)
+#   4. Lance l'entraînement avec le preset MINI (~21M paramètres)
 #
 # Aucune question posée. Ctrl+C pour arrêter.
 # ============================================================
@@ -19,6 +19,9 @@ import os, sys, subprocess, time, json, webbrowser, shutil, atexit
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC  = os.path.join(ROOT, "src")
 SYS  = os.path.join(ROOT, "system")
+sys.path.insert(0, SRC)
+import console
+console.brancher()
 
 def run(script, args=None):
     cmd = [sys.executable, os.path.join(SRC, script)]
@@ -50,7 +53,7 @@ atexit.register(_nettoyer)
 # ── Dataset téléchargé automatiquement en mode quick ────────────────
 _QUICK_DATASET      = "inst_tinystories"   # TinyStories : idéal petits modèles
 _QUICK_DATASET_SLUG = "tinystories"        # slug du fichier généré par downloader.py
-_QUICK_DL_MO        = 50                   # 50 Mo = assez pour 20M params, peu d'overfitting
+_QUICK_DL_MO        = 50                   # 50 Mo = assez pour 21M params, peu d'overfitting
 
 DATA_DIR   = os.path.join(ROOT, "data")
 DATA_QUICK = os.path.join(DATA_DIR, "data.txt")
@@ -202,12 +205,12 @@ def creer_texte_demo():
 def telecharger_donnees_quick():
     """
     Télécharge TinyStories (anglais, 50 Mo) via downloader.py — zéro interaction.
-    TinyStories est spécifiquement conçu pour les petits modèles de langage (~20M params).
+    TinyStories est spécifiquement conçu pour les petits modèles de langage (~21M params).
     Résultat : histoires courtes en anglais, vocabulaire varié, peu d'overfitting.
     Fallback vers le texte de démo si le réseau est indisponible.
     """
     print("  ⬇️  Téléchargement : TinyStories (anglais, 50 Mo)")
-    print("     → Histoires courtes conçues pour les petits modèles (~20M params)")
+    print("     → Histoires courtes conçues pour les petits modèles (~21M params)")
     print()
 
     code = run("downloader.py", ["--download", _QUICK_DATASET, "--mo", str(_QUICK_DL_MO)])
@@ -244,7 +247,7 @@ def telecharger_donnees_quick():
 
 print()
 print("  ╔══════════════════════════════════════╗")
-print("  ║   WishAI Quick  ⚡  Mode 20M params  ║")
+print("  ║   WishAI Quick  ⚡  Mode 21M params  ║")
 print("  ╚══════════════════════════════════════╝")
 print()
 
@@ -309,8 +312,8 @@ for _ in range(0 if _APP else 40):
             pass
     time.sleep(0.25)
 
-# Moniteur mémoire
-_mon_proc = bg("monitor.py")
+# Moniteur mémoire : l'application en a déjà un
+_mon_proc = None if _APP else bg("monitor.py")
 
 # Session
 with open(os.path.join(SYS, "session.json"), "w", encoding="utf-8") as _sf:
@@ -331,12 +334,12 @@ _ctrl = os.path.join(SYS, "control.json")
 _tmp  = _ctrl + ".tmp"
 
 # ============================================================
-#  ENTRAÎNEMENT — PRESET MINI (~20M params), ZÉRO QUESTION
+#  ENTRAÎNEMENT — PRESET MINI (~21M params), ZÉRO QUESTION
 # ============================================================
 print()
 print("  🚀  ENTRAÎNEMENT")
 print("  " + "-" * 40)
-print("  Modèle   : quick (~20M paramètres)")
+print("  Modèle   : quick (~21M paramètres)")
 print("  Durée    : 30 minutes au plus")
 print("  Ctrl+C   : arrêt propre à tout moment")
 print()

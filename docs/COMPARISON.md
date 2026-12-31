@@ -16,10 +16,14 @@ Checked in December 2026, from each project's own documentation and code. These 
 | **Level** | Beginner | Developer | Developer | ML engineer | Research lab | ML practitioner | ML engineer |
 | **Training dashboard** | ✅ Built in | ⚠️ W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B | ⚠️ TensorBoard, W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B |
 | **Chat page** | ✅ | ❌ | ✅ | ❌ Terminal, API | ❌ Terminal | ⚠️ Option (Gradio) | ❌ |
-| **Text library** | ✅ 6,000+ with licenses | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Text library** | ✅ 6,300 sources, 80 selected with a known license | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **If memory runs short** | ✅ Slows, pauses, resumes | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ By hand | ⚠️ Offload to set up |
 | **Early stopping** | ⚠️ `go.py` auto mode and fine-tuning | ❌ | ❌ | ❌ | ❌ | ⚠️ Option | ❌ |
 | **Fine-tuning** | ✅ SFT | ⚠️ Basic | ✅ SFT, RL | ✅ SFT, LoRA | ✅ SFT, DPO | ✅ LoRA, DPO, RL | ⚠️ With your own code |
 | **Export** | ✅ ONNX, GGUF (Int4 → FP32) | ❌ | ❌ | ⚠️ Hugging Face | ⚠️ Hugging Face | ✅ GGUF | ❌ |
 | **Several GPUs** | ❌ | ✅ | ✅ One machine | ✅ | ✅ | ✅ | ✅ |
-| **4 or 8-bit** | ❌ | ❌ | ⚠️ FP8 | ✅ | ⚠️ FP8 | ✅ | ✅ |
+| **4 or 8-bit training** | ❌ | ❌ | ⚠️ FP8 | ✅ | ⚠️ FP8 | ✅ | ✅ |
+
+WishAI trains in full precision. Export to Int4 or Int8 is described in the [export guide](EXPORT.md).
+
+WishAI is inspired a lot by the **nanoGPT** engine.

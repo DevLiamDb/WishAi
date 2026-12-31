@@ -149,7 +149,8 @@ def regler(d, racine=ROOT):
             if os.path.isfile(_jeton(racine)):
                 os.remove(_jeton(racine))
         elif jeton.startswith("hf_") and jeton.isascii() and jeton[3:].isalnum():
-            with open(_jeton(racine), "w", encoding="utf-8") as f:
+            fd = os.open(_jeton(racine), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(jeton)
         else:
             raise ValueError("Ce jeton n'a pas la bonne forme : il commence par hf_.")

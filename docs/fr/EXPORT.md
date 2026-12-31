@@ -17,7 +17,7 @@ Transforme une IA en un fichier que d'autres outils savent lire. WishAI n'en a p
 .\wish export <nom_du_modele> gguf-q4_0 onnx-int8
 ```
 
-Sans format, tu obtiens `gguf-f32` et `onnx-fp32`. Sous Windows, `wish` accepte **deux formats au plus** par commande : relance-la pour les suivants. `wishai` n'a pas de commande d'export.
+Tu peux passer plusieurs formats. Sans format, tu obtiens `gguf-f32` et `onnx-fp32`. `wishai` n'a pas de commande d'export.
 
 ## Les formats
 

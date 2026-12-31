@@ -315,5 +315,39 @@ class TestCliDownload(unittest.TestCase):
         self.assertEqual(appels[0][:4], ["--download", "fr_wiki", "--mo", "5"])
 
 
+class TestConsoleEtWish(unittest.TestCase):
+    def test_console_stream_flush_et_prompts(self):
+        import console
+        avant = console.lang
+        try:
+            console.lang = "en"
+            buf = io.StringIO()
+            flux = console.Stream(buf)
+            flux.write("  Choix [N] > ")
+            flux.flush()
+            self.assertEqual(buf.getvalue(), "  Choice [N] > ")
+            self.assertEqual(console.translate("  Appuie sur Entree quand tu as fini... "), "  Press Enter when you are done... ")
+        finally:
+            console.lang = avant
+
+    def test_chat_terminal_refuse_pendant_entrainement(self):
+        from unittest import mock
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import chat
+        from core import locks
+        with mock.patch.object(locks, "entrainement_en_cours", return_value=True), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as cm:
+                chat.mode_terminal()
+            self.assertEqual(cm.exception.code, 1)
+
+    @unittest.skipUnless(os.name == "nt", "Windows")
+    def test_wish_bat_code_retour(self):
+        import subprocess
+        r = subprocess.run(["cmd", "/c", os.path.join(ROOT, "wish.bat"), "export", "__inexistant__", "gguf-f16"],
+                           cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

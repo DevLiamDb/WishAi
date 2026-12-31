@@ -85,7 +85,7 @@ def supprimer_tous_modeles():
     print()
     if confirmer("Supprimer TOUS les modeles ? (irreversible)"):
         for nom in modeles:
-            shutil.rmtree(os.path.join(MODEL_DIR, nom), ignore_errors=True)
+            _gestion().supprimer(nom)
         # Garder le dossier model/ mais vider active.json
         active = os.path.join(MODEL_DIR, "active.json")
         if os.path.exists(active):
@@ -160,8 +160,9 @@ def renommer_modele():
     if not nouveau:
         err("Nom vide — annule.")
         return
-    import re
-    nouveau = re.sub(r'[^a-zA-Z0-9_\-]', '_', nouveau)
+    if not _gestion().nom_modele_valide(nouveau):
+        err("Nom invalide : lettres, chiffres, espaces, - et _ seulement.")
+        return
     dest = os.path.join(MODEL_DIR, nouveau)
     if os.path.exists(dest):
         err(f"Un modele '{nouveau}' existe deja.")

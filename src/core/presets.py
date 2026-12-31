@@ -28,7 +28,7 @@ import psutil
 #
 #  n_head       → Nombre de "têtes" d'attention en parallèle
 #                 Chaque tête apprend à regarder le texte sous un angle différent
-#                 OBLIGATOIRE : doit diviser n_embd exactement (ex: 512/8 = 64 ✅)
+#                 OBLIGATOIRE : n_embd doit être divisible par 2 × n_head (RoPE ; ex. 512 et 8 têtes ✅)
 #
 #  n_layer      → Nombre de blocs Transformer empilés
 #                 ↑ plus de couches = l'IA "réfléchit" plus profondément
@@ -50,7 +50,7 @@ PRESETS = {
         "vram_min_go"     : 0,
         "batch_size"      : 4,
         "grad_accum_steps": 2,
-        "block_size"      : 128,
+        "block_size"      : 256,
         "n_embd"          : 128,
         "n_head"          : 4,
         "n_layer"         : 4,
@@ -74,7 +74,7 @@ PRESETS = {
     },
     "MINI": {
         "emoji"           : "⚡",
-        "description"     : "GPU 4-8 Go — 20M params, bon point de départ pour tester",
+        "description"     : "GPU 4-8 Go — 21M params, bon point de départ pour tester",
         "vram_min_go"     : 4,
         "batch_size"      : 4,
         "grad_accum_steps": 4,
@@ -84,7 +84,7 @@ PRESETS = {
         "n_layer"         : 10,
         "dropout"         : 0.15,
         "learning_rate"   : 3e-4,
-        "nb_params_approx": "~20M",
+        "nb_params_approx": "~21M",
     },
     "MEDIUM": {
         "emoji"           : "⚡",
@@ -98,7 +98,7 @@ PRESETS = {
         "n_layer"         : 12,
         "dropout"         : 0.2,
         "learning_rate"   : 3e-4,
-        "nb_params_approx": "~40M",
+        "nb_params_approx": "~43M",
     },
     "LARGE": {
         "emoji"           : "🧠",

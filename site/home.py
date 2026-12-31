@@ -42,7 +42,7 @@ def accueil(lang, telecharger, copier, copier_vers):
 
     # ── Les chiffres ──
     chiffres = "".join(f'<div class="tuile chiffre"><strong>{a}</strong><span>{b}</span></div>' for a, b in (
-        (t("6 000+", "6,000+"), t("sources de textes, chacune avec sa licence", "text sources, each with its license")),
+        (t("6 300", "6,300"), t("sources de textes, 80 sélectionnées avec licence connue", "text sources, 80 selected with a known license")),
         ("2 – 43 M", t("de paramètres : tu choisis la taille", "parameters: you choose the size")),
         ("31 min", t("pour entraîner une IA de 21 M sur un portable avec une RTX 3050 Ti *", "to train a 21M AI on a laptop with an RTX 3050 Ti *")),
         ("100 %" if fr else "100%", t("local : tes textes, tes IA et tes discussions restent chez toi", "local: your texts, AIs and chats stay with you")),
@@ -107,10 +107,14 @@ def accueil(lang, telecharger, copier, copier_vers):
         (t("Moins de 2", "Below 2"), t("Des phrases claires, sur des textes simples.", "Clear sentences, on simple texts.")),
     ))
 
-    # ── Une vraie discussion (celle de la capture d'écran), écrite au fil du défilement. L'IA montrée parle anglais. ──
-    dialogue = '<div class="dialogue" lang="en">' + "".join(f'<p class="{qui}">{texte}</p>' for qui, texte in (
-        ("moi", "Can you tell me what a flower is?"), ("ia", "A flower is the pretty part of a plant."), ("moi", "Tell me a story with a frog."),
-        ("ia", "Once there was a frog who lived near the lake. It felt lonely. Then it met a new friend. From that day, they played every morning."))) + (
+    # ── Discussion d'exemple, écrite au fil du défilement. En anglais, ce sont les vraies réponses de la capture. ──
+    lignes = ((("moi", "Tu peux me dire ce qu'est une fleur ?"), ("ia", "Une fleur est la jolie partie d'une plante."),
+               ("moi", "Raconte une histoire avec une grenouille."),
+               ("ia", "Il était une fois une grenouille qui vivait près du lac. Elle se sentait seule. Puis elle a rencontré une amie. Depuis ce jour, elles jouaient chaque matin."))
+              if fr else
+              (("moi", "Can you tell me what a flower is?"), ("ia", "A flower is the pretty part of a plant."), ("moi", "Tell me a story with a frog."),
+               ("ia", "Once there was a frog who lived near the lake. It felt lonely. Then it met a new friend. From that day, they played every morning.")))
+    dialogue = f'<div class="dialogue" lang="{lang}">' + "".join(f'<p class="{qui}">{texte}</p>' for qui, texte in lignes) + (
         f'<div class="saisie" lang="{lang}"><span>{t("Pose-moi une question…", "Ask me a question…")}</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></i></div></div>')
 
     # ── La protection : seuils du niveau Standard ──
@@ -141,7 +145,7 @@ def accueil(lang, telecharger, copier, copier_vers):
         (t("Fait pour", "Made for"), t("Apprendre, sur ton PC", "Learning, on your PC"), t("Un petit ChatGPT, par le code", "A small ChatGPT, through code"), t("Affiner des modèles existants", "Fine-tuning existing models")),
         (t("Système", "System"), "Windows", "Linux, macOS", t("Linux, macOS, WSL2", "Linux, macOS, WSL2")),
         (t("Tableau de bord", "Dashboard"), t("Intégré", "Built in"), t("Par W&amp;B", "Through W&amp;B"), t("Par W&amp;B", "Through W&amp;B")),
-        (t("Textes avec licences", "Texts with licenses"), t("Plus de 6 000", "Over 6,000"), non, non),
+        (t("Textes avec licences", "Texts with licenses"), t("6 300 sources", "6,300 sources"), non, non),
         (t("Mémoire pleine", "Out of memory"), t("Ralentit, puis reprend", "Slows, then resumes"), t("À régler à la main", "Handled by hand"), t("À régler à la main", "Handled by hand")),
         (t("Export GGUF", "GGUF export"), oui, non, oui),
         (t("Plusieurs cartes graphiques", "Multiple GPUs"), non, oui, oui),
@@ -201,7 +205,7 @@ def accueil(lang, telecharger, copier, copier_vers):
         large(t("Apprends‑lui à répondre.", "Teach it to answer."),
               f'<p>{t("Une IA neuve continue des textes, c’est tout. L’affinage lui montre des questions et des réponses. Ensuite, elle te parle.", "A new AI only continues texts. Fine-tuning shows it questions and answers. Then it talks to you.")}</p>' + plus("sft", t("Comprendre l'affinage", "Understand fine-tuning")),
               f'<figure class="carte-vue">{image("finetune", 1400, 903, t("Page d’affinage : IA de départ, exemples, résumé", "Fine-tuning page: starting AI, examples, summary"))}<figcaption>{t("Tu choisis les exemples, les réglages se font seuls. L’IA de départ n’est pas modifiée.", "You pick the examples, the settings adjust themselves. The original AI is not modified.")}</figcaption></figure>'
-              f'<figure class="carte-vue">{dialogue}<figcaption>{t("De vraies réponses d’une IA de 21 M, affinée sur 250 exemples.", "Real answers from a 21M AI, fine-tuned on 250 examples.")}</figcaption></figure>', "duo", sortie=".7"),
+              f'<figure class="carte-vue">{dialogue}<figcaption>{t("Exemple de discussion d’une IA de 21 M, affinée sur 250 exemples.", "Real answers from a 21M AI, fine-tuned on 250 examples.")}</figcaption></figure>', "duo", sortie=".7"),
         fixe("mots", t("Entre dans sa tête.", "Step inside its mind."),
              f'<p>{t("Chaque lumière est un mot. Deux mots proches sont deux mots que ton IA trouve semblables. Personne ne lui a appris ces groupes : elle les a formés en lisant.", "Each light is a word. Two words close together are two words your AI finds alike. Nobody taught it these groups: it formed them by reading.")}</p>'
              f'<p class="petit">{t("1 228 mots d’une vraie IA de 21 M, entraînée sur des histoires en anglais.", "1,228 words from a real 21M AI, trained on English stories.")}</p>',
@@ -213,7 +217,7 @@ def accueil(lang, telecharger, copier, copier_vers):
              plus("export", t("Guide de l'export", "Export guide")), export, ".3"),
         cote("gauche", t("Tout, aussi, au clavier.", "All of it, by keyboard too."),
              f'<p>{t("La commande <code>wishai</code> ne pose jamais de question et sait répondre en JSON. Un script ou une autre IA peut donc s’en servir.", "The <code>wishai</code> command never asks a question and can answer in JSON. So a script or another AI can use it.")}</p>'
-             f'<pre><code>.\\wishai.bat train {t("mon-ia", "my-ai")} --size MINI\n.\\wishai.bat status\n.\\wishai.bat chat {t("mon-ia", "my-ai")} "Once upon a time"</code></pre>' +
+             f'<pre><code>.\\wishai.bat train {t("mon-ia", "my-ai")} --size MINI\n.\\wishai.bat status\n.\\wishai.bat chat {t("mon-ia", "my-ai")} "{t("Il était une fois", "Once upon a time")}"</code></pre>' +
              plus("cli", t("Toutes les commandes", "All commands")), image("cli", 1600, 852 if fr else 511, t("Terminal avec des commandes wishai", "Terminal running wishai commands")), ".6"),
         large(t("À côté des autres.", "Next to the others."),
               f'<p>{t("Ces outils n’ont pas le même but. WishAI est le plus simple, pas le plus puissant.", "These tools do not share the same goal. WishAI is the simplest, not the most powerful.")}</p>' + plus("comparison", t("La comparaison complète", "The full comparison")),
@@ -227,9 +231,9 @@ def accueil(lang, telecharger, copier, copier_vers):
                f'<a class="btn voir" href="{video}">{t("Voir le trailer", "Watch the trailer")}</a></div>')
     docs = "".join(f'<a class="carte" href="{p}.html"><strong>{a}</strong><span>{b}</span></a>' for p, a, b in (
         ("guide", t("Guide d'utilisation", "User guide"), t("Installer, créer, suivre, discuter.", "Install, create, follow, chat.")),
-        ("settings", t("Paramètres", "Settings"), t("Ce que change chaque réglage.", "What each setting changes.")),
-        ("cli", t("Ligne de commande", "Command line"), t("Chaque commande et ses options.", "Every command and its options.")),
-        ("docs", t("Toute la documentation", "All documentation"), t("Dix guides, en français et en anglais.", "Ten guides, in English and French.")),
+        ("tutorials", t("Tutoriels", "Tutorials"), t("Premiers pas, avec des exemples.", "First steps, with examples.")),
+        ("faq", t("FAQ", "FAQ"), t("Les questions fréquentes.", "Frequent questions.")),
+        ("docs", t("Toute la documentation", "All documentation"), t("Guides, tutoriels et FAQ, en français et en anglais.", "Guides, tutorials and FAQ, in English and French.")),
     ))
     page = f"""<canvas class="lumiere" aria-hidden="true"></canvas>
 <svg class="defs" width="0" height="0" aria-hidden="true"><defs><radialGradient id="halo"><stop offset="0" stop-color="#eaf2ff" stop-opacity=".95"/><stop offset=".09" stop-color="#a9ccff" stop-opacity=".85"/><stop offset=".22" stop-color="#6fa8ff" stop-opacity=".56"/><stop offset=".42" stop-color="#4c8dff" stop-opacity=".25"/><stop offset=".68" stop-color="#3a78f5" stop-opacity=".07"/><stop offset="1" stop-color="#2a5fe0" stop-opacity="0"/></radialGradient></defs></svg>

@@ -25,6 +25,28 @@ def choose():
     return voulue if voulue in language.LANGUES else language.preferee()
 
 
+def brancher():
+    """Traduit la sortie de go.py, wish quick et les autres raccourcis, comme wishai."""
+    global lang
+    lang = choose()
+    os.environ["WISHAI_LANG"] = lang
+    if lang == "en" and sys.stdout is not None and sys.stderr is not None:
+        sys.stdout = Stream(sys.stdout)
+        sys.stderr = Stream(sys.stderr)
+    return lang
+
+
+def demander(invite):
+    """Affiche l'invite dans la langue voulue, puis lit la réponse."""
+    texte = translate(invite) if lang == "en" else invite
+    sortie = getattr(sys.stdout, "sortie", sys.stdout)
+    if sortie is not None:
+        sortie.write(texte)
+        sortie.flush()
+        return input()
+    return input(texte)
+
+
 def _charger():
     global _tables
     if _tables is None:
@@ -106,7 +128,7 @@ class Stream:
 
     def flush(self):
         with self._verrou:
-            if self._retour and self.reste:        # barre de progression : « \r » puis la ligne
+            if self.reste:                         # barre de progression (\r) ou invite input()
                 self.sortie.write(translate(self.reste))
                 self.reste = ""
         self.sortie.flush()

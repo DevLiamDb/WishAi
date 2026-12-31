@@ -3,9 +3,20 @@
 A bug, an idea, a question? Here is where to write.
 
 - **Bug** A GitHub issue, with your version.
-- **Idea** A GitHub issue too, even a short one.
+- **Idea** A GitHub issue, even a short one.
+- **Question** Start with the [FAQ](faq.md) and the [guide](../../../README.md).
 - **Flaw** Never in public: see below.
-- **Private** From devliam.com.
+
+## Questions
+
+Most questions already have an answer:
+
+- [FAQ](faq.md): training, resume, texts, license, Windows.
+- [User guide](../../../README.md): install, create an AI, chat.
+- [Tutorials](tutorials.md): first steps, with examples.
+- [Download](download.md): the Windows warning and the SHA-256 fingerprint.
+
+If you cannot find it, open an issue or write privately. Say what you already tried.
 
 ## Report a bug or suggest an idea
 

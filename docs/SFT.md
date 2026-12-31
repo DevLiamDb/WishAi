@@ -38,7 +38,7 @@ Fine-tune in the language your AI has read. The files in [`examples/`](../exampl
 - **Steps**: about 8 passes over the examples, between 100 and 2,000.
 - **Batch**: 16 or 8 if your graphics card allows it comfortably, otherwise 4.
 - **Learning rate**: `1e-4`.
-- **Stop**: with an automatic number of steps, fine-tuning stops when the loss no longer goes down.
+- **Stop**: with an automatic number of steps, fine-tuning stops when `val_loss` stops improving for 5 evaluations, after the smaller of 200 steps and a quarter of the planned steps.
 
 ## During and after
 

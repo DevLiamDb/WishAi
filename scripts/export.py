@@ -23,7 +23,7 @@ def main():
         try:
             r = exporter(nom, format_)
             print(f"  [OK] {os.path.join(r['dossier'], r['fichier'])} ({r['mo']} Mo)")
-        except (ValueError, OSError) as e:
+        except (ValueError, OSError, RuntimeError) as e:
             print(f"  [ERREUR] {format_} : {e}")
             echec = True
     sys.exit(1 if echec else 0)

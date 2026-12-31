@@ -38,7 +38,7 @@ Affine dans la langue que ton IA a lue. Les fichiers du dossier [`examples/`](..
 - **Étapes** : environ 8 passages sur les exemples, entre 100 et 2 000.
 - **Batch** : 16 ou 8 si ta carte graphique le permet largement, sinon 4.
 - **Vitesse d'apprentissage** : `1e-4`.
-- **Arrêt** : en nombre d'étapes automatique, l'affinage s'arrête quand l'erreur ne baisse plus.
+- **Arrêt** : en nombre d'étapes automatique, l'affinage s'arrête quand la val_loss ne s'améliore plus pendant 5 évaluations, après le plus petit des deux nombres : 200 étapes, ou un quart des étapes prévues.
 
 ## Pendant et après
 
