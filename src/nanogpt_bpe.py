@@ -382,6 +382,10 @@ log_data = {
         "dropout"      : dropout,
         "nb_params"    : nb_params,
         "taille_vocab" : taille_vocab,
+        "arch_version" : _cfg_modele.arch_version,
+        "n_kv_head"    : _cfg_modele.n_kv_head,
+        "weight_tying" : _cfg_modele.weight_tying,
+        "qk_norm"      : _cfg_modele.qk_norm,
         "tokenizer"    : "BPE",
         "device"       : device,
         "gpu"          : _hw.infos_materiel(device)["nom"],
@@ -505,6 +509,11 @@ def choisir_duree():
     return new_start
 
 _TAILLE = os.environ.get("WISHAI_TAILLE")   # posé par l'application : la durée dépend des textes
+_STEPS_FORCE = 0
+try:
+    _STEPS_FORCE = max(0, int(os.environ.get("WISHAI_STEPS") or 0))
+except ValueError:
+    _STEPS_FORCE = 0
 
 if _RESUME:
     new_start_iter = choisir_duree()
@@ -514,6 +523,11 @@ if _RESUME:
         _QUICK_DEADLINE = time.time() + max(1, int(duree) - int(deja))
     else:
         _QUICK_DEADLINE = None
+elif _QUICK_MODE and _STEPS_FORCE > 0:
+    max_iters = start_iter + _STEPS_FORCE
+    log_data["hyperparams"]["max_iters"] = max_iters
+    log_data["mode"] = f"{_STEPS_FORCE} étapes"
+    new_start_iter, _QUICK_DEADLINE = start_iter, None
 elif _QUICK_MODE and _TAILLE:
     max_iters = max(start_iter + 1, _estimation.etapes(
         cfg, len(train_data), int(os.environ.get("WISHAI_LECTURES") or _estimation.LECTURES)))

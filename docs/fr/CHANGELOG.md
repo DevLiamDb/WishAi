@@ -31,18 +31,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - SFT : `zero_grad()` déplacé avant le forward (**-10 à -20 %** de pic VRAM), suppression du check `isfinite(perte)` redondant, petits datasets (< 50 Mo) gardés sur GPU, évaluation en flux et support `torch.compile` sous Linux+GPU.
 - **Mode Éco VRAM & pics mémoire maîtrisés** : *gradient checkpointing* (`WISHAI_ECO_VRAM=1`, jusqu'à **-42 %** de VRAM), chargement sur CPU (`assign=True`, fin des pics 2×–3× VRAM au chargement/changement d'IA et correction d'une fuite VRAM en SFT), cache BPE en `int16` + `mmap`, datasets SFT en `int16` (**-75 %** RAM) et `--no-cache-dir` sur `pip` (**2,5–7,5 Go** économisés à l'installation CLI).
 - Nettoyage : `hashlib.file_digest` dans `estimation.py`, retrait des paquets inutilisés (`gputil`, `nvidia-ml-py`, `onnxscript`), optimisation LTO du binaire Tauri (`app/Cargo.toml`), et branchement unifié via `src/core/hardware.py` (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
-- **Support Linux & macOS Apple Silicon (bêta)** : intégration bureau Rust/Python (`xdg-open`/`open`, Corbeille Freedesktop et `~/.Trash`, anti-veille `systemd-inhibit`/`caffeinate`, isolation locale UID `/proc/net/tcp` et `lsof`), script d'installation universel `installer/install.sh` (`uv`), empaquetage `installer/build_unix.py` et builds CI `ubuntu-22.04` + `macos-14`.
-- **Architecture modèle v2 optionnelle (`WISHAI_ARCH=v2`)** : **GQA** natif (`enable_gqa=True`, -50 % cache KV), **Weight tying** (`tete_lm.weight = token_embedding.weight`), **QK-Norm** et suppression du buffer mort `masque_causal` — 100 % rétrocompatible avec tous les modèles v1.
-- 17 nouveaux tests dans `tests/test_hardware_optim.py` + 8 tests dans `tests/test_v2_and_unix.py` (**245 tests** au total).
+- **Support Linux & macOS Apple Silicon (bêta CLI-first)** : CLI `wishai` complet sans dépendance graphique (`doctor`, `info`, `export` GGUF/ONNX/Ollama, `chat` interactif en streaming + pipe `stdin`, `serve` headless, `pause`, `logs -f`, `completion bash|zsh`, `train --steps/--arch v2/--eco-vram/--no-compile/--device`), couleurs ANSI respectant `NO_COLOR`, `installer/install.sh` (`uv`, `TMPDIR` hors `tmpfs`, `--cli-only`, `--update`), `installer/build_unix.py`, intégration bureau optionnelle (`wishai-app`), et builds CI `ubuntu-22.04` + `macos-14`.
+- **Architecture modèle v2 optionnelle (`WISHAI_ARCH=v2` / `--arch v2`)** : **GQA** natif (`enable_gqa=True`, -50 % cache KV), **Weight tying** (`tete_lm.weight = token_embedding.weight`), **QK-Norm** et suppression du buffer mort `masque_causal` — 100 % rétrocompatible avec tous les modèles v1.
+- Nouveaux tests unitaires dans `tests/test_hardware_optim.py`, `tests/test_v2_and_unix.py` et `tests/test_cli_complete.py`.
 
-### 📊 Benchmarks réels (RTX 3050 Ti Laptop 4 Go, PyTorch 2.10, bfloat16)
+### 📊 Benchmarks réels (RTX 3050 Ti Laptop 4 Go, bfloat16)
 
-| Taille | Paramètres | Avant (1.6.3) | Après (1.7) | Gain | Génération (chat) | Pic VRAM (1.6.3 → 1.7) |
-|--------|------------|---------------|-------------|------|-------------------|------------------------|
-| **NANO** | 1,9 M | 20,7 it/s | **38,7 it/s** | **+87 %** | 297 tok/s | 134 → 129 Mo |
-| **SMALL** | 6,9 M | 6,6 it/s | **14,0 it/s** | **+112 %** | 248 tok/s | 286 → 273 Mo |
-| **MINI** *(défaut)* | 20,8 M | 5,6 it/s | **7,7 it/s** | **+38 %** | 159 tok/s | 688 → 656 Mo |
-| **MEDIUM** | 42,6 M | 3,7 it/s | **4,7 it/s** | **+26 %** | 122 tok/s | 1 230 → 1 178 Mo |
+| Taille | Paramètres | Win 1.6.3 (avant) | Win 1.7 | Linux 1.7 + `torch.compile` | Génération (Win → Linux) | Pic VRAM |
+|--------|------------|-------------------|---------|-----------------------------|--------------------------|----------|
+| **NANO** | 1,9 M | 20,7 it/s | **38,7 it/s** (+87 %) | — | 297 tok/s | 129 Mo |
+| **SMALL** | 6,9 M | 6,6 it/s | **14,0 it/s** (+112 %) | — | 248 tok/s | 273 Mo |
+| **MINI** *(défaut)* | 20,8 M | 5,6 it/s | **7,7 it/s** (+38 %) | **12,16 it/s** (**×2,17**) | 159 → **228 tok/s** | **579 Mo** |
+| **MINI v2** *(GQA)* | 17,8 M | — | — | **12,29 it/s** (**×2,19**) | — | **529 Mo** |
+| **MEDIUM** | 42,6 M | 3,7 it/s | **4,7 it/s** (+26 %) | — | 122 tok/s | 1 178 Mo |
 
 > *Chiffres indicatifs mesurés sur une RTX 3050 Ti Laptop 4 Go ; ils varient selon ton matériel et pourront encore évoluer dans les prochaines versions de WishAI.*
 

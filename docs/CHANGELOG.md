@@ -27,18 +27,19 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - SFT: moved `zero_grad()` before forward (**-10% to -20%** peak VRAM), removed redundant `isfinite(perte)` sync, keep small datasets (< 50 MB) on GPU, streaming validation batches, and `torch.compile` support on Linux+GPU.
 - Low-VRAM mode (`WISHAI_ECO_VRAM=1`, up to **-42%** VRAM), CPU-staged loading (`assign=True`, eliminates 2×–3× VRAM spikes and fixes an SFT VRAM leak), `int16` + `mmap` BPE cache, `int16` SFT datasets (**-75%** RAM), and `--no-cache-dir` in `pip` (**2.5–7.5 GB** saved on CLI installs).
 - Cleanup: `hashlib.file_digest` in `estimation.py`, removed unused packages (`gputil`, `nvidia-ml-py`, `onnxscript`), LTO size optimization for the Tauri binary (`app/Cargo.toml`), and unified hardware routing (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
-- **Linux & macOS Apple Silicon beta support**: native Rust/Python desktop hooks (`xdg-open`/`open`, Freedesktop & `~/.Trash`, `systemd-inhibit`/`caffeinate` keep-awake, local UID isolation via `/proc/net/tcp` & `lsof`), universal `uv`-based `installer/install.sh`, `installer/build_unix.py`, and CI builds on `ubuntu-22.04` + `macos-14`.
-- **Opt-in v2 model architecture (`WISHAI_ARCH=v2`)**: native **GQA** (`enable_gqa=True`, -50% KV cache), **weight tying** (`tete_lm.weight = token_embedding.weight`), **QK-Norm**, and no dead `masque_causal` buffer — 100% backward-compatible with all v1 models.
-- Added 17 unit tests in `tests/test_hardware_optim.py` + 8 tests in `tests/test_v2_and_unix.py` (**245 tests** total).
+- **Linux & macOS Apple Silicon CLI-first beta**: full zero-GUI-dependency `wishai` CLI (`doctor`, `info`, `export` GGUF/ONNX/Ollama, streaming interactive `chat` + `stdin` pipe, headless `serve`, `pause`, `logs -f`, `completion bash|zsh`, `train --steps/--arch v2/--eco-vram/--no-compile/--device`), `NO_COLOR`-aware terminal styling, `uv`-based `installer/install.sh` (off-`tmpfs` `TMPDIR`, `--cli-only`, `--update`), `installer/build_unix.py`, optional desktop GUI (`wishai-app`), and CI builds on `ubuntu-22.04` + `macos-14`.
+- **Opt-in v2 model architecture (`WISHAI_ARCH=v2` / `--arch v2`)**: native **GQA** (`enable_gqa=True`, -50% KV cache), **weight tying** (`tete_lm.weight = token_embedding.weight`), **QK-Norm**, and no dead `masque_causal` buffer — 100% backward-compatible with all v1 models.
+- New unit tests in `tests/test_hardware_optim.py`, `tests/test_v2_and_unix.py`, and `tests/test_cli_complete.py`.
 
-### 📊 Real benchmarks (RTX 3050 Ti Laptop 4 GB, PyTorch 2.10, bfloat16)
+### 📊 Real benchmarks (RTX 3050 Ti Laptop 4 GB, bfloat16)
 
-| Size | Parameters | Before (1.6.3) | After (1.7) | Gain | Chat generation | Peak VRAM (1.6.3 → 1.7) |
-|------|------------|----------------|-------------|------|-----------------|-------------------------|
-| **NANO** | 1.9M | 20.7 it/s | **38.7 it/s** | **+87%** | 297 tok/s | 134 → 129 MB |
-| **SMALL** | 6.9M | 6.6 it/s | **14.0 it/s** | **+112%** | 248 tok/s | 286 → 273 MB |
-| **MINI** *(default)* | 20.8M | 5.6 it/s | **7.7 it/s** | **+38%** | 159 tok/s | 688 → 656 MB |
-| **MEDIUM** | 42.6M | 3.7 it/s | **4.7 it/s** | **+26%** | 122 tok/s | 1,230 → 1,178 MB |
+| Size | Parameters | Win 1.6.3 (before) | Win 1.7 | Linux 1.7 + `torch.compile` | Chat (Win → Linux) | Peak VRAM |
+|------|------------|--------------------|---------|-----------------------------|--------------------|-----------|
+| **NANO** | 1.9M | 20.7 it/s | **38.7 it/s** (+87%) | — | 297 tok/s | 129 MB |
+| **SMALL** | 6.9M | 6.6 it/s | **14.0 it/s** (+112%) | — | 248 tok/s | 273 MB |
+| **MINI** *(default)* | 20.8M | 5.6 it/s | **7.7 it/s** (+38%) | **12.16 it/s** (**2.17×**) | 159 → **228 tok/s** | **579 MB** |
+| **MINI v2** *(GQA)* | 17.8M | — | — | **12.29 it/s** (**2.19×**) | — | **529 MB** |
+| **MEDIUM** | 42.6M | 3.7 it/s | **4.7 it/s** (+26%) | — | 122 tok/s | 1,178 MB |
 
 > *Indicative numbers measured on an RTX 3050 Ti Laptop 4 GB; real results depend on your hardware and may continue to evolve in upcoming WishAI releases.*
 

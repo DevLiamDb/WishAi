@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# Installateur WishAI pour Linux (x86_64 / arm64) et macOS (Apple Silicon arm64).
-# Aucun droit administrateur requis : utilise uv + un .venv Python 3.12 isole.
+# Installateur WishAI CLI-first pour Linux (x86_64 / arm64) et macOS (Apple Silicon arm64).
+# Aucun droit administrateur et aucune dependance graphique (GTK/WebKit) requis :
+# utilise uv + un .venv Python 3.12 isole et installe la commande globale `wishai`.
 #
 # Usage :
 #   ./installer/install.sh
 #   ./installer/install.sh --backend cuda|rocm|xpu|mps|cpu
-#   ./installer/install.sh --no-desktop
+#   ./installer/install.sh --cli-only       # pas de raccourci bureau
+#   ./installer/install.sh --update         # met a jour les dependances sans toucher a model/ ou data/
 
 set -euo pipefail
 
 BACKEND="auto"
 INSTALL_DESKTOP=1
+INSTALL_COMPLETION=1
+UPDATE_ONLY=0
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -18,12 +22,20 @@ while [ "$#" -gt 0 ]; do
             BACKEND="${2:-auto}"
             shift 2
             ;;
-        --no-desktop)
+        --no-desktop|--cli-only)
             INSTALL_DESKTOP=0
             shift
             ;;
+        --no-completion)
+            INSTALL_COMPLETION=0
+            shift
+            ;;
+        --update)
+            UPDATE_ONLY=1
+            shift
+            ;;
         -h|--help)
-            echo "Usage: $0 [--backend auto|cuda|rocm|xpu|mps|cpu] [--no-desktop]"
+            echo "Usage: $0 [--backend auto|cuda|rocm|xpu|mps|cpu] [--cli-only] [--no-completion] [--update]"
             exit 0
             ;;
         *)
@@ -162,7 +174,19 @@ chmod +x "$ROOT/wish" "$ROOT/wishai" "$ROOT/installer/install.sh"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$ROOT/wishai" "$HOME/.local/bin/wishai"
 
-# 7. Raccourci bureau Linux (.desktop) si l'application Tauri est presente
+# 7. Autocompletion terminal (bash + zsh) pour la commande wishai
+if [ "$INSTALL_COMPLETION" -eq 1 ]; then
+    BASH_COMP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions"
+    if mkdir -p "$BASH_COMP_DIR" 2>/dev/null; then
+        "$VENV_PY" "$ROOT/scripts/cli.py" completion bash > "$BASH_COMP_DIR/wishai" 2>/dev/null || true
+    fi
+    if command -v zsh >/dev/null 2>&1 || [ -d "$HOME/.zfunc" ]; then
+        mkdir -p "$HOME/.zfunc" 2>/dev/null || true
+        "$VENV_PY" "$ROOT/scripts/cli.py" completion zsh > "$HOME/.zfunc/_wishai" 2>/dev/null || true
+    fi
+fi
+
+# 8. Raccourci bureau Linux (.desktop) — optionnel, uniquement si l'app Tauri est presente
 if [ "$INSTALL_DESKTOP" -eq 1 ] && [ "$OS" = "Linux" ] && [ -x "$ROOT/wishai-app" ]; then
     APP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     mkdir -p "$APP_DIR"
@@ -182,9 +206,28 @@ EOF
 fi
 
 echo ""
-echo "  Installation terminee !"
-echo "  CLI : $ROOT/wishai  (ou 'wishai' si ~/.local/bin est dans ton PATH)"
-if [ -x "$ROOT/wishai-app" ]; then
-    echo "  App : $ROOT/wishai-app"
+if [ "$UPDATE_ONLY" -eq 1 ]; then
+    echo "  Mise a jour terminee ! (model/ et data/ conserves)"
+else
+    echo "  Installation WishAI CLI terminee !"
 fi
+echo ""
+echo "  Premiers pas dans le terminal :"
+echo "    wishai doctor                 # verifier GPU, PyTorch, torch.compile"
+echo "    wishai train mon-ia           # entrainer ton premier modele (--arch v2, --steps N)"
+echo "    wishai chat mon-ia            # discuter en streaming dans le terminal"
+echo "    wishai export mon-ia --ollama # exporter en GGUF / ONNX / Ollama"
+echo "    wishai serve                  # dashboard web headless (SSH / navigateur)"
+if [ -x "$ROOT/wishai-app" ]; then
+    echo ""
+    echo "  Interface bureau (optionnelle) : $ROOT/wishai-app"
+fi
+case ":${PATH:-}:" in
+    *":$HOME/.local/bin:"*) ;;
+    *)
+        echo ""
+        echo "  Note : ajoute ~/.local/bin a ton PATH pour lancer 'wishai' de partout :"
+        echo "    export PATH=\"\$HOME/.local/bin:\$PATH\""
+        ;;
+esac
 echo ""

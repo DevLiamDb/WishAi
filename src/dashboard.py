@@ -409,7 +409,7 @@ def main():
 
     open_page = os.environ.get("_WISHAI_OPEN_PAGE", "ui/index.html")
     open_url  = "http://localhost:" + str(port) + "/" + open_page
-    if not os.environ.get("WISHAI_APP"):
+    if not os.environ.get("WISHAI_APP") and not os.environ.get("WISHAI_NO_BROWSER"):
         webbrowser.open(open_url)
 
     try:

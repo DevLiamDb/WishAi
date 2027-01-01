@@ -1,19 +1,24 @@
 """wishai : toutes les actions de WishAI en une commande, pour un humain ou une IA.
 
     wishai                       tout voir d'un coup : l'essentiel d'abord
-    wishai data wiki --langue fr les sources de textes (--tout : même les non téléchargeables)
-    wishai download fr_wiki --mo 50     télécharger une source (identifiants : wishai data)
-    wishai list
+    wishai doctor                diagnostic PC, GPU, PyTorch, torch.compile
+    wishai data wiki --langue fr les sources de textes (--tout : même non téléchargeables)
+    wishai download fr_wiki --mo 50     télécharger une source (ids : wishai data)
+    wishai list | info mon-ia    lister ou inspecter un modèle en détail
     wishai check                 est-ce que ça passe sur ce PC ?
-    wishai train mon-modele      nouveau modèle (--size NANO|SMALL|MINI|MEDIUM, --data fichier.txt)
+    wishai train mon-ia          nouveau modèle (--size, --data, --steps, --arch v2, --eco-vram)
     wishai sft quick --data example.json --name quick-sft
-    wishai resume mon-modele     reprendre un entraînement interrompu
-    wishai chat quick "One day"
-    wishai status | stop | rename A B | delete A --yes | bench
+    wishai resume mon-ia         reprendre un entraînement interrompu
+    wishai chat mon-ia [texte]   chat interactif, streaming ou pipe stdin
+    wishai export mon-ia         exporter en GGUF, ONNX ou Ollama (--format, --ollama)
+    wishai serve                 serveur web headless (--port 8763, --chat, --open)
+    wishai status | pause | stop | logs [-f] | rename A B | delete A --yes | bench
+    wishai completion bash|zsh   autocomplétion terminal
 
 --json : une seule réponse JSON sur la sortie standard (le reste va sur stderr).
-Aucune question n'est posée. « train », « sft » et « resume » envoient une notification en cas de
-problème et à la fin (WISHAI_SANS_NOTIF=1 pour les couper).
+Aucune question n'est posée (sauf « wishai chat MODELE » interactif sans texte).
+« train », « sft » et « resume » envoient une notification en cas de problème et à la fin
+(WISHAI_SANS_NOTIF=1 pour les couper).
 
 Codes de sortie : 0 réussi, 1 erreur, 2 commande mal écrite,
 3 pause (mémoire ou température), 4 arrêté, 5 impossible sur ce PC.
@@ -33,8 +38,13 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
-sys.path.insert(0, SRC)
+SCRIPTS = os.path.dirname(os.path.abspath(__file__))
+if SRC not in sys.path:
+    sys.path.insert(0, SRC)
+if SCRIPTS not in sys.path:
+    sys.path.insert(0, SCRIPTS)
 
+import cli_extra  # noqa: E402
 import console  # noqa: E402
 import model_manager as gm  # noqa: E402
 from core import verdict as vd  # noqa: E402
@@ -170,6 +180,16 @@ def cmd_train(a):
         if not os.path.isfile(a.data):
             raise ValueError(f"Fichier de textes introuvable : {a.data}. Voir : wishai")
         env["WISHAI_DONNEES"] = os.path.abspath(a.data)
+    if getattr(a, "steps", 0) and a.steps > 0:
+        env["WISHAI_STEPS"] = str(a.steps)
+    if getattr(a, "arch", None):
+        env["WISHAI_ARCH"] = a.arch
+    if getattr(a, "eco_vram", False):
+        env["WISHAI_ECO_VRAM"] = "1"
+    if getattr(a, "no_compile", False):
+        env["WISHAI_COMPILE"] = "0"
+    if getattr(a, "device", None):
+        env["WISHAI_DEVICE"] = "cuda" if a.device == "rocm" else a.device
     return suivre(nom, ["scripts", "quick.py"], [], a.json, **env)
 
 
@@ -226,45 +246,62 @@ def cmd_chat(a):
     if entrainement_en_cours():
         raise ValueError("Un entraînement est en cours. Attends la fin ou arrête-le.")
     existant(a.modele)
-    import torch
-    from core import hardware as _hw
-    from core.checkpoints import charger_modele_dossier
-    from model import REGLAGES_CHAT, WishAI_BPE, config_depuis_dict
-    from tokenizer import TokenizerBPE
 
-    device = _hw.detecter_device()
-    _hw.activer_optimisations(device)
-    ckpt = charger_modele_dossier(os.path.join(gm.MODELES, a.modele), map_location="cpu")
-    arch = ckpt["architecture"]
-    modele = WishAI_BPE(config_depuis_dict(arch, dropout=0.0))
-    try:
-        modele.load_state_dict(ckpt["modele_state"], assign=True)
-    except TypeError:
-        modele.load_state_dict(ckpt["modele_state"])
-    del ckpt
-    modele = modele.to(device=device, dtype=_hw.dtype_inference(device))
-    modele.eval()
+    texte = a.texte
+    if texte is None:
+        if not sys.stdin.isatty():
+            texte = sys.stdin.read().strip()
+            if not texte:
+                raise ValueError("Entrée vide sur stdin.")
+        else:
+            if a.json:
+                raise ValueError("Fournis un texte (ou un pipe stdin) avec --json.")
+            code = cli_extra.chat_interactif(
+                ROOT, a.modele, max_tokens=a.tokens, temperature=a.temperature, en=(console.lang == "en")
+            )
+            return code, {"_deja_affiche": True}
 
-    chemin = os.path.join(gm.MODELES, a.modele, "tokenizer.json")
-    tok = TokenizerBPE()
-    with contextlib.redirect_stdout(io.StringIO()):     # pas de bavardage autour de la réponse
-        if not os.path.exists(chemin):
-            raise ValueError("Tokenizer introuvable pour ce modèle.")
-        tok.charger(chemin)
-    ids = tok.encoder(" ".join(a.texte.split()))
-    t2i = tok.token_vers_id
-    fin = None
-    log = lire_json("model", a.modele, "log_active.json")
-    if log.get("genre") != "texte" and all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>")):   # modèle SFT
-        ids = [t2i["<|prompt|>"]] + ids + [t2i["<|response|>"]]
-        fin = t2i["<|end|>"]
-    if not ids:
-        raise ValueError("Écris au moins un mot.")
+    ctx = cli_extra.charger_modele_chat(ROOT, a.modele)
+    streamer = (not a.json) and (not getattr(a, "no_stream", False))
+    reponse = cli_extra.generer_reponse(
+        ctx, texte, max_tokens=a.tokens, temperature=a.temperature, streamer=streamer
+    )
+    if streamer:
+        return 0, {"modele": a.modele, "reponse": reponse, "_deja_affiche": True}
+    return 0, {"modele": a.modele, "reponse": reponse}
 
-    idx = torch.tensor([ids], device=device)
-    with torch.inference_mode():
-        sortie = [t.item() for t in modele.flux(idx, a.tokens, a.temperature, fin=fin, **REGLAGES_CHAT)]
-    return 0, {"modele": a.modele, "reponse": tok.decoder(sortie).strip()}
+
+def cmd_doctor(a):
+    return 0, cli_extra.collecter_doctor(ROOT, VERSION)
+
+
+def cmd_info(a):
+    existant(a.modele)
+    return 0, cli_extra.collecter_info_modele(ROOT, a.modele)
+
+
+def cmd_export(a):
+    existant(a.modele)
+    formats = a.format or []
+    return 0, cli_extra.exporter_cli(ROOT, a.modele, formats, ollama=a.ollama)
+
+
+def cmd_pause(a):
+    return cli_extra.cmd_pause_cli(ROOT, reprendre=a.off)
+
+
+def cmd_logs(a):
+    return cli_extra.cmd_logs_cli(
+        ROOT, modele=a.modele, lignes=a.lignes, erreurs=a.errors, suivre=a.follow, en_json=a.json
+    )
+
+
+def cmd_serve(a):
+    return cli_extra.cmd_serve_cli(ROOT, port=a.port, chat=a.chat, ouvrir=a.open)
+
+
+def cmd_completion(a):
+    return 0, {"shell": a.shell, "script": cli_extra.script_completion(a.shell)}
 
 
 def cmd_status(a):
@@ -364,8 +401,10 @@ def cmd_cli(a):
                "modeles": modeles, "textes": fichiers,
                "sources": {"total": len(sources), "telechargeables": libres,
                            "chercher": "wishai data MOT --langue fr --json"},
-               "commandes": ["data", "download ID", "list", "check", "train NOM", "sft BASE --data F", "resume NOM", "chat NOM TEXTE",
-                             "status", "stop", "rename A B", "delete NOM --yes", "bench"]}
+               "commandes": ["doctor", "data", "download ID", "list", "info NOM", "check", "train NOM",
+                             "sft BASE --data F", "resume NOM", "chat NOM [TEXTE]", "export NOM",
+                             "serve", "status", "pause", "stop", "logs", "rename A B",
+                             "delete NOM --yes", "bench", "completion bash|zsh"]}
 
 
 # ── Affichage pour un humain ─────────────────────────────────────
@@ -396,7 +435,19 @@ def afficher_cli(d):
 
 
 def afficher(commande, d):
-    if commande == "data":
+    if d.get("_deja_affiche"):
+        return
+    if commande == "doctor":
+        cli_extra.afficher_doctor(d, tr=t, en=(console.lang == "en"))
+    elif commande == "info":
+        cli_extra.afficher_info_modele(d, en=(console.lang == "en"))
+    elif commande == "export":
+        cli_extra.afficher_export(d, en=(console.lang == "en"))
+    elif commande == "logs":
+        cli_extra.afficher_logs(d)
+    elif commande == "completion":
+        getattr(sys.stdout, "sortie", sys.stdout).write(d["script"])
+    elif commande == "data":
         afficher_sources(d)
     elif commande == "cli":
         afficher_cli(d)
@@ -410,13 +461,15 @@ def afficher(commande, d):
                 erreur = ", " + t(f"erreur {valeur}")
             print(f"{d['modele']} : {t(d['statut'])}, étape {d['etape']}/{d['etapes']}{erreur}")
     elif commande == "list":
+        c = cli_extra.couleur_active()
         if not d["modeles"]:
             print("Aucun modèle. Crée le premier : wishai train mon-modele")
         for m in d["modeles"]:
             params = f"{m['params'] / 1e6:.1f} M" if m["params"] else "?"
             erreur = t(f"erreur {m['erreur']:.2f}") if m["erreur"] is not None else ""
             unite = "MB" if console.lang == "en" else "Mo"
-            print(f"{m['nom']:<24} {t(m['type']):<10} {params:>8}  {m['mo']:>7.1f} {unite}  {erreur}")
+            nom_aff = cli_extra.cyan(f"{m['nom']:<24}", c)
+            print(f"{nom_aff} {t(m['type']):<10} {params:>8}  {m['mo']:>7.1f} {unite}  {erreur}")
     elif "texte" in d:
         print(d["texte"])
     elif "reponse" in d:
@@ -428,6 +481,8 @@ def afficher(commande, d):
         bench.afficher(d)
     else:
         for cle, valeur in d.items():
+            if cle.startswith("_"):
+                continue
             if console.lang == "en" and cle == "etat_garde" and valeur:
                 valeur = f"step {valeur.get('etape')}, error {valeur.get('erreur')}"
             print(f"{t(cle):<10} {'-' if valeur is None else t(str(valeur))}")
@@ -436,19 +491,23 @@ def afficher(commande, d):
 AIDE_EN = """wishai: every WishAI action in one command, for a person or an AI.
 
     wishai                       everything at a glance, the essentials first
-    wishai data wiki --langue fr the text sources (--tout: even those that cannot be downloaded)
-    wishai download fr_wiki --mo 50     download a source (identifiers: wishai data)
-    wishai list
+    wishai doctor                full OS, GPU, PyTorch & torch.compile diagnostics
+    wishai data wiki --langue fr the text sources (--tout: even non-downloadable)
+    wishai download fr_wiki --mo 50     download a source (ids: wishai data)
+    wishai list | info my-ai     list or inspect a model in detail
     wishai check                 does it run on this PC?
-    wishai train my-model        new model (--size NANO|SMALL|MINI|MEDIUM, --data file.txt)
+    wishai train my-ai           new model (--size, --data, --steps, --arch v2, --eco-vram)
     wishai sft quick --data example.json --name quick-sft
-    wishai resume my-model       resume an interrupted training
-    wishai chat quick "One day"
-    wishai status | stop | rename A B | delete A --yes | bench
+    wishai resume my-ai          resume an interrupted training
+    wishai chat my-ai [text]     interactive chat, live streaming, or stdin pipe
+    wishai export my-ai          export to GGUF, ONNX or Ollama (--format, --ollama)
+    wishai serve                 headless web server (--port 8763, --chat, --open)
+    wishai status | pause | stop | logs [-f] | rename A B | delete A --yes | bench
+    wishai completion bash|zsh   shell tab-completion script
 
 --json: a single JSON answer on standard output (everything else goes to stderr). Keys stay the same
-in both languages. No question is ever asked. "train", "sft" and "resume" send a notification on a
-problem and at the end (WISHAI_SANS_NOTIF=1 turns them off).
+in both languages. No question is ever asked (except interactive "wishai chat MODEL").
+"train", "sft" and "resume" send a notification on a problem and at the end (WISHAI_SANS_NOTIF=1 turns them off).
 The language follows the app (FR / EN); WISHAI_LANG=fr or en forces it.
 
 Exit codes: 0 success, 1 error, 2 badly written command,
@@ -505,11 +564,18 @@ def analyseur():
     p.add_argument("--tout", action="store_true", help=t("aussi les sources non téléchargeables"))
     p.add_argument("--limite", type=int, default=20, help=t("0 : tout afficher"))
     commande("list", cmd_list, "les modèles")
+    commande("info", cmd_info, "fiche détaillée d'un modèle").add_argument("modele")
     commande("check", cmd_check, "verdict avant entraînement").add_argument("modele", nargs="?")
+    commande("doctor", cmd_doctor, "diagnostic matériel, PyTorch et torch.compile")
     p = commande("train", cmd_train, "nouveau modèle")
     p.add_argument("nom")
-    p.add_argument("--size", choices=["NANO", "SMALL", "MINI", "MEDIUM"], default="MINI", type=str.upper)
+    p.add_argument("--size", choices=["NANO", "SMALL", "MINI", "MEDIUM", "LARGE"], default="MINI", type=str.upper)
     p.add_argument("--data", help=t("fichier de textes à apprendre"))
+    p.add_argument("--steps", type=int, default=0, help=t("nombre exact d'étapes (0 : auto)"))
+    p.add_argument("--arch", choices=["v1", "v2"], default=None, help=t("architecture : v1 ou v2 (GQA + Weight Tying)"))
+    p.add_argument("--eco-vram", action="store_true", help=t("mode Éco VRAM (gradient checkpointing)"))
+    p.add_argument("--no-compile", action="store_true", help=t("désactiver torch.compile"))
+    p.add_argument("--device", choices=["cuda", "rocm", "xpu", "mps", "cpu"], default=None, help=t("forcer le périphérique"))
     p = commande("download", cmd_download, "télécharger une source")
     p.add_argument("id")
     p.add_argument("--mo", type=int, default=50)
@@ -519,14 +585,30 @@ def analyseur():
     p.add_argument("--data", required=True)
     p.add_argument("--name")
     p.add_argument("--steps", type=int, default=0, help=t("0 : automatique"))
-    p = commande("chat", cmd_chat, "une réponse d'un modèle")
+    p = commande("chat", cmd_chat, "discuter avec un modèle (interactif, streaming ou pipe)")
     p.add_argument("modele")
-    p.add_argument("texte")
+    p.add_argument("texte", nargs="?", default=None)
     p.add_argument("--tokens", type=int, default=100)
     p.add_argument("--temperature", type=float, default=0.8)
+    p.add_argument("--no-stream", action="store_true", help=t("afficher la réponse en un bloc"))
+    p = commande("export", cmd_export, "exporter un modèle (GGUF, ONNX, Ollama)")
+    p.add_argument("modele")
+    p.add_argument("--format", action="append", help=t("gguf-q4_0, gguf-q8_0, onnx-int4, ollama, all…"))
+    p.add_argument("--ollama", action="store_true", help=t("générer aussi un Modelfile Ollama"))
+    p = commande("serve", cmd_serve, "serveur web headless (dashboard ou chat)")
+    p.add_argument("--port", type=int, default=8763)
+    p.add_argument("--chat", action="store_true", help=t("servir l'interface chat au lieu du dashboard"))
+    p.add_argument("--open", action="store_true", help=t("ouvrir le navigateur automatiquement"))
     commande("resume", cmd_resume, "reprendre un entraînement interrompu").add_argument("nom")
     commande("status", cmd_status, "l'entraînement en cours")
+    p = commande("pause", cmd_pause, "mettre en pause ou reprendre l'entraînement")
+    p.add_argument("--off", action="store_true", help=t("lever la pause"))
     commande("stop", cmd_stop, "arrêter proprement")
+    p = commande("logs", cmd_logs, "logs système ou suivi d'entraînement")
+    p.add_argument("modele", nargs="?", default=None)
+    p.add_argument("-n", "--lignes", type=int, default=30)
+    p.add_argument("--errors", action="store_true", help=t("erreurs uniquement"))
+    p.add_argument("-f", "--follow", action="store_true", help=t("suivre l'entraînement en direct"))
     p = commande("rename", cmd_rename, "renommer")
     p.add_argument("ancien")
     p.add_argument("nouveau")
@@ -534,6 +616,8 @@ def analyseur():
     p.add_argument("modele")
     p.add_argument("--yes", action="store_true")
     commande("bench", cmd_bench, "mini benchmark (~10 M)").add_argument("--pas", type=int, default=100)
+    p = commande("completion", cmd_completion, "script d'autocomplétion bash ou zsh")
+    p.add_argument("shell", choices=["bash", "zsh"])
     return ap
 
 
@@ -579,7 +663,8 @@ def executer(argv):
         if isinstance(donnees.get(cle), str):
             donnees[cle] = t(donnees[cle])
     if en_json:                                             # tel quel : pas de traduction ligne à ligne
-        getattr(sys.stdout, "sortie", sys.stdout).write(json.dumps({"code": code, **donnees}, ensure_ascii=False) + "\n")
+        propre_json = {k: v for k, v in donnees.items() if not k.startswith("_")}
+        getattr(sys.stdout, "sortie", sys.stdout).write(json.dumps({"code": code, **propre_json}, ensure_ascii=False) + "\n")
     elif code == 1:
         print(donnees["erreur"], file=sys.stderr)
     else:

@@ -27,7 +27,9 @@ Get-FileHash .\WishAI-Setup-*.exe -Algorithm SHA256
 3. Si elle correspond : **Informations complémentaires**, puis **Exécuter quand même**.
 4. Si elle ne correspond pas : supprime le fichier et télécharge-le à nouveau.
 
-## Linux (x86_64) & macOS Apple Silicon (arm64) — Bêta
+## Linux (x86_64) & macOS Apple Silicon (arm64) — Bêta CLI-first
+
+Sur Linux et macOS, WishAI privilégie d'abord un **CLI complet et sans dépendance graphique** (idéal sur poste de dev, WSL2, serveur SSH ou Raspberry Pi) : zéro dépendance GTK/WebKit requise, autocomplétion `bash`/`zsh`, chat interactif en streaming, export GGUF/ONNX/Ollama et serveur web headless (`wishai serve`). L'application de bureau (`wishai-app`) reste optionnelle.
 
 Télécharge `WishAI-Linux-x86_64-<version>.tar.gz` ou `WishAI-macOS-arm64-<version>.tar.gz` (ainsi que son `.sha256`) depuis la [dernière version](https://github.com/DevLiamDb/WishAi/releases/latest), puis lance :
 
@@ -36,9 +38,20 @@ sha256sum -c WishAI-*.tar.gz.sha256        # sur macOS : shasum -a 256 -c WishAI
 tar -xzf WishAI-*.tar.gz
 cd WishAI-*
 ./installer/install.sh
+wishai doctor
 ```
 
-`install.sh` installe `uv`, crée un `.venv` Python 3.12 isolé et choisit automatiquement PyTorch (**NVIDIA CUDA**, **AMD ROCm**, **Apple Silicon MPS** ou **CPU** ; ajoute `--backend xpu` pour Intel Arc / Core Ultra).
+`install.sh` installe `uv`, crée un `.venv` Python 3.12 isolé, ajoute la commande globale `wishai` (avec autocomplétion) et choisit automatiquement PyTorch (**NVIDIA CUDA**, **AMD ROCm**, **Apple Silicon MPS** ou **CPU** ; ajoute `--backend xpu` pour Intel Arc / Core Ultra).
+
+Commandes principales :
+
+```bash
+wishai train mon-ia --size MINI --arch v2   # entraîner un modèle (NANO → LARGE, --steps, --eco-vram)
+wishai chat mon-ia                          # chat interactif en streaming dans le terminal
+wishai info mon-ia                          # fiche détaillée (architecture, taille, perte)
+wishai export mon-ia --format gguf --ollama # exporter vers GGUF / ONNX / Ollama
+wishai serve                                # lancer le dashboard web sans fenêtre Tauri
+```
 
 ## Ensuite
 

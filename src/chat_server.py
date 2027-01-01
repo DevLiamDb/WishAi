@@ -487,7 +487,7 @@ def main():
     language.activer()
     if entrainement_en_cours():
         raise SystemExit("Un entraînement est en cours. Attends la fin ou arrête-le.")
-    port = _port_libre()
+    port = int(os.environ.get("WISHAI_PORT") or 0) or _port_libre()
     srv  = ThreadingHTTPServer(("localhost", port), ChatHandler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
@@ -504,7 +504,7 @@ def main():
     # Préchauffe PyTorch en arrière-plan pendant que le navigateur charge la page
     threading.Thread(target=_assurer_torch, daemon=True).start()
 
-    if not os.environ.get("WISHAI_APP"):
+    if not os.environ.get("WISHAI_APP") and not os.environ.get("WISHAI_NO_BROWSER"):
         webbrowser.open(url)
 
     try:
