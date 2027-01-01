@@ -258,6 +258,22 @@ ${FORMAT}`;
     catch { $('modele-texte').select(); $('copier-prompt').textContent = tr('Sélectionné : Ctrl+C'); }
   };
 
+  /* ── Où affiner : ce PC ou une autre machine ── */
+  const ou = el('select', {}), ligneOu = el('label', { className: 'ou-affiner', hidden: true }, tr('Où l’entraîner'), ou);
+  const avisOu = el('p', { className: 'aide', hidden: true });
+  $('lancer').before(ligneOu, avisOu);
+  let vueMachine = '';
+  const ailleurs = ChoixMachine({ ligne: ligneOu, liste: ou, actif: () => true, change: m => {
+    const vue = JSON.stringify([m?.cible, m?.absente, m?.carte]);
+    if (vue === vueMachine) return;          // rien de neuf : le message affiché reste
+    vueMachine = vue;
+    avisOu.hidden = !m;
+    avisOu.textContent = !m ? '' : m.absente ? tr('Machine injoignable : impossible de savoir')
+      : m.carte === 'cpu' ? tr('Pas de carte graphique : l’entraînement utilise le processeur et la RAM, c’est beaucoup plus long.') : '';
+    avisOu.hidden = !avisOu.textContent;
+    resumer();
+  } });
+
   /* ── Résumé et lancement ── */
   function choisirTeinte(t) { teinte = t; $('r-teinte').style.setProperty('--h', t); }
   nom.oninput = () => { nomChoisi = nom.value.trim() !== ''; resumer(); };
@@ -269,7 +285,7 @@ ${FORMAT}`;
     const pris = modeles.some(m => m.nom.toLowerCase() === nom.value.trim().toLowerCase());
     if (!occupe) dire(!departs().length ? tr('Il te faut d’abord une IA de départ. Tu peux déjà préparer tes exemples.')
       : pris ? tr('Ce nom est déjà pris.') : '', pris);
-    $('lancer').disabled = occupe || !base || !source || !nom.value.trim() || pris || base.verdict?.niveau === 'rouge' || (source === MES && !prets().length);
+    $('lancer').disabled = occupe || !base || !source || !nom.value.trim() || pris || (!ailleurs?.() && base.verdict?.niveau === 'rouge') || !!ailleurs?.()?.absente || (source === MES && !prets().length);
     if (!departs().length && !$('creer')) $('info').after(Object.assign(lien(tr('Créer ma nouvelle IA'), '../index.html#accueil'), { id: 'creer' }));
   }
 
@@ -280,7 +296,15 @@ ${FORMAT}`;
     dire(tr('Démarrage…'));
     try {
       if (source === MES) await api('/api/app/dataset', { fichier: MES, contenu: JSON.stringify(prets(), null, 2) });
-      await api('/api/app/sft', { base: base.nom, donnees: source, nom: nom.value.trim(), etapes: $('etapes').value, teinte });
+      const m = ailleurs(), demande = { base: base.nom, donnees: source, nom: nom.value.trim(), etapes: $('etapes').value, teinte };
+      if (m?.absente) throw new Error(tr('Machine injoignable : impossible de savoir'));
+      if (m) {
+        await api('/api/app/remote', { ...demande, cible: m.cible, action: 'sft' });
+        occupe = false;
+        dire(tr`Entraînement lancé sur ${m.cible}. Son état s’affiche en haut de l’accueil.`);
+        return;
+      }
+      await api('/api/app/sft', demande);
       occupe = false;
       suivre();
     } catch (e) {

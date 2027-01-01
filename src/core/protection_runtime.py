@@ -24,6 +24,7 @@ CONTROL_FILE = os.path.join(_SYS_DIR, "control.json")
 FICHIER_PAUSE = os.path.join(_SYS_DIR, "pause")   # présent : l'utilisateur a demandé une pause
 
 sys.path.insert(0, _SRC_DIR)
+from core.capteurs import lire_temp_cpu
 from core import hardware as _hw
 from protection import (
     charger_seuils as _charger_seuils,
@@ -114,10 +115,15 @@ def lire_vram_systeme():
     return _hw.memoire_allouee_go()
 
 
+def _sonde():
+    return "CPU" if _hw.detecter_device() == "cpu" else "GPU"
+
+
 def lire_temp_gpu():
-    """Lit la température du GPU 0 (en °C) via nvidia-smi caché ou rocm-smi. 0 si illisible."""
+    """Lit la température du GPU 0 (en °C) via nvidia-smi caché ou rocm-smi. 0 si illisible.
+    Sans GPU sur une carte ARM (Raspberry Pi), c'est celle du processeur."""
     if _hw.detecter_device() != "cuda":
-        return 0
+        return lire_temp_cpu() if _hw.detecter_device() == "cpu" else 0
     if _hw.est_rocm():
         t = _hw.lire_rocm_temp()
         return int(t) if t is not None else 0
@@ -193,7 +199,7 @@ def check_securite(log_data, log_file):
     if crit_ram or crit_temp:
         raison = []
         if crit_ram:  raison.append(f"RAM {ram_pct:.1f}% ≥ {s['critique_ram']}%")
-        if crit_temp: raison.append(f"GPU {temp}°C ≥ {s['critique_temp']}°C")
+        if crit_temp: raison.append(f"{_sonde()} {temp}°C ≥ {s['critique_temp']}°C")
         raison_str = " + ".join(raison)
         print(f"\n🔴 CRITIQUE : {raison_str}")
         print("   Arrêt propre — reprise automatique dès que les conditions s'améliorent")
@@ -225,7 +231,7 @@ def check_securite(log_data, log_file):
             local_ok = (ram_now <= s["resume_ram"]
                         and (temp_now == 0 or temp_now <= s["resume_temp"]))
             if ctrl.get("commande") == "resume" or local_ok:
-                print(f"   ▶️  Reprise — RAM {ram_now:.1f}%  GPU {temp_now}°C")
+                print(f"   ▶️  Reprise — RAM {ram_now:.1f}%  {_sonde()} {temp_now}°C")
                 _ecrire_control("resume")
                 _ecrire_log("en cours")
                 _ralentir = False

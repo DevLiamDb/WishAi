@@ -13,11 +13,14 @@ on:
     branches: [main]
     paths:
       - "scripts/cli*.py"
+      - "scripts/agent.py"
+      - "scripts/deploy.py"
       - "src/**"
       - "app/**"
       - "installer/**"
       - "wish"
       - "wishai"
+      - "tests/e2e_distant.py"
       - ".github/workflows/e2e-unix.yml"
 
 permissions:
@@ -31,7 +34,7 @@ jobs:
   e2e:
     name: E2E ${{ matrix.os_label }} (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -40,6 +43,10 @@ jobs:
             os_arg: linux
             os_label: Linux
             arch: x86_64
+          - runner: ubuntu-22.04-arm        # même processeur qu'un Raspberry Pi 64 bits
+            os_arg: linux
+            os_label: Linux
+            arch: arm64
           - runner: macos-15
             os_arg: macos
             os_label: macOS
@@ -124,6 +131,8 @@ jobs:
           echo "Once upon a time" | "$CLI" chat e2e-v2 --tokens 12
           "$CLI" chat e2e-v2 "Once upon a time" --tokens 12 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['code']==0 and isinstance(d['reponse'], str), d"
           "$CLI" export e2e-v2 --format onnx-int4 --json | python3 -c "import json,os,sys; d=json.load(sys.stdin); assert d['code']==0 and os.path.isfile(d['exports'][0]['chemin']), d"
+          "$CLI" export e2e-v1 --format onnx-int8
+          "$CLI" chat e2e-v1 "Once upon a time" --engine onnx --tokens 12 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['code']==0 and isinstance(d['reponse'], str), d"
           "$CLI" list --json | python3 -c "import json,sys; d=json.load(sys.stdin); noms={m['nom'] for m in d['modeles']}; assert {'e2e-v1','e2e-v2'} <= noms, noms"
 
           echo "=== 5. Serveur headless (ServeurLocal /proc/net/tcp & lsof + arrêt propre SIGTERM) ==="
@@ -152,3 +161,21 @@ jobs:
           "$CLI" delete e2e-v2 --yes --json | python3 -c "import json,sys; assert json.load(sys.stdin)['code']==0"
           rm -f "$CORPUS"
           echo "E2E ${{ matrix.os_label }} OK!"
+
+      # Le PC et la « machine distante » sont ici le même runner : vraie connexion SSH, vraie clé restreinte
+      - name: Pilotage à distance par SSH (installation, entraînement, affinage, pause, arrêt)
+        run: |
+          S="$RUNNER_TEMP/sshd"
+          mkdir -p "$S" "$HOME/.ssh"
+          ssh-keygen -q -t ed25519 -N "" -f "$S/hote"
+          ssh-keygen -q -t ed25519 -N "" -f "$S/admin"
+          cat "$S/admin.pub" >> "$HOME/.ssh/authorized_keys"
+          chmod 700 "$HOME/.ssh" && chmod 600 "$HOME/.ssh/authorized_keys"
+          printf 'Port 2222\nListenAddress 127.0.0.1\nHostKey %s\nPidFile %s\nStrictModes no\nUsePAM no\nAuthorizedKeysFile %s\n' \
+            "$S/hote" "$S/pid" "$HOME/.ssh/authorized_keys" > "$S/config"
+          /usr/sbin/sshd -f "$S/config" -E "$S/journal"
+          printf 'Host fausse-machine\n  HostName 127.0.0.1\n  Port 2222\n  StrictHostKeyChecking no\n  UserKnownHostsFile /dev/null\n' >> "$HOME/.ssh/config"
+          PY="$APP_DIR/.venv/bin/python"
+          "$PY" scripts/cli.py install "$USER@fausse-machine" --key "$S/admin" --follow
+          "$PY" tests/e2e_distant.py "$USER@fausse-machine" --key "$HOME/.ssh/wishai_suivi" || { cat "$S/journal"; exit 1; }
+          kill "$(cat "$S/pid")"

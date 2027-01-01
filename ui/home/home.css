@@ -474,3 +474,24 @@ button.home-link[aria-expanded="true"] { color: #fff; background: rgba(255, 255,
 .model-form input, .model-form select { font: inherit; color: var(--text); background: var(--g-tile-2); border: 1px solid var(--g-line); border-radius: 12px; padding: 8px 12px; min-width: 0; }
 .model-form a { color: var(--ia-doux); }
 .pill.danger { background: color-mix(in srgb, var(--red) 22%, transparent); border: 1px solid var(--red); }
+
+/* Entraînements des autres machines */
+#machines { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
+.machines-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.machine, .machine-textes label { min-width: 0; max-width: 100%; }
+#machines[hidden] { display: none; }
+.machine { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 12px 16px; border: 1px solid #232a42; border-radius: 16px; }
+.machine.en_cours, .machine.preparation, .machine.pause { border-color: var(--green); }
+.machine.injoignable, .machine.cle, .machine.erreur, .machine.interrompu { border-color: var(--orange); }
+.machine-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 4px; }
+.machine-mauvais { color: var(--red); width: 100%; }
+.new-ou[hidden], .new-alerte[hidden], .new-mode[hidden], .home-stats[hidden] { display: none; }
+
+.new-alerte { color: var(--yellow); }
+.machine-suite:empty { display: none; }
+.machine-suite { width: 100%; font-size: 13px; color: var(--text-2); }
+.machine-textes { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; width: 100%; }
+.machine-ajout { margin-top: 8px; }
+.machine-ajout summary { cursor: pointer; color: var(--text-2); }
+.machine-ajout[open] { display: grid; gap: 8px; }
+.machine-textes input, .machine-textes select, .machine-ajout input { min-height: 40px; padding: 8px 14px; border-radius: 16px; border: 0; background: var(--surface-2); color: var(--text); font: inherit; max-width: 100%; }

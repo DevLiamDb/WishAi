@@ -22,7 +22,9 @@ DEPOT = "https://github.com/DevLiamDb/WishAi"
 
 # Seuls ces fichiers partent chez les gens : jamais model/, data/ ni system/.
 FICHIERS = ("LICENSE", "NOTICE", "THIRD-PARTY-LICENSES.txt", "requirements.txt", "go.py", "wishai.bat", "wish.bat",
-            "installer/components.py", "installer/versions.txt")
+            "installer/components.py", "installer/versions.txt",
+            # envoyés tels quels à un Raspberry Pi ou un Mac par « wishai install »
+            "wish", "wishai", "installer/install.sh")
 DOSSIERS = ("src/", "ui/", "scripts/", "examples/")
 # Modifiés par l'utilisateur : une mise à jour les laisse en place, comme la désinstallation.
 GARDES = ("src/custom_sources.json",)

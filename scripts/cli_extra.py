@@ -74,6 +74,7 @@ def _est_wsl():
 def collecter_doctor(root, version):
     """Diagnostic matériel et logiciel complet (sans effet de bord)."""
     from core import locks
+    from core.capteurs import lire_temp_cpu
 
     try:
         import torch
@@ -151,6 +152,7 @@ def collecter_doctor(root, version):
         "disque_libre_go": disque_libre_go,
         "disque_total_go": disque_total_go,
         "entrainement_actif": locks.entrainement_en_cours(),
+        "temp_cpu": lire_temp_cpu() or None,
         "conseils": conseils,
     }
 
@@ -175,6 +177,8 @@ def afficher_doctor(d, tr=lambda s: s, en=False):
          f"{d['disque_libre_go']} / {d['disque_total_go']} {unite} " + ("free" if en else "libres")),
         ("CLI / GUI", f"CLI {ok_b} | GUI ({'wishai.exe' if os.name == 'nt' else 'wishai-app'}) " + (ok_b if d["gui_present"] else non_b)),
     ]
+    if d.get("temp_cpu"):
+        lignes.insert(4, ("CPU temp" if en else "Temp. CPU", f"{d['temp_cpu']} °C"))
     for cle, val in lignes:
         print(f"  {cyan(f'{cle:<14}', c)} {val}")
     if d.get("conseils"):
@@ -377,6 +381,47 @@ def afficher_export(d, en=False):
 
 # ── wishai chat : streaming + REPL interactif ────────────────────
 
+def _contexte_chat(dossier):
+    """Tokenizer et réglages communs aux deux moteurs de chat (PyTorch et ONNX)."""
+    from tokenizer import TokenizerBPE
+
+    chemin_tok = os.path.join(dossier, "tokenizer.json")
+    if not os.path.exists(chemin_tok):
+        raise ValueError("Tokenizer introuvable pour ce modèle.")
+    tok = TokenizerBPE()
+    with contextlib.redirect_stdout(io.StringIO()):
+        tok.charger(chemin_tok)
+
+    log = _lire_json(os.path.join(dossier, "log_active.json"))
+    t2i = tok.token_vers_id
+    est_sft = log.get("genre") != "texte" and all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>"))
+    sp_ids = {t2i[k] for k in ("<|prompt|>", "<|response|>", "<|end|>", "<|pad|>") if k in t2i}
+
+    def decode_token(id_tok, _m=tok.id_vers_token, _sp=sp_ids):
+        if id_tok in _sp:
+            return ""
+        s = _m.get(id_tok, "")
+        return (s[:-4] + " ") if s.endswith("</w>") else s
+
+    return {"tok": tok, "t2i": t2i, "est_sft": est_sft,
+            "fin": t2i["<|end|>"] if est_sft else None, "decode_token": decode_token}
+
+
+def charger_modele_onnx(root, nom):
+    """Comme charger_modele_chat, avec l'export ONNX : PyTorch n'est pas chargé."""
+    import model_manager as gm
+    from core import chat_onnx
+
+    dossier = os.path.join(gm.MODELES, nom)
+    chemin = chat_onnx.trouver_export(dossier, nom)
+    if not chemin:
+        raise ValueError(f"Pas d'export ONNX pour cette IA. Lance d'abord : wishai export {nom} --format onnx-int8")
+    ctx = _contexte_chat(dossier)
+    ctx.update(session=chat_onnx.ouvrir_session(chemin), device="onnx",
+               block_size=chat_onnx.taille_contexte(dossier), perime=chat_onnx.export_perime(dossier, chemin))
+    return ctx
+
+
 def charger_modele_chat(root, nom):
     """Charge un modèle + tokenizer prêt pour la génération rapide sur GPU/CPU."""
     import torch
@@ -384,7 +429,6 @@ def charger_modele_chat(root, nom):
     from core import hardware as hw
     from core.checkpoints import charger_modele_dossier
     from model import WishAI_BPE, config_depuis_dict
-    from tokenizer import TokenizerBPE
 
     device = hw.detecter_device()
     hw.activer_optimisations(device)
@@ -406,34 +450,9 @@ def charger_modele_chat(root, nom):
     modele.eval()
     modele.activer_fusion_eval(True)
 
-    chemin_tok = os.path.join(dossier, "tokenizer.json")
-    if not os.path.exists(chemin_tok):
-        raise ValueError("Tokenizer introuvable pour ce modèle.")
-    tok = TokenizerBPE()
-    with contextlib.redirect_stdout(io.StringIO()):
-        tok.charger(chemin_tok)
-
-    log = _lire_json(os.path.join(dossier, "log_active.json"))
-    t2i = tok.token_vers_id
-    est_sft = log.get("genre") != "texte" and all(k in t2i for k in ("<|prompt|>", "<|response|>", "<|end|>"))
-    sp_ids = {t2i[k] for k in ("<|prompt|>", "<|response|>", "<|end|>", "<|pad|>") if k in t2i}
-
-    def decode_token(id_tok, _m=tok.id_vers_token, _sp=sp_ids):
-        if id_tok in _sp:
-            return ""
-        s = _m.get(id_tok, "")
-        return (s[:-4] + " ") if s.endswith("</w>") else s
-
-    return {
-        "modele": modele,
-        "tok": tok,
-        "device": device,
-        "est_sft": est_sft,
-        "t2i": t2i,
-        "fin": t2i["<|end|>"] if est_sft else None,
-        "decode_token": decode_token,
-        "block_size": modele.cfg.block_size,
-    }
+    ctx = _contexte_chat(dossier)
+    ctx.update(modele=modele, device=device, block_size=modele.cfg.block_size)
+    return ctx
 
 
 def _construire_ids(ctx, texte, historique=None):
@@ -457,27 +476,34 @@ def _construire_ids(ctx, texte, historique=None):
 
 def generer_reponse(ctx, texte, max_tokens=100, temperature=0.8, streamer=False, historique=None):
     """Génère la réponse, avec streaming direct sur stdout si streamer=True."""
-    import torch
-    from model import REGLAGES_CHAT
-
     ids = _construire_ids(ctx, texte, historique=historique)
     if not ids:
         raise ValueError("Écris au moins un mot.")
 
-    idx = torch.tensor([ids], device=ctx["device"])
     sortie = []
     out = getattr(sys.stdout, "sortie", sys.stdout)
     dec = ctx["decode_token"]
-    try:
+
+    def _tokens():
+        if "session" in ctx:
+            from core import chat_onnx
+            yield from chat_onnx.flux(ctx["session"], ids, max_tokens, temperature, ctx["block_size"], fin=ctx["fin"])
+            return
+        import torch
+        from model import REGLAGES_CHAT
+        idx = torch.tensor([ids], device=ctx["device"])
         with torch.inference_mode():
-            for tok_t in ctx["modele"].flux(idx, max_tokens, temperature, fin=ctx["fin"], **REGLAGES_CHAT):
-                tid = tok_t.item()
-                sortie.append(tid)
-                if streamer:
-                    morceau = dec(tid)
-                    if morceau:
-                        out.write(morceau)
-                        out.flush()
+            for t in ctx["modele"].flux(idx, max_tokens, temperature, fin=ctx["fin"], **REGLAGES_CHAT):
+                yield t.item()
+
+    try:
+        for tid in _tokens():
+            sortie.append(tid)
+            if streamer:
+                morceau = dec(tid)
+                if morceau:
+                    out.write(morceau)
+                    out.flush()
     except KeyboardInterrupt:
         if streamer:
             out.write("\n")
@@ -489,11 +515,14 @@ def generer_reponse(ctx, texte, max_tokens=100, temperature=0.8, streamer=False,
     return ctx["tok"].decoder(sortie).strip()
 
 
-def chat_interactif(root, nom, max_tokens=120, temperature=0.8, en=False):
+def chat_interactif(root, nom, max_tokens=120, temperature=0.8, en=False, moteur="torch"):
     """Session de chat interactive dans le terminal (style ollama run)."""
     c = couleur_active()
     out = getattr(sys.stdout, "sortie", sys.stdout)
-    ctx = charger_modele_chat(root, nom)
+    ctx = (charger_modele_onnx if moteur == "onnx" else charger_modele_chat)(root, nom)
+    if ctx.get("perime"):
+        out.write(jaune("Export is older than the model: run wishai export again.\n" if en else
+                        "L'export est plus ancien que le modèle : relance wishai export.\n", c))
     historique = []
     mode_lbl = "SFT" if ctx["est_sft"] else ("texte" if not en else "text")
     aide = (
@@ -651,10 +680,95 @@ def afficher_logs(d):
         print(l)
 
 
+def _port_ouvert(port):
+    import socket
+
+    try:
+        with socket.create_connection(("localhost", port), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def serveur_en_fond(root, port=8763, chat=False, ouvrir=False):
+    """Lance le serveur sans fenêtre : il continue après la fermeture du terminal."""
+    import time
+    import webbrowser
+
+    import psutil
+
+    if _port_ouvert(port):
+        return 1, {"erreur": f"Le port {port} est déjà utilisé."}
+    systeme = os.path.join(root, "system")
+    os.makedirs(systeme, exist_ok=True)
+    journal = os.path.join(systeme, "serveur_fond.log")
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "WISHAI_PORT": str(port),
+           "WISHAI_NO_BROWSER": "1"}
+    if chat:
+        env["WISHAI_CHAT_INACTIF_S"] = "0"
+    detache = ({"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
+               if os.name == "nt" else {"start_new_session": True})
+    with open(journal, "ab") as sortie:
+        proc = subprocess.Popen([sys.executable, "-u", os.path.join(root, "src", "chat_server.py" if chat else "dashboard.py")],
+                                cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=sortie, stderr=sortie, **detache)
+    for _ in range(100):
+        if proc.poll() is not None or _port_ouvert(port):
+            break
+        time.sleep(0.3)
+    if proc.poll() is not None or not _port_ouvert(port):
+        return 1, {"erreur": f"Le serveur n'a pas démarré : voir {journal}"}
+    with open(os.path.join(systeme, "serveur_fond.json"), "w", encoding="utf-8") as f:
+        json.dump({"pid": proc.pid, "depuis": psutil.Process(proc.pid).create_time(), "port": port}, f)
+    url = f"http://localhost:{port}/ui/" + ("chat/index.html" if chat else "index.html")
+    if ouvrir:
+        webbrowser.open(url)
+    return 0, {"port": port, "url": url, "message": f"WishAI tourne en arrière-plan : {url} (arrêt : wishai serve --stop)"}
+
+
+def arreter_serveur_en_fond(root):
+    import psutil
+
+    fiche = os.path.join(root, "system", "serveur_fond.json")
+    infos = _lire_json(fiche)
+    try:
+        processus = psutil.Process(infos["pid"])
+        # Même numéro mais autre date : le système a redonné ce numéro à un autre programme
+        if abs(processus.create_time() - infos["depuis"]) > 1:
+            raise KeyError
+        processus.terminate()
+        processus.wait(timeout=5)
+    except (KeyError, TypeError, ValueError, psutil.NoSuchProcess):
+        return 0, {"message": "Aucun serveur en arrière-plan."}
+    except psutil.TimeoutExpired:
+        processus.kill()
+    os.remove(fiche)
+    return 0, {"message": "Serveur arrêté."}
+
+
+def ouvrir_application(root):
+    """Ouvre la fenêtre de bureau WishAI (installée, ou compilée dans le projet)."""
+    noms = (("wishai.exe", "app/target/release/wishai.exe") if os.name == "nt"
+            else ("wishai-app", "app/target/release/wishai"))
+    chemin = next((c for c in (os.path.join(root, n) for n in noms) if os.path.isfile(c)), None)
+    if not chemin:
+        return 1, {"erreur": "L'application de bureau n'est pas installée ici : utilise « wishai serve --open »."}
+    detache = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
+               else {"start_new_session": True})
+    subprocess.Popen([chemin], cwd=root, env={**os.environ, "WISHAI_PYTHON": sys.executable},
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **detache)
+    return 0, {"message": "Application ouverte."}
+
+
 def cmd_serve_cli(root, port=8763, chat=False, ouvrir=False, en_json=False):
     """Lance le serveur web WishAI (dashboard ou chat) en mode headless par défaut."""
     import signal
 
+    # « --open » ouvre l'application de bureau quand elle est là, le navigateur sinon
+    if ouvrir and not chat and ouvrir_application(root)[0] == 0:
+        return 0, {"message": "Application ouverte."}
+
+    if _port_ouvert(port):
+        return 1, {"erreur": f"Le port {port} est déjà utilisé."}
     cible = os.path.join(root, "src", "chat_server.py" if chat else "dashboard.py")
     env = {
         **os.environ,
@@ -702,7 +816,7 @@ def cmd_serve_cli(root, port=8763, chat=False, ouvrir=False, en_json=False):
 
 _COMMANDS_LIST = (
     "data download list info check doctor train sft resume chat export "
-    "serve status pause stop logs rename delete bench completion help"
+    "serve status pause stop logs rename delete bench lang install remote app completion help"
 )
 
 def script_completion(shell):
@@ -725,6 +839,7 @@ _wishai_completions() {{
         --size) COMPREPLY=( $(compgen -W "NANO SMALL MINI MEDIUM LARGE" -- "$cur") ); return 0 ;;
         --arch) COMPREPLY=( $(compgen -W "v1 v2" -- "$cur") ); return 0 ;;
         --device) COMPREPLY=( $(compgen -W "cuda rocm xpu mps cpu" -- "$cur") ); return 0 ;;
+        --engine) COMPREPLY=( $(compgen -W "torch onnx" -- "$cur") ); return 0 ;;
         --format) COMPREPLY=( $(compgen -W "gguf-q4_0 gguf-q8_0 gguf-f16 gguf-f32 onnx-int4 onnx-int8 onnx-fp16 onnx-fp32 gguf onnx ollama all" -- "$cur") ); return 0 ;;
         --usage) COMPREPLY=( $(compgen -W "perso commercial" -- "$cur") ); return 0 ;;
     esac
@@ -778,6 +893,10 @@ _wishai() {{
         'rename:Rename a model'
         'delete:Move a model to Trash'
         'bench:Run speed benchmark'
+        'install:Install WishAI on a Raspberry Pi or a Mac over SSH'
+        'remote:Trainings on your other machines'
+        'app:Open the desktop application'
+        'lang:Show or change the language'
         'completion:Print bash or zsh completion script'
     )
     if (( CURRENT == 2 )); then

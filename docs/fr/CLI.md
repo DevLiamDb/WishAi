@@ -86,6 +86,9 @@ Affine dans la langue que ton IA a lue. Les fichiers `english_basics.json` et `s
 | [`chat`](#c-chat) | Obtenir une réponse d'une IA |
 | [`list`](#c-list) · [`rename`](#c-list) · [`delete`](#c-list) | Gérer tes IA |
 | [`bench`](#c-bench) | Mesurer la vitesse du PC |
+| `app` | Ouvrir l'application de bureau |
+| [`install`](RASPBERRY_PI.md#installer-depuis-ton-pc-le-plus-simple) | Installer WishAI sur un Raspberry Pi ou un Mac par SSH |
+| [`remote`](RASPBERRY_PI.md#piloter-le-pi-depuis-ton-pc) | Voir les entraînements des autres machines |
 
 <a id="c-vue"></a>
 ### `wishai` : tout voir d'un coup
@@ -361,3 +364,22 @@ Ce nom a un entraînement interrompu : reprends-le avec `.\wishai.bat resume <no
 **Les réponses n'ont pas de sens**
 
 Regarde l'erreur avec `.\wishai.bat list`. Au-dessus de 4, l'IA débute encore : donne-lui plus de textes ou plus de temps.
+
+## Autres machines (Raspberry Pi, Mac)
+
+`wishai install utilisateur@machine --follow` installe WishAI sur une autre machine et permet à ce PC de la piloter.
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `wishai train NOM --on utilisateur@machine --data FICHIER` | entraîner sur cette machine |
+| `wishai sft BASE --on utilisateur@machine --data FICHIER` | affiner sur cette machine |
+| `wishai train NOM --on utilisateur@machine --there --data FICHIER` | utiliser un texte déjà sur cette machine |
+| `wishai remote data utilisateur@machine` | lister les textes de cette machine |
+| `wishai remote download utilisateur@machine ID [--mo N]` | télécharger une source du catalogue sur cette machine |
+| `wishai remote` | état de chaque machine enregistrée |
+| `wishai remote pause\|unpause\|stop utilisateur@machine` | piloter son entraînement |
+| `wishai remote resume\|fetch utilisateur@machine NOM` | reprendre un entraînement, ou recopier ici un modèle terminé |
+| `wishai remote find` | machines avec SSH sur ton réseau local |
+| `wishai remote add\|forget utilisateur@machine` | enregistrer ou oublier une machine |
+
+Voir [RASPBERRY_PI.md](RASPBERRY_PI.md).

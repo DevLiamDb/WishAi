@@ -374,6 +374,9 @@ def main():
     # ── PRÉPARATION DE L'ENTRAÎNEMENT ────────────────────────────
     MODEL_DIR       = os.path.join(_ROOT, "model", nom_sortie)
     os.makedirs(MODEL_DIR, exist_ok=True)
+    if os.environ.get("WISHAI_JETON"):     # lancé depuis un autre PC : la preuve voyage avec le dossier
+        with open(os.path.join(MODEL_DIR, "distant.id"), "w", encoding="ascii") as f:
+            f.write(os.environ["WISHAI_JETON"])
     CHECKPOINT_FILE = os.path.join(MODEL_DIR, "checkpoint.pt")
     BEST_FILE       = os.path.join(MODEL_DIR, "best_model.pt")
     LOG_FILE        = os.path.join(MODEL_DIR, "log_active.json")
@@ -645,7 +648,7 @@ def main():
                     break
 
             # Toujours un checkpoint dès le début : une coupure précoce reste reprenable
-            if iteration == start_iter or (iteration % 100 == 0 or time.time() - dernier_ckpt >= 300):
+            if iteration == start_iter or (iteration % 100 == 0 or time.time() - dernier_ckpt >= (120 if str(device) == "cpu" else 300)):
                 _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, iteration, modele, optimiseur, log_data)
                 dernier_ckpt = time.time()
 

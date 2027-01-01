@@ -1,0 +1,12 @@
+# Chat WishAI toujours allumé (service systemd de l'utilisateur). Voir docs/RASPBERRY_PI.md.
+[Unit]
+Description=WishAI chat
+After=network.target
+
+[Service]
+ExecStart=%h/.local/bin/wishai serve --chat --port 8764
+Environment=WISHAI_CHAT_INACTIF_S=0
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

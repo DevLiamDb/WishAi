@@ -114,6 +114,32 @@ jobs:
           "$HOME/.local/bin/wishai" doctor --json
           "$HOME/.local/bin/wishai" list
 
+  linux-arm64:                   # Raspberry Pi et autres cartes ARM : ligne de commande seulement
+    needs: tests
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Empaqueter l'archive Linux ARM64
+        run: python3 installer/build_unix.py --os linux --arch arm64
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-arm64
+          path: dist/WishAI-Linux-arm64-*
+          if-no-files-found: error
+
+      - name: Essayer l'archive Linux ARM64 (CPU)
+        run: |
+          TMP_DIR="$(mktemp -d)"
+          tar -xzf dist/WishAI-Linux-arm64-*.tar.gz -C "$TMP_DIR"
+          APP_DIR="$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
+          "$APP_DIR/installer/install.sh" --backend cpu --cli-only
+          "$HOME/.local/bin/wishai" doctor --json
+          "$HOME/.local/bin/wishai" list
+
   macos:
     needs: tests
     runs-on: macos-15
@@ -149,7 +175,7 @@ jobs:
 
   brouillon:
     if: github.ref_type == 'tag'
-    needs: [installateur, linux, macos]
+    needs: [installateur, linux, linux-arm64, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write            # créer la version

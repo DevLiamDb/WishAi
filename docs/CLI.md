@@ -86,6 +86,9 @@ Fine-tune in the language your AI has read. The included `english_basics.json` a
 | [`chat`](#c-chat) | Get one answer from an AI |
 | [`list`](#c-list) · [`rename`](#c-list) · [`delete`](#c-list) | Manage your AIs |
 | [`bench`](#c-bench) | Measure the speed of the PC |
+| `app` | Open the desktop application |
+| [`remote`](RASPBERRY_PI.md#control-the-pi-from-your-pc) | See the trainings running on your other machines |
+| [`install`](RASPBERRY_PI.md#install-from-your-pc-easiest) | Install WishAI on a Raspberry Pi or a Mac over SSH, from this PC |
 
 <a id="c-overview"></a>
 ### `wishai`: see everything at once
@@ -361,3 +364,22 @@ That name has an interrupted training: resume it with `.\wishai.bat resume <name
 **The answers make no sense**
 
 Look at the error with `.\wishai.bat list`. Above 4, the AI is still a beginner: give it more texts or more time.
+
+## Other machines (Raspberry Pi, Mac)
+
+`wishai install user@host --follow` installs WishAI on another machine and lets this PC control it.
+
+| Command | What it does |
+|---|---|
+| `wishai train NAME --on user@host --data FILE` | train on that machine |
+| `wishai sft BASE --on user@host --data FILE` | fine-tune on that machine |
+| `wishai train NAME --on user@host --there --data FILE` | use a text already on that machine |
+| `wishai remote data user@host` | list the texts on that machine |
+| `wishai remote download user@host ID [--mo N]` | download a catalog source onto that machine |
+| `wishai remote` | state of each registered machine |
+| `wishai remote pause\|unpause\|stop user@host` | control its training |
+| `wishai remote resume\|fetch user@host NAME` | resume a training, or copy a finished model here |
+| `wishai remote find` | machines with SSH on your local network |
+| `wishai remote add\|forget user@host` | register or forget a machine |
+
+See [RASPBERRY_PI.md](RASPBERRY_PI.md).

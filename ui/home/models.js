@@ -150,7 +150,50 @@
     let basculer = () => {};
     const reglages = () => Object.fromEntries(REGLAGES.slice(0, -1).map(([c]) => [c, Number(champs[c].value)]));
     const demandeAvancee = () => ({ ...(avance ? { reglages: reglages(), lectures: Number(champs.lectures.value) } : {}), ...(ajout.checked ? { mes_textes: true } : {}) });
+    // Où l'entraîner : ce PC, ou une machine enregistrée qui répond
+    const ou = el('select', {}), ligneOu = el('div', { className: 'new-form new-choix new-ou', hidden: true }, el('label', {}, tr('Où l’entraîner'), ou));
+    const alerte = el('p', { className: 'helper new-alerte', hidden: true });
+    const garder = el('input', { type: 'checkbox' }), ligneGarder = el('label', { className: 'new-ajout', hidden: true }, garder, el('span', { textContent: tr('Laisser aussi le modèle sur la machine') }));
+    let carteIci = '', ailleurs = () => null, textesLa = '', demandeTextes = 0, envoi = false;
+    const prevenir = () => {
+      const m = ailleurs(), sansCarte = (m ? m.carte : carteIci) === 'cpu';
+      alerte.hidden = !sansCarte && !m;
+      alerte.textContent = m?.absente ? tr('Machine injoignable : impossible de savoir')
+        : [sansCarte ? tr('Pas de carte graphique : l’entraînement utilise le processeur et la RAM, c’est beaucoup plus long.') : '',
+          m ? tr('La durée n’est pas estimée pour une autre machine. Commence par la plus petite taille.') : '',
+          m?.fiche ? [m.fiche.modele, m.fiche.ram_go && tr`${fr(m.fiche.ram_go)} Go de RAM`, tr`${fr(m.fiche.disque_libre_go)} Go libres`].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' ');
+      ligneGarder.hidden = !m;
+      if (m) go.disabled = envoi || !!m.absente;
+    };
+    // Les textes déjà présents sur la machine choisie, ajoutés à la liste
+    const textesDeLaMachine = async m => {
+      if (textesLa === (m?.cible || '')) return;
+      textesLa = m?.cible || '';
+      const n = ++demandeTextes;
+      textes.querySelectorAll('optgroup').forEach(g => g.remove());
+      if (!m || m.absente) { textesLa = ''; return; }
+      try {
+        const { textes: la } = await api('/api/app/remote', { cible: m.cible, action: 'textes' });
+        if (n === demandeTextes && la.length) textes.append(el('optgroup', { label: tr('Déjà sur la machine') },
+          ...la.map(d => el('option', { value: `la:${d.fichier}`, textContent: tr`${d.fichier.replace('data/', '')} · ${fr(d.mo)} Mo` }))));
+      } catch { if (n === demandeTextes) textesLa = ''; }
+    };
     api('/api/app/options').then(o => {
+      carteIci = o.carte;
+      prevenir();
+      ailleurs = ChoixMachine({ ligne: ligneOu, liste: ou, actif: () => ou.isConnected, change: (m, rafraichi) => {
+        if (!rafraichi) {
+          textesDeLaMachine(m);            // d'abord : un texte de la machine ne doit pas rester choisi sur ce PC
+          if (m?.carte === 'cpu') taille.value = 'NANO';
+          if (m && avance) basculer(false);
+          mode.hidden = chiffres.hidden = !!m;
+          etat.hidden = !!m;
+          go.textContent = m ? tr('Lancer sur cette machine') : tr('Créer ma nouvelle IA');
+          if (!m) taille.onchange();
+        }
+        prevenir();
+        textesDeLaMachine(m);
+      } });
       taille.replaceChildren(...o.tailles.map(t => el('option', { value: t.id, textContent: `${t.nom} · ${fr(Math.round(t.params / 1e6))} M`, selected: t.id === 'MINI' })));
       textes.replaceChildren(...o.donnees.map(d => el('option', { value: d.fichier, textContent: d.fichier ? tr`${d.fichier.replace('data/', '')} · ${fr(d.mo)} Mo` : tr`TinyStories, à télécharger · ${fr(d.mo)} Mo` })));
       const choisie = () => o.tailles.find(x => x.id === taille.value);
@@ -166,10 +209,12 @@
         ecrire(params, fr(Math.round(nbParams / 1e6)) + ' M');
         ecrire(lu, tr`${fr(mo)} Mo`);
         const neuf = verdict(v);
+        neuf.hidden = !!ailleurs();
         etat.replaceWith(neuf); etat = neuf;
-        go.disabled = v.niveau === 'rouge';
+        go.disabled = v.niveau === 'rouge' && !ailleurs();
       };
       const calculer = async () => {
+        if (ailleurs()) return;
         const n = ++demande, t = choisie(), d = o.donnees[textes.selectedIndex];
         ligneAjout.hidden = !o.mes_textes || !textes.value;      // TinyStories n'est pas encore sur le PC
         if (ligneAjout.hidden) ajout.checked = false;
@@ -188,7 +233,7 @@
         calculer();
       };
       taille.onchange = () => { remplir(); calculer(); };
-      textes.onchange = ajout.onchange = calculer;
+      textes.onchange = ajout.onchange = () => { ligneAjout.hidden = textes.value.startsWith('la:') || !o.mes_textes || !textes.value; if (ligneAjout.hidden) ajout.checked = false; calculer(); };
       for (const s of Object.values(champs)) s.onchange = calculer;
       remplir();
       basculer(false);
@@ -200,10 +245,19 @@
       go.disabled = true;
       info.classList.remove('bad'); info.textContent = tr('Démarrage…');
       try {
+        const m = ailleurs();
+        if (m?.absente) throw new Error(tr('Machine injoignable : impossible de savoir'));
+        if (m) {
+          envoi = true;
+          await api('/api/app/remote', { cible: m.cible, action: 'train', nom: nom.value.trim(), taille: taille.value, donnees: textes.value, mes_textes: ajout.checked, teinte, garder: garder.checked });
+          envoi = false;
+          info.textContent = tr`Entraînement lancé sur ${m.cible}. Son état s’affiche en haut de l’accueil.`;
+          return;
+        }
         await api('/api/app/first', { nom: nom.value.trim(), teinte, taille: taille.value, donnees: textes.value, ...demandeAvancee() });
         ouvertCreation = false;
         suivre();
-      } catch (e) { info.textContent = e.message; info.classList.add('bad'); go.disabled = false; }
+      } catch (e) { envoi = false; info.textContent = e.message; info.classList.add('bad'); go.disabled = false; }
     };
     const plus = el('div', { className: 'new-mark' }, el('span', { textContent: '+' }));
     plus.setAttribute('aria-hidden', 'true');
@@ -214,7 +268,7 @@
       el('div', { className: 'new-head' }, plus, el('div', {},
         el('h2', { textContent: vide ? tr('Crée ta première IA') : tr('Créer une nouvelle IA') }),
         el('p', { className: 'helper', textContent: tr('Elle part de zéro et apprend à écrire en lisant des textes, directement sur ton PC.') }))),
-      mode, choix, ligneAjout, detail, chiffres, couleur, form, info, etat);
+      ligneOu, alerte, ligneGarder, mode, choix, ligneAjout, detail, chiffres, couleur, form, info, etat);
     creation.replaceChildren(panneau);
     colorer(panneau, teinte);
     creation.dataset.etat = 'form';

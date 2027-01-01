@@ -108,3 +108,6 @@ data/recherche/
 # Installateur construit (installer/build_installer.py)
 dist/
 system/serveur.log
+system/machines.json
+system/serveur_fond.json
+system/serveur_fond.log

@@ -65,6 +65,7 @@ from protection import (
     vram_disponible,
     FICHIER_NIVEAU as _PROTECTION_FILE,
 )
+from core.capteurs import lire_temp_cpu
 from core.local_server import ServeurLocal
 from core.web_security import requete_locale_ok, entetes_securite
 
@@ -119,6 +120,8 @@ def lire_temp_gpu():
     """Lit la température du GPU 0 via nvidia-smi mis en cache (ou rocm-smi sur AMD)."""
     if _EST_ROCM:
         return _lire_rocm_temp()
+    if not CUDA:
+        return lire_temp_cpu()              # Raspberry Pi : 0 ailleurs
     _, t = _lire_nvidia_sante(avertir=CUDA, ttl=1.5)
     return int(t) if t is not None else 0
 
@@ -244,7 +247,7 @@ def watchdog():
                     ram_icon  = "✅" if ram_ok  else "⏳"
                     temp_icon = "✅" if temp_ok else "⏳"
                     print(f"\r     {ram_icon} RAM {ram_pct:.1f}%  "
-                          f"{temp_icon} GPU {temp}°C", end="", flush=True)
+                          f"{temp_icon} {'GPU' if CUDA or _EST_ROCM else 'CPU'} {temp}°C", end="", flush=True)
                     time.sleep(5)
 
                 print(f"\n  ✅ Conditions OK — signal '{signal_cible}'")

@@ -8,6 +8,7 @@
 #   ./installer/install.sh --backend cuda|rocm|xpu|mps|cpu
 #   ./installer/install.sh --cli-only       # pas de raccourci bureau
 #   ./installer/install.sh --update         # met a jour les dependances sans toucher a model/ ou data/
+#   ./installer/install.sh --lang fr        # messages et commande en francais (anglais par defaut)
 
 set -euo pipefail
 
@@ -15,15 +16,38 @@ BACKEND="auto"
 INSTALL_DESKTOP=1
 INSTALL_COMPLETION=1
 UPDATE_ONLY=0
+LANGUE=""
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# dire "texte anglais" "texte francais"
+dire() {
+    if [ "$LANGUE" = "fr" ]; then echo "$2"; else echo "$1"; fi
+}
+
+# La langue deja choisie est gardee (mise a jour ou reinstallation)
+LANGUE_GARDEE=""
+if [ -f "$ROOT/system/langue.json" ]; then
+    LANGUE_GARDEE="$(sed -nE 's/.*"langue"[^"]*"(fr|en)".*/\1/p' "$ROOT/system/langue.json" 2>/dev/null || true)"
+    case "$LANGUE_GARDEE" in fr|en) LANGUE="$LANGUE_GARDEE" ;; esac
+fi
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --backend)
             if [ "$#" -lt 2 ]; then
-                echo "Option --backend requiert une valeur (auto|cuda|rocm|xpu|mps|cpu)." >&2
+                dire "Option --backend needs a value (auto|cuda|rocm|xpu|mps|cpu)." "Option --backend requiert une valeur (auto|cuda|rocm|xpu|mps|cpu)." >&2
                 exit 2
             fi
             BACKEND="$2"
+            shift 2
+            ;;
+        --lang)
+            case "${2:-}" in
+                fr|en) LANGUE="$2" ;;
+                *) echo "Option --lang: fr or en." >&2; exit 2 ;;
+            esac
             shift 2
             ;;
         --no-desktop|--cli-only)
@@ -39,24 +63,22 @@ while [ "$#" -gt 0 ]; do
             shift
             ;;
         -h|--help)
-            echo "Usage: $0 [--backend auto|cuda|rocm|xpu|mps|cpu] [--cli-only] [--no-completion] [--update]"
+            echo "Usage: $0 [--backend auto|cuda|rocm|xpu|mps|cpu] [--cli-only] [--no-completion] [--update] [--lang en|fr]"
             exit 0
             ;;
         *)
-            echo "Option inconnue : $1" >&2
+            dire "Unknown option: $1" "Option inconnue : $1" >&2
             exit 2
             ;;
     esac
 done
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 OS="$(uname -s)"
 ARCH="$(uname -m)"
 
 echo ""
 echo "  WishAI — Installation ($OS $ARCH)"
-echo "  Dossier : $ROOT"
+dire "  Folder: $ROOT" "  Dossier : $ROOT"
 echo ""
 
 # Sur Ubuntu 26.04 / Fedora / Arch / WSL2, /tmp est souvent un tmpfs limite en RAM :
@@ -74,18 +96,18 @@ if command -v uv >/dev/null 2>&1; then
 elif [ -x "$HOME/.local/bin/uv" ]; then
     UV_BIN="$HOME/.local/bin/uv"
 else
-    echo "  -> Telechargement de uv..."
+    dire "  -> Downloading uv..." "  -> Telechargement de uv..."
     curl -LsSf https://astral.sh/uv/install.sh | sh
     UV_BIN="$HOME/.local/bin/uv"
 fi
 
 if [ ! -x "$UV_BIN" ]; then
-    echo "  [ERREUR] uv introuvable apres installation." >&2
+    dire "  [ERROR] uv not found after installing it." "  [ERREUR] uv introuvable apres installation." >&2
     exit 1
 fi
 
 # 2. Creer l'environnement Python 3.12 isole dans $ROOT/.venv
-echo "  -> Preparation de l'environnement Python 3.12 (.venv)..."
+dire "  -> Preparing the Python 3.12 environment (.venv)..." "  -> Preparation de l'environnement Python 3.12 (.venv)..."
 "$UV_BIN" venv --python 3.12 --allow-existing "$ROOT/.venv"
 VENV_PY="$ROOT/.venv/bin/python"
 
@@ -102,14 +124,14 @@ if [ "$BACKEND" = "auto" ]; then
     fi
 fi
 
-echo "  -> Accelerateur retenu : $BACKEND"
+dire "  -> Accelerator: $BACKEND" "  -> Accelerateur retenu : $BACKEND"
 
 # 4. Installer PyTorch adapte au materiel (sans cache disque)
 TORCH_OK=0
 case "$BACKEND" in
     cuda)
         for IDX in cu128 cu126; do
-            echo "  -> Essai PyTorch ($IDX)..."
+            dire "  -> Trying PyTorch ($IDX)..." "  -> Essai PyTorch ($IDX)..."
             if "$UV_BIN" pip install --python "$VENV_PY" --no-cache "torch>=2.10" \
                 --index-url "https://download.pytorch.org/whl/$IDX"; then
                 if "$VENV_PY" -c "import sys, torch; sys.exit(0 if torch.cuda.is_available() else 1)" >/dev/null 2>&1; then
@@ -120,14 +142,14 @@ case "$BACKEND" in
             fi
         done
         if [ "$TORCH_OK" -eq 0 ]; then
-            echo "  -> Repli sur PyTorch CPU..."
+            dire "  -> Falling back to PyTorch CPU..." "  -> Repli sur PyTorch CPU..."
             "$UV_BIN" pip install --python "$VENV_PY" --no-cache "torch>=2.10" \
                 --index-url "https://download.pytorch.org/whl/cpu"
         fi
         ;;
     rocm)
         for IDX in rocm6.3 rocm6.2; do
-            echo "  -> Essai PyTorch AMD ($IDX)..."
+            dire "  -> Trying PyTorch AMD ($IDX)..." "  -> Essai PyTorch AMD ($IDX)..."
             if "$UV_BIN" pip install --python "$VENV_PY" --no-cache "torch>=2.10" \
                 --index-url "https://download.pytorch.org/whl/$IDX"; then
                 TORCH_OK=1
@@ -141,16 +163,16 @@ case "$BACKEND" in
         fi
         ;;
     xpu)
-        echo "  -> Installation PyTorch Intel XPU..."
+        dire "  -> Installing PyTorch Intel XPU..." "  -> Installation PyTorch Intel XPU..."
         "$UV_BIN" pip install --python "$VENV_PY" --no-cache "torch>=2.10" \
             --index-url "https://download.pytorch.org/whl/xpu"
         ;;
     mps)
-        echo "  -> Installation PyTorch Apple Silicon (MPS)..."
+        dire "  -> Installing PyTorch Apple Silicon (MPS)..." "  -> Installation PyTorch Apple Silicon (MPS)..."
         "$UV_BIN" pip install --python "$VENV_PY" --no-cache "torch>=2.10"
         ;;
     cpu)
-        echo "  -> Installation PyTorch CPU..."
+        dire "  -> Installing PyTorch CPU..." "  -> Installation PyTorch CPU..."
         if [ "$OS" = "Linux" ]; then
             "$UV_BIN" pip install --python "$VENV_PY" --no-cache "torch>=2.10" \
                 --index-url "https://download.pytorch.org/whl/cpu"
@@ -159,13 +181,13 @@ case "$BACKEND" in
         fi
         ;;
     *)
-        echo "  [ERREUR] Backend inconnu : $BACKEND" >&2
+        dire "  [ERROR] Unknown backend: $BACKEND" "  [ERREUR] Backend inconnu : $BACKEND" >&2
         exit 2
         ;;
 esac
 
 # 5. Installer le reste des dependances (sans re-telecharger torch)
-echo "  -> Installation des dependances WishAI..."
+dire "  -> Installing the WishAI dependencies..." "  -> Installation des dependances WishAI..."
 TMP_REQ="$(mktemp)"
 grep -v -E '^[[:space:]]*(#|torch|gputil|nvidia-ml-py|onnxscript|$)' "$ROOT/requirements.txt" > "$TMP_REQ"
 UPGRADE_FLAG=""
@@ -175,6 +197,8 @@ rm -f "$TMP_REQ"
 
 # 6. Dossiers de travail + droits d'execution + commande globale wishai dans ~/.local/bin
 mkdir -p "$ROOT/system" "$ROOT/model" "$ROOT/data"
+[ -n "$LANGUE" ] || LANGUE="en"
+printf '{"langue": "%s"}' "$LANGUE" > "$ROOT/system/langue.json"
 chmod +x "$ROOT/wish" "$ROOT/wishai" "$ROOT/installer/install.sh"
 [ -f "$ROOT/wishai-app" ] && chmod +x "$ROOT/wishai-app"
 
@@ -224,26 +248,27 @@ fi
 
 echo ""
 if [ "$UPDATE_ONLY" -eq 1 ]; then
-    echo "  Mise a jour terminee ! (model/ et data/ conserves)"
+    dire "  Update complete! (model/ and data/ kept)" "  Mise a jour terminee ! (model/ et data/ conserves)"
 else
-    echo "  Installation WishAI CLI terminee !"
+    dire "  WishAI CLI installed!" "  Installation WishAI CLI terminee !"
 fi
 echo ""
-echo "  Premiers pas dans le terminal :"
-echo "    wishai doctor                 # verifier GPU, PyTorch, torch.compile"
-echo "    wishai train mon-ia           # entrainer ton premier modele (--arch v2, --steps N)"
-echo "    wishai chat mon-ia            # discuter en streaming dans le terminal"
-echo "    wishai export mon-ia --ollama # exporter en GGUF / ONNX / Ollama"
-echo "    wishai serve                  # dashboard web headless (SSH / navigateur)"
+dire "  First steps in the terminal:" "  Premiers pas dans le terminal :"
+dire "    wishai doctor                 # check GPU, PyTorch, torch.compile" "    wishai doctor                 # verifier GPU, PyTorch, torch.compile"
+dire "    wishai train my-ai            # train your first model (--arch v2, --steps N)" "    wishai train mon-ia           # entrainer ton premier modele (--arch v2, --steps N)"
+dire "    wishai chat my-ai             # chat in the terminal, live" "    wishai chat mon-ia            # discuter en streaming dans le terminal"
+dire "    wishai export my-ai --ollama  # export to GGUF / ONNX / Ollama" "    wishai export mon-ia --ollama # exporter en GGUF / ONNX / Ollama"
+dire "    wishai serve                  # headless web dashboard (SSH / browser)" "    wishai serve                  # dashboard web headless (SSH / navigateur)"
+dire "    wishai lang fr                # switch to French" "    wishai lang en                # passer en anglais"
 if [ -x "$ROOT/wishai-app" ]; then
     echo ""
-    echo "  Interface bureau (optionnelle) : $ROOT/wishai-app"
+    dire "  Desktop app (optional): $ROOT/wishai-app" "  Interface bureau (optionnelle) : $ROOT/wishai-app"
 fi
 case ":${PATH:-}:" in
     *":$HOME/.local/bin:"*) ;;
     *)
         echo ""
-        echo "  Note : ajoute ~/.local/bin a ton PATH pour lancer 'wishai' de partout :"
+        dire "  Note: add ~/.local/bin to your PATH to run 'wishai' from anywhere:" "  Note : ajoute ~/.local/bin a ton PATH pour lancer 'wishai' de partout :"
         echo "    export PATH=\"\$HOME/.local/bin:\$PATH\""
         ;;
 esac

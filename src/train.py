@@ -367,6 +367,9 @@ def _appliquer_lr(iteration):
 # tout bug de CWD entre la creation du dossier et l'ecriture du log)
 MODEL_DIR = os.path.join(_ROOT, "model", nom_modele)
 os.makedirs(MODEL_DIR, exist_ok=True)
+if os.environ.get("WISHAI_JETON"):     # lancé depuis un autre PC : la preuve voyage avec le dossier
+    with open(os.path.join(MODEL_DIR, "distant.id"), "w", encoding="ascii") as f:
+        f.write(os.environ["WISHAI_JETON"])
 # chaque modèle garde son tokenizer : un prochain entraînement peut changer celui du système
 if not _RESUME:
     shutil.copy2(os.path.join(_ROOT, "system", "tokenizer.json"), os.path.join(MODEL_DIR, "tokenizer.json"))
@@ -623,7 +626,8 @@ print("="*62 + "\n")
 _deja        = log_data["steps"][-1].get("temps", 0) if log_data["steps"] else 0   # temps d'avant la reprise
 debut        = time.time() - _deja
 _dernier_ckpt = time.time()
-CHECKPOINT_SECONDES = 300   # une coupure ne coûte jamais plus de 5 minutes
+# une coupure ne coûte jamais plus de 5 minutes (2 sans carte graphique, où chaque étape coûte cher)
+CHECKPOINT_SECONDES = 120 if str(device) == "cpu" else 300
 LOG_INTERVAL = 50      # fréquence de mise à jour du log pour le dashboard
 _dernier_log = time.time()
 _iter_log    = new_start_iter   # étape de la dernière mesure de vitesse
@@ -772,8 +776,11 @@ for iteration in range(new_start_iter, max_iters):
             modele.train()
 
         mem = _prot.get_memoire()
-        print(f"  Mémoire : VRAM {mem['vram_go']:.2f}/{mem['vram_total_go']:.1f} Go  │  "
-              f"RAM {mem['ram_go']:.1f} Go  │  GPU {_prot.lire_temp_gpu()}°C\n")
+        if _hw.detecter_device() == "cpu":          # ni VRAM ni carte graphique
+            print(f"  Mémoire : RAM {mem['ram_go']:.1f} Go  │  CPU {_prot.lire_temp_gpu()}°C\n")
+        else:
+            print(f"  Mémoire : VRAM {mem['vram_go']:.2f}/{mem['vram_total_go']:.1f} Go  │  "
+                  f"RAM {mem['ram_go']:.1f} Go  │  GPU {_prot.lire_temp_gpu()}°C\n")
 
         # Sauvegarde dans le log
         log_data["steps"].append({
