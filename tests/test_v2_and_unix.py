@@ -172,7 +172,8 @@ class TestSocleUnixEtPackaging(unittest.TestCase):
             self.assertTrue(os.path.isfile(sha_path))
 
             # Empreinte SHA-256 cohérente
-            h = hashlib.sha256(open(archive, "rb").read()).hexdigest()
+            with open(archive, "rb") as f:
+                h = hashlib.sha256(f.read()).hexdigest()
             with open(sha_path, encoding="utf-8") as f:
                 self.assertTrue(f.read().startswith(h + "  "))
 

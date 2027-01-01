@@ -449,12 +449,9 @@ def main():
     _oublier_vieil_arret()
 
     _amp_on, _amp_dtype, _amp_ctx, scaler, _ = _hw.configurer_amp(device)
-    try:
-        if _hw.peut_compiler(device):
-            modele = torch.compile(modele)
-            print("  torch.compile : activé")
-    except Exception as _e:
-        print(f"  torch.compile : indisponible ({_e}) — on continue sans")
+    modele, _compile_ok, _compile_detail = _hw.compiler_modele(modele, device)
+    if _compile_ok:
+        print("  torch.compile : activé")
 
     def get_batch(split):
         if split == "train":

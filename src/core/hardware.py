@@ -13,6 +13,7 @@ Intel XPU, Apple Silicon MPS, CPU) ainsi que les optimisations PyTorch 2.10+ :
 import contextlib
 import os
 import platform
+import shutil
 import subprocess
 import sys
 
@@ -287,11 +288,62 @@ def memoire_totale_go(device=None):
     return infos_materiel(device)["vram_go"]
 
 
+def _compilateur_cpp_disponible():
+    """Vrai si un compilateur C/C++ (requis par TorchInductor/Triton sur Linux) est présent."""
+    return any(shutil.which(c) for c in ("g++", "gcc", "clang++", "clang"))
+
+
 def peut_compiler(device):
-    """Vrai si torch.compile est stable et utile sur cette plateforme."""
+    """Vrai si torch.compile est stable et utilisable sur cette plateforme."""
+    if os.environ.get("WISHAI_COMPILE", "").strip().lower() in ("0", "false", "non", "no"):
+        return False
     if not hasattr(torch, "compile"):
         return False
-    return device in ("cuda", "xpu") and sys.platform.startswith("linux")
+    if not (device in ("cuda", "xpu") and sys.platform.startswith("linux")):
+        return False
+    return _compilateur_cpp_disponible()
+
+
+def _securiser_dynamo_wsl():
+    """Contourne un bug PyTorch 2.x sur WSL2/Linux : _cuda_system_info_comment()
+    appelle subprocess.check_output(['nvcc', '--version']) en ne capturant pas
+    PermissionError (OSError) quand un dossier Windows protégé figure dans PATH."""
+    try:
+        import torch._dynamo.debug_utils as _du
+        orig = getattr(_du, "_cuda_system_info_comment", None)
+        if orig is None or getattr(orig, "_wishai_safe", False):
+            return
+        def _safe():
+            try:
+                return orig()
+            except OSError:
+                return "# nvcc unavailable\n"
+        _safe._wishai_safe = True
+        _du._cuda_system_info_comment = _safe
+    except Exception:
+        pass
+
+
+def compiler_modele(modele, device):
+    """Compile le modèle avec torch.compile sur Linux+GPU avec repli automatique sûr.
+
+    Retourne (modele_pret, actif: bool, detail: str).
+    Active suppress_errors=True pour qu'un échec tardif d'Inductor/Triton au pas 0
+    bascule silencieusement en mode eager sans jamais planter l'entraînement.
+    """
+    if not peut_compiler(device):
+        raison = "désactivé (WISHAI_COMPILE=0)" if os.environ.get("WISHAI_COMPILE", "").strip().lower() in ("0", "false", "non", "no") else "ignoré (Linux+GPU+g++ requis)"
+        return modele, False, raison
+    try:
+        _securiser_dynamo_wsl()
+        try:
+            import torch._dynamo as _dynamo
+            _dynamo.config.suppress_errors = True
+        except Exception:
+            pass
+        return torch.compile(modele), True, "activé"
+    except Exception as e:
+        return modele, False, f"indisponible ({e})"
 
 
 def eco_vram_demande():

@@ -197,6 +197,29 @@ class TestHardware(unittest.TestCase):
             self.assertFalse(scaler.is_enabled())
             self.assertEqual(label, "bfloat16")
 
+    def test_peut_compiler_verifie_compilateur_et_variable_env(self):
+        with patch.object(hw.sys, "platform", "linux"):
+            with patch.object(hw.shutil, "which", return_value=None):
+                self.assertFalse(hw.peut_compiler("cuda"))
+            with patch.object(hw.shutil, "which", side_effect=lambda c: "/usr/bin/g++" if c == "g++" else None):
+                self.assertTrue(hw.peut_compiler("cuda"))
+                self.assertFalse(hw.peut_compiler("cpu"))
+                with patch.dict(os.environ, {"WISHAI_COMPILE": "0"}):
+                    self.assertFalse(hw.peut_compiler("cuda"))
+
+    def test_securiser_dynamo_wsl_capture_permission_error(self):
+        import torch._dynamo.debug_utils as _du
+        orig = _du._cuda_system_info_comment
+        try:
+            def _boom():
+                raise PermissionError(13, "Permission denied", "nvcc")
+            _du._cuda_system_info_comment = _boom
+            hw._securiser_dynamo_wsl()
+            res = _du._cuda_system_info_comment()
+            self.assertIn("unavailable", res)
+        finally:
+            _du._cuda_system_info_comment = orig
+
 
 class TestDataPipelineOptim(unittest.TestCase):
     def test_get_batch_vectorise_int16_et_int32(self):

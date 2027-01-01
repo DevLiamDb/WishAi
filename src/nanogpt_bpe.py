@@ -269,17 +269,9 @@ else:
 
 # ── Compilation (PyTorch 2.x) — activée seulement sur Linux+GPU supporté ──
 # (instable / non supportée sur Windows et MPS → on saute proprement)
-_compile_status = "Non (ignoré)"
-try:
-    if _hw.peut_compiler(device):
-        modele = torch.compile(modele)
-        _compile_status = "Oui"
-        print("  torch.compile : activé")
-    else:
-        print("  torch.compile : ignoré (Linux+GPU uniquement)")
-except Exception as _e:
-    _compile_status = f"Erreur ({_e})"
-    print(f"  torch.compile : indisponible ({_e}) — on continue sans")
+modele, _compile_ok, _compile_detail = _hw.compiler_modele(modele, device)
+_compile_status = "Oui" if _compile_ok else f"Non ({_compile_detail})"
+print(f"  torch.compile : {_compile_detail}")
 
 @torch.inference_mode()
 def estimer_perte():
