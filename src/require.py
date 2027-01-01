@@ -195,7 +195,7 @@ def check_and_install_julia():
     winget sur Windows. Julia n'est utile que pour les estimations avancees."""
     try:
         subprocess.run(["julia", "--version"], capture_output=True, check=True)
-    except FileNotFoundError:
+    except (OSError, subprocess.CalledProcessError):
         if sys.platform == "win32":
             print("\n  Julia est introuvable (optionnel : estimations avancees de duree).")
             if not _confirmer("Installer Julia avec winget maintenant ?"):
@@ -210,8 +210,10 @@ def check_and_install_julia():
             except Exception as e:
                 print(f"  ⚠️ Erreur lors de l'installation de Julia : {e}")
                 print("     Veuillez installer Julia manuellement depuis julialang.org")
+                return
         else:
-            print("\n  ⚠️ Julia introuvable. Veuillez l'installer manuellement pour utiliser les estimations avancees.")
+            print("  Julia : optionnel, absent (ignoré).")
+            return
 
     # Installe aussi les paquets Julia
     try:
