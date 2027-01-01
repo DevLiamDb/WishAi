@@ -13,9 +13,9 @@
 [![Version](https://img.shields.io/badge/Version-1.6.3-368AFD)](docs/CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
-![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
-![OS](https://img.shields.io/badge/OS-Windows-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-237_passing-brightgreen)](tests/)
+![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20ROCm%20%7C%20XPU%20%7C%20MPS%20%7C%20CPU-76b900)
+![OS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20(beta)%20%7C%20macOS%20(beta)-0078D4)
+[![Tests](https://img.shields.io/badge/Tests-245_passing-brightgreen)](tests/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-8b5cf6)](LICENSE)
 
 **nanochat is great. But its main recipe needs 8 big GPUs, you train from the terminal, and you adjust the memory by hand.**
@@ -310,7 +310,7 @@ Measured on a laptop with an **NVIDIA RTX 3050 Ti (4 GB VRAM)**, Windows 11, PyT
 python -m unittest discover -s tests
 ```
 
-**237 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
+**245 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 ---
 

@@ -1,7 +1,8 @@
 #!/bin/bash
 ROOT="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
 
-PYTHON_CMD="python"
+PYTHON_CMD="python3"
+command -v python3 >/dev/null 2>&1 || PYTHON_CMD="python"
 if [ -f "$ROOT/.venv/bin/python" ]; then
     PYTHON_CMD="$ROOT/.venv/bin/python"
 elif [ -f "$ROOT/.venv/Scripts/python.exe" ]; then

@@ -42,22 +42,20 @@ def _fichier_modele(dossier):
 
 def _extraire_config(ckpt, dossier):
     """Extrait ConfigModele depuis le checkpoint (prioritaire) ou log_active.json (fallback)."""
-    from model import ConfigModele
+    from model import config_depuis_dict
     for cle in ("architecture", "hyperparams"):
         hp = ckpt.get(cle)
         if isinstance(hp, dict):
             vocab = hp.get("vocab_size") or ckpt.get("taille_vocab") or hp.get("taille_vocab")
             if vocab:
-                return ConfigModele(vocab_size=vocab, n_embd=hp["n_embd"], n_head=hp["n_head"],
-                                    n_layer=hp["n_layer"], block_size=hp["block_size"], dropout=0.0)
+                return config_depuis_dict(hp, vocab_size=vocab, dropout=0.0)
     try:
         with open(os.path.join(dossier, "log_active.json"), encoding="utf-8") as f:
             hp = json.load(f)["hyperparams"]
         vocab = hp.get("taille_vocab") or hp.get("vocab_size")
         if not vocab:
             raise ValueError("Impossible de lire la taille du vocabulaire de cette IA.")
-        return ConfigModele(vocab_size=vocab, n_embd=hp["n_embd"], n_head=hp["n_head"],
-                            n_layer=hp["n_layer"], block_size=hp["block_size"], dropout=0.0)
+        return config_depuis_dict(hp, vocab_size=vocab, dropout=0.0)
     except ValueError:
         raise
     except (OSError, KeyError):
@@ -129,6 +127,8 @@ def exporter_gguf(modele, dossier, sortie, precision):
     from gguf.quants import quantize
 
     cfg = modele.cfg
+    if cfg.qk_norm:
+        raise ValueError("L'export GGUF (architecture llama) ne supporte pas QK-Norm : utilise ONNX.")
     if precision in ("q4_0", "q8_0") and cfg.n_embd % 32:
         raise ValueError("Int4 et Int8 en GGUF demandent une largeur multiple de 32. Prends FP16.")
     etat = modele.state_dict()
@@ -148,7 +148,7 @@ def exporter_gguf(modele, dossier, sortie, precision):
     writer.add_block_count(cfg.n_layer)
     writer.add_feed_forward_length(etat["blocs.0.ffn.w1.weight"].shape[0])    # w1 est (ff_dim, n_embd)
     writer.add_head_count(cfg.n_head)
-    writer.add_head_count_kv(cfg.n_head)        # Pas de GQA par defaut dans WishAI
+    writer.add_head_count_kv(cfg.n_kv_head or cfg.n_head)
     writer.add_layer_norm_rms_eps(1e-6)
     writer.add_rope_dimension_count(cfg.n_embd // cfg.n_head)
     writer.add_file_type({"f32": gguf.LlamaFileType.ALL_F32, "f16": gguf.LlamaFileType.MOSTLY_F16,

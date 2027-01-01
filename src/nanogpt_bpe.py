@@ -242,9 +242,11 @@ print("  🧠  CRÉATION DU MODÈLE")
 print("="*62)
 
 _hw.activer_optimisations(device)
+_arch_v = 2 if os.environ.get("WISHAI_ARCH", "").strip().lower() in ("2", "v2") else int(cfg.get("arch_version") or 1)
 _cfg_modele = ConfigModele(
     vocab_size=taille_vocab, n_embd=n_embd, n_head=n_head,
     n_layer=n_layer, block_size=block_size, dropout=dropout,
+    arch_version=_arch_v,
 )
 _eco_vram = _hw.eco_vram_demande()
 modele    = WishAI_BPE(_cfg_modele, grad_checkpoint=_eco_vram).to(device)
@@ -252,7 +254,8 @@ nb_params = sum(p.numel() for p in modele.parameters())
 print(f"  Paramètres  : {nb_params:,}  ({nb_params/1e6:.1f}M)")
 print(f"  Vocab       : {taille_vocab} tokens BPE")
 print(f"  Contexte    : {block_size} tokens  ≈ {block_size * 3 // 4} mots")
-print(f"  Architecture: {n_layer} couches × {n_head} têtes × {n_embd} dim")
+print(f"  Architecture: {n_layer} couches × {n_head} têtes × {n_embd} dim"
+      + (f" (v2 : GQA { _cfg_modele.n_kv_head } KV, Weight Tying, QK-Norm)" if _arch_v >= 2 else ""))
 print(f"  Device      : {device.upper()}")
 if _eco_vram:
     print("  Éco VRAM    : activé (gradient checkpointing)")

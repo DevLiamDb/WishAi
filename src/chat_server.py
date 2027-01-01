@@ -119,7 +119,7 @@ def _charger_modele(nom):
     _st["error"]   = None
     try:
         _assurer_torch()
-        from model import WishAI_BPE, ConfigModele
+        from model import WishAI_BPE, config_depuis_dict
         from core.checkpoints import charger_modele_dossier
 
         if not nom_modele_valide(nom):
@@ -186,24 +186,10 @@ def _charger_modele(nom):
             hp = ckpt["hyperparams"]
             tv = ckpt["taille_vocab"]
         else:
-            arch = ckpt["architecture"]
-            hp = {
-                "n_embd"    : arch["n_embd"],
-                "n_head"    : arch["n_head"],
-                "n_layer"   : arch["n_layer"],
-                "block_size": arch["block_size"],
-                "dropout"   : arch.get("dropout", 0.0),
-            }
-            tv = arch["vocab_size"]
+            hp = ckpt["architecture"]
+            tv = hp["vocab_size"]
 
-        cfg  = ConfigModele(
-            vocab_size = tv,
-            n_embd     = hp["n_embd"],
-            n_head     = hp["n_head"],
-            n_layer    = hp["n_layer"],
-            block_size = hp["block_size"],
-            dropout    = hp.get("dropout", 0.0),
-        )
+        cfg = config_depuis_dict(hp, vocab_size=tv)
         mdl = WishAI_BPE(cfg)
         try:
             mdl.load_state_dict(ckpt["modele_state"], assign=True)

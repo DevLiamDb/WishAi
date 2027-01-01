@@ -335,10 +335,51 @@ def garder(nom, choix):
     _retirer(dernier, meilleur)
 
 
+def _corbeille_unix(chemin):
+    """Envoie vers la Corbeille sur macOS (~/.Trash) ou Linux (Freedesktop Trash)."""
+    from urllib.parse import quote
+    nom_base = os.path.basename(os.path.normpath(chemin))
+    if sys.platform == "darwin":
+        corbeille = os.path.expanduser("~/.Trash")
+        os.makedirs(corbeille, exist_ok=True)
+        cible = os.path.join(corbeille, nom_base)
+        n = 1
+        while os.path.exists(cible):
+            cible = os.path.join(corbeille, f"{nom_base}-{n}")
+            n += 1
+        shutil.move(chemin, cible)
+        return
+
+    # Spécification Freedesktop Trash (Linux)
+    xdg = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    dossier_files = os.path.join(xdg, "Trash", "files")
+    dossier_info  = os.path.join(xdg, "Trash", "info")
+    os.makedirs(dossier_files, exist_ok=True)
+    os.makedirs(dossier_info, exist_ok=True)
+    nom_cible = nom_base
+    n = 1
+    while (os.path.exists(os.path.join(dossier_files, nom_cible))
+           or os.path.exists(os.path.join(dossier_info, nom_cible + ".trashinfo"))):
+        nom_cible = f"{nom_base}-{n}"
+        n += 1
+    date_iso = time.strftime("%Y-%m-%dT%H:%M:%S")
+    info_path = os.path.join(dossier_info, nom_cible + ".trashinfo")
+    with open(info_path, "w", encoding="utf-8") as f:
+        f.write(f"[Trash Info]\nPath={quote(os.path.abspath(chemin), safe='/')}\nDeletionDate={date_iso}\n")
+    try:
+        shutil.move(chemin, os.path.join(dossier_files, nom_cible))
+    except Exception:
+        try:
+            os.remove(info_path)
+        except OSError:
+            pass
+        raise
+
+
 def _corbeille(chemin):
-    """Envoie vers la Corbeille (récupérable)."""
+    """Envoie vers la Corbeille (récupérable) sur Windows, Linux et macOS."""
     if os.name != "nt":
-        raise ValueError("La mise à la corbeille n'est prise en charge que sous Windows.")
+        return _corbeille_unix(chemin)
 
     class Op(ctypes.Structure):
         _fields_ = [("hwnd", ctypes.c_void_p), ("wFunc", ctypes.c_uint), ("pFrom", ctypes.c_wchar_p),

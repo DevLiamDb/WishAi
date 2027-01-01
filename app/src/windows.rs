@@ -23,6 +23,8 @@ fn large(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
 
+pub fn preparer_environnement() {}
+
 /// Le serveur et ce qu'il lance s'arrêtent avec WishAI, même si WishAI est tué.
 pub fn lier(enfant: &std::process::Child) {
     static GROUPE: OnceLock<usize> = OnceLock::new();

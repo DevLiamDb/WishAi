@@ -12,6 +12,7 @@ Intel XPU, Apple Silicon MPS, CPU) ainsi que les optimisations PyTorch 2.10+ :
 
 import contextlib
 import os
+import platform
 import subprocess
 import sys
 
@@ -137,6 +138,17 @@ def configurer_allocateur():
         os.environ.setdefault("PYTORCH_ALLOC_CONF", "max_split_size_mb:128")
 
 
+def _mps_bf16_supporte():
+    """bfloat16 sur Apple Silicon MPS requiert macOS 14+ (Sonoma / Sequoia)."""
+    if sys.platform != "darwin":
+        return True
+    try:
+        ver = platform.mac_ver()[0]
+        return bool(ver) and int(ver.split(".")[0]) >= 14
+    except Exception:
+        return False
+
+
 def dtype_inference(device):
     """Précision optimale des poids en inférence/chat : bf16/fp16 sur GPU (-50 % VRAM),
     float32 sur CPU (évite aussi le surcoût de dispatch d'autocast en T=1)."""
@@ -145,7 +157,7 @@ def dtype_inference(device):
     if device == "xpu" and _xpu_disponible():
         return torch.bfloat16
     if device == "mps" and _mps_disponible():
-        return torch.bfloat16
+        return torch.bfloat16 if _mps_bf16_supporte() else torch.float16
     return torch.float32
 
 
@@ -178,9 +190,11 @@ def configurer_amp(device):
         return True, dtype, ctx, _ScalerInactif(), "bfloat16"
 
     if device == "mps" and _mps_disponible():
-        dtype = torch.bfloat16
-        ctx = torch.amp.autocast(device_type="mps", dtype=dtype)
-        return True, dtype, ctx, _ScalerInactif(), "bfloat16"
+        if _mps_bf16_supporte():
+            dtype = torch.bfloat16
+            ctx = torch.amp.autocast(device_type="mps", dtype=dtype)
+            return True, dtype, ctx, _ScalerInactif(), "bfloat16"
+        return False, torch.float32, contextlib.nullcontext(), _ScalerInactif(), "float32"
 
     return False, torch.float32, contextlib.nullcontext(), _ScalerInactif(), "float32"
 

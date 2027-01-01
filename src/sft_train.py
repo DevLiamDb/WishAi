@@ -48,7 +48,7 @@ _ROOT     = os.path.dirname(_ICI)
 _SRC_DIR  = os.path.join(_ROOT, "src")
 sys.path.insert(0, _SRC_DIR)
 
-from model import WishAI_BPE, ConfigModele
+from model import WishAI_BPE, ConfigModele, config_depuis_dict
 from tokenizer import TokenizerBPE
 
 from core import hardware as _hw
@@ -132,10 +132,7 @@ def _redimensionner_si_besoin(arch, modele_state, tok, device):
     ancien_vocab   = arch["vocab_size"]
     nouveau_vocab  = tok.taille_vocab
 
-    cfg = ConfigModele(
-        vocab_size=nouveau_vocab, n_embd=arch["n_embd"], n_head=arch["n_head"],
-        n_layer=arch["n_layer"], block_size=arch["block_size"], dropout=arch["dropout"],
-    )
+    cfg = config_depuis_dict(arch, vocab_size=nouveau_vocab)
     modele = WishAI_BPE(cfg).to(device)
 
     if nouveau_vocab == ancien_vocab:
@@ -145,12 +142,15 @@ def _redimensionner_si_besoin(arch, modele_state, tok, device):
     with torch.no_grad():
         modele.token_embedding.weight[:ancien_vocab] = \
             modele_state["token_embedding.weight"][:ancien_vocab].to(device)
-        modele.tete_lm.weight[:ancien_vocab] = \
-            modele_state["tete_lm.weight"][:ancien_vocab].to(device)
+        if not cfg.weight_tying and "tete_lm.weight" in modele_state:
+            modele.tete_lm.weight[:ancien_vocab] = \
+                modele_state["tete_lm.weight"][:ancien_vocab].to(device)
 
     reste = {k: v for k, v in modele_state.items()
              if k not in ("token_embedding.weight", "tete_lm.weight")}
     modele.load_state_dict(reste, strict=False)
+    if cfg.weight_tying:
+        modele.tete_lm.weight = modele.token_embedding.weight
 
     print(f"  Vocab agrandi : {ancien_vocab} → {nouveau_vocab} "
           f"(+{nouveau_vocab - ancien_vocab} tokens spéciaux SFT)")

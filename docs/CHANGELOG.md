@@ -27,7 +27,9 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - SFT: moved `zero_grad()` before forward (**-10% to -20%** peak VRAM), removed redundant `isfinite(perte)` sync, keep small datasets (< 50 MB) on GPU, streaming validation batches, and `torch.compile` support on Linux+GPU.
 - Low-VRAM mode (`WISHAI_ECO_VRAM=1`, up to **-42%** VRAM), CPU-staged loading (`assign=True`, eliminates 2×–3× VRAM spikes and fixes an SFT VRAM leak), `int16` + `mmap` BPE cache, `int16` SFT datasets (**-75%** RAM), and `--no-cache-dir` in `pip` (**2.5–7.5 GB** saved on CLI installs).
 - Cleanup: `hashlib.file_digest` in `estimation.py`, removed unused packages (`gputil`, `nvidia-ml-py`, `onnxscript`), LTO size optimization for the Tauri binary (`app/Cargo.toml`), and unified hardware routing (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
-- Added 17 unit tests in `tests/test_hardware_optim.py` (**237 tests** total).
+- **Linux & macOS Apple Silicon beta support**: native Rust/Python desktop hooks (`xdg-open`/`open`, Freedesktop & `~/.Trash`, `systemd-inhibit`/`caffeinate` keep-awake, local UID isolation via `/proc/net/tcp` & `lsof`), universal `uv`-based `installer/install.sh`, `installer/build_unix.py`, and CI builds on `ubuntu-22.04` + `macos-14`.
+- **Opt-in v2 model architecture (`WISHAI_ARCH=v2`)**: native **GQA** (`enable_gqa=True`, -50% KV cache), **weight tying** (`tete_lm.weight = token_embedding.weight`), **QK-Norm**, and no dead `masque_causal` buffer — 100% backward-compatible with all v1 models.
+- Added 17 unit tests in `tests/test_hardware_optim.py` + 8 tests in `tests/test_v2_and_unix.py` (**245 tests** total).
 
 ### 📊 Real benchmarks (RTX 3050 Ti Laptop 4 GB, PyTorch 2.10, bfloat16)
 

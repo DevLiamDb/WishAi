@@ -141,7 +141,7 @@ def mode_terminal():
     print(f"\n  → Chargement de {nom}...\n")
 
     # ── Chargement ───────────────────────────────────────────────
-    from model import REGLAGES_CHAT, WishAI_BPE, ConfigModele
+    from model import REGLAGES_CHAT, WishAI_BPE, config_depuis_dict
 
     from core.checkpoints import charger_modele_dossier
     try:
@@ -189,14 +189,7 @@ def mode_terminal():
         hp = ckpt.get("architecture") or ckpt["hyperparams"]
         taille_vocab = hp.get("vocab_size") or ckpt.get("taille_vocab") or hp.get("taille_vocab")
 
-    cfg = ConfigModele(
-        vocab_size  = taille_vocab,
-        n_embd      = hp["n_embd"],
-        n_head      = hp["n_head"],
-        n_layer     = hp["n_layer"],
-        block_size  = hp["block_size"],
-        dropout     = hp.get("dropout", 0.0),
-    )
+    cfg = config_depuis_dict(hp, vocab_size=taille_vocab)
     modele = WishAI_BPE(cfg)
     try:
         modele.load_state_dict(ckpt["modele_state"], assign=True)

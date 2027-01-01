@@ -1,5 +1,5 @@
-# Prépare une version : pousse un tag « v1.6.0 », relis le brouillon dans Releases, puis publie-le.
-# Lancé à la main (Actions, Run workflow), il construit l'installateur sans créer de version.
+# Prépare une version : pousse un tag « v1.7.0 », relis le brouillon dans Releases, puis publie-le.
+# Lancé à la main (Actions, Run workflow), il construit les paquets sans créer de version.
 name: Release
 
 on:
@@ -79,9 +79,75 @@ jobs:
           & "$dossier\wishai.bat" list
           if ($LASTEXITCODE) { throw "WishAI installé ne répond pas" }
 
+  linux:
+    needs: tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Dépendances système Tauri (WebKitGTK)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Compiler l'application Linux
+        working-directory: app
+        run: cargo build --release --locked
+
+      - name: Empaqueter l'archive Linux
+        run: python3 installer/build_unix.py --os linux --arch x86_64 --app app/target/release/wishai
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-x86_64
+          path: dist/WishAI-Linux-x86_64-*
+          if-no-files-found: error
+
+      - name: Essayer l'archive Linux (CPU)
+        run: |
+          TMP_DIR="$(mktemp -d)"
+          tar -xzf dist/WishAI-Linux-x86_64-*.tar.gz -C "$TMP_DIR"
+          APP_DIR="$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
+          "$APP_DIR/installer/install.sh" --backend cpu --no-desktop
+          "$APP_DIR/wishai" list
+
+  macos:
+    needs: tests
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compiler l'application macOS (Apple Silicon)
+        working-directory: app
+        run: cargo build --release --locked
+
+      - name: Signature ad-hoc du binaire macOS
+        run: codesign --force --deep --sign - app/target/release/wishai
+
+      - name: Empaqueter l'archive macOS
+        run: python3 installer/build_unix.py --os macos --arch arm64 --app app/target/release/wishai
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-arm64
+          path: dist/WishAI-macOS-arm64-*
+          if-no-files-found: error
+
+      - name: Essayer l'archive macOS (CPU)
+        run: |
+          TMP_DIR="$(mktemp -d)"
+          tar -xzf dist/WishAI-macOS-arm64-*.tar.gz -C "$TMP_DIR"
+          APP_DIR="$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
+          "$APP_DIR/installer/install.sh" --backend cpu --no-desktop
+          "$APP_DIR/wishai" list
+
   brouillon:
     if: github.ref_type == 'tag'
-    needs: installateur
+    needs: [installateur, linux, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write            # créer la version
@@ -90,15 +156,19 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: installateur
+          merge-multiple: true
 
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab504dd8 # v4.2.2
         with:
-          subject-path: WishAI-Setup-*.exe
+          subject-path: |
+            WishAI-Setup-*.exe
+            WishAI-Linux-*.tar.gz
+            WishAI-macOS-*.tar.gz
 
       - name: Créer le brouillon
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" WishAI-Setup-* --repo "$GITHUB_REPOSITORY" \
-            --draft --verify-tag --title "WishAI ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" WishAI-Setup-* WishAI-Linux-* WishAI-macOS-* \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "WishAI ${GITHUB_REF_NAME#v}" --notes-file notes.md

@@ -27,12 +27,15 @@ def fichier_modele(dossier):
     return None
 
 
-def poids_compacts(state_dict):
-    """Convertit les tenseurs flottants en bfloat16 sur CPU (2× moins lourd sur disque)."""
+def poids_compacts(state_dict, exclure_tete_liee=False):
+    """Convertit les tenseurs flottants en bfloat16 sur CPU (2× moins lourd sur disque).
+    exclure_tete_liee=True : omet tete_lm.weight (partagé avec token_embedding.weight
+    en weight_tying, ce que safetensors interdit de sérialiser deux fois)."""
     return {
         k: (v.detach().to("cpu", dtype=torch.bfloat16).contiguous()
             if v.is_floating_point() else v.detach().cpu().contiguous())
         for k, v in state_dict.items()
+        if not (exclure_tete_liee and k == "tete_lm.weight")
     }
 
 
@@ -51,13 +54,16 @@ def _meta_vers_dict(meta):
             return defaut
 
     arch = {}
-    for k in ("n_embd", "n_head", "n_layer", "block_size", "vocab_size", "nb_params"):
+    for k in ("n_embd", "n_head", "n_kv_head", "n_layer", "block_size", "vocab_size", "nb_params", "arch_version"):
         v = _int(k)
         if v is not None:
             arch[k] = v
     dr = _float("dropout")
     if dr is not None:
         arch["dropout"] = dr
+    for k in ("weight_tying", "qk_norm"):
+        if k in meta:
+            arch[k] = meta[k].lower() in ("1", "true", "oui", "yes")
     ent = {
         "tokenizer": meta.get("tokenizer", "BPE"),
         "preset": meta.get("preset", "CUSTOM"),
@@ -94,6 +100,10 @@ def charger_modele_dossier(dossier, map_location="cpu", en_fp32=False):
             ckpt_pt = charger_checkpoint(pt_path, map_location="cpu")
             arch = ckpt_pt.get("architecture") or ckpt_pt.get("hyperparams") or arch
             ent = ckpt_pt.get("entrainement") or ent
+        # Weight tying (v2) : tete_lm.weight partage les poids de token_embedding.weight
+        if (arch.get("weight_tying") or arch.get("arch_version", 1) >= 2) and "tete_lm.weight" not in state:
+            if "token_embedding.weight" in state:
+                state["tete_lm.weight"] = state["token_embedding.weight"]
         return {"modele_state": state, "architecture": arch, "entrainement": ent}
 
     if os.path.isfile(pt_path):
@@ -296,26 +306,37 @@ def sauvegarder_modele_final(model_dir, checkpoint_file, nom_modele, cfg, modele
     else:
         val_finale = (log_data["steps"][-1]["val_loss"] if log_data.get("steps") else None)
 
+    brut = modele_brut(modele)
+    cfg_m = getattr(brut, "cfg", None)
+    arch_v = int(getattr(cfg_m, "arch_version", 1) or 1)
+    n_kv = getattr(cfg_m, "n_kv_head", None) or n_head
+    wt = bool(getattr(cfg_m, "weight_tying", False))
+    qkn = bool(getattr(cfg_m, "qk_norm", False))
+
     meta = {
-        "format"     : "wishai-bpe",
-        "dtype"      : "bfloat16",
-        "nom_modele" : nom_modele,
-        "preset"     : cfg.get("preset", "CUSTOM"),
-        "n_embd"     : str(n_embd),
-        "n_head"     : str(n_head),
-        "n_layer"    : str(n_layer),
-        "block_size" : str(block_size),
-        "dropout"    : str(dropout),
-        "vocab_size" : str(taille_vocab),
-        "nb_params"  : str(nb_params),
-        "tokenizer"  : "BPE",
-        "iterations" : str(log_data.get("iteration_courante", 0)),
-        "val_loss"   : str(round(val_finale, 6)) if val_finale is not None else "n/a",
-        "date"       : date_iso,
-        "device"     : device,
+        "format"       : "wishai-bpe",
+        "dtype"        : "bfloat16",
+        "arch_version" : str(arch_v),
+        "nom_modele"   : nom_modele,
+        "preset"       : cfg.get("preset", "CUSTOM"),
+        "n_embd"       : str(n_embd),
+        "n_head"       : str(n_head),
+        "n_kv_head"    : str(n_kv),
+        "n_layer"      : str(n_layer),
+        "block_size"   : str(block_size),
+        "dropout"      : str(dropout),
+        "vocab_size"   : str(taille_vocab),
+        "nb_params"    : str(nb_params),
+        "weight_tying" : "true" if wt else "false",
+        "qk_norm"      : "true" if qkn else "false",
+        "tokenizer"    : "BPE",
+        "iterations"   : str(log_data.get("iteration_courante", 0)),
+        "val_loss"     : str(round(val_finale, 6)) if val_finale is not None else "n/a",
+        "date"         : date_iso,
+        "device"       : device,
     }
     tmp_st = safetensors_file + ".tmp"
-    safe_save_file(poids_compacts(modele_brut(modele).state_dict()), tmp_st, metadata=meta)
+    safe_save_file(poids_compacts(brut.state_dict(), exclure_tete_liee=wt), tmp_st, metadata=meta)
     os.replace(tmp_st, safetensors_file)
     print(f"  OK modele.safetensors -> {safetensors_file}")
     _retirer_meilleur_en_double(model_dir, val_finale)

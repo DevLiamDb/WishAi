@@ -24,13 +24,54 @@ from torch.utils.checkpoint import checkpoint as _grad_checkpoint
 
 @dataclass
 class ConfigModele:
-    """Hyperparamètres d'architecture du modèle."""
-    vocab_size: int
-    n_embd:     int
-    n_head:     int
-    n_layer:    int
-    block_size: int
-    dropout:    float = 0.0
+    """Hyperparamètres d'architecture du modèle.
+
+    arch_version=1 (défaut) : architecture 1.x classique (100 % compatible anciens modèles).
+    arch_version=2          : active GQA (n_kv_head = n_head // 2), weight_tying, qk_norm
+                              et supprime le buffer mort masque_causal.
+    """
+    vocab_size:   int
+    n_embd:       int
+    n_head:       int
+    n_layer:      int
+    block_size:   int
+    dropout:      float = 0.0
+    n_kv_head:    int | None = None
+    weight_tying: bool = False
+    qk_norm:      bool = False
+    arch_version: int = 1
+
+    def __post_init__(self):
+        if self.arch_version >= 2:
+            if not self.weight_tying:
+                self.weight_tying = True
+            if not self.qk_norm:
+                self.qk_norm = True
+            if self.n_kv_head is None:
+                self.n_kv_head = max(1, self.n_head // 2) if (self.n_head >= 4 and self.n_head % 2 == 0) else self.n_head
+        if self.n_kv_head is None:
+            self.n_kv_head = self.n_head
+        if self.n_kv_head <= 0 or self.n_head % self.n_kv_head != 0:
+            raise ValueError(f"n_kv_head ({self.n_kv_head}) doit diviser n_head ({self.n_head})")
+
+
+def config_depuis_dict(hp, vocab_size=None, dropout=None):
+    """Construit ConfigModele depuis un dict d'architecture/hyperparams (v1 ou v2)."""
+    vocab = vocab_size or hp.get("vocab_size") or hp.get("taille_vocab")
+    arch_v = int(hp.get("arch_version") or 1)
+    n_kv = hp.get("n_kv_head")
+    return ConfigModele(
+        vocab_size=int(vocab),
+        n_embd=int(hp["n_embd"]),
+        n_head=int(hp["n_head"]),
+        n_layer=int(hp["n_layer"]),
+        block_size=int(hp["block_size"]),
+        dropout=float(hp.get("dropout", 0.0) if dropout is None else dropout),
+        n_kv_head=int(n_kv) if n_kv is not None else None,
+        weight_tying=bool(hp.get("weight_tying", arch_v >= 2)),
+        qk_norm=bool(hp.get("qk_norm", arch_v >= 2)),
+        arch_version=arch_v,
+    )
 
 
 # ================================================================
@@ -151,25 +192,29 @@ class AttentionMultiTetes(nn.Module):
         super().__init__()
         assert cfg.n_embd % cfg.n_head == 0, "n_embd doit etre divisible par n_head"
         self.n_head      = cfg.n_head
+        self.n_kv_head   = cfg.n_kv_head or cfg.n_head
         self.taille_tete = cfg.n_embd // cfg.n_head
+        self.kv_dim      = self.n_kv_head * self.taille_tete
 
-        # Projections sans biais (comme LLaMA)
+        # Projections sans biais (comme LLaMA / Mistral ; GQA si n_kv_head < n_head)
         self.wq          = nn.Linear(cfg.n_embd, cfg.n_embd, bias=False)
-        self.wk          = nn.Linear(cfg.n_embd, cfg.n_embd, bias=False)
-        self.wv          = nn.Linear(cfg.n_embd, cfg.n_embd, bias=False)
+        self.wk          = nn.Linear(cfg.n_embd, self.kv_dim, bias=False)
+        self.wv          = nn.Linear(cfg.n_embd, self.kv_dim, bias=False)
         self.proj_sortie = nn.Linear(cfg.n_embd, cfg.n_embd, bias=False)
+        self.q_norm      = RMSNorm(self.taille_tete) if cfg.qk_norm else None
+        self.k_norm      = RMSNorm(self.taille_tete) if cfg.qk_norm else None
         self._w_qkv      = None   # cache fusionné en inférence (zéro impact sur state_dict)
         self._fusion_eval = False
 
         self.dropout_att = nn.Dropout(cfg.dropout)
         self.dropout_res = nn.Dropout(cfg.dropout)
 
-        # Masque causal : plus utilisé par le calcul, gardé pour que les modèles
-        # déjà enregistrés (qui le contiennent) se chargent sans erreur.
-        self.register_buffer(
-            'masque_causal',
-            torch.tril(torch.ones(cfg.block_size, cfg.block_size))
-        )
+        # Masque causal : gardé uniquement sur arch_version=1 pour la compatibilité 1.x.
+        if cfg.arch_version < 2:
+            self.register_buffer(
+                'masque_causal',
+                torch.tril(torch.ones(cfg.block_size, cfg.block_size))
+            )
 
     def train(self, mode=True):
         self._w_qkv = None
@@ -188,23 +233,29 @@ class AttentionMultiTetes(nn.Module):
     def forward(self, x, cos, sin, cache=None, couche=0):
         B, T, C = x.shape
         H = self.n_head
+        H_kv = self.n_kv_head
         D = self.taille_tete
 
-        # Projections Q, K, V → forme [B, H, T, D]
+        # Projections Q, K, V → [B, H, T, D] et [B, H_kv, T, D]
         # En inférence (flux/chat, sans gradient), une seule GEMM fusionnée remplace 3 appels
         # sans dupliquer les poids pendant estimer_perte() en entraînement.
         if (self._fusion_eval and not self.training
                 and not torch.is_grad_enabled() and not torch.onnx.is_in_onnx_export()):
             if self._w_qkv is None:
                 self._w_qkv = torch.cat((self.wq.weight, self.wk.weight, self.wv.weight), dim=0)
-            q, k, v = F.linear(x, self._w_qkv).chunk(3, dim=-1)
+            q, k, v = F.linear(x, self._w_qkv).split((C, self.kv_dim, self.kv_dim), dim=-1)
             q = q.view(B, T, H, D).transpose(1, 2)
-            k = k.view(B, T, H, D).transpose(1, 2)
-            v = v.view(B, T, H, D).transpose(1, 2)
+            k = k.view(B, T, H_kv, D).transpose(1, 2)
+            v = v.view(B, T, H_kv, D).transpose(1, 2)
         else:
             q = self.wq(x).view(B, T, H, D).transpose(1, 2)
-            k = self.wk(x).view(B, T, H, D).transpose(1, 2)
-            v = self.wv(x).view(B, T, H, D).transpose(1, 2)
+            k = self.wk(x).view(B, T, H_kv, D).transpose(1, 2)
+            v = self.wv(x).view(B, T, H_kv, D).transpose(1, 2)
+
+        # QK-Norm optionnelle (v2) avant RoPE pour stabiliser l'attention à LR élevé
+        if self.q_norm is not None:
+            q = self.q_norm(q)
+            k = self.k_norm(k)
 
         # RoPE sur Q et K
         q = appliquer_rope(q, cos, sin)
@@ -223,11 +274,23 @@ class AttentionMultiTetes(nn.Module):
                 cache[couche] = (k, v)
             est_causal = (passe is None)
 
-        # Attention causale par le noyau optimisé de PyTorch (SDPA) : mêmes
-        # calculs que (q @ kᵀ / √D) masqué puis softmax, en plus rapide.
-        out = F.scaled_dot_product_attention(
-            q, k, v, is_causal=est_causal,
-            dropout_p=self.dropout_att.p if self.training else 0.0)
+        # Attention causale SDPA (GQA natif PyTorch 2.10, ou expansion K/V pendant export ONNX)
+        gqa = (H_kv != H)
+        if gqa and torch.onnx.is_in_onnx_export():
+            rep = H // H_kv
+            k_att = k.repeat_interleave(rep, dim=1)
+            v_att = v.repeat_interleave(rep, dim=1)
+            out = F.scaled_dot_product_attention(
+                q, k_att, v_att, is_causal=est_causal,
+                dropout_p=self.dropout_att.p if self.training else 0.0)
+        elif gqa:
+            out = F.scaled_dot_product_attention(
+                q, k, v, is_causal=est_causal, enable_gqa=True,
+                dropout_p=self.dropout_att.p if self.training else 0.0)
+        else:
+            out = F.scaled_dot_product_attention(
+                q, k, v, is_causal=est_causal,
+                dropout_p=self.dropout_att.p if self.training else 0.0)
 
         # Recombinaison des têtes puis projection
         out = out.transpose(1, 2).contiguous().view(B, T, C)
@@ -375,12 +438,20 @@ class WishAI_BPE(nn.Module):
         self.tete_lm         = nn.Linear(cfg.n_embd, cfg.vocab_size, bias=False)
 
         self.apply(self._init_poids)
+        if cfg.weight_tying:
+            self.tete_lm.weight = self.token_embedding.weight
 
         # Précalcul des fréquences RoPE (buffers → suivent le .to(device))
         taille_tete = cfg.n_embd // cfg.n_head
         cos, sin    = precomputer_rope(taille_tete, cfg.block_size)
         self.register_buffer("rope_cos", cos)
         self.register_buffer("rope_sin", sin)
+
+    def load_state_dict(self, state_dict, strict=True, assign=False):
+        res = super().load_state_dict(state_dict, strict=strict, assign=assign)
+        if self.cfg.weight_tying:
+            self.tete_lm.weight = self.token_embedding.weight
+        return res
 
     def activer_eco_vram(self, actif=True):
         """Active ou désactive le mode Éco VRAM (gradient checkpointing)."""
@@ -469,7 +540,8 @@ class WishAI_BPE(nn.Module):
         longueur = depart_init
         debut_gen = depart_init
 
-        cache = CacheKV(len(self.blocs), B, self.cfg.n_head, taille, self.cfg.n_embd // self.cfg.n_head)
+        cache = CacheKV(len(self.blocs), B, self.cfg.n_kv_head or self.cfg.n_head,
+                        taille, self.cfg.n_embd // self.cfg.n_head)
         for _ in range(max_nouveaux_tokens):
             if cache.pos == 0 or cache.pos >= taille:
                 # Premier passage, ou cache plein : on repart de la fin du texte.

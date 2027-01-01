@@ -53,9 +53,10 @@ def _lancer(cle, args, journal, **env):
         reprendre()
     os.makedirs(os.path.join(SYS, "logs"), exist_ok=True)
     with open(os.path.join(SYS, "logs", journal), "w", encoding="utf-8") as sortie:
+        extra = {"creationflags": _SANS_FENETRE} if os.name == "nt" else {"start_new_session": True}
         _taches[cle] = subprocess.Popen(
             [sys.executable, "-u"] + args, cwd=ROOT, stdin=subprocess.DEVNULL,
-            stdout=sortie, stderr=subprocess.STDOUT, creationflags=_SANS_FENETRE,
+            stdout=sortie, stderr=subprocess.STDOUT, **extra,
             env={**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "WISHAI_APP": "1", **env})
     return _taches[cle]
 
@@ -66,14 +67,27 @@ def _en_cours(cle):
 
 
 def _tuer(p):
-    """Arrête le processus et ses enfants."""
+    """Arrête le processus et ses enfants (Windows Job/taskkill ou groupe POSIX)."""
     if p.poll() is not None:
         return
     if os.name == "nt":
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)],
                        capture_output=True, creationflags=_SANS_FENETRE)
     else:
-        p.terminate()
+        import signal
+        try:
+            os.killpg(p.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            return
+        except OSError:
+            p.terminate()
+        try:
+            p.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                p.kill()
 
 
 @atexit.register
@@ -240,7 +254,14 @@ def ouvrir_export(d):
     dossier = os.path.join(gm.MODELES, nom, "export")
     if not gm.nom_modele_valide(nom) or not os.path.isdir(dossier):
         raise ValueError("Aucun fichier exporté pour cette IA.")
-    os.startfile(dossier)
+    if os.name == "nt":
+        os.startfile(dossier)
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", dossier], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        subprocess.Popen(["xdg-open", dossier], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return {"ok": True}
 
 

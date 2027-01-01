@@ -60,7 +60,7 @@ fn python(dossier: &Path) -> PathBuf {
     match std::env::var_os("WISHAI_PYTHON") {
         Some(choisi) => choisi.into(),
         None if local.is_file() => local,
-        None => "python".into(),
+        None => if cfg!(windows) { "python" } else { "python3" }.into(),
     }
 }
 
@@ -523,6 +523,7 @@ fn arreter_et_quitter(app: &AppHandle) {
 }
 
 fn main() {
+    systeme::preparer_environnement();
     // Une seule application : la relancer montre la fenêtre de celle qui tourne déjà.
     let Some(appel) = systeme::premiere_instance() else { return };
 

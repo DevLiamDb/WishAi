@@ -229,15 +229,14 @@ def cmd_chat(a):
     import torch
     from core import hardware as _hw
     from core.checkpoints import charger_modele_dossier
-    from model import REGLAGES_CHAT, ConfigModele, WishAI_BPE
+    from model import REGLAGES_CHAT, WishAI_BPE, config_depuis_dict
     from tokenizer import TokenizerBPE
 
     device = _hw.detecter_device()
     _hw.activer_optimisations(device)
     ckpt = charger_modele_dossier(os.path.join(gm.MODELES, a.modele), map_location="cpu")
     arch = ckpt["architecture"]
-    modele = WishAI_BPE(ConfigModele(**{c: arch[c] for c in
-                                        ("vocab_size", "n_embd", "n_head", "n_layer", "block_size")}))
+    modele = WishAI_BPE(config_depuis_dict(arch, dropout=0.0))
     try:
         modele.load_state_dict(ckpt["modele_state"], assign=True)
     except TypeError:

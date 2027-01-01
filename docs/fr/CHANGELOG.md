@@ -31,7 +31,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - SFT : `zero_grad()` déplacé avant le forward (**-10 à -20 %** de pic VRAM), suppression du check `isfinite(perte)` redondant, petits datasets (< 50 Mo) gardés sur GPU, évaluation en flux et support `torch.compile` sous Linux+GPU.
 - **Mode Éco VRAM & pics mémoire maîtrisés** : *gradient checkpointing* (`WISHAI_ECO_VRAM=1`, jusqu'à **-42 %** de VRAM), chargement sur CPU (`assign=True`, fin des pics 2×–3× VRAM au chargement/changement d'IA et correction d'une fuite VRAM en SFT), cache BPE en `int16` + `mmap`, datasets SFT en `int16` (**-75 %** RAM) et `--no-cache-dir` sur `pip` (**2,5–7,5 Go** économisés à l'installation CLI).
 - Nettoyage : `hashlib.file_digest` dans `estimation.py`, retrait des paquets inutilisés (`gputil`, `nvidia-ml-py`, `onnxscript`), optimisation LTO du binaire Tauri (`app/Cargo.toml`), et branchement unifié via `src/core/hardware.py` (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
-- 17 nouveaux tests dans `tests/test_hardware_optim.py` (**237 tests** au total).
+- **Support Linux & macOS Apple Silicon (bêta)** : intégration bureau Rust/Python (`xdg-open`/`open`, Corbeille Freedesktop et `~/.Trash`, anti-veille `systemd-inhibit`/`caffeinate`, isolation locale UID `/proc/net/tcp` et `lsof`), script d'installation universel `installer/install.sh` (`uv`), empaquetage `installer/build_unix.py` et builds CI `ubuntu-22.04` + `macos-14`.
+- **Architecture modèle v2 optionnelle (`WISHAI_ARCH=v2`)** : **GQA** natif (`enable_gqa=True`, -50 % cache KV), **Weight tying** (`tete_lm.weight = token_embedding.weight`), **QK-Norm** et suppression du buffer mort `masque_causal` — 100 % rétrocompatible avec tous les modèles v1.
+- 17 nouveaux tests dans `tests/test_hardware_optim.py` + 8 tests dans `tests/test_v2_and_unix.py` (**245 tests** au total).
 
 ### 📊 Benchmarks réels (RTX 3050 Ti Laptop 4 Go, PyTorch 2.10, bfloat16)
 

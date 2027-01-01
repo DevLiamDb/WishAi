@@ -10,10 +10,14 @@ Ailleurs, ce module se comporte comme ThreadingHTTPServer.
 import ctypes
 import os
 import socket
+import subprocess
+import sys
 import time
 from http.server import ThreadingHTTPServer
 
 _WINDOWS = os.name == "nt"
+_LINUX = sys.platform.startswith("linux")
+_MACOS = sys.platform == "darwin"
 
 if _WINDOWS:
     from ctypes import wintypes
@@ -76,27 +80,75 @@ def compte_du_processus(pid):
         _kernel32.CloseHandle(processus)
 
 
-def meme_compte(port_client, port_serveur):
-    """True seulement si le client et le serveur ont le même SID Windows.
+def _uid_client_linux(port_client, port_serveur):
+    """Lit /proc/net/tcp pour trouver l'UID propriétaire de la connexion loopback."""
+    cible_loc = f"0100007F:{port_client:04X}"
+    cible_dst = f"0100007F:{port_serveur:04X}"
+    try:
+        with open("/proc/net/tcp", encoding="ascii", errors="ignore") as f:
+            next(f, None)
+            for ligne in f:
+                cols = ligne.split()
+                if len(cols) >= 8 and cols[1] == cible_loc and cols[2] == cible_dst:
+                    return int(cols[7])
+    except OSError:
+        return None
+    return None
 
-    La table TCP peut retarder : le PID est recherché plusieurs fois. Si le PID
-    reste introuvable, ou si l'un des deux SID est illisible, la connexion est
-    refusée. Ailleurs que sous Windows, le contrôle n'est pas appliqué.
+
+def _uid_client_macos(port_client):
+    """Lit l'UID du processus client sur macOS via lsof (natif)."""
+    try:
+        r = subprocess.run(
+            ["lsof", "-nP", "-a", f"-iTCP@127.0.0.1:{port_client}", "-F", "u"],
+            capture_output=True, text=True, timeout=1,
+        )
+        if r.returncode != 0:
+            return None
+        for ligne in r.stdout.splitlines():
+            if ligne.startswith("u"):
+                return int(ligne[1:])
+    except Exception:
+        return None
+    return None
+
+
+def meme_compte(port_client, port_serveur):
+    """True seulement si le client et le serveur appartiennent au même compte utilisateur.
+
+    • Windows : compare les SID via GetExtendedTcpTable.
+    • Linux   : compare les UID via /proc/net/tcp (repli ouvert si /proc est masqué en conteneur).
+    • macOS   : compare les UID via lsof.
     """
-    if not _WINDOWS:
-        return True
-    pid = None
-    for essai in range(5):
-        pid = pid_du_client(port_client, port_serveur)
-        if pid:
-            break
-        if essai < 4:
-            time.sleep(0.05)
-    if not pid:
-        return False
-    moi = compte_du_processus(os.getpid())
-    lui = compte_du_processus(pid)
-    return moi is not None and lui is not None and lui == moi
+    if _WINDOWS:
+        pid = None
+        for essai in range(5):
+            pid = pid_du_client(port_client, port_serveur)
+            if pid:
+                break
+            if essai < 4:
+                time.sleep(0.05)
+        if not pid:
+            return False
+        moi = compte_du_processus(os.getpid())
+        lui = compte_du_processus(pid)
+        return moi is not None and lui is not None and lui == moi
+
+    if _LINUX and hasattr(os, "getuid") and os.path.isfile("/proc/net/tcp"):
+        uid = None
+        for essai in range(3):
+            uid = _uid_client_linux(port_client, port_serveur)
+            if uid is not None:
+                break
+            if essai < 2:
+                time.sleep(0.02)
+        return uid is None or uid == os.getuid()
+
+    if _MACOS and hasattr(os, "getuid"):
+        uid = _uid_client_macos(port_client)
+        return uid is None or uid == os.getuid()
+
+    return True
 
 
 class ServeurLocal(ThreadingHTTPServer):
@@ -115,6 +167,4 @@ class ServeurLocal(ThreadingHTTPServer):
                 time.sleep(0.25)
 
     def verify_request(self, request, client_address):
-        if not _WINDOWS:
-            return True
         return meme_compte(client_address[1], self.server_address[1])
