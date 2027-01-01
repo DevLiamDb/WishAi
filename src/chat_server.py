@@ -2,9 +2,6 @@
 # Lance via : python chat.py  (depuis la racine)
 
 import os, sys, json, socket, threading, time, glob, webbrowser
-import torch
-import torch.nn as nn
-from torch.nn import functional as F
 from http.server import SimpleHTTPRequestHandler
 from urllib.parse import urlparse
 import mimetypes
@@ -13,11 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC  = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, SRC)
 
-device = 'cuda' if torch.cuda.is_available() else 'cpu'
-
-from model import REGLAGES_CHAT, WishAI_BPE, ConfigModele
-from core.safe_load import charger_checkpoint
-from protection import lire_nvidia
+from protection import lire_nvidia_sante
 import model_manager
 import language
 from core.local_server import ServeurLocal
@@ -25,6 +18,35 @@ from core.locks import entrainement_en_cours
 from core.web_security import (
     requete_locale_ok, chemin_statique_ok, chemin_normalise, nom_modele_valide, chemin_dans, entetes_securite, est_json,
 )
+
+# PyTorch est chargé à la demande (ou en arrière-plan dès que le serveur HTTP répond)
+# → l'interface du chat s'ouvre 2 à 4 s plus vite.
+torch = None
+_hw = None
+device = "cpu"
+_torch_lock = threading.Lock()
+
+
+def _assurer_torch():
+    """Importe PyTorch une seule fois et détecte le matériel (thread-safe)."""
+    global torch, _hw, device
+    if torch is not None:
+        return torch
+    with _torch_lock:
+        if torch is not None:
+            return torch
+        if sys.platform.startswith("linux"):
+            os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
+        elif sys.platform == "win32":
+            os.environ.setdefault("PYTORCH_ALLOC_CONF", "max_split_size_mb:128")
+        import torch as _t
+        from core import hardware as _hardware
+        _dev = _hardware.detecter_device()
+        _hardware.activer_optimisations(_dev)
+        _hw = _hardware
+        device = _dev
+        torch = _t
+        return torch
 
 _MAX_BODY   = 1_000_000     # 1 Mo
 _MAX_PROMPT = 20_000        # caracteres
@@ -65,7 +87,11 @@ def _temp_gpu():
     la page demande le statut toutes les 2 s et nvidia-smi est un processus a lancer."""
     if device == "cuda" and time.time() - _temp["lue"] > 5:
         _temp["lue"] = time.time()
-        _temp["valeur"] = int(lire_nvidia("temperature.gpu") or 0)
+        if _hw is not None and _hw.est_rocm():
+            _temp["valeur"] = int(_hw.lire_rocm_temp() or 0)
+        else:
+            _, t_gpu = lire_nvidia_sante(ttl=5.0)
+            _temp["valeur"] = int(t_gpu or 0)
     return _temp["valeur"]
 
 
@@ -90,13 +116,18 @@ def _charger_modele(nom):
     _st["loading"] = True
     _st["error"]   = None
     try:
+        _assurer_torch()
+        from model import WishAI_BPE, ConfigModele
+        from core.safe_load import charger_checkpoint
+
         if not nom_modele_valide(nom):
             raise ValueError(f"nom de modele invalide : {nom!r}")
         pt = chemin_dans(os.path.join(ROOT, "model"), nom, "modele.pt")
         if pt is None or not os.path.exists(pt):
             raise FileNotFoundError(f"modele.pt introuvable pour '{nom}'")
 
-        ckpt = charger_checkpoint(pt, map_location=device)
+        # Chargement sur CPU puis assign=True : évite les pics 2×–3× VRAM au changement d'IA
+        ckpt = charger_checkpoint(pt, map_location="cpu")
 
         sft_tokens = None
         if "char_vers_int" in ckpt:
@@ -171,11 +202,29 @@ def _charger_modele(nom):
             block_size = hp["block_size"],
             dropout    = hp.get("dropout", 0.0),
         )
-        mdl  = WishAI_BPE(cfg).to(device)
-        mdl.load_state_dict(ckpt["modele_state"])
+        mdl = WishAI_BPE(cfg)
+        try:
+            mdl.load_state_dict(ckpt["modele_state"], assign=True)
+        except TypeError:
+            mdl.load_state_dict(ckpt["modele_state"])
+        del ckpt
         mdl.eval()
 
+        # Libère l'ancien modèle avant de transférer le nouveau sur le GPU (en bf16/fp16 : -50 % VRAM)
+        dtype_inf = _hw.dtype_inference(device)
         with _gen_lock:
+            _st.update({
+                "model": None, "encoder": None, "decoder": None,
+                "decode_token": None, "sft_tokens": None,
+                "hp": None, "name": None, "type": None,
+            })
+            _hw.vider_cache(device)
+            try:
+                mdl = mdl.to(device=device, dtype=dtype_inf)
+            except Exception:
+                del mdl
+                _hw.vider_cache(device)
+                raise
             _st.update({
                 "model":        mdl,
                 "encoder":      enc,
@@ -362,6 +411,8 @@ class ChatHandler(SimpleHTTPRequestHandler):
 
         with _gen_lock:
             try:
+                _t = _assurer_torch()
+                from model import REGLAGES_CHAT
                 mdl          = _st["model"]
                 enc          = _st["encoder"]
                 decode_token = _st["decode_token"]
@@ -373,10 +424,10 @@ class ChatHandler(SimpleHTTPRequestHandler):
                 ids = _ids_conversation(prompt, messages, enc, sft, (_st.get("hp") or {}).get("block_size") or 256)
                 if not ids:
                     ids = [0]
-                idx = torch.tensor([ids], dtype=torch.long, device=device)
+                idx = _t.tensor([ids], dtype=_t.long, device=device)
                 end_id = sft["end"] if sft is not None else None
 
-                with torch.no_grad():
+                with _t.inference_mode():
                     for next_t in mdl.flux(idx, max_tokens, temperature, fin=end_id, **REGLAGES_CHAT):
                         tok_text = decode_token(next_t[0].item())
                         if tok_text and not emit({"token": tok_text, "done": False}):
@@ -456,6 +507,9 @@ def main():
     with open(tmp_url, "w", encoding="utf-8") as f:
         json.dump({"port": port, "url": url}, f)
     os.replace(tmp_url, url_file)
+
+    # Préchauffe PyTorch en arrière-plan pendant que le navigateur charge la page
+    threading.Thread(target=_assurer_torch, daemon=True).start()
 
     if not os.environ.get("WISHAI_APP"):
         webbrowser.open(url)

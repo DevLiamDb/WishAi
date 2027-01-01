@@ -121,7 +121,8 @@ def construire_dataset_texte(tok, textes, block_size):
         labels.append(y + [IGNORE_INDEX] * (block_size - len(y)))
     if not inputs:
         raise ValueError("Texte trop court pour l'entraînement.")
-    return torch.tensor(inputs, dtype=torch.long), torch.tensor(labels, dtype=torch.long)
+    dt = torch.int16 if tok.taille_vocab <= 32_767 else torch.int32
+    return torch.tensor(inputs, dtype=dt), torch.tensor(labels, dtype=dt)
 
 
 def _encoder_texte(tok, texte):
@@ -192,8 +193,9 @@ def construire_dataset(tok, exemples, block_size):
             f"(tous les prompts sont trop longs)."
         )
 
-    inputs = torch.tensor(tous_inputs, dtype=torch.long)
-    labels = torch.tensor(tous_labels, dtype=torch.long)
+    dt = torch.int16 if tok.taille_vocab <= 32_767 else torch.int32
+    inputs = torch.tensor(tous_inputs, dtype=dt)
+    labels = torch.tensor(tous_labels, dtype=dt)
     return inputs, labels
 
 
@@ -202,7 +204,10 @@ def get_batch_sft(inputs, labels, batch_size, device):
     comme en pretraining — chaque exemple est une unité indivisible)."""
     n  = inputs.shape[0]
     bs = min(batch_size, n)
-    ix = torch.randint(n, (bs,))
-    x  = inputs[ix].to(device)
-    y  = labels[ix].to(device)
-    return x, y
+    ix = torch.randint(n, (bs,), device=inputs.device)
+    x  = inputs[ix]
+    y  = labels[ix]
+    if x.device.type != device:
+        x = x.to(device, non_blocking=True)
+        y = y.to(device, non_blocking=True)
+    return x.long(), y.long()

@@ -13,6 +13,7 @@ import torch
 from safetensors.torch import save_file as safe_save_file
 
 from .safe_load import charger_checkpoint
+from . import hardware as _hw
 
 
 def modele_brut(modele):
@@ -44,7 +45,7 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
         print("  💾  CHECKPOINT DÉTECTÉ !")
         print("="*62)
         try:
-            _ckpt_tmp = charger_checkpoint(checkpoint_file, map_location=device)
+            _ckpt_tmp = charger_checkpoint(checkpoint_file, map_location="cpu")
             ckpt_iter = _ckpt_tmp["iteration"]
         except Exception as e:
             # Checkpoint illisible (écriture interrompue, fichier non sûr...) :
@@ -70,12 +71,15 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
             choix = input("  Choix [O] > ").strip().lower()
         if choix != 'n':
             modele_brut(modele).load_state_dict(_ckpt_tmp["modele_state"])
-            optimiseur.load_state_dict(_ckpt_tmp["optimiseur_state"])
+            _hw.charger_optimiseur(optimiseur, _ckpt_tmp.get("optimiseur_state"))
             start_iter = max(0, ckpt_iter + 1)
             log_data   = _ckpt_tmp.get("log_data", log_data)
             log_data["status"] = "en cours"
+            del _ckpt_tmp
+            _hw.vider_cache(device)
             print(f"  → Reprise à l'étape {start_iter:,}")
         else:
+            del _ckpt_tmp
             os.remove(checkpoint_file)
             print("  → Nouveau départ depuis zéro")
         return start_iter, log_data
@@ -103,8 +107,10 @@ def gerer_reprise_ou_finetune(quick_mode, checkpoint_file, root, device, modele,
             idx_base = int(choix_base)
             if 1 <= idx_base <= len(modeles_dispo):
                 base_file = modeles_dispo[idx_base - 1]
-                base_ckpt = charger_checkpoint(base_file, map_location=device)
+                base_ckpt = charger_checkpoint(base_file, map_location="cpu")
                 modele_brut(modele).load_state_dict(base_ckpt["modele_state"])
+                del base_ckpt
+                _hw.vider_cache(device)
                 print(f"  → Poids chargés depuis {base_file}")
                 print("     Fine-tuning activé !")
         except Exception:
@@ -147,13 +153,14 @@ def restaurer_meilleur_modele(modele, best_file, val_courante, device):
     if not os.path.exists(best_file):
         return None
     try:
-        best = charger_checkpoint(best_file, map_location=device)
+        best = charger_checkpoint(best_file, map_location="cpu")
         val_best = best.get("val_loss")
         # tolérance 1e-4 : val_courante vient du log (arrondie à 4 décimales)
         if val_best is None or (val_courante is not None and val_best >= val_courante - 1e-4):
             return None
         torch.save({"modele_state": modele_brut(modele).state_dict(), "val_loss": val_courante}, dernier)
         modele_brut(modele).load_state_dict(best["modele_state"])
+        del best
         return val_best
     except Exception as e:
         print(f"  ⚠️  best_model.pt ignoré : {e}")

@@ -120,8 +120,8 @@ def sources(racine=ROOT):
             continue
         # mes textes restent proposés même petits
         if octets > 100_000 or miens in chemin:
-            with open(chemin, "rb") as f:                # deux textes de même taille restent deux textes
-                empreinte = hashlib.sha1(f.read()).hexdigest()
+            with open(chemin, "rb") as f:                # hachage en flux : évite de charger tout le corpus en RAM
+                empreinte = hashlib.file_digest(f, "sha1").hexdigest()
             vus.setdefault(empreinte, {"fichier": os.path.relpath(chemin, racine).replace(os.sep, "/"),
                                     "mo": max(round(octets / 1e6, 1), 0.1)})
     return list(vus.values())

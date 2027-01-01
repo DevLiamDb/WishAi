@@ -77,15 +77,23 @@ STRUCTURE DE CE FICHIER :
 """
 
 import math
-import torch
+import gc
 import os, sys, time, json, datetime, shutil
-import contextlib as _contextlib
 import signal as _sig
+
+# Allocateur PyTorch avant import torch (réduit la fragmentation VRAM)
+if sys.platform.startswith("linux"):
+    os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
+elif sys.platform == "win32":
+    os.environ.setdefault("PYTORCH_ALLOC_CONF", "max_split_size_mb:128")
+
+import torch
 
 from tokenizer import VOCAB_SIZE as _VOCAB_SIZE
 from model import WishAI_BPE, ConfigModele
 
 from core.locks import reserver_entrainement
+from core import hardware as _hw
 from core import protection_runtime as _prot
 from core import config_wizard as _wizard
 import custom_data
@@ -201,6 +209,8 @@ if len(val_data) <= block_size:
 print(f"\n  Train : {len(train_data):,} tokens (90%)")
 print(f"  Val   : {len(val_data):,}   tokens (10%) — jamais vus pendant l'entraînement")
 print(f"  RAM   : {data.element_size() * data.nelement() / 1e9:.2f} Go")
+del data
+gc.collect()
 
 def get_batch(split):
     return _data.get_batch(train_data, val_data, block_size, batch_size, device, split)
@@ -231,50 +241,48 @@ print("\n" + "="*62)
 print("  🧠  CRÉATION DU MODÈLE")
 print("="*62)
 
+_hw.activer_optimisations(device)
 _cfg_modele = ConfigModele(
     vocab_size=taille_vocab, n_embd=n_embd, n_head=n_head,
     n_layer=n_layer, block_size=block_size, dropout=dropout,
 )
-modele    = WishAI_BPE(_cfg_modele).to(device)
+_eco_vram = _hw.eco_vram_demande()
+modele    = WishAI_BPE(_cfg_modele, grad_checkpoint=_eco_vram).to(device)
 nb_params = sum(p.numel() for p in modele.parameters())
 print(f"  Paramètres  : {nb_params:,}  ({nb_params/1e6:.1f}M)")
 print(f"  Vocab       : {taille_vocab} tokens BPE")
 print(f"  Contexte    : {block_size} tokens  ≈ {block_size * 3 // 4} mots")
 print(f"  Architecture: {n_layer} couches × {n_head} têtes × {n_embd} dim")
 print(f"  Device      : {device.upper()}")
+if _eco_vram:
+    print("  Éco VRAM    : activé (gradient checkpointing)")
 
-# ── Précision mixte (AMP) — accélère et réduit la mémoire sur GPU NVIDIA ──
-_amp_on = (device == "cuda")
+# ── Précision mixte (AMP) — adaptée au matériel (CUDA, ROCm, XPU, MPS, CPU) ──
+_amp_on, _amp_dtype, _amp_ctx, scaler, _amp_label = _hw.configurer_amp(device)
 if _amp_on:
-    _amp_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-    _amp_ctx   = torch.amp.autocast(device_type="cuda", dtype=_amp_dtype)
-    print(f"  AMP         : activée ({'bfloat16' if _amp_dtype == torch.bfloat16 else 'float16'})")
+    print(f"  AMP         : activée ({_amp_label})")
 else:
-    _amp_dtype = torch.float32
-    _amp_ctx   = _contextlib.nullcontext()
     print(f"  AMP         : désactivée (float32 sur {device.upper()})")
-# GradScaler : indispensable en fp16 pour éviter les NaN ; inutile en bf16/float32.
-scaler = torch.amp.GradScaler("cuda", enabled=(_amp_on and _amp_dtype == torch.float16))
 
-# ── Compilation (PyTorch 2.x) — activée seulement sur Linux+CUDA ──
+# ── Compilation (PyTorch 2.x) — activée seulement sur Linux+GPU supporté ──
 # (instable / non supportée sur Windows et MPS → on saute proprement)
 _compile_status = "Non (ignoré)"
 try:
-    if hasattr(torch, "compile") and device == "cuda" and sys.platform.startswith("linux"):
+    if _hw.peut_compiler(device):
         modele = torch.compile(modele)
         _compile_status = "Oui"
         print("  torch.compile : activé")
     else:
-        print("  torch.compile : ignoré (Linux+CUDA uniquement)")
+        print("  torch.compile : ignoré (Linux+GPU uniquement)")
 except Exception as _e:
     _compile_status = f"Erreur ({_e})"
     print(f"  torch.compile : indisponible ({_e}) — on continue sans")
 
-@torch.no_grad()
+@torch.inference_mode()
 def estimer_perte():
     """
     Calcule la perte moyenne sur train et val SANS modifier les poids.
-    (torch.no_grad() désactive le calcul de gradient → plus rapide)
+    (torch.inference_mode() + AMP + 1 seule sync .item() par split)
 
     Utilise eval_iters batches aléatoires pour une estimation stable.
     Retourne un dict : {"train": float, "val": float}
@@ -282,16 +290,17 @@ def estimer_perte():
     out = {}
     modele.eval()  # désactive le dropout pendant l'évaluation
     for split in ['train', 'val']:
-        pertes = torch.zeros(eval_iters)
-        for k in range(eval_iters):
-            X, Y      = get_batch(split)
-            _, p      = modele(X, Y)
-            pertes[k] = p.item()
-        out[split] = pertes.mean()
+        somme = torch.zeros((), device=device, dtype=torch.float32)
+        for _ in range(eval_iters):
+            X, Y = get_batch(split)
+            with _amp_ctx:
+                _, p = modele(X, Y)
+            somme = somme + p.float()
+        out[split] = (somme / eval_iters).cpu()
     modele.train()  # réactive le dropout pour l'entraînement
     return out
 
-optimiseur = torch.optim.AdamW(modele.parameters(), lr=learning_rate)
+optimiseur = _hw.creer_adamw(modele, lr=learning_rate, device=device)
 
 GRAD_CLIP = 1.0     # norme maximale du gradient (évite les pics de loss qui ruinent le modèle)
 #
@@ -380,7 +389,7 @@ log_data = {
         "taille_vocab" : taille_vocab,
         "tokenizer"    : "BPE",
         "device"       : device,
-        "gpu"          : torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
+        "gpu"          : _hw.infos_materiel(device)["nom"],
         "vram_total_go": round(cfg["vram_total_go"], 1),
         "ram_total_go" : round(cfg["ram_total_go"], 1),
         "nb_tokens_train": len(train_data),
@@ -477,8 +486,7 @@ def choisir_duree():
     for _w in range(100):
         _appliquer_lr(start_iter + _w)
         _pas_entrainement()      # même pas complet que l'entraînement (grad_accum inclus)
-    if device == "cuda":
-        torch.cuda.synchronize()
+    _hw.synchroniser(device)
     vitesse = 100 / max(time.time() - debut_w, 1e-6)
 
     new_start      = start_iter + 100
@@ -533,8 +541,7 @@ elif _QUICK_MODE:
     for _wi in range(50):
         _appliquer_lr(start_iter + _wi)
         _pas_entrainement()
-    if device == "cuda":
-        torch.cuda.synchronize()
+    _hw.synchroniser(device)
     _vitesse_quick = 50 / max(time.time() - _t0_warmup, 1e-6)
     _iters_30min   = int(_vitesse_quick * _QUICK_MAX_SEC)
     max_iters      = start_iter + 50 + _iters_30min
@@ -606,7 +613,7 @@ def _log_historique_temp():
             f.write(f"  Architecture : {n_layer} couches × {n_head} têtes × {n_embd} dim\n")
             f.write(f"  Paramètres   : {nb_params:,} ({nb_params/1e6:.1f}M)\n")
             f.write(f"  Contexte     : {block_size} tokens\n")
-            gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
+            gpu_name = _hw.infos_materiel(device)["nom"]
             f.write(f"  Device       : {device.upper()} ({gpu_name})\n")
             f.write(f"  AMP activé   : {'Oui' if _amp_on else 'Non'}\n")
             f.write(f"  Compile      : {_compile_status}\n")
@@ -704,9 +711,9 @@ for iteration in range(new_start_iter, max_iters):
         exemple_texte = ""
         if iteration > 0:
             modele.eval()
-            with torch.no_grad():
+            with torch.inference_mode(), _amp_ctx:
                 contexte  = torch.zeros((1, 1), dtype=torch.long, device=device)
-                ids_gen   = modele.generer(contexte, max_nouveaux_tokens=80)[0].tolist()
+                ids_gen   = _ckpt.modele_brut(modele).generer(contexte, max_nouveaux_tokens=80)[0].tolist()
                 exemple_texte = tok.decoder(ids_gen)
                 print(f"  Exemple : {exemple_texte[:120].strip()!r}")
             modele.train()
@@ -832,9 +839,14 @@ for iteration in range(new_start_iter, max_iters):
             print(f"\n  ♻️  Nouvelles données détectées (étape {iteration}) — "
                   "ré-tokenisation en cours...")
             os.remove(RELOAD_FLAG)
-            data = _data.recharger_donnees(tok, DATA_SOURCE, CACHE_FILE)
-            train_data, val_data = _data.decouper_train_val(data, block_size)
-            print(f"  ✅ {len(data):,} tokens disponibles — reprise de l'entraînement\n")
+            del train_data, val_data
+            gc.collect()
+            _nouvelles = _data.recharger_donnees(tok, DATA_SOURCE, CACHE_FILE)
+            train_data, val_data = _data.decouper_train_val(_nouvelles, block_size)
+            _nb_nouv = len(_nouvelles)
+            del _nouvelles
+            gc.collect()
+            print(f"  ✅ {_nb_nouv:,} tokens disponibles — reprise de l'entraînement\n")
 
 # Dernière évaluation après le dernier pas : sinon la val_loss finale est celle d'avant.
 if not _arret_critique and not _divergence and _etape_faite >= 0 and (not log_data.get("steps") or log_data["steps"][-1].get("step") != _etape_faite):
@@ -900,6 +912,8 @@ if log_data.get("status") == "en cours" and not _divergence:
     with open(LOG_FILE, "w", encoding="utf-8") as f:
         json.dump(log_data, f, ensure_ascii=False)
 # Entraînement terminé : plus rien à reprendre
+del train_data, val_data
+gc.collect()
 for _fini in (_RESUME_FILE, _REPRISE_IA, os.path.join(MODEL_DIR, "bpe_cache.pt")):
     try:
         os.remove(_fini)

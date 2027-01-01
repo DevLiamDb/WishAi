@@ -11,9 +11,4 @@ huggingface_hub
 # Exportation
 gguf
 onnx
-onnxscript
 onnxruntime
-
-# Options (surveillance GPU)
-gputil
-nvidia-ml-py

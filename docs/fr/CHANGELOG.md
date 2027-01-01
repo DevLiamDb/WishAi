@@ -12,6 +12,39 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ---
 
+## [1.7 — En cours]
+
+### ⭐ À retenir
+
+- **Entraînement nettement plus rapide** : **+26 % à +112 %** selon la taille (`+38 %` sur `MINI` ~21 M, **2,1× plus rapide** sur `SMALL` ~7 M) et évaluations **2,3× plus rapides** sur RTX 3050 Ti (PyTorch 2.10), sans aucun changement de format de modèle (`modele.pt` 100 % rétrocompatible).
+- **Chat plus rapide et plus léger** : **+22 % à +38 %** de tokens/s en génération (`124 → 159 tok/s` sur `MINI`, `88 → 122 tok/s` sur `MEDIUM`), **-50 % de VRAM** en chat GPU (`bfloat16`/`float16`) et ouverture du serveur de chat **2 à 4 s plus rapide** (import paresseux de PyTorch).
+- **Socle matériel universel (`src/core/hardware.py`)** : préparation native de **NVIDIA CUDA**, **AMD ROCm** (Linux), **Intel XPU** (Arc / Core Ultra), **Apple Silicon MPS** et **CPU** dans un seul module.
+- **Mode Éco VRAM & pics mémoire maîtrisés** : *gradient checkpointing* (`WISHAI_ECO_VRAM=1`, jusqu'à **-42 %** de VRAM), chargement sur CPU (`assign=True`, fin des pics 2×–3× VRAM au chargement/changement d'IA et correction d'une fuite VRAM en SFT), cache BPE en `int16` + `mmap`, datasets SFT en `int16` (**-75 %** RAM) et `--no-cache-dir` sur `pip` (**2,5–7,5 Go** économisés à l'installation CLI).
+
+### ⚡ Performances et moteur PyTorch
+
+- `RMSNorm` utilise désormais le noyau fusionné `F.rms_norm` de PyTorch (avec repli automatique pendant l'export ONNX opset 17).
+- Correction d'un upcast implicite FP32 dans RoPE (`appliquer_rope`) sous AMP `bfloat16`/`float16`.
+- `AdamW` passe en mode fusionné (`fused=True` sur CUDA/XPU) et n'applique plus de `weight_decay` sur les poids 1D (`RMSNorm`), pour une convergence plus stable. La reprise d'un ancien checkpoint 1.6.3 (1 groupe de paramètres) reste gérée proprement.
+- Inférence optimisée : cache KV pré-alloué statique (`CacheKV`), fusion Q/K/V et FFN `w1`/`w2` à la volée en `eval()` (sans changer `state_dict`), calcul de `tete_lm` uniquement sur le dernier token au prefill, échantillonnage top-p trié sans double `softmax`, et poids GPU en `bf16`/`fp16`.
+- Activation de TF32 (`set_float32_matmul_precision("high")`), de `PYTORCH_ALLOC_CONF` adapté à l'OS, de l'AMP dans `estimer_perte()`, de `@torch.inference_mode()`, d'un seul gather `T + 1` en `int16` dans `get_batch()`, et d'un appel `nvidia-smi` regroupé et mis en cache (`lire_nvidia_sante`).
+- SFT : `zero_grad()` déplacé avant le forward (**-10 à -20 %** de pic VRAM), suppression du check `isfinite(perte)` redondant, petits datasets (< 50 Mo) gardés sur GPU, évaluation en flux et support `torch.compile` sous Linux+GPU.
+- Nettoyage : `hashlib.file_digest` dans `estimation.py`, retrait des paquets inutilisés (`gputil`, `nvidia-ml-py`, `onnxscript`), et branchement unifié via `src/core/hardware.py` (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
+- 14 nouveaux tests dans `tests/test_hardware_optim.py` (**234 tests** au total).
+
+### 📊 Benchmarks réels (RTX 3050 Ti Laptop 4 Go, PyTorch 2.10, bfloat16)
+
+| Taille | Paramètres | Avant (1.6.3) | Après (1.7) | Gain | Génération (chat) | Pic VRAM (1.6.3 → 1.7) |
+|--------|------------|---------------|-------------|------|-------------------|------------------------|
+| **NANO** | 1,9 M | 20,7 it/s | **38,7 it/s** | **+87 %** | 297 tok/s | 134 → 129 Mo |
+| **SMALL** | 6,9 M | 6,6 it/s | **14,0 it/s** | **+112 %** | 248 tok/s | 286 → 273 Mo |
+| **MINI** *(défaut)* | 20,8 M | 5,6 it/s | **7,7 it/s** | **+38 %** | 159 tok/s | 688 → 656 Mo |
+| **MEDIUM** | 42,6 M | 3,7 it/s | **4,7 it/s** | **+26 %** | 122 tok/s | 1 230 → 1 178 Mo |
+
+> *Chiffres indicatifs mesurés sur une RTX 3050 Ti Laptop 4 Go ; ils varient selon ton matériel et pourront encore évoluer dans les prochaines versions de WishAI.*
+
+---
+
 ## [1.6.3] - 2026-12-31
 
 ### ⭐ À retenir

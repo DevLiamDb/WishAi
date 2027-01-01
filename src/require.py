@@ -19,7 +19,6 @@ PAQUETS_BASE = {
     "huggingface_hub": "huggingface_hub",
     "gguf"           : "gguf",
     "onnx"           : "onnx",
-    "onnxscript"     : "onnxscript",
     "onnxruntime"    : "onnxruntime",
 }
 
@@ -29,14 +28,12 @@ TORCH_PKGS = "torch>=2.10"
 TORCH_CPU  = TORCH_PKGS
 # Index CUDA essayés du plus récent au plus ancien : un index qui ne publie plus de
 # roues pour ta version de Python échoue vite, on passe au suivant. Pour forcer :
-#   WISHAI_TORCH_INDEX=cu126  python go.py
+#   WISHAI_TORCH_INDEX=cu126  python go.py   (ou xpu, rocm6.2, cpu)
 TORCH_INDEX_CUDA = ["cu132", "cu130", "cu128", "cu126"]   # les plus anciens n'ont pas torch 2.10
+TORCH_INDEX_ROCM = ["rocm6.3", "rocm6.2"]                 # AMD Radeon sous Linux
 TORCH_URL        = "https://download.pytorch.org/whl/"
 
-PAQUETS_GPU = {
-    "GPUtil" : "gputil",
-    "pynvml" : "nvidia-ml-py",   # le module importé s'appelle toujours pynvml
-}
+PAQUETS_GPU = {}
 
 
 def gpu_nvidia():
@@ -85,26 +82,77 @@ def torch_status():
         return "corrompu"
 
 
-def cuda_utilisable():
-    """True si torch (deja installe) voit le GPU. Lance dans un sous-processus :
-    un torch tout juste installe ne se recharge pas dans ce processus."""
+def gpu_amd_linux():
+    if not sys.platform.startswith("linux"):
+        return False
+    if os.path.exists("/dev/kfd"):
+        return True
+    try:
+        return subprocess.run(
+            ["rocm-smi", "--showid"], capture_output=True, timeout=3
+        ).returncode == 0
+    except Exception:
+        return False
+
+
+def backend_utilisable(backend="cuda"):
+    """True si torch (déjà installé) voit l'accélérateur demandé. Lancé en sous-processus."""
+    checks = {
+        "cuda": "torch.cuda.is_available()",
+        "rocm": "torch.cuda.is_available()",
+        "xpu":  "getattr(torch, 'xpu', None) is not None and torch.xpu.is_available()",
+        "mps":  "getattr(torch.backends, 'mps', None) is not None and torch.backends.mps.is_available()",
+    }
+    expr = checks.get(backend, "torch.cuda.is_available()")
     try:
         return subprocess.run(
             [sys.executable, "-c",
-             "import sys, torch; sys.exit(0 if torch.cuda.is_available() else 1)"],
+             f"import sys, torch; sys.exit(0 if ({expr}) else 1)"],
             capture_output=True, timeout=120
         ).returncode == 0
     except Exception:
         return False
 
 
+def cuda_utilisable():
+    """True si torch (deja installe) voit le GPU. Lance dans un sous-processus :
+    un torch tout juste installe ne se recharge pas dans ce processus."""
+    return backend_utilisable("cuda")
+
+
+def _installer_torch_cpu():
+    """Sous Linux, utilise l'index /whl/cpu (~200 Mo au lieu de ~3 Go PyPI avec CUDA)."""
+    if sys.platform.startswith("linux"):
+        return pip_install(TORCH_CPU + " --index-url " + TORCH_URL + "cpu")
+    return pip_install(TORCH_CPU)
+
+
 def installer_torch(gpu):
-    """Installe torch. Avec un GPU NVIDIA : essaie les index CUDA un par un et garde le
-    premier qui donne un CUDA fonctionnel (pilote compatible). Repli : version CPU."""
+    """Installe torch adapté au matériel.
+    • Variable WISHAI_TORCH_INDEX : force un index précis (ex. cu128, xpu, rocm6.3, cpu).
+    • GPU NVIDIA : essaie les index CUDA un par un et garde le premier fonctionnel.
+    • AMD Linux (ROCm) : essaie les index ROCm.
+    • Apple Silicon (macOS ARM64) : wheel officiel PyTorch (inclut MPS).
+    • Repli : version CPU.
+    """
+    force = os.environ.get("WISHAI_TORCH_INDEX", "").strip().lower()
+    if force == "cpu":
+        print("  Installation PyTorch CPU (demandee via WISHAI_TORCH_INDEX=cpu)")
+        return _installer_torch_cpu()
+    if force:
+        cible = "xpu" if force == "xpu" else ("rocm" if force.startswith("rocm") else "cuda")
+        print("  essai de l'index PyTorch " + force + " ...")
+        if pip_install(TORCH_PKGS + " --index-url " + TORCH_URL + force):
+            if backend_utilisable(cible):
+                print("  torch (" + force + ") : OK")
+                return True
+            print("  torch installe mais accelerateur inutilisable avec " + force + " -- repli CPU")
+            pip_run("uninstall torch -y")
+        return _installer_torch_cpu()
+
     if gpu:
         print("  GPU NVIDIA detecte (CUDA)")
-        force = os.environ.get("WISHAI_TORCH_INDEX", "").strip()
-        for index in ([force] if force else TORCH_INDEX_CUDA):
+        for index in TORCH_INDEX_CUDA:
             print("  essai de l'index PyTorch " + index + " ...")
             if pip_install(TORCH_PKGS + " --index-url " + TORCH_URL + index):
                 if cuda_utilisable():
@@ -114,9 +162,21 @@ def installer_torch(gpu):
                       + " (pilote NVIDIA trop ancien ?) -- essai suivant")
                 pip_run("uninstall torch -y")
         print("  Aucun index CUDA n'a fonctionne -- installation CPU (plus lent).")
+    elif gpu_amd_linux():
+        print("  GPU AMD detecte (ROCm Linux)")
+        for index in TORCH_INDEX_ROCM:
+            print("  essai de l'index PyTorch " + index + " ...")
+            if pip_install(TORCH_PKGS + " --index-url " + TORCH_URL + index):
+                if backend_utilisable("rocm"):
+                    print("  torch + ROCm (" + index + ") : OK")
+                    return True
+                pip_run("uninstall torch -y")
+        print("  Aucun index ROCm n'a fonctionne -- installation CPU.")
+    elif sys.platform == "darwin":
+        print("  macOS detecte (PyTorch standard avec support Apple Silicon MPS)")
     else:
-        print("  CPU uniquement")
-    return pip_install(TORCH_CPU)
+        print("  CPU uniquement (pour Intel Arc/Core Ultra : WISHAI_TORCH_INDEX=xpu)")
+    return _installer_torch_cpu()
 
 
 def _confirmer(question):
@@ -167,9 +227,10 @@ def pip_run(commande):
 
 
 def pip_install(commande):
-    """Lance pip install avec progression visible. Gere Ctrl+C proprement."""
+    """Lance pip install sans cache disque (évite d'accumuler 2,5 à 7,5 Go de roues PyTorch).
+    Gère Ctrl+C proprement."""
     proc = subprocess.Popen(
-        [sys.executable, "-m", "pip", "install"] + commande.split(),
+        [sys.executable, "-m", "pip", "install", "--no-cache-dir"] + commande.split(),
         stderr=subprocess.PIPE,
     )
     try:
@@ -190,8 +251,11 @@ def pip_install(commande):
 
 def empreinte_env():
     gpu = gpu_nvidia()
+    force = os.environ.get("WISHAI_TORCH_INDEX", "").strip().lower()
     contenu = (
         sys.version + "|gpu=" + str(gpu)
+        + "|rocm=" + str(gpu_amd_linux())
+        + "|index=" + force
         + "|" + str(sorted(PAQUETS_BASE.keys()))
         + "|" + str(sorted(PAQUETS_GPU.keys()))
         + "|" + str(sorted(MINIMUMS.items()))
@@ -254,7 +318,12 @@ print("\n  WishAI -- verification des dependances\n")
 
 # Torch
 _torch = torch_status()
-if _torch == "ok":
+_index_force = os.environ.get("WISHAI_TORCH_INDEX", "").strip().lower()
+if _index_force and lock.get("empreinte") != empreinte:
+    print(f"  changement d'index PyTorch demande ({_index_force}) -- reinstallation...")
+    pip_run("uninstall torch -y")
+    installer_torch(gpu)
+elif _torch == "ok":
     print("  torch : OK")
 elif _torch == "ancien":
     print("  torch trop ancien (faille connue) -- mise a jour...")

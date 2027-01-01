@@ -15,7 +15,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
 ![OS](https://img.shields.io/badge/OS-Windows-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-220_r%C3%A9ussis-brightgreen)](../../tests/)
+[![Tests](https://img.shields.io/badge/Tests-234_r%C3%A9ussis-brightgreen)](../../tests/)
 [![Licence](https://img.shields.io/badge/Licence-Apache%202.0-8b5cf6)](../../LICENSE)
 
 **nanochat, c'est bien. Mais sa recette principale demande 8 gros GPU, tu entraînes depuis le terminal, et tu règles la mémoire à la main.**
@@ -276,6 +276,19 @@ Ou dans l'application : ouvre une IA et clique sur **Exporter**. Formats : GGUF 
 
 Compté avec un vocabulaire de 4 000 tokens. **MINI** est la taille par défaut de l'application et de `wishai`. `wish go` ne la liste pas parce qu'elle est réservée à `wish quick`, qui l'entraîne sans aucune question ; `wish go` propose NANO, SMALL, MEDIUM, LARGE et une taille sur mesure.
 
+### Benchmarks réels
+
+Mesurés sur un PC portable avec **NVIDIA RTX 3050 Ti (4 Go VRAM)**, Windows 11, PyTorch 2.10 (`bfloat16`), vocabulaire de 4 000 tokens, réglages par défaut des presets :
+
+| Taille | Paramètres | Avant (1.6.3) | Après (1.7) | Gain | Génération (chat) | Pic VRAM (1.6.3 → 1.7) |
+|--------|------------|---------------|-------------|------|-------------------|------------------------|
+| **NANO** | 1,9 M | 20,7 it/s | **38,7 it/s** | **+87 %** | 297 tok/s | 134 → 129 Mo |
+| **SMALL** | 6,9 M | 6,6 it/s | **14,0 it/s** | **+112 %** | 248 tok/s | 286 → 273 Mo |
+| **MINI** *(défaut)* | 20,8 M | 5,6 it/s | **7,7 it/s** | **+38 %** | 159 tok/s | 688 → 656 Mo |
+| **MEDIUM** | 42,6 M | 3,7 it/s | **4,7 it/s** | **+26 %** | 122 tok/s | 1 230 → 1 178 Mo |
+
+> Lance `.\wishai.bat bench` (ou `python scripts/bench.py`) pour mesurer sur ton propre PC. Utilise `WISHAI_ECO_VRAM=1` pour activer le mode Éco VRAM (*gradient checkpointing*). Ces chiffres varient selon ton matériel et pourront encore évoluer dans les prochaines versions.
+
 ### Lire l'erreur (val loss)
 
 | Val Loss | Perplexité | Ce que ça veut dire |
@@ -299,7 +312,7 @@ Compté avec un vocabulaire de 4 000 tokens. **MINI** est la taille par défaut 
 python -m unittest discover -s tests
 ```
 
-**220 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
+**234 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
 
 ---
 

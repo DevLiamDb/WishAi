@@ -102,8 +102,10 @@ def mode_terminal():
         sys.exit(1)
     import json
     import torch
+    from core import hardware as _hw
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = _hw.detecter_device()
+    _hw.activer_optimisations(device)
 
     print("\n  ╔══════════════════════════════════════╗")
     print("  ║       WishAI  —  Chat Terminal       ║")
@@ -139,7 +141,7 @@ def mode_terminal():
 
     from core.safe_load import charger_checkpoint
     try:
-        ckpt = charger_checkpoint(modele_info["fichier"], map_location=device)
+        ckpt = charger_checkpoint(modele_info["fichier"], map_location="cpu")
     except Exception as e:
         print(f"\n  ❌ {e}\n")
         sys.exit(1)
@@ -191,8 +193,13 @@ def mode_terminal():
         block_size  = hp["block_size"],
         dropout     = hp.get("dropout", 0.0),
     )
-    modele = WishAI_BPE(cfg).to(device)
-    modele.load_state_dict(ckpt["modele_state"])
+    modele = WishAI_BPE(cfg)
+    try:
+        modele.load_state_dict(ckpt["modele_state"], assign=True)
+    except TypeError:
+        modele.load_state_dict(ckpt["modele_state"])
+    del ckpt
+    modele = modele.to(device=device, dtype=_hw.dtype_inference(device))
     modele.eval()
 
     nb_params = sum(p.numel() for p in modele.parameters())
@@ -236,7 +243,7 @@ def mode_terminal():
                 print("  Format : n=300")
             continue
 
-        with torch.no_grad():
+        with torch.inference_mode():
             ids = encoder(entree) if entree else []
             if sft_tokens is not None:
                 ids = [sft_tokens["prompt"]] + ids + [sft_tokens["response"]]

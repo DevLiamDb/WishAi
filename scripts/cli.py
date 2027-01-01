@@ -227,16 +227,23 @@ def cmd_chat(a):
         raise ValueError("Un entraînement est en cours. Attends la fin ou arrête-le.")
     existant(a.modele)
     import torch
+    from core import hardware as _hw
     from core.safe_load import charger_checkpoint
     from model import REGLAGES_CHAT, ConfigModele, WishAI_BPE
     from tokenizer import TokenizerBPE
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    ckpt = charger_checkpoint(os.path.join(gm.MODELES, a.modele, "modele.pt"), map_location=device)
+    device = _hw.detecter_device()
+    _hw.activer_optimisations(device)
+    ckpt = charger_checkpoint(os.path.join(gm.MODELES, a.modele, "modele.pt"), map_location="cpu")
     arch = ckpt["architecture"]
     modele = WishAI_BPE(ConfigModele(**{c: arch[c] for c in
-                                        ("vocab_size", "n_embd", "n_head", "n_layer", "block_size")})).to(device)
-    modele.load_state_dict(ckpt["modele_state"])
+                                        ("vocab_size", "n_embd", "n_head", "n_layer", "block_size")}))
+    try:
+        modele.load_state_dict(ckpt["modele_state"], assign=True)
+    except TypeError:
+        modele.load_state_dict(ckpt["modele_state"])
+    del ckpt
+    modele = modele.to(device=device, dtype=_hw.dtype_inference(device))
     modele.eval()
 
     chemin = os.path.join(gm.MODELES, a.modele, "tokenizer.json")
@@ -256,7 +263,7 @@ def cmd_chat(a):
         raise ValueError("Écris au moins un mot.")
 
     idx = torch.tensor([ids], device=device)
-    with torch.no_grad():
+    with torch.inference_mode():
         sortie = [t.item() for t in modele.flux(idx, a.tokens, a.temperature, fin=fin, **REGLAGES_CHAT)]
     return 0, {"modele": a.modele, "reponse": tok.decoder(sortie).strip()}
 

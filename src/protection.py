@@ -14,6 +14,7 @@
 import os
 import json
 import subprocess
+import time
 
 NIVEAUX = {
     "minim": {
@@ -116,6 +117,52 @@ def charger_seuils(config_path="", ram_go=None):
 
 # ── Lecture nvidia-smi (partagée par monitor.py et protection_runtime.py) ──
 _avertis = set()
+_cache_sante = {}   # gpu -> (timestamp, (memory_used_mib, temp_c))
+
+
+def _float_ou_none(texte):
+    try:
+        return float(texte.strip())
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def lire_nvidia_sante(gpu=0, ttl=2.0, timeout=2, avertir=False):
+    """Lit (memory.used en MiB, temperature.gpu en °C) en UN seul appel nvidia-smi,
+    mis en cache pendant `ttl` secondes pour éviter les pauses répétées sous Windows.
+    Chaque colonne est parsée séparément ([N/A] sur l'une ne casse pas l'autre)."""
+    maintenant = time.monotonic()
+    entree = _cache_sante.get(gpu)
+    if entree is not None and (maintenant - entree[0]) < ttl:
+        res = entree[1]
+        if avertir and res == (None, None) and "sante" not in _avertis:
+            _avertis.add("sante")
+            print("  ⚠️  nvidia-smi illisible — la protection GPU (température/VRAM) est désactivée.")
+        return res
+    try:
+        r = subprocess.run(
+            ["nvidia-smi", "--id=" + str(gpu),
+             "--query-gpu=memory.used,temperature.gpu",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=timeout,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        if r.returncode != 0:
+            raise RuntimeError(f"code {r.returncode}")
+        lignes = [l for l in r.stdout.strip().splitlines() if l.strip()]
+        parties = lignes[0].split(",") if lignes else []
+        mem = _float_ou_none(parties[0]) if len(parties) >= 1 else None
+        temp = _float_ou_none(parties[1]) if len(parties) >= 2 else None
+        resultat = (mem, temp)
+        _cache_sante[gpu] = (time.monotonic(), resultat)
+        return resultat
+    except Exception as e:
+        if avertir and "sante" not in _avertis:
+            _avertis.add("sante")
+            print(f"  ⚠️  nvidia-smi illisible : {type(e).__name__} — "
+                  "la protection GPU (température/VRAM) est désactivée.")
+        _cache_sante[gpu] = (time.monotonic(), (None, None))
+        return (None, None)
 
 
 def lire_nvidia(champ, gpu=0, timeout=2, avertir=False):

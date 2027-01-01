@@ -15,7 +15,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
 ![OS](https://img.shields.io/badge/OS-Windows-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-220_passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-234_passing-brightgreen)](tests/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-8b5cf6)](LICENSE)
 
 **nanochat is great. But its main recipe needs 8 big GPUs, you train from the terminal, and you adjust the memory by hand.**
@@ -276,6 +276,19 @@ Or in the app: open an AI and click **Export**. Formats: GGUF and ONNX, each in 
 
 Counted with a 4,000-token vocabulary. **MINI** is the default in the app and in `wishai`. `wish go` does not list it because it is reserved for `wish quick`, which trains it without any question; `wish go` offers NANO, SMALL, MEDIUM, LARGE and a custom size.
 
+### Real benchmarks
+
+Measured on a laptop with an **NVIDIA RTX 3050 Ti (4 GB VRAM)**, Windows 11, PyTorch 2.10 (`bfloat16`), 4,000-token vocabulary, default preset settings:
+
+| Size | Parameters | Before (1.6.3) | After (1.7) | Gain | Chat generation | Peak VRAM (1.6.3 → 1.7) |
+|------|------------|----------------|-------------|------|-----------------|-------------------------|
+| **NANO** | 1.9M | 20.7 it/s | **38.7 it/s** | **+87%** | 297 tok/s | 134 → 129 MB |
+| **SMALL** | 6.9M | 6.6 it/s | **14.0 it/s** | **+112%** | 248 tok/s | 286 → 273 MB |
+| **MINI** *(default)* | 20.8M | 5.6 it/s | **7.7 it/s** | **+38%** | 159 tok/s | 688 → 656 MB |
+| **MEDIUM** | 42.6M | 3.7 it/s | **4.7 it/s** | **+26%** | 122 tok/s | 1,230 → 1,178 MB |
+
+> Run `.\wishai.bat bench` (or `python scripts/bench.py`) to measure your own PC. Set `WISHAI_ECO_VRAM=1` to enable low-VRAM mode (gradient checkpointing). These numbers depend on your hardware and may evolve in upcoming versions.
+
 ### Reading the validation loss
 
 | Val Loss | Perplexity | What it means |
@@ -297,7 +310,7 @@ Counted with a 4,000-token vocabulary. **MINI** is the default in the app and in
 python -m unittest discover -s tests
 ```
 
-**220 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
+**234 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 ---
 

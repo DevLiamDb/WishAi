@@ -72,7 +72,11 @@ def charger(dossier):
         return lu.eval()
     modele = WishAI_BPE(_extraire_config(lu, dossier))
     etat = lu.get("modele_state", lu)
-    modele.load_state_dict({k.replace("_orig_mod.", ""): v for k, v in etat.items()})
+    poids = {k.replace("_orig_mod.", ""): v for k, v in etat.items()}
+    try:
+        modele.load_state_dict(poids, assign=True)
+    except TypeError:
+        modele.load_state_dict(poids)
     return modele.eval()
 
 
@@ -204,6 +208,8 @@ def exporter_gguf(modele, dossier, sortie, precision):
 def exporter_onnx(modele, sortie, precision):
     import torch
 
+    # ONNX opset 17 / ORT CPU attend du FP32 en entrée de traçage (même si le checkpoint était bf16/fp16)
+    modele = modele.float()
     cfg = modele.cfg
     longueur = min(cfg.block_size, 16)
     exemple = torch.randint(0, cfg.vocab_size, (1, longueur), dtype=torch.long)

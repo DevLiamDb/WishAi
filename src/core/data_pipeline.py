@@ -133,14 +133,16 @@ def _encoder(tok, data_source):
 
     # Encodage par morceaux : la liste Python d'ids (36 octets par token) n'est
     # jamais construite pour tout le corpus, seulement pour un morceau à la fois.
+    # int16 (2 octets/token) tant que le vocabulaire tient sous 32 767 → 2× moins de RAM/disque.
     import numpy as np
+    dtype_np = np.int16 if tok.taille_vocab <= 32_767 else np.int32
     parts = []
     for morceau in _morceaux(texte):
-        parts.append(np.asarray(tok.encoder_dataset(morceau), dtype=np.int32))
+        parts.append(np.asarray(tok.encoder_dataset(morceau), dtype=dtype_np))
     del texte
     gc.collect()
     if not parts:
-        return torch.zeros(0, dtype=torch.int32)
+        return torch.zeros(0, dtype=torch.int16 if dtype_np == np.int16 else torch.int32)
     data = torch.from_numpy(np.concatenate(parts))
     del parts
     gc.collect()
@@ -185,12 +187,22 @@ def recharger_donnees(tok, data_source, cache_file):
     return new_data
 
 
+_SEUIL_MMAP_OCTETS = 16_000_000   # >= 16 Mo : ouverture mmap pour économiser la RAM
+
+
 def charger_ou_encoder(tok, data_source, cache_file, root, temp_dir):
     """Charge les tokens depuis le cache, ou encode + met en cache si besoin."""
     if cache_valide(cache_file, root, data_source):
         print("  ✅ Cache BPE trouvé — chargement instantané...")
         try:
-            data = torch.load(cache_file, weights_only=True)
+            utiliser_mmap = os.path.getsize(cache_file) >= _SEUIL_MMAP_OCTETS
+            if utiliser_mmap:
+                try:
+                    data = torch.load(cache_file, weights_only=True, mmap=True)
+                except Exception:
+                    data = torch.load(cache_file, weights_only=True)
+            else:
+                data = torch.load(cache_file, weights_only=True)
             print(f"     {len(data):,} tokens chargés")
             return data
         except Exception as e:
@@ -227,6 +239,9 @@ def charger_ou_encoder(tok, data_source, cache_file, root, temp_dir):
     return data
 
 
+_OFFSETS_CACHE = {}
+
+
 def get_batch(train_data, val_data, block_size, batch_size, device, split):
     """
     Extrait un mini-batch aléatoire du dataset.
@@ -241,6 +256,13 @@ def get_batch(train_data, val_data, block_size, batch_size, device, split):
     if len(d) <= block_size:
         raise ValueError(f"Pas assez de tokens ({len(d)}) pour block_size={block_size}.")
     ix = torch.randint(len(d) - block_size, (batch_size,))
-    x  = torch.stack([d[i:i+block_size]     for i in ix]).long()
-    y  = torch.stack([d[i+1:i+block_size+1] for i in ix]).long()
-    return x.to(device), y.to(device)
+    offsets = _OFFSETS_CACHE.get(block_size)
+    if offsets is None:
+        offsets = torch.arange(block_size + 1, dtype=torch.long)
+        _OFFSETS_CACHE[block_size] = offsets
+    # Un seul gather [B, T+1] dans le dtype compact (int16/int32), puis conversion .long() sur GPU
+    # → 4× moins de bande passante PCIe et zéro cudaHostAlloc par micro-batch.
+    buf = d[ix.unsqueeze(1) + offsets.unsqueeze(0)]
+    if device != "cpu":
+        buf = buf.to(device, non_blocking=True)
+    return buf[:, :-1].long().contiguous(), buf[:, 1:].long().contiguous()

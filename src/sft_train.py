@@ -33,7 +33,12 @@ import glob
 import json
 import math
 import time
-import contextlib as _contextlib
+
+# Allocateur PyTorch avant import torch (réduit la fragmentation VRAM)
+if sys.platform.startswith("linux"):
+    os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
+elif sys.platform == "win32":
+    os.environ.setdefault("PYTORCH_ALLOC_CONF", "max_split_size_mb:128")
 
 import psutil
 import torch
@@ -46,6 +51,7 @@ sys.path.insert(0, _SRC_DIR)
 from model import WishAI_BPE, ConfigModele
 from tokenizer import TokenizerBPE
 
+from core import hardware as _hw
 from core import presets as _presets
 from core import protection_runtime as _prot
 from core import checkpoints as _ckpt
@@ -91,10 +97,11 @@ def _lister_modeles():
     return [os.path.basename(os.path.dirname(f)) for f in fichiers]
 
 
-def _charger_modele_base(nom_modele, device):
-    """Charge l'architecture + les poids d'un modèle déjà entraîné (chargement sûr)."""
+def _charger_modele_base(nom_modele, device=None):
+    """Charge l'architecture + les poids d'un modèle déjà entraîné sur CPU
+    (évite un pic 2× VRAM pendant le chargement)."""
     chemin = os.path.join(_ROOT, "model", nom_modele, "modele.pt")
-    ckpt = charger_checkpoint(chemin, map_location=device)
+    ckpt = charger_checkpoint(chemin, map_location="cpu")
 
     if "architecture" not in ckpt or "modele_state" not in ckpt:
         raise ValueError(f"{chemin} : format inattendu (modele.pt trop ancien ?)")
@@ -234,6 +241,7 @@ def main():
 
     # ── ÉTAPE 1 — matériel ──────────────────────────────────────
     device, gpu_nom, vram_go, ram_go, _ = _presets.verifier_pc()
+    _hw.activer_optimisations(device)
     _prot.configurer_limites_memoire(vram_go, ram_go)
 
     # ── ÉTAPE 2 — choix du modèle de base ───────────────────────
@@ -271,6 +279,11 @@ def main():
         print("  Tokens spéciaux déjà présents dans le tokenizer.")
 
     modele, cfg_modele = _redimensionner_si_besoin(arch, modele_state, tok, device)
+    del modele_state
+    _hw.vider_cache(device)
+    if _hw.eco_vram_demande():
+        modele.activer_eco_vram(True)
+        print("  Éco VRAM : activé (gradient checkpointing)")
     nb_params = sum(p.numel() for p in modele.parameters())
     print(f"  Paramètres : {nb_params:,} ({nb_params/1e6:.1f}M)")
 
@@ -304,6 +317,9 @@ def main():
 
     # Mélange fixe : sans lui, la validation ne contiendrait que la fin du fichier
     ordre = torch.randperm(len(inputs), generator=torch.Generator().manual_seed(0))
+    question_essai = exemples[int(ordre[-1]) % len(exemples)][0] if genre == "qa" else ""
+    del exemples
+    tok._cache.clear()
     inputs, labels = inputs[ordre], labels[ordre]
 
     n_val = max(1, int(0.1 * len(inputs))) if len(inputs) >= 4 else 0
@@ -313,6 +329,12 @@ def main():
     else:
         train_inputs, val_inputs = inputs, inputs
         train_labels, val_labels = labels, labels
+    del inputs, labels
+    # Petit dataset SFT (< 50 Mo) : placé directement sur GPU → zéro transfert par étape
+    _octets_sft = (train_inputs.numel() + train_labels.numel()) * train_inputs.element_size()
+    if device != "cpu" and _octets_sft < 50_000_000:
+        train_inputs = train_inputs.to(device)
+        train_labels = train_labels.to(device)
     print(f"  Train : {len(train_inputs)} exemples  |  Val : {len(val_inputs)} exemples")
 
     # ── ÉTAPE 4 — hyperparamètres ────────────────────────────────
@@ -352,7 +374,7 @@ def main():
     BEST_FILE       = os.path.join(MODEL_DIR, "best_model.pt")
     LOG_FILE        = os.path.join(MODEL_DIR, "log_active.json")
 
-    optimiseur = torch.optim.AdamW(modele.parameters(), lr=learning_rate)
+    optimiseur = _hw.creer_adamw(modele, lr=learning_rate, device=device)
 
     log_data = {
         "hyperparams": {
@@ -388,11 +410,13 @@ def main():
     if os.path.exists(CHECKPOINT_FILE):
         print("\n  💾 Checkpoint SFT détecté — reprise automatique.")
         try:
-            ckpt = charger_checkpoint(CHECKPOINT_FILE, map_location=device)
-            modele.load_state_dict(ckpt["modele_state"])
-            optimiseur.load_state_dict(ckpt["optimiseur_state"])
+            ckpt = charger_checkpoint(CHECKPOINT_FILE, map_location="cpu")
+            _ckpt.modele_brut(modele).load_state_dict(ckpt["modele_state"])
+            _hw.charger_optimiseur(optimiseur, ckpt.get("optimiseur_state"))
             start_iter = max(0, ckpt["iteration"] + 1)
             ancien = ckpt.get("log_data") or {}
+            del ckpt
+            _hw.vider_cache(device)
             chemin_sauve = ancien.get("dataset_chemin")
             if chemin_sauve and os.path.abspath(chemin_dataset) != os.path.abspath(chemin_sauve):
                 raise SystemExit("Ce checkpoint vient d'un autre fichier d'exemples. Reprends avec le même fichier.")
@@ -421,34 +445,43 @@ def main():
     _ecrire_json_atomique(os.path.join(_ROOT, "model", "active.json"), {"model": nom_sortie})
     _oublier_vieil_arret()
 
-    _amp_on = (device == "cuda")
-    _amp_dtype = torch.bfloat16 if (_amp_on and torch.cuda.is_bf16_supported()) else torch.float16
-    _amp_ctx = torch.amp.autocast(device_type="cuda", dtype=_amp_dtype) if _amp_on else _contextlib.nullcontext()
-    scaler = torch.amp.GradScaler("cuda", enabled=(_amp_on and _amp_dtype == torch.float16))
+    _amp_on, _amp_dtype, _amp_ctx, scaler, _ = _hw.configurer_amp(device)
+    try:
+        if _hw.peut_compiler(device):
+            modele = torch.compile(modele)
+            print("  torch.compile : activé")
+    except Exception as _e:
+        print(f"  torch.compile : indisponible ({_e}) — on continue sans")
 
     def get_batch(split):
         if split == "train":
             return _sft.get_batch_sft(train_inputs, train_labels, batch_size, device)
         return _sft.get_batch_sft(val_inputs, val_labels, batch_size, device)
 
-    @torch.no_grad()
+    @torch.inference_mode()
     def estimer_perte():
         modele.eval()
         pertes = {}
         for split in ("train", "val"):
-            # Plusieurs lots : un seul tiré au hasard rendait le « meilleur modèle » aléatoire.
-            # Validation : tous les exemples mis de côté (200 au plus).
+            # Générateur : ne copie qu'un lot à la fois sur le GPU, + 1 seul .item() par split.
+            somme = torch.zeros((), device=device, dtype=torch.float32)
+            nb_lots = 0
             if split == "val":
-                lots = [(val_inputs[i:i + batch_size].to(device), val_labels[i:i + batch_size].to(device))
-                        for i in range(0, min(200, len(val_inputs)), batch_size)]
+                for i in range(0, min(200, len(val_inputs)), batch_size):
+                    X = val_inputs[i:i + batch_size].to(device, non_blocking=True).long()
+                    Y = val_labels[i:i + batch_size].to(device, non_blocking=True).long()
+                    with _amp_ctx:
+                        _, p = modele(X, Y)
+                    somme = somme + p.float()
+                    nb_lots += 1
             else:
-                lots = [get_batch(split) for _ in range(4)]
-            somme = 0.0
-            for X, Y in lots:
-                with _amp_ctx:
-                    _, p = modele(X, Y)
-                somme += p.item()
-            pertes[split] = somme / len(lots)
+                for _ in range(4):
+                    X, Y = get_batch(split)
+                    with _amp_ctx:
+                        _, p = modele(X, Y)
+                    somme = somme + p.float()
+                    nb_lots += 1
+            pertes[split] = (somme / max(1, nb_lots)).item()
         modele.train()
         return pertes
 
@@ -480,15 +513,15 @@ def main():
     def essai():
         """Une réponse (ou un début de texte) écrite maintenant, pour voir ses progrès."""
         if genre == "qa":
-            question = exemples[int(ordre[-1]) % len(exemples)][0]
+            question = question_essai
             ids = ([tok.token_vers_id["<|prompt|>"]] + _sft._encoder_texte(tok, question)
                    + [tok.token_vers_id["<|response|>"]])[-block_size:]
         else:
             question, ids = "", [tok.token_vers_id["<|end|>"]]
         fin = tok.token_vers_id["<|end|>"]
         modele.eval()
-        with torch.no_grad(), _amp_ctx:
-            sortie = modele.generer(torch.tensor([ids], device=device), 80, temperature=0.7)[0, len(ids):].tolist()
+        with torch.inference_mode(), _amp_ctx:
+            sortie = _ckpt.modele_brut(modele).generer(torch.tensor([ids], device=device), 80, temperature=0.7)[0, len(ids):].tolist()
         modele.train()
         return question, tok.decoder(sortie[:sortie.index(fin)] if fin in sortie else sortie).strip()
 
@@ -518,22 +551,11 @@ def main():
             for pg in optimiseur.param_groups:
                 pg["lr"] = lr_now
 
+            optimiseur.zero_grad(set_to_none=True)
             X, Y = get_batch("train")
             with _amp_ctx:
                 _, perte = modele(X, Y)
 
-            if not torch.isfinite(perte):
-                nan_consecutifs += 1
-                optimiseur.zero_grad(set_to_none=True)
-                if nan_consecutifs >= 20:
-                    print("  ❌ 20 étapes NaN/Inf consécutives — arrêt pour protéger les poids.")
-                    _ckpt.sauvegarder_checkpoint_periodique(CHECKPOINT_FILE, derniere_iter, modele, optimiseur, log_data)
-                    _statut(log_data, LOG_FILE, "echec")
-                    raise SystemExit(CODE_ECHEC)
-                continue
-            nan_consecutifs = 0
-
-            optimiseur.zero_grad(set_to_none=True)
             if scaler.is_enabled():
                 scaler.scale(perte).backward()
                 scaler.unscale_(optimiseur)
@@ -568,11 +590,11 @@ def main():
 
             log_data["iteration_courante"] = iteration + 1
 
-            # Le tableau de bord suit en direct : vitesse, temps restant, machine
-            if (iteration + 1) % 10 == 0:
-                maintenant = time.time() - _prot.temps_pause
-                vitesse = (iteration + 1 - repere_iter) / max(maintenant - repere_temps, 1e-6)
-                repere_temps, repere_iter = maintenant, iteration + 1
+            # Le tableau de bord suit en direct : au plus toutes les 1,5 s (évite de saturer Windows)
+            maintenant_log = time.time() - _prot.temps_pause
+            if (iteration + 1) % 10 == 0 and (maintenant_log - repere_temps >= 1.5 or iteration == max_steps - 1):
+                vitesse = (iteration + 1 - repere_iter) / max(maintenant_log - repere_temps, 1e-6)
+                repere_temps, repere_iter = maintenant_log, iteration + 1
                 log_data.update(vitesse_its=round(vitesse, 2), eta_secondes=round((max_steps - iteration - 1) / max(vitesse, .01)),
                                 temp_gpu=_prot.lire_temp_gpu(), memoire=_prot.get_memoire(), last_update=time.time(),
                                 progression=round((iteration + 1) / max_steps * 100, 1))
