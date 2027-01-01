@@ -11,4 +11,5 @@ huggingface_hub
 # Exportation
 gguf
 onnx
+onnx-ir
 onnxruntime

@@ -19,6 +19,7 @@ PAQUETS_BASE = {
     "huggingface_hub": "huggingface_hub",
     "gguf"           : "gguf",
     "onnx"           : "onnx",
+    "onnx_ir"        : "onnx-ir",
     "onnxruntime"    : "onnxruntime",
 }
 

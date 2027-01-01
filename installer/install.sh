@@ -43,6 +43,14 @@ echo "  WishAI — Installation ($OS $ARCH)"
 echo "  Dossier : $ROOT"
 echo ""
 
+# Sur Ubuntu 26.04 / Fedora / Arch / WSL2, /tmp est souvent un tmpfs limite en RAM :
+# extraire PyTorch CUDA (~4 Go) dedans echoue avec "No space left on device".
+# Un dossier temporaire dans $ROOT evite le tmpfs et accelere l'installation (meme disque).
+UV_TMP="$ROOT/.uv-tmp"
+mkdir -p "$UV_TMP"
+trap 'rm -rf "$UV_TMP"' EXIT
+export TMPDIR="$UV_TMP"
+
 # 1. Trouver ou installer uv (gestionnaire Python rapide, sans sudo)
 UV_BIN=""
 if command -v uv >/dev/null 2>&1; then

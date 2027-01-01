@@ -25,6 +25,7 @@ multiprocess==0.70.19
 networkx==3.7
 numpy==2.5.5
 onnx==1.24.0
+onnx-ir==1.2.0
 onnxruntime==1.26.0
 packaging==26.4
 pandas==3.1.2
