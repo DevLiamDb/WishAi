@@ -97,27 +97,21 @@ def _uid_client_linux(port_client, port_serveur):
 
 
 def _client_meme_utilisateur_macos(port_client, port_serveur):
-    """Vérifie via lsof (natif) qu'un processus de l'utilisateur courant (autre que ce serveur)
-    détient bien le bout client 127.0.0.1:port_client->127.0.0.1:port_serveur."""
+    """Vérifie via lsof (natif) qu'un processus de l'utilisateur courant détient bien
+    le bout client sortant 127.0.0.1:port_client->127.0.0.1:port_serveur
+    (le socket accepté du serveur est en sens inverse : port_serveur->port_client)."""
     cible = f"n127.0.0.1:{port_client}->127.0.0.1:{port_serveur}"
-    mon_pid = str(os.getpid())
     try:
         r = subprocess.run(
             ["lsof", "-nP", "-a", "-u", str(os.getuid()),
-             f"-iTCP@127.0.0.1:{port_client}", "-F", "pn"],
+             f"-iTCP@127.0.0.1:{port_client}", "-F", "n"],
             capture_output=True, text=True, timeout=1,
         )
     except (OSError, subprocess.SubprocessError):
         return True  # lsof indisponible ou lent : repli ouvert
     if r.returncode != 0 and not r.stdout:
         return False
-    pid_courant = None
-    for ligne in r.stdout.splitlines():
-        if ligne.startswith("p"):
-            pid_courant = ligne[1:]
-        elif ligne == cible and pid_courant and pid_courant != mon_pid:
-            return True
-    return False
+    return cible in r.stdout.splitlines()
 
 
 def meme_compte(port_client, port_serveur):
