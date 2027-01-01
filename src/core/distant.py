@@ -178,7 +178,8 @@ def interroger(m, delai=30):
     # Sans « agent », la machine a une ancienne version ou une ancienne clé : lecture seule
     return {"cible": cible, "etat": etat, "pilotable": "agent" in d,
             **{c: d.get(c) for c in ("modele", "etape", "etapes", "temp", "carte", "hote", "modeles", "reprenable",
-                                     "genre", "fiche", "telechargement", "jetons")}}
+                                     "genre", "fiche", "telechargement", "jetons",
+                                     "parametres", "erreur")}}
 
 
 def _agir(cible, suite, delai=60, **kwargs):
@@ -205,6 +206,10 @@ def ordonner(cible, action, nom=None):
     if action not in ("pause", "unpause", "stop", "resume"):
         raise ValueError("Action refusée.")
     return _agir(cible, [action] + ([nom] if action == "resume" else []), delai=150)
+
+
+def journal(cible):
+    return _agir(cible, ["journal"])
 
 
 def textes(cible):

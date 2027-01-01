@@ -176,7 +176,7 @@ function recit(data, steps) {
 // Discuter ou affiner : seulement si l'IA est bien enregistrée
 let finVue = '';
 async function finActions(nom, fini, essais = 0) {
-  const acts = document.getElementById('fin-acts'), etats = document.getElementById('etats'), cle = fini ? nom : '';
+  const acts = document.getElementById('fin-acts'), etats = document.getElementById('etats'), cle = fini && !suivie ? nom : '';
   if (cle === finVue && !essais) return;
   finVue = cle; acts.hidden = etats.hidden = true;
   if (!cle) return;
@@ -229,7 +229,7 @@ function renderReport() {
     [past ? tr('A-t-il appris par cœur ?') : tr('Est-ce qu’il apprend par cœur ?'), mem],
     [sft ? tr('Est-ce qu’il répond bien ?') : tr('Est-ce qu’il écrit bien ?'), wr],
   ];
-  if (live) rows.push([tr('Est-ce que le PC tient le coup ?'), pc]);
+  if (live) rows.push([pourMachine(tr('Est-ce que le PC tient le coup ?')), pc]);
 
   // La phrase du haut et le conseil suivent le problème le plus grave
   const [level, text, todo] =
@@ -254,10 +254,11 @@ function renderReport() {
     : ['cg', tr('Aucun problème : il progresse bien.'), tr('Rien, laisse-le tourner.')];
   const mots = t => !sft ? t : t.replaceAll(tr('L’entraînement'), tr('L’affinage')).replaceAll(tr('l’entraînement'), tr('l’affinage'))
     .replaceAll(tr('des textes plus variés'), tr('des exemples plus variés')).replaceAll(tr('des textes ou'), tr('des exemples ou'));
-  setVerdict(level, mots(text));
+  setVerdict(level, mots(pourMachine(text)));
 
   const few = live && ready && steps.length < 5 ? tr(' Il y a encore peu de tests, ce bilan peut changer.') : '';
-  set('todo', tr`À faire : ${mots(todo[0].toLowerCase() + todo.slice(1))}${few}`);
+  const conseil = pourMachine(todo);
+  set('todo', tr`À faire : ${mots(conseil[0].toLowerCase() + conseil.slice(1))}${few}`);
   const box = document.getElementById('qa'), key = JSON.stringify(rows);
   if (box.dataset.key !== key) {              // on ne redessine que si une réponse change
     box.dataset.key = key;
@@ -315,15 +316,122 @@ const bilanVoulu = () => {
   if (!location.hash.startsWith('#bilan=')) return null;
   try { return decodeURIComponent(location.hash.slice(7)); } catch { return null; }
 };
+// Suivi d'une autre machine (#machine=utilisateur@adresse) : la même page, avec le journal lu là-bas
+const machineVoulue = () => {
+  if (!location.hash.startsWith('#machine=')) return null;
+  try { return decodeURIComponent(location.hash.slice(9)); } catch { return null; }
+};
 let bilan = bilanVoulu();
+let suivie = machineVoulue(), lue, lueA = 0, lecture = false, panne = '', enPreparation = '', arretDemande = false;
+if (suivie) manual = true;
+
+// Les phrases qui parlent de « ton PC » désignent la machine suivie
+function pourMachine(phrase) {
+  if (!suivie) return phrase;
+  const autre = new Map([
+    [tr('Est-ce que le PC tient le coup ?'), () => tr('Est-ce que la machine tient le coup ?')],
+    [tr('Ton PC refroidit, l’entraînement est en pause.'), () => tr('La machine refroidit, l’entraînement est en pause.')],
+    [tr('En pause : la mémoire du PC est presque pleine.'), () => tr('En pause : la mémoire de la machine est presque pleine.')],
+    [tr('En pause : la mémoire du PC est pleine.'), () => tr('En pause : la mémoire de la machine est pleine.')],
+    [tr('Problème : ton PC est en difficulté.'), () => tr('Problème : la machine est en difficulté.')],
+    [tr('Ferme les autres applications et laisse le PC refroidir.'), () => tr('Laisse la machine refroidir, à un endroit aéré.')],
+    [tr('Il apprend, mais ton PC chauffe.'), () => tr('Il apprend, mais la machine chauffe.')],
+    [tr('Laisse de l’air autour du PC. L’entraînement ralentit tout seul.'), () => tr('Laisse de l’air autour de la machine. Elle ralentit toute seule.')],
+    [tr('Pause : le PC refroidit…'), () => tr('Pause : la machine refroidit…')],
+  ]).get(phrase);
+  return autre ? autre() : phrase;
+}
+
+function afficherMachine() {
+  document.body.classList.toggle('distante', !!suivie);
+  if (!suivie) document.body.classList.remove('sans-carte');
+  const titre = document.querySelector('#pane-machine .sec-title'), sansCarte = document.body.classList.contains('sans-carte');
+  titre.dataset.base ??= titre.textContent;
+  titre.textContent = suivie ? tr('Est-ce que la machine tient le coup ?') : titre.dataset.base;
+  const chaud = document.getElementById('temp-val').closest('.card').querySelector('h3');
+  chaud.dataset.base ??= chaud.textContent;
+  chaud.textContent = sansCarte ? tr('Température du processeur') : chaud.dataset.base;
+  for (const [el, texte] of [[document.querySelector('#v-temp').closest('div').querySelector('dt'), tr('Processeur')],
+    [document.getElementById('temp-warn'), tr('Processeur chaud')],
+    [document.getElementById('cpu-val').closest('.card').querySelector('.helper'), tr('Il fait tous les calculs.')]]) {
+    el.dataset.base ??= el.textContent;
+    el.textContent = sansCarte ? texte : el.dataset.base;
+  }
+}
+
+function changerDeMachine() {
+  suivie = machineVoulue(); lue = undefined; lueA = 0; panne = enPreparation = ''; arretDemande = false;
+  resetDash(); lastModel = null;
+  document.getElementById('no-run-title').textContent = tr('Aucun entraînement pour l’instant');
+  for (const id of ['machine-pause', 'machine-stop']) document.getElementById(id).hidden = true;
+  afficherMachine();
+}
+
+// La machine n'a plus de journal : l'IA terminée a été copiée ici puis retirée là-bas, et la copie dit comment
+// ça s'est fini. Sans copie (arrêt avant la première sauvegarde), on garde les derniers chiffres vus.
+async function apresLaMachine(vu) {
+  try {
+    const r = await fetch(`/model/${encodeURIComponent(vu.nom_modele)}/log_active.json?t=` + Date.now());
+    const ici = r.ok ? await r.json() : null;
+    if (ici?.debut === vu.debut) return ici;
+  } catch {}
+  return /^(termine|converge)$/.test(vu.status) ? vu : { ...vu, status: 'arrete' };
+}
+
+// undefined : la première réponse n'est pas encore là
+async function lireMachine() {
+  const cible = suivie;
+  if (lecture || Date.now() - lueA < 8000) return lue;
+  lecture = true;
+  try {
+    const r = await Wish.api('/api/app/remote', { cible, action: 'journal' });
+    if (cible !== suivie) return undefined;
+    const j = r.journal;
+    const suite = j ? { ...j, last_update: Date.now() / 1000 - j.age, temp_gpu: j.temp || 0 }
+      : lue && !(r.preparation && r.en_cours) ? await apresLaMachine(lue) : null;
+    if (cible !== suivie) return undefined;
+    lue = suite;
+    panne = ''; enPreparation = !j && r.preparation && r.en_cours ? r.modele : '';
+    document.body.classList.toggle('sans-carte', j?.hyperparams?.device === 'cpu');
+    const pause = document.getElementById('machine-pause');
+    const attend = /^pause/.test(j?.status || '');
+    pause.hidden = !r.en_cours || !j || j.mode === 'sft';
+    pause.dataset.action = attend ? 'unpause' : 'pause';
+    pause.textContent = attend ? tr('Reprendre') : tr('Mettre en pause');
+    // L'arrêt propre attend la fin de l'étape en cours : sur une petite machine, près d'une minute
+    arretDemande &&= r.en_cours;
+    const arret = document.getElementById('machine-stop');
+    arret.hidden = !r.en_cours;
+    arret.disabled = arretDemande;
+    arret.textContent = arretDemande ? tr('Arrêt en cours') : tr('Arrêter l’entraînement');
+    afficherMachine();
+  } catch (e) {
+    if (cible !== suivie) return undefined;
+    panne = e.message; lue ??= null;
+  } finally { lecture = false; lueA = Date.now(); }
+  return lue;
+}
+
+for (const id of ['machine-pause', 'machine-stop']) document.getElementById(id).addEventListener('click', async e => {
+  const bouton = e.currentTarget;
+  bouton.disabled = true;
+  try {
+    await Wish.api('/api/app/remote', { cible: suivie, action: bouton.dataset.action }); lueA = 0;
+    if (bouton.dataset.action === 'stop') { arretDemande = true; bouton.textContent = tr('Arrêt en cours'); return; }
+  } catch (err) { setState('bad', err.message); }
+  bouton.disabled = false;
+});
 window.addEventListener('hashchange', () => {
   pinned = location.hash === '#accueil'; manual = location.hash === '#dashboard'; bilan = bilanVoulu();
+  if (machineVoulue() !== suivie) changerDeMachine();
+  if (suivie) manual = true;
   appState = null; update();
-  if (bilan) scrollTo({ top: 0 });
+  if (bilan || suivie) scrollTo({ top: 0 });
 });
 function setManual(on) {
   manual = on; pinned = !on; bilan = null;
   history.replaceState(null, '', on ? '#dashboard' : '#accueil');
+  if (suivie) changerDeMachine();
   appState = null;                          // force le réaffichage
   update();
 }
@@ -865,7 +973,7 @@ let sessionNom = '';
 let sessionStartMs = 0;
 
 async function checkSession() {
-  if (bilan) return;
+  if (bilan || suivie) return;
   try {
     const r = await fetch('/system/session.json?t=' + Date.now());
     _applySession(r.ok ? await r.json() : {});
@@ -874,6 +982,7 @@ async function checkSession() {
 
 // ── Fetch log ──────────────────────────────────────────────────────
 async function fetchLog() {
+  if (suivie) return lireMachine();
   try {
     const ar = bilan ? null : await fetch('/model/active.json?t=' + Date.now());
     if (bilan || ar.ok) {
@@ -917,7 +1026,8 @@ async function update(injectedData) {
   if (bilan && injectedData !== undefined) return;   // direct d'un autre entraînement
   let data = (injectedData !== undefined) ? injectedData : await fetchLog();
   // Pendant la préparation, le journal lu est encore celui de l'IA précédente : on montre la nouvelle
-  if (!bilan && sessionNom && Date.now() - sessionStartMs < STARTING_GRACE_MS
+  if (suivie && data === undefined) return;
+  if (!bilan && !suivie && sessionNom && Date.now() - sessionStartMs < STARTING_GRACE_MS
       && (!data || data.nom_modele !== sessionNom && (data.last_update || 0) * 1000 < sessionStartMs)) {
     resetDash();
     lastModel = null;
@@ -926,6 +1036,18 @@ async function update(injectedData) {
     set('b-model', sessionNom);
     setState('tokenizer', tr('Préparation des données…'));
     window.WishTeinte?.(sessionNom);
+    return;
+  }
+
+  if (suivie && !data) {
+    if (enPreparation) {
+      applyState('starting');
+      document.getElementById('dashboard').classList.remove('vide');
+      set('b-model', enPreparation); setState('tokenizer', tr('Préparation des données…'));
+    } else {
+      document.getElementById('no-run-title').textContent = panne || tr('Aucun entraînement pour l’instant');
+      showNoRun();
+    }
     return;
   }
 
@@ -984,7 +1106,7 @@ async function update(injectedData) {
   modeSft(modeVal === 'sft');
 
   set('b-gpu',   hp.gpu || hp.device || '—');
-  set('b-clock', tr`Démarré ${data.debut || '—'}`);
+  set('b-clock', suivie ? tr`Sur ${suivie} · démarré ${data.debut || '—'}` : tr`Démarré ${data.debut || '—'}`);
   // Une info inconnue est masquée plutôt qu'affichée en « — »
   for (const el of document.querySelectorAll('.meta > span')) el.hidden = /—$/.test(el.textContent.trim());
 
@@ -995,7 +1117,7 @@ async function update(injectedData) {
   else if (stopped) setState('bad', tr`Sans nouvelles depuis ${fmtSec((Date.now() - lastUpdateMs) / 1000)}`);
   else if (isDone) setState('ok', data.status === 'converge' ? tr('Convergence atteinte') : tr('Terminé'));
   else if (data.status === 'pause_voulue') setState('cool', tr('En pause'));
-  else if (data.status === 'pause_thermique') setState('cool', tr('Pause : le PC refroidit…'));
+  else if (data.status === 'pause_thermique') setState('cool', pourMachine(tr('Pause : le PC refroidit…')));
   else if (data.status === 'pause') setState('cool', tr('Pause : mémoire presque pleine'));
   else if (data.status === 'arret_critique') setState('cool', pauseMemoire(data) ? tr('Pause : mémoire pleine') : tr('Pause : carte graphique saturée'));
   else {
@@ -1132,6 +1254,7 @@ async function update(injectedData) {
   run = { data, stopped, old, done: isDone, measured: !!mem };
   if (stopped || isDone) document.getElementById('hero-alert').hidden = true;
   renderReport();
+  if (suivie && panne) setState('bad', panne);
 
   if (isDone) { set('eta-val', tr('Fini')); set('eta-sub', ''); }
   else if (old) { set('eta-val', '—'); set('eta-sub', ''); }
@@ -1160,6 +1283,7 @@ function tryMonitor() {}   // remplacé par SSE ci-dessous
   es.onmessage = function(e) {
     try {
       const msg = JSON.parse(e.data);
+      if (suivie) return;                              // le direct parle de ce PC
       if (msg.type === 'log') {
         // Simule la réponse de fetchLog()
         _applyLog(msg.data);
@@ -1192,6 +1316,7 @@ function tryMonitor() {}   // remplacé par SSE ci-dessous
   }, 5000);
 
   // Premier rendu immédiat
+  afficherMachine();
   update();
   checkSession();
 })();
@@ -1202,7 +1327,7 @@ function _applyLog(data) {
   update(data || null);
 }
 function _applySession(s) {
-  if (bilan) return;
+  if (bilan || suivie) return;
   const sid = String(s.id || '');
   if (!sid) {                                       // lancement annulé ou échoué
     if (!sessionNom) return;

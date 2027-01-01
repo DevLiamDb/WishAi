@@ -25,6 +25,7 @@ Si tu avais déjà utilisé `--follow` avec une version plus ancienne, relance-l
 Relance l'application (`wishai app`) :
 
 - l'accueil montre ce que fait le Pi et sa fiche, vérifiés toutes les 30 secondes, avec les boutons Pause, Arrêter et Reprendre ;
+- **Voir le suivi**, sur la carte du Pi, ouvre la même page que pour un entraînement sur ton PC (progression, vitesse, température, courbes, textes écrits, nombre de paramètres), rafraîchie toutes les 10 secondes environ ;
 - à la création ou à l'affinage d'une IA, **Où l'entraîner** propose le Pi. Sans carte graphique, il est beaucoup plus lent : commence par la plus petite taille. Aucune durée n'est estimée ;
 - **Textes de la machine** liste les textes du Pi et en télécharge directement dessus ;
 - **Ajouter une machine** cherche sur ton réseau et y installe WishAI ; tu tapes le mot de passe dans une fenêtre à part.
@@ -48,7 +49,7 @@ wishai remote fetch utilisateur@raspberrypi.local mon-modele
 wishai remote find
 ```
 
-`--there` utilise un texte déjà présent sur le Pi (le chemin donné par `remote data`). `--arch`, `--eco-vram` et `--device` ne sont pas disponibles avec `--on`. `wishai` et `wishai status` montrent aussi tes machines enregistrées. `wishai remote find` cherche sur ton réseau local les machines avec SSH. Un Mac devrait marcher pareil, mais ce n'est pas testé. L'étape affichée est la dernière notée par le Pi, pas un compteur en direct. Pour arrêter le suivi, tape `wishai remote forget utilisateur@raspberrypi.local` et retire la ligne `wishai-suivi` de `~/.ssh/authorized_keys` sur le Pi.
+`--there` utilise un texte déjà présent sur le Pi (le chemin donné par `remote data`). `--arch`, `--eco-vram` et `--device` ne sont pas disponibles avec `--on`. `wishai` et `wishai status` montrent aussi tes machines enregistrées. `wishai remote find` cherche sur ton réseau local les machines avec SSH. Un Mac Apple Silicon marche pareil (testé automatiquement sur une machine virtuelle macOS, pas encore sur un vrai Mac). L'étape affichée est la dernière notée par le Pi, pas un compteur en direct. Pour arrêter le suivi, tape `wishai remote forget utilisateur@raspberrypi.local` et retire la ligne `wishai-suivi` de `~/.ssh/authorized_keys` sur le Pi.
 
 ## Installer depuis ton PC (le plus simple)
 
@@ -58,7 +59,7 @@ Avec WishAI installé sous Windows, une seule commande l'envoie au Pi par SSH et
 & "$env:LOCALAPPDATA\Programs\WishAI\wishai.bat" install utilisateur@raspberrypi.local
 ```
 
-Ajoute `--model mon-ia` pour envoyer aussi un modèle (un modèle différent du même nom sur le Pi n'est jamais remplacé). Relance-la pour mettre à jour : les modèles et les textes déjà sur le Pi sont gardés. La même commande sert pour un Mac Apple Silicon (active « Connexion à distance » ; pas encore testé).
+Ajoute `--model mon-ia` pour envoyer aussi un modèle (un modèle différent du même nom sur le Pi n'est jamais remplacé). Relance-la pour mettre à jour : les modèles et les textes déjà sur le Pi sont gardés. La même commande sert pour un Mac Apple Silicon (active « Connexion à distance »).
 
 ## Installer
 

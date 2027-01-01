@@ -81,6 +81,9 @@ def main():
         etape("affinage")
         distant.affiner(cible, affine, os.path.join(modeles, nom), os.path.join(ROOT, "examples", "english_basics.json"),
                         a.steps)
+        attendre(cible, lambda e: e["etat"] == "en_cours" and e.get("etape"), "affinage commencé")
+        suivi = distant.journal(cible)
+        assert suivi["journal"]["mode"] == "sft" and suivi["journal"]["nom_modele"] == affine, suivi
         attendre(cible, lambda e: distant.finis([e]), "fin de l'affinage")
         arrives = distant.rapatrier_tout([distant.interroger(distant.machine(cible))], modeles)
         assert arrives == [affine], (arrives, distant.echecs)
@@ -90,6 +93,9 @@ def main():
         etape("pause, reprise, arrêt")
         distant.lancer(cible, long_, "NANO", textes, 20_000)
         attendre(cible, lambda e: e["etat"] == "en_cours" and e.get("etape"), "apprentissage commencé")
+        suivi = distant.journal(cible)
+        assert suivi["en_cours"] and suivi["journal"]["hyperparams"]["nb_params"] and suivi["journal"]["nom_modele"] == long_, suivi
+        assert distant.interroger(distant.machine(cible))["parametres"]
         distant.ordonner(cible, "pause")
         attendre(cible, lambda e: e["etat"] == "pause", "pause", 600)
         distant.ordonner(cible, "unpause")

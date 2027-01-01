@@ -1353,5 +1353,21 @@
 "Ajouter une machine": "Add a machine",
 "Active SSH sur la machine (Raspberry Pi ou Mac), puis installe WishAI dessus.": "Turn on SSH on the machine (Raspberry Pi or Mac), then install WishAI on it.",
 "Un envoi vers cette machine est déjà en cours.": "Something is already being sent to that machine.",
-"--arch, --eco-vram et --device ne sont pas disponibles avec --on.": "--arch, --eco-vram and --device are not available with --on."
+"--arch, --eco-vram et --device ne sont pas disponibles avec --on.": "--arch, --eco-vram and --device are not available with --on.",
+"Voir le suivi": "Watch it",
+"{0} M de paramètres": "{0}M parameters",
+"erreur {0}": "error {0}",
+"Est-ce que la machine tient le coup ?": "Is the machine coping?",
+"Température du processeur": "Processor temperature",
+"Sur {0} · démarré {1}": "On {0} · started {1}",
+"La machine refroidit, l’entraînement est en pause.": "The machine is cooling down, training is paused.",
+"En pause : la mémoire de la machine est presque pleine.": "Paused: the machine's memory is almost full.",
+"En pause : la mémoire de la machine est pleine.": "Paused: the machine's memory is full.",
+"Problème : la machine est en difficulté.": "Problem: the machine is struggling.",
+"Laisse la machine refroidir, à un endroit aéré.": "Let the machine cool down in a ventilated spot.",
+"Il apprend, mais la machine chauffe.": "It is learning, but the machine is running hot.",
+"Laisse de l’air autour de la machine. Elle ralentit toute seule.": "Leave air around the machine. It slows itself down.",
+"Pause : la machine refroidit…": "Paused: the machine is cooling…",
+"Processeur chaud": "Processor running hot",
+"Il fait tous les calculs.": "It does all the computing."
 }

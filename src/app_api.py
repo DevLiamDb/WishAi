@@ -800,6 +800,8 @@ def agir_a_distance(d):
 
 
 def _agir_a_distance(d, cible, action, nom):
+    if action == "journal":
+        return distant.journal(cible)
     reponse = {}
     if action == "train":
         _nom_libre(nom)

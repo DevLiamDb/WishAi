@@ -25,6 +25,7 @@ If you already used `--follow` with an older version, run it again.
 Restart the app (`wishai app`):
 
 - the home screen shows what the Pi is doing and its specs, checked every 30 seconds, with Pause, Stop and Resume buttons;
+- **Watch it**, on the Pi card, opens the same page as for a training on your PC (progress, speed, temperature, curves, generated text, parameter count), refreshed about every 10 seconds;
 - when you create or fine-tune an AI, **Where to train it** offers the Pi. It has no graphics card, so it is much slower: start with the smallest size. No duration is estimated;
 - **Machine texts** lists the texts on the Pi and downloads new ones straight to it;
 - **Add a machine** searches your network and installs WishAI there; you type the password in a separate window.
@@ -48,7 +49,7 @@ wishai remote fetch user@raspberrypi.local my-model
 wishai remote find
 ```
 
-`--there` uses a text already on the Pi (the path shown by `remote data`). `--arch`, `--eco-vram` and `--device` are not available with `--on`. `wishai` and `wishai status` also show your registered machines. `wishai remote find` scans your local network for machines with SSH. A Mac should work the same way but has not been tested. The step shown is the last one the Pi wrote down, not a live count. To stop following, run `wishai remote forget user@raspberrypi.local` and remove the `wishai-suivi` line from `~/.ssh/authorized_keys` on the Pi.
+`--there` uses a text already on the Pi (the path shown by `remote data`). `--arch`, `--eco-vram` and `--device` are not available with `--on`. `wishai` and `wishai status` also show your registered machines. `wishai remote find` scans your local network for machines with SSH. A Mac with Apple Silicon works the same way (tested automatically on a virtual macOS machine, not yet on a physical Mac). The step shown is the last one the Pi wrote down, not a live count. To stop following, run `wishai remote forget user@raspberrypi.local` and remove the `wishai-suivi` line from `~/.ssh/authorized_keys` on the Pi.
 
 ## Install from your PC (easiest)
 
@@ -58,7 +59,7 @@ With WishAI installed on Windows, one command sends it to the Pi over SSH and in
 & "$env:LOCALAPPDATA\Programs\WishAI\wishai.bat" install user@raspberrypi.local
 ```
 
-Add `--model my-ai` to send a model too (a different model with the same name on the Pi is never replaced). Run it again to update: models and texts already on the Pi are kept. The same command works for a Mac with Apple Silicon (turn on Remote Login; not tested yet).
+Add `--model my-ai` to send a model too (a different model with the same name on the Pi is never replaced). Run it again to update: models and texts already on the Pi are kept. The same command works for a Mac with Apple Silicon (turn on Remote Login).
 
 ## Install
 

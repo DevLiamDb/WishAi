@@ -495,3 +495,9 @@ button.home-link[aria-expanded="true"] { color: #fff; background: rgba(255, 255,
 .machine-ajout summary { cursor: pointer; color: var(--text-2); }
 .machine-ajout[open] { display: grid; gap: 8px; }
 .machine-textes input, .machine-textes select, .machine-ajout input { min-height: 40px; padding: 8px 14px; border-radius: 16px; border: 0; background: var(--surface-2); color: var(--text); font: inherit; max-width: 100%; }
+
+/* Suivi d'une autre machine : les commandes de ce PC disparaissent */
+body.distante :is(#pause-run, #stop-run, #fin-acts, #etats, #btn-compare, #compare-panel) { display: none !important; }
+body.sans-carte #pane-machine .card:has(#vram-val) { display: none; }
+body.distante #no-run .helper { display: none; }
+a.pill { text-decoration: none; }

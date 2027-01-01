@@ -32,6 +32,7 @@
       el('button', { type: 'button', className: cls, textContent: texte, onclick: () => ordonner(m, action, nom, attente) });
     if (!m.pilotable) return [];
     const boutons = [];
+    if (m.modele) boutons.push(el('a', { className: 'pill primary', textContent: tr('Voir le suivi'), href: `#machine=${encodeURIComponent(m.cible)}` }));
     if (m.etat === 'en_cours' && m.genre !== 'sft') boutons.push(bouton(tr('Mettre en pause'), 'pause', null, tr('Mise en pause…')));
     if (m.etat === 'pause') boutons.push(bouton(tr('Reprendre'), 'unpause', null, tr('Démarrage…')));
     if (['en_cours', 'pause', 'preparation'].includes(m.etat)) boutons.push(bouton(tr('Arrêter'), 'stop', null, tr('Arrêt en cours'), 'pill danger'));
@@ -48,6 +49,8 @@
 
   function phrase(m) {
     let texte = TEXTES[m.etat]?.(m) ?? TEXTES.erreur();
+    if (m.parametres) texte += ` · ${tr`${fr(Math.round(m.parametres / 1e5) / 10)} M de paramètres`}`;
+    if (m.erreur != null) texte += ` · ${tr`erreur ${fr(Math.round(m.erreur * 100) / 100)}`}`;
     if (m.temp) texte += ` · ${m.temp} °C`;
     if (m.vu) texte += ` · ${tr`vérifié à ${new Date(m.vu * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`}`;
     return texte;

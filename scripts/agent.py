@@ -26,7 +26,7 @@ from core import licenses as lic
 
 ROOT = gm.ROOT
 PROTOCOLE = 1
-ACTIONS = ("status", "train", "sft", "base", "put", "stop", "pause", "unpause", "resume", "fetch", "purge",
+ACTIONS = ("status", "journal", "train", "sft", "base", "put", "stop", "pause", "unpause", "resume", "fetch", "purge",
            "data", "download")
 TAILLES = ("NANO", "SMALL", "MINI", "MEDIUM", "LARGE")
 MAX_TEXTES = 500_000_000
@@ -135,9 +135,29 @@ def etat(status):
              modeles=sorted(m["nom"] for m in gm.lister()),
              jetons={n: j for n in (os.listdir(gm.MODELES) if os.path.isdir(gm.MODELES) else [])
                      if (j := _marque(os.path.join(gm.MODELES, n)))},
+             parametres=(journal.get("hyperparams") or {}).get("nb_params"),
              reprenable=any(i["nom"] == d.get("modele") for i in gm.inacheves()),
              telechargement=_telechargement())
     return d
+
+
+def journal_suivi(status):
+    """Le journal de l'entraînement, pour la page de suivi du PC. Rien de plus que ce que « fetch » donne déjà."""
+    import psutil
+
+    preparation = status.get("statut") == "préparation"
+    nom = (_lancement().get("nom") if preparation else None) or status.get("modele")
+    d = gm._lire_json(os.path.join(gm.MODELES, str(nom), "log_active.json")) or {}
+    # En préparation, le journal trouvé peut être celui d'un essai précédent : seul un processus vivant fait foi
+    if preparation and not (d.get("pid") and psutil.pid_exists(d["pid"])):
+        d = {}
+    if d:
+        en_cours = bool(status.get("en_cours"))
+        d = {**d, "nom_modele": nom, "temp": status.get("temp"),
+             "age": 0 if en_cours else max(0, time.time() - (d.get("last_update") or 0))}
+        if not en_cours and status.get("statut") == "interrompu":
+            d["status"] = "interrompu"
+    return {"journal": d or None, "modele": nom, "en_cours": bool(status.get("en_cours")), "preparation": preparation}
 
 
 def _lancer(nom, args, jeton=None):
@@ -440,6 +460,8 @@ def repondre(argv, lire_status):
         action, args = demande(argv, original)
         if action == "status":
             d = etat(lire_status())
+        elif action == "journal":
+            d = journal_suivi(lire_status())
         elif action == "train":
             d = entrainer(sys.stdin.buffer)
         elif action == "sft":
