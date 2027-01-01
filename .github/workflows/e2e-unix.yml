@@ -40,7 +40,7 @@ jobs:
             os_arg: linux
             os_label: Linux
             arch: x86_64
-          - runner: macos-14
+          - runner: macos-15
             os_arg: macos
             os_label: macOS
             arch: arm64
