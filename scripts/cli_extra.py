@@ -653,6 +653,8 @@ def afficher_logs(d):
 
 def cmd_serve_cli(root, port=8763, chat=False, ouvrir=False, en_json=False):
     """Lance le serveur web WishAI (dashboard ou chat) en mode headless par défaut."""
+    import signal
+
     cible = os.path.join(root, "src", "chat_server.py" if chat else "dashboard.py")
     env = {
         **os.environ,
@@ -666,6 +668,22 @@ def cmd_serve_cli(root, port=8763, chat=False, ouvrir=False, en_json=False):
     if en_json:
         kwargs["stdout"] = sys.stderr
     proc = subprocess.Popen([sys.executable, "-u", cible], **kwargs)
+
+    def _arreter_enfant():
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
+    ancien_sigterm = None
+    if hasattr(signal, "SIGTERM"):
+        def _sur_sigterm(_signum, _frame):
+            _arreter_enfant()
+            raise KeyboardInterrupt
+        ancien_sigterm = signal.signal(signal.SIGTERM, _sur_sigterm)
+
     try:
         rc = proc.wait()
         if rc != 0:
@@ -673,12 +691,11 @@ def cmd_serve_cli(root, port=8763, chat=False, ouvrir=False, en_json=False):
                         "erreur": f"Le serveur s'est arrêté avec le code {rc}."}
         return 0, {"serveur": "chat" if chat else "dashboard", "port": port}
     except KeyboardInterrupt:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        _arreter_enfant()
         return 0, {"message": "Serveur arrêté."}
+    finally:
+        if ancien_sigterm is not None:
+            signal.signal(signal.SIGTERM, ancien_sigterm)
 
 
 # ── wishai completion bash|zsh ───────────────────────────────────

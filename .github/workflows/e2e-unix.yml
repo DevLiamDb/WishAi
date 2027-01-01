@@ -1,0 +1,152 @@
+# Test complet bout-en-bout (E2E) sur de vrais runners Linux (x86_64) et macOS Apple Silicon (arm64).
+# Simule un vrai utilisateur de A à Z : build Tauri, archive .tar.gz + SHA-256, install.sh dans un
+# dossier propre (avec espace), commande globale ~/.local/bin/wishai, doctor, train v1/v2, info,
+# logs, chat (pipe stdin + JSON), export GGUF/Ollama/ONNX-Int4, serve headless (test ServeurLocal
+# /proc/net/tcp & lsof + arrêt propre SIGTERM) et suppression Corbeille.
+name: E2E Linux & macOS
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/cli*.py"
+      - "src/**"
+      - "app/**"
+      - "installer/**"
+      - "wish"
+      - "wishai"
+      - ".github/workflows/e2e-unix.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-unix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E ${{ matrix.os_label }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            os_arg: linux
+            os_label: Linux
+            arch: x86_64
+          - runner: macos-14
+            os_arg: macos
+            os_label: macOS
+            arch: arm64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer les dépendances système Tauri (Linux)
+        if: matrix.os_arg == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Compiler l'application Tauri native (${{ matrix.os_label }})
+        working-directory: app
+        run: cargo build --release --locked
+
+      - name: Signature ad-hoc du binaire macOS
+        if: matrix.os_arg == 'macos'
+        run: codesign --force --deep --sign - app/target/release/wishai
+
+      - name: Construire et vérifier l'archive .tar.gz + SHA-256
+        run: |
+          python3 installer/build_unix.py --os ${{ matrix.os_arg }} --arch ${{ matrix.arch }} --app app/target/release/wishai --out dist
+          cd dist
+          if [ "${{ matrix.os_arg }}" = "macos" ]; then
+            shasum -a 256 -c WishAI-*.tar.gz.sha256
+          else
+            sha256sum -c WishAI-*.tar.gz.sha256
+          fi
+
+      - name: Installer depuis l'archive dans un dossier propre (avec espace)
+        run: |
+          DEST="$RUNNER_TEMP/WishAI E2E"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          tar -xzf dist/WishAI-*.tar.gz -C "$DEST"
+          APP_DIR="$(find "$DEST" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
+          echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+          test -x "$APP_DIR/wishai-app"
+          file "$APP_DIR/wishai-app"
+          "$APP_DIR/installer/install.sh" --backend cpu --cli-only
+
+      - name: Tester le CLI global (~/.local/bin/wishai) de bout en bout
+        env:
+          WISHAI_SANS_NOTIF: "1"
+          WISHAI_LANG: "en"
+        run: |
+          set -euo pipefail
+          CLI="$HOME/.local/bin/wishai"
+          test -L "$CLI"
+          cd /tmp
+
+          echo "=== 1. Version, doctor, check & completion ==="
+          "$CLI" --version
+          "$CLI" doctor
+          "$CLI" doctor --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['code']==0 and d['gui_present'] is True, d"
+          "$CLI" check || true
+          "$CLI" completion bash > /tmp/wishai_comp.bash
+          bash -n /tmp/wishai_comp.bash
+          "$CLI" completion zsh | grep -q "#compdef wishai"
+          rm -f /tmp/wishai_comp.bash
+
+          echo "=== 2. Corpus de test ==="
+          CORPUS="/tmp/wishai_e2e_corpus.txt"
+          python3 -c 'open("/tmp/wishai_e2e_corpus.txt", "w", encoding="utf-8").write(("Once upon a time a local AI trained cleanly on Unix with WishAI CLI. " * 350) + "\n")'
+
+          echo "=== 3. Entraînement v1 (--size NANO --steps 15) + Export GGUF & Ollama ==="
+          "$CLI" train e2e-v1 --size NANO --steps 15 --no-compile --data "$CORPUS"
+          "$CLI" info e2e-v1 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['code']==0 and d['architecture_version']=='v1' and d['etape']>=15, d"
+          "$CLI" export e2e-v1 --format gguf-q8_0 --ollama --json | python3 -c "import json,os,sys; d=json.load(sys.stdin); assert d['code']==0 and os.path.isfile(d['modelfile']), d"
+
+          echo "=== 4. Entraînement v2 (--arch v2 --steps 15) + Info, Logs, Chat (stdin + JSON), Export ONNX-Int4 ==="
+          "$CLI" train e2e-v2 --size NANO --arch v2 --steps 15 --no-compile --data "$CORPUS"
+          "$CLI" info e2e-v2
+          "$CLI" info e2e-v2 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['code']==0 and d['architecture_version']=='v2' and d['weight_tying'] and d['qk_norm'], d"
+          "$CLI" logs e2e-v2 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['code']==0 and len(d['steps'])>=1, d"
+          echo "Once upon a time" | "$CLI" chat e2e-v2 --tokens 12
+          "$CLI" chat e2e-v2 "Once upon a time" --tokens 12 --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['code']==0 and isinstance(d['reponse'], str), d"
+          "$CLI" export e2e-v2 --format onnx-int4 --json | python3 -c "import json,os,sys; d=json.load(sys.stdin); assert d['code']==0 and os.path.isfile(d['exports'][0]['chemin']), d"
+          "$CLI" list --json | python3 -c "import json,sys; d=json.load(sys.stdin); noms={m['nom'] for m in d['modeles']}; assert {'e2e-v1','e2e-v2'} <= noms, noms"
+
+          echo "=== 5. Serveur headless (ServeurLocal /proc/net/tcp & lsof + arrêt propre SIGTERM) ==="
+          "$CLI" serve --port 18763 > /tmp/wishai_serve.log 2>&1 &
+          SPID=$!
+          PRET=0
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:18763/api/app/status > /tmp/wishai_status.json; then
+              PRET=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$PRET" -ne 1 ]; then
+            cat /tmp/wishai_serve.log
+            kill "$SPID" 2>/dev/null || true
+            exit 1
+          fi
+          python3 -c "import json; d=json.load(open('/tmp/wishai_status.json')); assert d['en_cours'] is False, d"
+          kill -TERM "$SPID"
+          wait "$SPID" || true
+          rm -f /tmp/wishai_serve.log /tmp/wishai_status.json
+
+          echo "=== 6. Suppression Corbeille & nettoyage ==="
+          "$CLI" delete e2e-v1 --yes --json | python3 -c "import json,sys; assert json.load(sys.stdin)['code']==0"
+          "$CLI" delete e2e-v2 --yes --json | python3 -c "import json,sys; assert json.load(sys.stdin)['code']==0"
+          rm -f "$CORPUS"
+          echo "E2E ${{ matrix.os_label }} OK!"
