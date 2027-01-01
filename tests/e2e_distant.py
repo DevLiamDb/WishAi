@@ -81,7 +81,8 @@ def main():
         etape("affinage")
         distant.affiner(cible, affine, os.path.join(modeles, nom), os.path.join(ROOT, "examples", "english_basics.json"),
                         a.steps)
-        attendre(cible, lambda e: e["etat"] == "en_cours" and e.get("etape"), "affinage commencé")
+        # Un affinage court peut finir entre deux vérifications : son journal reste là-bas jusqu'à la copie
+        attendre(cible, lambda e: e["etat"] == "en_cours" and e.get("etape") or distant.finis([e]), "affinage commencé")
         suivi = distant.journal(cible)
         assert suivi["journal"]["mode"] == "sft" and suivi["journal"]["nom_modele"] == affine, suivi
         attendre(cible, lambda e: distant.finis([e]), "fin de l'affinage")
