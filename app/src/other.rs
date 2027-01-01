@@ -3,11 +3,12 @@ use std::process::{Command, Stdio};
 use tauri::tray::TrayIcon;
 
 pub fn preparer_environnement() {
-    // Sur Linux + GPU NVIDIA, WebKitGTK souffre parfois d'écrans blancs avec DMABUF/Wayland.
+    // Sur Linux + GPU NVIDIA (ou WSLg via /dev/dxg), WebKitGTK souffre parfois d'écrans blancs avec DMABUF.
     #[cfg(target_os = "linux")]
     {
         if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()
-            && std::path::Path::new("/dev/nvidia0").exists()
+            && (std::path::Path::new("/dev/nvidia0").exists()
+                || std::path::Path::new("/dev/dxg").exists())
         {
             // Safety : appelé tout au début de main(), avant le lancement de tout thread.
             unsafe {
