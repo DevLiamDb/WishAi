@@ -19,7 +19,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Entraînement nettement plus rapide** : **+26 % à +112 %** selon la taille (`+38 %` sur `MINI` ~21 M, **2,1× plus rapide** sur `SMALL` ~7 M) et évaluations **2,3× plus rapides** sur RTX 3050 Ti (PyTorch 2.10), sans aucun changement de format de modèle (`modele.pt` 100 % rétrocompatible).
 - **Chat plus rapide et plus léger** : **+22 % à +38 %** de tokens/s en génération (`124 → 159 tok/s` sur `MINI`, `88 → 122 tok/s` sur `MEDIUM`), **-50 % de VRAM** en chat GPU (`bfloat16`/`float16`) et ouverture du serveur de chat **2 à 4 s plus rapide** (import paresseux de PyTorch).
 - **Socle matériel universel (`src/core/hardware.py`)** : préparation native de **NVIDIA CUDA**, **AMD ROCm** (Linux), **Intel XPU** (Arc / Core Ultra), **Apple Silicon MPS** et **CPU** dans un seul module.
-- **Mode Éco VRAM & pics mémoire maîtrisés** : *gradient checkpointing* (`WISHAI_ECO_VRAM=1`, jusqu'à **-42 %** de VRAM), chargement sur CPU (`assign=True`, fin des pics 2×–3× VRAM au chargement/changement d'IA et correction d'une fuite VRAM en SFT), cache BPE en `int16` + `mmap`, datasets SFT en `int16` (**-75 %** RAM) et `--no-cache-dir` sur `pip` (**2,5–7,5 Go** économisés à l'installation CLI).
+- **Stockage & mémoire massivement allégés** : format unique `modele.safetensors` en `bfloat16` (**-75 % d'espace disque par IA**, sans pickle, 100 % rétrocompatible avec les anciens `modele.pt`), vue `VueBlocs` zéro-copie sur `mmap` (ne copie plus le dataset en RAM), liens matériels sans copie dans `data/` (**-50 à -66 %** sur les doublons), fermeture automatique du serveur de chat après 10 min d'inactivité et `word_map` `bf16` en pur NumPy (sans `torch`).
 
 ### ⚡ Performances et moteur PyTorch
 
@@ -29,8 +29,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - Inférence optimisée : cache KV pré-alloué statique (`CacheKV`), fusion Q/K/V et FFN `w1`/`w2` à la volée en `eval()` (sans changer `state_dict`), calcul de `tete_lm` uniquement sur le dernier token au prefill, échantillonnage top-p trié sans double `softmax`, et poids GPU en `bf16`/`fp16`.
 - Activation de TF32 (`set_float32_matmul_precision("high")`), de `PYTORCH_ALLOC_CONF` adapté à l'OS, de l'AMP dans `estimer_perte()`, de `@torch.inference_mode()`, d'un seul gather `T + 1` en `int16` dans `get_batch()`, et d'un appel `nvidia-smi` regroupé et mis en cache (`lire_nvidia_sante`).
 - SFT : `zero_grad()` déplacé avant le forward (**-10 à -20 %** de pic VRAM), suppression du check `isfinite(perte)` redondant, petits datasets (< 50 Mo) gardés sur GPU, évaluation en flux et support `torch.compile` sous Linux+GPU.
-- Nettoyage : `hashlib.file_digest` dans `estimation.py`, retrait des paquets inutilisés (`gputil`, `nvidia-ml-py`, `onnxscript`), et branchement unifié via `src/core/hardware.py` (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
-- 14 nouveaux tests dans `tests/test_hardware_optim.py` (**234 tests** au total).
+- **Mode Éco VRAM & pics mémoire maîtrisés** : *gradient checkpointing* (`WISHAI_ECO_VRAM=1`, jusqu'à **-42 %** de VRAM), chargement sur CPU (`assign=True`, fin des pics 2×–3× VRAM au chargement/changement d'IA et correction d'une fuite VRAM en SFT), cache BPE en `int16` + `mmap`, datasets SFT en `int16` (**-75 %** RAM) et `--no-cache-dir` sur `pip` (**2,5–7,5 Go** économisés à l'installation CLI).
+- Nettoyage : `hashlib.file_digest` dans `estimation.py`, retrait des paquets inutilisés (`gputil`, `nvidia-ml-py`, `onnxscript`), optimisation LTO du binaire Tauri (`app/Cargo.toml`), et branchement unifié via `src/core/hardware.py` (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
+- 17 nouveaux tests dans `tests/test_hardware_optim.py` (**237 tests** au total).
 
 ### 📊 Benchmarks réels (RTX 3050 Ti Laptop 4 Go, PyTorch 2.10, bfloat16)
 

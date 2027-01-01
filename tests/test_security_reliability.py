@@ -838,7 +838,7 @@ class TestCheckpoints(unittest.TestCase):
             checkpoints.sauvegarder_modele_final(
                 self.tmp.name, self.ckpt, "t", {"preset": "NANO"}, m, "cpu",
                 16, 2, 1, 8, 0.0, 20, 1234, log, val_loss_finale=1.25)
-        ckpt = safe_load.charger_checkpoint(os.path.join(self.tmp.name, "modele.pt"))
+        ckpt = checkpoints.charger_modele_dossier(self.tmp.name)
         self.assertEqual(ckpt["entrainement"]["val_loss"], 1.25)
 
     def test_final_save_drops_the_best_model_copy_unless_it_is_better(self):

@@ -62,7 +62,7 @@ def existant(nom):
 def nouveau(nom):
     if not gm.nom_modele_valide(nom):
         raise ValueError("Nom invalide : lettres, chiffres, espaces, - et _ seulement.")
-    if os.path.isfile(os.path.join(gm.MODELES, nom, "modele.pt")):
+    if gm.fichier_modele(os.path.join(gm.MODELES, nom)):
         raise ValueError(f"Un modèle « {nom} » existe déjà.")
     if any(m["nom"].lower() == nom.lower() for m in gm.inacheves()):
         raise ValueError(f"« {nom} » est inachevée. Voir : wishai resume {nom}")
@@ -228,13 +228,13 @@ def cmd_chat(a):
     existant(a.modele)
     import torch
     from core import hardware as _hw
-    from core.safe_load import charger_checkpoint
+    from core.checkpoints import charger_modele_dossier
     from model import REGLAGES_CHAT, ConfigModele, WishAI_BPE
     from tokenizer import TokenizerBPE
 
     device = _hw.detecter_device()
     _hw.activer_optimisations(device)
-    ckpt = charger_checkpoint(os.path.join(gm.MODELES, a.modele, "modele.pt"), map_location="cpu")
+    ckpt = charger_modele_dossier(os.path.join(gm.MODELES, a.modele), map_location="cpu")
     arch = ckpt["architecture"]
     modele = WishAI_BPE(ConfigModele(**{c: arch[c] for c in
                                         ("vocab_size", "n_embd", "n_head", "n_layer", "block_size")}))

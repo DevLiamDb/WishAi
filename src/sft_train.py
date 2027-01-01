@@ -92,19 +92,22 @@ def _get_lr(iteration, max_steps, lr_max):
 
 
 def _lister_modeles():
-    """Modèles pré-entraînés disponibles (dossiers avec un modele.pt)."""
-    fichiers = sorted(glob.glob(os.path.join(_ROOT, "model", "*", "modele.pt")))
-    return [os.path.basename(os.path.dirname(f)) for f in fichiers]
+    """Modèles pré-entraînés disponibles (dossiers avec modele.safetensors ou modele.pt)."""
+    racine = os.path.join(_ROOT, "model")
+    return [
+        nom for nom in (sorted(os.listdir(racine)) if os.path.isdir(racine) else [])
+        if _ckpt.fichier_modele(os.path.join(racine, nom))
+    ]
 
 
 def _charger_modele_base(nom_modele, device=None):
-    """Charge l'architecture + les poids d'un modèle déjà entraîné sur CPU
-    (évite un pic 2× VRAM pendant le chargement)."""
-    chemin = os.path.join(_ROOT, "model", nom_modele, "modele.pt")
-    ckpt = charger_checkpoint(chemin, map_location="cpu")
+    """Charge l'architecture + les poids en FP32 sur CPU (safetensors ou ancien modele.pt,
+    évite un pic 2× VRAM pendant le chargement)."""
+    dossier = os.path.join(_ROOT, "model", nom_modele)
+    ckpt = _ckpt.charger_modele_dossier(dossier, map_location="cpu", en_fp32=True)
 
-    if "architecture" not in ckpt or "modele_state" not in ckpt:
-        raise ValueError(f"{chemin} : format inattendu (modele.pt trop ancien ?)")
+    if "architecture" not in ckpt or "modele_state" not in ckpt or "n_embd" not in ckpt["architecture"]:
+        raise ValueError(f"{dossier} : format inattendu (modèle trop ancien ?)")
 
     return ckpt["architecture"], ckpt["modele_state"]
 
@@ -351,7 +354,7 @@ def main():
         print(f"  ❌ Nom de modèle invalide : {nom_sortie!r}")
         raise SystemExit(1)
     d = _ARGS or argparse.Namespace(steps=0, batch=0, lr=LR_SFT, eval=0)
-    if (nom_sortie == nom_base or os.path.exists(os.path.join(_ROOT, "model", nom_sortie, "modele.pt"))):
+    if (nom_sortie == nom_base or _ckpt.fichier_modele(os.path.join(_ROOT, "model", nom_sortie))):
         raise SystemExit(f"Un modèle « {nom_sortie} » existe déjà.")
     batch_auto    = d.batch or _verdict.batch_sft(cfg_modele.n_embd, cfg_modele.n_layer,
                                                   cfg_modele.block_size, tok.taille_vocab)
@@ -623,7 +626,7 @@ def main():
                     torch.save({
                         "iteration": iteration,
                         "val_loss": val_courante,
-                        "modele_state": _ckpt.modele_brut(modele).state_dict(),
+                        "modele_state": _ckpt.poids_compacts(_ckpt.modele_brut(modele).state_dict()),
                     }, tmp_best)
                     os.replace(tmp_best, BEST_FILE)
 

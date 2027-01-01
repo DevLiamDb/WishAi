@@ -22,11 +22,15 @@ TERMINAL_MODE = "--terminal" in sys.argv or "-t" in sys.argv
 
 def lister_modeles():
     """Retourne la liste des modèles disponibles dans model/."""
+    import model_manager as gm
     modeles = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "model", "*", "modele.pt"))):
-        nom = os.path.basename(os.path.dirname(f))
+    racine = os.path.join(ROOT, "model")
+    for nom in sorted(os.listdir(racine)) if os.path.isdir(racine) else []:
+        f = gm.fichier_modele(os.path.join(racine, nom))
+        if not f:
+            continue
         taille = os.path.getsize(f) / 1_000_000
-        modeles.append({"fichier": f, "nom": nom, "taille": taille})
+        modeles.append({"fichier": f, "dossier": os.path.join(racine, nom), "nom": nom, "taille": taille})
     return modeles
 
 
@@ -139,9 +143,9 @@ def mode_terminal():
     # ── Chargement ───────────────────────────────────────────────
     from model import REGLAGES_CHAT, WishAI_BPE, ConfigModele
 
-    from core.safe_load import charger_checkpoint
+    from core.checkpoints import charger_modele_dossier
     try:
-        ckpt = charger_checkpoint(modele_info["fichier"], map_location="cpu")
+        ckpt = charger_modele_dossier(modele_info["dossier"], map_location="cpu")
     except Exception as e:
         print(f"\n  ❌ {e}\n")
         sys.exit(1)

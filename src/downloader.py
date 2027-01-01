@@ -218,6 +218,27 @@ def afficher_sources_dispo(langue):
         print(f"    [{i+1}] {f:<40} {mo:.1f} Mo")
     return tailles
 
+def _lier_ou_copier(src, dst):
+    """Crée un lien matériel (hardlink, 0 octet copié sur NTFS/POSIX) ou copie en repli."""
+    if os.path.abspath(src) == os.path.abspath(dst):
+        return
+    os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
+    tmp = dst + f".link.{os.getpid()}.tmp"
+    try:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        os.link(src, tmp)
+        os.replace(tmp, dst)
+        return
+    except OSError:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+    shutil.copy2(src, dst)
+
+
 def combiner_sources(langue=None, auto=False):
     """Combine les sources en data/{langue}/data.txt avec proportions custom."""
     if not langue:
@@ -285,26 +306,34 @@ def combiner_sources(langue=None, auto=False):
 
     # Deux téléchargements d'une même langue : chacun son tour, et jamais de fichier à moitié écrit
     with locks.exclusif(output_file + ".lock"):
-        with open(output_file + ".tmp", 'w', encoding='utf-8') as out:
-            for f in fichiers:
-                chemin    = os.path.join(sources_dir, f)
-                limite    = chars_par_src[f]
-                chars_lus = 0
-                with open(chemin, 'r', encoding='utf-8') as sf:
-                    while chars_lus < limite:
-                        chunk = sf.read(65536)
-                        if not chunk:
-                            break
-                        restant = limite - chars_lus
-                        out.write(chunk[:restant])
-                        chars_lus += min(len(chunk), restant)
-                print(f"  ✅ {f}  ({chars_lus//1_000_000:.1f} Mo)")
-        os.replace(output_file + ".tmp", output_file)
+        # Un seul fichier pris en entier : lien matériel (0 octet dupliqué sur disque)
+        seul = (len(fichiers) == 1
+                and os.path.getsize(os.path.join(sources_dir, fichiers[0])) <= chars_par_src[fichiers[0]])
+        if seul:
+            chemin_seul = os.path.join(sources_dir, fichiers[0])
+            _lier_ou_copier(chemin_seul, output_file)
+            print(f"  ✅ {fichiers[0]}  ({os.path.getsize(chemin_seul)//1_000_000:.1f} Mo, sans copie)")
+        else:
+            with open(output_file + ".tmp", 'w', encoding='utf-8') as out:
+                for f in fichiers:
+                    chemin    = os.path.join(sources_dir, f)
+                    limite    = chars_par_src[f]
+                    chars_lus = 0
+                    with open(chemin, 'r', encoding='utf-8') as sf:
+                        while chars_lus < limite:
+                            chunk = sf.read(65536)
+                            if not chunk:
+                                break
+                            restant = limite - chars_lus
+                            out.write(chunk[:restant])
+                            chars_lus += min(len(chunk), restant)
+                    print(f"  ✅ {f}  ({chars_lus//1_000_000:.1f} Mo)")
+            os.replace(output_file + ".tmp", output_file)
 
     taille_finale = os.path.getsize(output_file) / 1_000_000
     principal = os.path.join(DATA_ROOT, "data.txt")
     if not (auto and os.path.exists(principal)):     # ne pas remplacer tes textes sans demander
-        shutil.copy2(output_file, principal)
+        _lier_ou_copier(output_file, principal)
 
     print(f"\n{'='*62}")
     print(f"  ✅ data.txt combiné : {taille_finale:.1f} Mo")
@@ -1157,7 +1186,7 @@ def _combiner_et_copier(cles_sources):
         src_path = os.path.join(DATA_ROOT, prio, "data.txt")
         if os.path.exists(src_path) and os.path.getsize(src_path) > 1000:
             dst = os.path.join(DATA_ROOT, "data.txt")
-            shutil.copy2(src_path, dst)
+            _lier_ou_copier(src_path, dst)
             print(f"\n  data/data.txt mis a jour ({os.path.getsize(dst)/1_000_000:.1f} Mo)"
                   f" - pret pour l'entrainement !")
             break

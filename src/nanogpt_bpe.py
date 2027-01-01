@@ -201,14 +201,14 @@ data = _data.charger_ou_encoder(tok, DATA_SOURCE, CACHE_FILE, _ROOT, _TEMP_DIR)
 #   Val   : données JAMAIS vues pendant l'entraînement → mesure la vraie performance
 # Découpage par morceaux entrelacés : ajouter des données plus tard (rechargement
 # à chaud) ne fait jamais passer un morceau de validation dans l'entraînement.
-train_data, val_data = _data.decouper_train_val(data, block_size)
+train_data, val_data = _data.decouper_train_val(data, block_size, sans_copie=True)
 if len(val_data) <= block_size:
     print("❌ Pas assez de texte pour cette mémoire de lecture : ajoute du texte ou réduis-la.")
     sys.exit(1)
 
 print(f"\n  Train : {len(train_data):,} tokens (90%)")
 print(f"  Val   : {len(val_data):,}   tokens (10%) — jamais vus pendant l'entraînement")
-print(f"  RAM   : {data.element_size() * data.nelement() / 1e9:.2f} Go")
+print(f"  Dataset : {data.element_size() * data.nelement() / 1e9:.2f} Go (vue sans copie)")
 del data
 gc.collect()
 
@@ -755,7 +755,7 @@ for iteration in range(new_start_iter, max_iters):
             try:
                 best_tmp = BEST_FILE + ".tmp"
                 torch.save({
-                    "modele_state": _ckpt.modele_brut(modele).state_dict(),
+                    "modele_state": _ckpt.poids_compacts(_ckpt.modele_brut(modele).state_dict()),
                     "iteration": iteration,
                     "val_loss": val_actuel,
                 }, best_tmp)
@@ -842,7 +842,7 @@ for iteration in range(new_start_iter, max_iters):
             del train_data, val_data
             gc.collect()
             _nouvelles = _data.recharger_donnees(tok, DATA_SOURCE, CACHE_FILE)
-            train_data, val_data = _data.decouper_train_val(_nouvelles, block_size)
+            train_data, val_data = _data.decouper_train_val(_nouvelles, block_size, sans_copie=True)
             _nb_nouv = len(_nouvelles)
             del _nouvelles
             gc.collect()

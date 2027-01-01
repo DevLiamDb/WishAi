@@ -15,7 +15,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Significantly faster training**: **+26% to +112%** faster depending on preset (`+38%` on `MINI` ~21M, **2.1× faster** on `SMALL` ~7M) and **2.3× faster** evaluations on an RTX 3050 Ti (PyTorch 2.10), while staying 100% compatible with existing `modele.pt` checkpoints.
 - **Faster, lighter chat**: **+22% to +38%** faster generation (`124 → 159 tok/s` on `MINI`, `88 → 122 tok/s` on `MEDIUM`), **-50% VRAM** in GPU chat (`bfloat16`/`float16`) and **2–4 s faster** chat server startup (lazy PyTorch import).
 - **Universal hardware layer (`src/core/hardware.py`)**: unified support path for **NVIDIA CUDA**, **AMD ROCm** (Linux), **Intel XPU** (Arc / Core Ultra), **Apple Silicon MPS** and **CPU**.
-- **Low-VRAM mode & lower memory peaks**: gradient checkpointing (`WISHAI_ECO_VRAM=1`, up to **-42%** VRAM), CPU-staged loading (`assign=True`, eliminates 2×–3× VRAM spikes and fixes an SFT VRAM leak), `int16` + `mmap` BPE cache, `int16` SFT datasets (**-75%** RAM), and `--no-cache-dir` in `pip` (**2.5–7.5 GB** saved on CLI installs).
+- **Much smaller disk & RAM footprint**: single `modele.safetensors` format in `bfloat16` (**-75% disk space per AI**, pickle-free, 100% backward-compatible with legacy `modele.pt`), zero-copy `VueBlocs` split over `mmap` (no full dataset RAM copy), zero-byte hardlinks in `data/` (**-50% to -66%** fewer duplicates), automatic chat server idle shutdown after 10 min, and pure-NumPy `bf16` reader in `word_map` (no `torch` import).
 
 ### ⚡ Performance & PyTorch engine
 
@@ -25,8 +25,9 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Faster inference: pre-allocated static KV-cache (`CacheKV`), on-the-fly Q/K/V and FFN `w1`/`w2` fusion in `eval()` (without changing `state_dict`), last-token-only `tete_lm` during prefill, sorted top-p sampling without a second `softmax`, and native `bf16`/`fp16` GPU inference weights.
 - Enabled TF32 (`set_float32_matmul_precision("high")`), OS-specific `PYTORCH_ALLOC_CONF`, AMP inside pretraining `estimer_perte()`, `@torch.inference_mode()`, single `T + 1` `int16` gather in `get_batch()`, and cached batched `nvidia-smi` polling (`lire_nvidia_sante`).
 - SFT: moved `zero_grad()` before forward (**-10% to -20%** peak VRAM), removed redundant `isfinite(perte)` sync, keep small datasets (< 50 MB) on GPU, streaming validation batches, and `torch.compile` support on Linux+GPU.
-- Cleanup: `hashlib.file_digest` in `estimation.py`, removed unused packages (`gputil`, `nvidia-ml-py`, `onnxscript`), and unified hardware routing (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
-- Added 14 unit tests in `tests/test_hardware_optim.py` (**234 tests** total).
+- Low-VRAM mode (`WISHAI_ECO_VRAM=1`, up to **-42%** VRAM), CPU-staged loading (`assign=True`, eliminates 2×–3× VRAM spikes and fixes an SFT VRAM leak), `int16` + `mmap` BPE cache, `int16` SFT datasets (**-75%** RAM), and `--no-cache-dir` in `pip` (**2.5–7.5 GB** saved on CLI installs).
+- Cleanup: `hashlib.file_digest` in `estimation.py`, removed unused packages (`gputil`, `nvidia-ml-py`, `onnxscript`), LTO size optimization for the Tauri binary (`app/Cargo.toml`), and unified hardware routing (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
+- Added 17 unit tests in `tests/test_hardware_optim.py` (**237 tests** total).
 
 ### 📊 Real benchmarks (RTX 3050 Ti Laptop 4 GB, PyTorch 2.10, bfloat16)
 

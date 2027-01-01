@@ -567,7 +567,8 @@ def _forcer_arret(p, nom, delai=0):
         _tuer(p)
         oublier_session()
     dossier = os.path.join(gm.MODELES, nom)
-    fini = any(os.path.exists(os.path.join(dossier, f)) for f in ("modele.pt", "best_model.pt"))
+    fini = any(os.path.exists(os.path.join(dossier, f))
+               for f in ("modele.safetensors", "modele.pt", "best_model.pt"))
     if _dossier_neuf and not fini and os.path.isdir(dossier):
         try:
             p.wait(timeout=10)

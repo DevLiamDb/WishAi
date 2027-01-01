@@ -25,6 +25,8 @@ torch = None
 _hw = None
 device = "cpu"
 _torch_lock = threading.Lock()
+_derniere_activite = time.monotonic()
+_INACTIF_DEFAUT_S = 600   # 10 min sans activité → fermeture propre (libère RAM/VRAM)
 
 
 def _assurer_torch():
@@ -118,16 +120,16 @@ def _charger_modele(nom):
     try:
         _assurer_torch()
         from model import WishAI_BPE, ConfigModele
-        from core.safe_load import charger_checkpoint
+        from core.checkpoints import charger_modele_dossier
 
         if not nom_modele_valide(nom):
             raise ValueError(f"nom de modele invalide : {nom!r}")
-        pt = chemin_dans(os.path.join(ROOT, "model"), nom, "modele.pt")
-        if pt is None or not os.path.exists(pt):
-            raise FileNotFoundError(f"modele.pt introuvable pour '{nom}'")
+        dossier = chemin_dans(os.path.join(ROOT, "model"), nom)
+        if dossier is None or not os.path.isdir(dossier):
+            raise FileNotFoundError(f"Modele introuvable : '{nom}'")
 
-        # Chargement sur CPU puis assign=True : évite les pics 2×–3× VRAM au changement d'IA
-        ckpt = charger_checkpoint(pt, map_location="cpu")
+        # Chargement sur CPU (safetensors ou ancien .pt) puis assign=True : évite les pics 2×–3× VRAM
+        ckpt = charger_modele_dossier(dossier, map_location="cpu")
 
         sft_tokens = None
         if "char_vers_int" in ckpt:
@@ -247,8 +249,11 @@ def _charger_modele(nom):
 
 def _lister_modeles():
     out = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "model", "*", "modele.pt"))):
-        nom  = os.path.basename(os.path.dirname(path))
+    racine = os.path.join(ROOT, "model")
+    for nom in sorted(os.listdir(racine)) if os.path.isdir(racine) else []:
+        path = model_manager.fichier_modele(os.path.join(racine, nom))
+        if not path:
+            continue
         size = round(os.path.getsize(path) / 1e6, 1)
         out.append({"name": nom, "size_mb": size})
     return out
@@ -297,6 +302,8 @@ class ChatHandler(SimpleHTTPRequestHandler):
 
     def _garde(self):
         """Refuse Host/Origin non locaux (CSRF, DNS rebinding). True si OK."""
+        global _derniere_activite
+        _derniere_activite = time.monotonic()
         if requete_locale_ok(self.headers):
             return True
         self._json({"error": "Requete refusee (origine non locale)"}, 403)
@@ -515,8 +522,19 @@ def main():
         webbrowser.open(url)
 
     try:
+        delai_inactif = int(os.environ.get("WISHAI_CHAT_INACTIF_S", _INACTIF_DEFAUT_S))
+    except ValueError:
+        delai_inactif = _INACTIF_DEFAUT_S
+    global _derniere_activite
+    _derniere_activite = time.monotonic()
+
+    try:
         while True:
             time.sleep(1)
+            if delai_inactif > 0 and (time.monotonic() - _derniere_activite) >= delai_inactif:
+                if not _st["loading"] and not _gen_lock.locked():
+                    print("  Chat inactif — fermeture automatique pour libérer la mémoire.")
+                    break
     except KeyboardInterrupt:
         pass
 

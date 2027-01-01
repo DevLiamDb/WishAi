@@ -33,7 +33,7 @@ SPECIAUX = {"<|prompt|>", "<|response|>", "<|end|>", "<|pad|>", "<|endoftext|>"}
 
 
 def _fichier_modele(dossier):
-    for nom in ("modele.pt", "best_model.pt", "checkpoint.pt"):
+    for nom in ("modele.safetensors", "modele.pt", "best_model.pt", "checkpoint.pt"):
         chemin = os.path.join(dossier, nom)
         if os.path.exists(chemin):
             return chemin
@@ -66,13 +66,18 @@ def _extraire_config(ckpt, dossier):
 
 def charger(dossier):
     from model import WishAI_BPE
+    from core.checkpoints import charger_modele_dossier
     from core.safe_load import charger_checkpoint
-    lu = charger_checkpoint(_fichier_modele(dossier), map_location="cpu")
+    chemin = _fichier_modele(dossier)
+    if os.path.basename(chemin) in ("modele.safetensors", "modele.pt"):
+        lu = charger_modele_dossier(dossier, map_location="cpu", en_fp32=True)
+    else:
+        lu = charger_checkpoint(chemin, map_location="cpu")
     if not isinstance(lu, dict):
         return lu.eval()
     modele = WishAI_BPE(_extraire_config(lu, dossier))
     etat = lu.get("modele_state", lu)
-    poids = {k.replace("_orig_mod.", ""): v for k, v in etat.items()}
+    poids = {k.replace("_orig_mod.", ""): (v.float() if v.is_floating_point() else v) for k, v in etat.items()}
     try:
         modele.load_state_dict(poids, assign=True)
     except TypeError:

@@ -141,12 +141,21 @@ def migrate_examples(root=ROOT):
         pass                                      # dossier retenu par un autre programme
 
 
+def fichier_modele(dossier):
+    """Chemin du modèle final dans `dossier` : modele.safetensors (1.7+) ou modele.pt (1.6.x)."""
+    for nom in ("modele.safetensors", "modele.pt"):
+        chemin = os.path.join(dossier, nom)
+        if os.path.isfile(chemin):
+            return chemin
+    return None
+
+
 def inacheves():
     """IA interrompues avant la fin, qu'on peut reprendre : un checkpoint, pas de modèle final."""
     res = []
     for nom in sorted(os.listdir(MODELES)) if os.path.isdir(MODELES) else []:
         dossier = os.path.join(MODELES, nom)
-        if (os.path.isfile(os.path.join(dossier, "modele.pt"))
+        if (fichier_modele(dossier)
                 or not os.path.isfile(os.path.join(dossier, "checkpoint.pt"))):
             continue
         log = _lire_json(os.path.join(dossier, "log_active.json")) or {}
@@ -170,13 +179,14 @@ def lister():
     res = []
     for nom in sorted(os.listdir(MODELES)) if os.path.isdir(MODELES) else []:
         dossier = os.path.join(MODELES, nom)
-        poids = os.path.join(dossier, "modele.pt")
-        if not os.path.isfile(poids):
+        poids = fichier_modele(dossier)
+        if not poids:
             continue
         log = _lire_json(os.path.join(dossier, "log_active.json")) or {}
         tok = _lire_json(os.path.join(dossier, "tokenizer.json"))
+        t2i = (tok or {}).get("token_vers_id") or {}
         assistant = (log.get("genre") != "texte"
-                     and (log.get("preset") == "SFT" or "<|response|>" in json.dumps(tok or {})))
+                     and (log.get("preset") == "SFT" or "<|response|>" in t2i))
         steps = log.get("steps") or []
         res.append({
             "affine": log.get("mode") == "sft" or log.get("preset") == "SFT" or assistant,
@@ -194,7 +204,19 @@ def lister():
 
 
 def _inscrire_nom(source, nouveau):
-    """Écrit le nom dans les fichiers de l'IA."""
+    """Écrit le nom dans les fichiers de l'IA (safetensors et/ou ancien .pt)."""
+    st = os.path.join(source, "modele.safetensors")
+    if os.path.isfile(st):
+        from safetensors import safe_open
+        from safetensors.torch import save_file
+
+        with safe_open(st, framework="pt") as f:
+            meta = dict(f.metadata() or {})
+            tenseurs = {k: f.get_tensor(k).clone() for k in f.keys()}
+        meta["nom_modele"] = nouveau
+        save_file(tenseurs, st + ".tmp", metadata=meta)
+        os.replace(st + ".tmp", st)
+
     poids = os.path.join(source, "modele.pt")
     if os.path.isfile(poids):
         import torch
@@ -204,18 +226,6 @@ def _inscrire_nom(source, nouveau):
         ckpt.setdefault("entrainement", {})["nom_modele"] = nouveau
         torch.save(ckpt, poids + ".tmp")
         os.replace(poids + ".tmp", poids)
-
-        st = os.path.join(source, "modele.safetensors")
-        if os.path.isfile(st):
-            from safetensors import safe_open
-            from safetensors.torch import save_file
-
-            with safe_open(st, framework="pt") as f:
-                meta = dict(f.metadata() or {})
-                tenseurs = {k: f.get_tensor(k).clone() for k in f.keys()}
-            meta["nom_modele"] = nouveau
-            save_file(tenseurs, st + ".tmp", metadata=meta)
-            os.replace(st + ".tmp", st)
 
     log_file = os.path.join(source, "log_active.json")
     log = _lire_json(log_file)
@@ -291,22 +301,29 @@ def garder(nom, choix):
 
     import torch
     from safetensors.torch import save_file
+    from core import checkpoints as _ckpt
     from core.safe_load import charger_checkpoint
 
-    modele = charger_checkpoint(os.path.join(dossier, "modele.pt"), map_location="cpu")
+    est_pt = os.path.isfile(os.path.join(dossier, "modele.pt"))
+    modele = _ckpt.charger_modele_dossier(dossier, map_location="cpu")
     fin = charger_checkpoint(dernier, map_location="cpu")
-    modele["modele_state"] = fin["modele_state"]
-    infos = modele.setdefault("entrainement", {})
-    infos.update(nom_modele=nom_cible, val_loss=fin.get("val_loss"))
 
     if choix == "deux":
         shutil.copytree(dossier, cible, ignore=shutil.ignore_patterns("*.pt", "*.safetensors"))
-    torch.save(modele, os.path.join(cible, "modele.pt.tmp"))
-    os.replace(os.path.join(cible, "modele.pt.tmp"), os.path.join(cible, "modele.pt"))
-    meta = {"format": "wishai-bpe", "nom_modele": nom_cible,
-            **{k: str(v) for k, v in (modele.get("architecture") or {}).items()}}
-    save_file({k: v.clone() for k, v in fin["modele_state"].items()},
-              os.path.join(cible, "modele.safetensors"), metadata=meta)
+
+    if est_pt:
+        modele["modele_state"] = fin["modele_state"]
+        infos = modele.setdefault("entrainement", {})
+        infos.update(nom_modele=nom_cible, val_loss=fin.get("val_loss"))
+        torch.save(modele, os.path.join(cible, "modele.pt.tmp"))
+        os.replace(os.path.join(cible, "modele.pt.tmp"), os.path.join(cible, "modele.pt"))
+    if not est_pt or os.path.isfile(os.path.join(dossier, "modele.safetensors")):
+        meta = {"format": "wishai-bpe", "dtype": "bfloat16", "nom_modele": nom_cible,
+                "val_loss": str(fin.get("val_loss")) if fin.get("val_loss") is not None else "n/a",
+                **{k: str(v) for k, v in (modele.get("architecture") or {}).items()}}
+        st_cible = os.path.join(cible, "modele.safetensors")
+        save_file(_ckpt.poids_compacts(fin["modele_state"]), st_cible + ".tmp", metadata=meta)
+        os.replace(st_cible + ".tmp", st_cible)
 
     log_file = os.path.join(cible, "log_active.json")
     log = _lire_json(log_file)

@@ -149,7 +149,43 @@ def _encoder(tok, data_source):
     return data
 
 
-def decouper_train_val(data, block_size, ratio_val=0.1, taille_morceau=None):
+class VueBlocs:
+    """Vue zéro-copie sur un tenseur (y compris mmap) découpé en blocs entrelacés.
+    Permet à get_batch() de piocher train/val sans jamais copier le dataset en RAM."""
+
+    def __init__(self, data, taille_morceau, pas, est_val):
+        self.data = data
+        self.taille_morceau = taille_morceau
+        self.pas = pas
+        self.est_val = est_val
+        n = len(data)
+        nb = n // taille_morceau
+        self.blocs = [i for i in range(nb) if ((i % pas) == (pas - 1)) == est_val]
+        self._blocs_t = torch.tensor(self.blocs, dtype=torch.long)
+        self.debut_reste = nb * taille_morceau
+        self.reste = (n - self.debut_reste) if not est_val else 0
+        self._longueur = len(self.blocs) * taille_morceau + self.reste
+
+    def __len__(self):
+        return self._longueur
+
+    def element_size(self):
+        return self.data.element_size()
+
+    def nelement(self):
+        return self._longueur
+
+    def tolist(self):
+        out = []
+        tm = self.taille_morceau
+        for b in self.blocs:
+            out.extend(self.data[b * tm:(b + 1) * tm].tolist())
+        if self.reste:
+            out.extend(self.data[self.debut_reste:self.debut_reste + self.reste].tolist())
+        return out
+
+
+def decouper_train_val(data, block_size, ratio_val=0.1, taille_morceau=None, sans_copie=False):
     """
     Sépare `data` en (train, val) par MORCEAUX entrelacés (1 morceau sur 10 -> val).
 
@@ -157,6 +193,7 @@ def decouper_train_val(data, block_size, ratio_val=0.1, taille_morceau=None):
     (rechargement à chaud) ne déplace pas les morceaux existants : ce qui était en
     validation y reste, aucune fuite vers l'entraînement.
 
+    sans_copie=True : retourne des VueBlocs (0 octet copié en RAM, préserve le mmap).
     Trop petit pour être découpé en morceaux -> découpage contigu 90/10 classique.
     """
     n = len(data)
@@ -167,6 +204,12 @@ def decouper_train_val(data, block_size, ratio_val=0.1, taille_morceau=None):
     if nb < pas * 2:                       # au moins 2 morceaux de validation
         coupe = int((1 - ratio_val) * n)
         return data[:coupe], data[coupe:]
+
+    if sans_copie:
+        return (
+            VueBlocs(data, taille_morceau, pas, est_val=False),
+            VueBlocs(data, taille_morceau, pas, est_val=True),
+        )
 
     corps = data[:nb * taille_morceau].view(nb, taille_morceau)
     masque_val = (torch.arange(nb) % pas) == (pas - 1)
@@ -255,14 +298,22 @@ def get_batch(train_data, val_data, block_size, batch_size, device, split):
     d  = train_data if split == 'train' else val_data
     if len(d) <= block_size:
         raise ValueError(f"Pas assez de tokens ({len(d)}) pour block_size={block_size}.")
-    ix = torch.randint(len(d) - block_size, (batch_size,))
     offsets = _OFFSETS_CACHE.get(block_size)
     if offsets is None:
         offsets = torch.arange(block_size + 1, dtype=torch.long)
         _OFFSETS_CACHE[block_size] = offsets
+    if isinstance(d, VueBlocs):
+        # Piochage direct dans les blocs autorisés sur le tenseur mmap (0 copie RAM, aucune traversée)
+        b_idx = d._blocs_t[torch.randint(len(d.blocs), (batch_size,))]
+        dans_bloc = torch.randint(d.taille_morceau - block_size, (batch_size,))
+        ix = b_idx * d.taille_morceau + dans_bloc
+        source = d.data
+    else:
+        ix = torch.randint(len(d) - block_size, (batch_size,))
+        source = d
     # Un seul gather [B, T+1] dans le dtype compact (int16/int32), puis conversion .long() sur GPU
     # → 4× moins de bande passante PCIe et zéro cudaHostAlloc par micro-batch.
-    buf = d[ix.unsqueeze(1) + offsets.unsqueeze(0)]
+    buf = source[ix.unsqueeze(1) + offsets.unsqueeze(0)]
     if device != "cpu":
         buf = buf.to(device, non_blocking=True)
     return buf[:, :-1].long().contiguous(), buf[:, 1:].long().contiguous()

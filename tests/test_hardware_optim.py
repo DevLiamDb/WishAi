@@ -1,7 +1,10 @@
 """Tests de la couche matérielle (src/core/hardware.py) et des optimisations PyTorch."""
 
+import contextlib
+import io
 import os
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -11,10 +14,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
 from model import CacheKV, ConfigModele, RMSNorm, WishAI_BPE, appliquer_rope, precomputer_rope
+from core import checkpoints as ckpt_mod
 from core import hardware as hw
 from core import data_pipeline as dp
+import downloader
+import exporter
 import protection
 import sft_pipeline as sp
+import word_map
 
 
 def _petit_modele(grad_checkpoint=False):
@@ -262,6 +269,87 @@ class TestDataPipelineOptim(unittest.TestCase):
             cwd=ROOT, capture_output=True, text=True, timeout=15,
         )
         self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_sauvegarde_modele_unique_safetensors_bf16_et_retrocompat_pt(self):
+        m = _petit_modele()
+        with tempfile.TemporaryDirectory() as tmp:
+            ckpt_file = os.path.join(tmp, "checkpoint.pt")
+            with contextlib.redirect_stdout(io.StringIO()):
+                ckpt_mod.sauvegarder_modele_final(
+                    tmp, ckpt_file, "test-st", {"preset": "NANO"}, m, "cpu",
+                    32, 4, 2, 16, 0.0, 64, sum(p.numel() for p in m.parameters()),
+                    {"iteration_courante": 12}, val_loss_finale=1.5,
+                )
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "modele.safetensors")))
+            self.assertFalse(os.path.isfile(os.path.join(tmp, "modele.pt")))
+
+            # Lecture native bf16 + reconversion fp32 pour SFT/export
+            lu_bf16 = ckpt_mod.charger_modele_dossier(tmp, map_location="cpu", en_fp32=False)
+            self.assertEqual(lu_bf16["modele_state"]["token_embedding.weight"].dtype, torch.bfloat16)
+            self.assertEqual(lu_bf16["architecture"]["n_embd"], 32)
+            self.assertEqual(lu_bf16["entrainement"]["val_loss"], 1.5)
+
+            lu_fp32 = ckpt_mod.charger_modele_dossier(tmp, map_location="cpu", en_fp32=True)
+            self.assertEqual(lu_fp32["modele_state"]["token_embedding.weight"].dtype, torch.float32)
+
+            # word_map lit le bf16 safetensors en pur NumPy (exactement comme PyTorch)
+            emb_np = word_map._lire_tenseur_safetensors_fp32(
+                os.path.join(tmp, "modele.safetensors"), "token_embedding.weight")
+            self.assertEqual(emb_np.shape, (64, 32))
+            self.assertTrue(torch.allclose(
+                torch.from_numpy(emb_np), lu_fp32["modele_state"]["token_embedding.weight"], atol=1e-6))
+
+            # exporter.charger() charge le safetensors bf16 en fp32 proprement
+            m_exp = exporter.charger(tmp)
+            self.assertEqual(m_exp.token_embedding.weight.dtype, torch.float32)
+
+            # Rétrocompatibilité : dossier contenant uniquement un ancien modele.pt
+            ancien = os.path.join(tmp, "ancien")
+            os.makedirs(ancien)
+            torch.save({"modele_state": m.state_dict(), "architecture": {"n_embd": 32}},
+                       os.path.join(ancien, "modele.pt"))
+            lu_ancien = ckpt_mod.charger_modele_dossier(ancien, map_location="cpu")
+            self.assertEqual(lu_ancien["architecture"]["n_embd"], 32)
+
+    def test_vue_blocs_zero_copie_sans_fuite_train_val(self):
+        data = torch.arange(100_000, dtype=torch.int32)
+        train, val = dp.decouper_train_val(data, 64, sans_copie=True)
+        self.assertIsInstance(train, dp.VueBlocs)
+        self.assertIsInstance(val, dp.VueBlocs)
+        # Même tenseur sous-jacent : 0 octet copié
+        self.assertIs(train.data, data)
+        self.assertIs(val.data, data)
+        self.assertEqual(len(train) + len(val), len(data))
+        self.assertEqual(len(set(train.tolist()) & set(val.tolist())), 0)
+
+        # Ajout de données : aucune fuite de val dans train
+        plus = torch.cat([data, torch.arange(100_000, 160_000, dtype=torch.int32)])
+        train2, val2 = dp.decouper_train_val(plus, 64, sans_copie=True)
+        self.assertTrue(set(val.tolist()) <= set(val2.tolist()))
+        self.assertEqual(len(set(val.tolist()) & set(train2.tolist())), 0)
+
+        # get_batch sur VueBlocs : décalage exact de 1 token dans les deux splits
+        for split in ("train", "val"):
+            x, y = dp.get_batch(train, val, block_size=32, batch_size=4, device="cpu", split=split)
+            self.assertEqual(x.shape, (4, 32))
+            self.assertTrue(torch.equal(y, x + 1))
+
+    def test_downloader_lier_ou_copier_preserve_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "src.txt")
+            dst = os.path.join(tmp, "dst.txt")
+            with open(src, "w", encoding="utf-8") as f:
+                f.write("bonjour wishai")
+            downloader._lier_ou_copier(src, dst)
+            with open(dst, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "bonjour wishai")
+            # Remplacer dst par un autre fichier ne doit jamais altérer src
+            autre = os.path.join(tmp, "autre.txt")
+            with open(autre, "w", encoding="utf-8") as f:
+                f.write("nouveau texte")
+            downloader._lier_ou_copier(autre, dst)
+            with open(src, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "bonjour wishai")
 
 
 if __name__ == "__main__":

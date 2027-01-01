@@ -219,13 +219,13 @@ def telecharger_donnees_quick():
     _src = os.path.join(DATA_DIR, "en", "sources", _QUICK_DATASET_SLUG + ".txt")
 
     if code == 0 and os.path.exists(_src) and os.path.getsize(_src) > 10_000:
-        # Copie vers data/data.txt (utilisé par nanogpt_bpe en mode quick)
+        # Lien matériel (0 octet dupliqué sur NTFS/POSIX) vers data/data.txt et data/en/data.txt
+        from downloader import _lier_ou_copier
         os.makedirs(DATA_DIR, exist_ok=True)
-        shutil.copy2(_src, DATA_QUICK)
-        # Copie aussi dans data/en/data.txt (détecté par choisir_donnees())
+        _lier_ou_copier(_src, DATA_QUICK)
         _en_dir = os.path.join(DATA_DIR, "en")
         os.makedirs(_en_dir, exist_ok=True)
-        shutil.copy2(_src, os.path.join(_en_dir, "data.txt"))
+        _lier_ou_copier(_src, os.path.join(_en_dir, "data.txt"))
         # Supprime le cache BPE si présent (tokenizer doit être re-entraîné)
         for _cache in [
             os.path.join(DATA_DIR, "bpe_cache.pt"),
@@ -264,7 +264,8 @@ reserver_entrainement()
 # Sans nom choisi, une IA existante n'est jamais remplacée
 if not _REPRISE and not os.environ.get("WISHAI_NOM"):
     _nom, _n = "quick", 1
-    while any(os.path.exists(os.path.join(ROOT, "model", _nom, f)) for f in ("modele.pt", "checkpoint.pt")):
+    while any(os.path.exists(os.path.join(ROOT, "model", _nom, f))
+              for f in ("modele.safetensors", "modele.pt", "checkpoint.pt")):
         _n += 1
         _nom = f"quick-{_n}"
     if _n > 1:
