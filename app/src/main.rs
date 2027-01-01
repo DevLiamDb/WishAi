@@ -19,6 +19,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+#[cfg(target_os = "macos")]
+use tauri::menu::Submenu;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use language::{tr, trf};
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, Wry};
@@ -271,11 +273,37 @@ fn ouvrir(app: &AppHandle, page: Option<&str>) {
     }
     let creer = || -> tauri::Result<_> {
         let bouton = MenuItem::with_id(app, "accueil", tr("Accueil"), true, None::<&str>)?;
+        #[cfg(target_os = "macos")]
+        let barre = {
+            let menu_app = Submenu::with_items(
+                app,
+                "WishAI",
+                true,
+                &[&bouton, &PredefinedMenuItem::separator(app)?, &PredefinedMenuItem::quit(app, None)?],
+            )?;
+            let menu_edit = Submenu::with_items(
+                app,
+                "Edit",
+                true,
+                &[
+                    &PredefinedMenuItem::undo(app, None)?,
+                    &PredefinedMenuItem::redo(app, None)?,
+                    &PredefinedMenuItem::separator(app)?,
+                    &PredefinedMenuItem::cut(app, None)?,
+                    &PredefinedMenuItem::copy(app, None)?,
+                    &PredefinedMenuItem::paste(app, None)?,
+                    &PredefinedMenuItem::select_all(app, None)?,
+                ],
+            )?;
+            Menu::with_items(app, &[&menu_app, &menu_edit])?
+        };
+        #[cfg(not(target_os = "macos"))]
+        let barre = Menu::with_items(app, &[&bouton])?;
         WebviewWindowBuilder::new(app, "main", WebviewUrl::App(format!("index.html#{}", language::courante()).into()))
             .title("WishAI")
             .inner_size(1200.0, 820.0)
             .min_inner_size(420.0, 560.0)
-            .menu(Menu::with_items(app, &[&bouton])?)
+            .menu(barre)
             // La langue se change dans la page, qui se recharge ensuite
             .on_page_load(move |_, _| {
                 let _ = bouton.set_text(tr("Accueil"));

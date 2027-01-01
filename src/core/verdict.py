@@ -13,15 +13,20 @@ _CUDA = 300          # Mo pris par CUDA lui-même
 CODE_IMPOSSIBLE = 5  # code de sortie d'un entraînement refusé
 
 
-def compter_params(n_embd, n_layer, vocab):
+def compter_params(n_embd, n_layer, vocab, arch_version=1):
     cache = ((int(8 / 3 * n_embd) + 63) // 64) * 64
+    if arch_version >= 2:
+        # v2 : GQA (kv = 0.5×) et weight tying (1 seule matrice vocab×n_embd)
+        return n_layer * (3 * n_embd**2 + 3 * n_embd * cache + 2 * n_embd) + vocab * n_embd + n_embd
     return n_layer * (4 * n_embd**2 + 3 * n_embd * cache + 2 * n_embd) + 2 * vocab * n_embd + n_embd
 
 
-def memoire_mo(n_embd, n_layer, block_size, batch_size, vocab):
+def memoire_mo(n_embd, n_layer, block_size, batch_size, vocab, eco_vram=False, arch_version=1):
     """Poids, gradients et AdamW (16 octets par paramètre), plus les calculs d'un batch."""
-    poids = compter_params(n_embd, n_layer, vocab) * 16
+    poids = compter_params(n_embd, n_layer, vocab, arch_version=arch_version) * 16
     calculs = batch_size * block_size * (n_layer * n_embd * 90 + vocab * 10)
+    if eco_vram:
+        calculs = int(calculs * 0.4)   # gradient checkpointing : -60 % d'activations en VRAM
     return round((poids + calculs) / 1e6)
 
 
@@ -73,11 +78,13 @@ def ram_utilisee():
         return 0
 
 
-def verdict(n_embd, n_layer, block_size, batch_size, vocab=4000, gpu=None, ram_pct=None):
+def verdict(n_embd, n_layer, block_size, batch_size, vocab=4000, gpu=None, ram_pct=None,
+            eco_vram=False, arch_version=1):
     """{"niveau": "vert"|"jaune"|"rouge", "texte": ..., "besoin_mo": ...}"""
     gpu = carte_graphique() if gpu is None else gpu
     ram_pct = ram_utilisee() if ram_pct is None else ram_pct
-    besoin = memoire_mo(n_embd, n_layer, block_size, batch_size, vocab) + _CUDA
+    besoin = memoire_mo(n_embd, n_layer, block_size, batch_size, vocab,
+                        eco_vram=eco_vram, arch_version=arch_version) + _CUDA
     fr = f"{besoin / 1000:.1f}".replace(".", ",")
 
     def rendre(niveau, texte):

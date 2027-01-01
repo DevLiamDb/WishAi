@@ -250,12 +250,12 @@ def check_securite(log_data, log_file):
         _ecrire_log("arret_critique")
         _ecrire_control("arret_critique", raison=raison)
         return False
-    elif mem["vram_go"] > LIMITE_VRAM_GO - 0.5:
+    elif mem["vram_go"] > LIMITE_VRAM_GO * 0.92:
         _hw.vider_cache()
-        time.sleep(3)
-    elif mem["vram_go"] > LIMITE_VRAM_GO - 1.0:
+        time.sleep(2)
+    elif mem["vram_go"] > LIMITE_VRAM_GO * 0.85:
         _hw.vider_cache()
-        time.sleep(1)
+        time.sleep(0.5)
 
     return True
 

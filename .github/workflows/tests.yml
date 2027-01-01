@@ -23,6 +23,9 @@ jobs:
           - os: ubuntu-latest
             python-version: "3.12"
             torch-index: "--index-url https://download.pytorch.org/whl/cpu"
+          - os: windows-latest
+            python-version: "3.12"
+            torch-index: "--index-url https://download.pytorch.org/whl/cpu"
           - os: macos-14
             python-version: "3.12"
             torch-index: ""
@@ -47,3 +50,23 @@ jobs:
 
       - name: Run unit test suite
         run: python -m unittest discover -s tests -v
+
+  rust-check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-14]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Linux WebKitGTK headers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev
+      - name: Check Rust Tauri app
+        working-directory: app
+        run: cargo check --locked

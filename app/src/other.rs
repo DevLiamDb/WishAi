@@ -1,4 +1,8 @@
 // Linux & macOS : intégration système sans dépendance externe.
+use std::io::Write;
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use tauri::tray::TrayIcon;
@@ -25,16 +29,55 @@ pub fn preparer_environnement() {
 
 pub fn lier(_enfant: &std::process::Child) {}
 
-pub struct Appel;
+fn chemin_socket() -> PathBuf {
+    if let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR") {
+        let p = PathBuf::from(dir);
+        if p.is_dir() {
+            return p.join("wishai.sock");
+        }
+    }
+    let user = std::env::var("USER").unwrap_or_else(|_| "user".into());
+    std::env::temp_dir().join(format!("wishai-{user}.sock"))
+}
+
+pub struct Appel {
+    listener: Option<UnixListener>,
+    chemin: PathBuf,
+}
 
 impl Appel {
     pub fn attendre(&self) -> bool {
-        false
+        let Some(ref listener) = self.listener else {
+            return false;
+        };
+        listener.accept().is_ok()
     }
 }
 
+impl Drop for Appel {
+    fn drop(&mut self) {
+        if self.listener.is_some() {
+            let _ = std::fs::remove_file(&self.chemin);
+        }
+    }
+}
+
+/// Instance unique via socket Unix locale : une seconde ouverture réveille la première fenêtre.
 pub fn premiere_instance() -> Option<Appel> {
-    Some(Appel)
+    let chemin = chemin_socket();
+    if let Ok(mut flux) = UnixStream::connect(&chemin) {
+        let _ = flux.write_all(b"open");
+        return None;
+    }
+    // Socket orpheline d'un crash précédent : on la retire avant de ré-écouter.
+    let _ = std::fs::remove_file(&chemin);
+    match UnixListener::bind(&chemin) {
+        Ok(listener) => {
+            let _ = std::fs::set_permissions(&chemin, std::fs::Permissions::from_mode(0o600));
+            Some(Appel { listener: Some(listener), chemin })
+        }
+        Err(_) => Some(Appel { listener: None, chemin }),
+    }
 }
 
 pub fn en_francais() -> bool {

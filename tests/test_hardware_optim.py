@@ -374,6 +374,28 @@ class TestDataPipelineOptim(unittest.TestCase):
             with open(src, encoding="utf-8") as f:
                 self.assertEqual(f.read(), "bonjour wishai")
 
+    def test_verdict_eco_vram_et_arch_v2_reduisent_estimation(self):
+        from core import verdict as vd
+        v1 = vd.memoire_mo(512, 12, 256, 4, 8000, eco_vram=False, arch_version=1)
+        v1_eco = vd.memoire_mo(512, 12, 256, 4, 8000, eco_vram=True, arch_version=1)
+        v2 = vd.memoire_mo(512, 12, 256, 4, 8000, eco_vram=False, arch_version=2)
+        self.assertLess(v1_eco, v1)
+        self.assertLess(v2, v1)
+
+    def test_vue_blocs_echantillonne_aussi_le_reste_final(self):
+        # 20 blocs de 128 + 100 tokens de reste > block_size=16
+        data = torch.arange(20 * 128 + 100, dtype=torch.int32)
+        train, val = dp.decouper_train_val(data, 16, taille_morceau=128, sans_copie=True)
+        self.assertEqual(train.reste, 100)
+        torch.manual_seed(0)
+        vus_dans_reste = False
+        for _ in range(30):
+            x, y = dp.get_batch(train, val, block_size=16, batch_size=32, device="cpu", split="train")
+            self.assertTrue(torch.equal(y, x + 1))
+            if (x >= train.debut_reste).any():
+                vus_dans_reste = True
+        self.assertTrue(vus_dans_reste)
+
 
 if __name__ == "__main__":
     unittest.main()

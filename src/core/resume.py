@@ -34,13 +34,36 @@ def lire_control(control_file):
         return {"commande": "run"}
 
 
+def _lire_temp_rocm_sans_torch():
+    """Lit la température AMD ROCm (Linux) sans importer torch, ou None."""
+    if not sys.platform.startswith("linux"):
+        return None
+    try:
+        import subprocess
+        r = subprocess.run(["rocm-smi", "--showtemp", "--csv"], capture_output=True, text=True, timeout=2)
+        if r.returncode == 0:
+            for ligne in r.stdout.splitlines()[1:]:
+                for champ in ligne.split(",")[1:]:
+                    champ = champ.strip()
+                    if champ:
+                        try:
+                            return float(champ)
+                        except ValueError:
+                            continue
+    except Exception:
+        pass
+    return None
+
+
 def _conditions_ok(seuils):
     """Vérification locale (sans moniteur) : RAM et température sous les seuils de reprise."""
     try:
         import psutil
-        from protection import lire_nvidia, vram_disponible
+        from protection import lire_nvidia_sante, vram_disponible
         ram_ok = psutil.virtual_memory().percent <= seuils["resume_ram"]
-        temp = lire_nvidia("temperature.gpu")
+        _, temp = lire_nvidia_sante(ttl=1.5)
+        if temp is None:
+            temp = _lire_temp_rocm_sans_torch()
         temp_ok = temp is None or temp <= seuils["resume_temp"]
         return ram_ok and temp_ok and vram_disponible()
     except Exception:

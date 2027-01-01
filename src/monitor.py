@@ -17,19 +17,35 @@ except ImportError:
     import psutil
 
 def _nvidia_smi_info():
-    """Récupère nom GPU + VRAM totale du GPU 0 via nvidia-smi (pas besoin de torch)."""
+    """Récupère nom GPU + VRAM totale du GPU 0 via nvidia-smi ou rocm-smi (sans torch)."""
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
         r = subprocess.run(
             ["nvidia-smi", "--id=0", "--query-gpu=name,memory.total",
              "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=3
+            capture_output=True, text=True, timeout=3, creationflags=flags
         )
-        parts = r.stdout.strip().splitlines()[0].split(",")
-        nom   = parts[0].strip()
-        total = float(parts[1].strip()) / 1024  # MiB → Go
-        return True, nom, total
+        if r.returncode == 0 and r.stdout.strip():
+            parts = r.stdout.strip().splitlines()[0].split(",")
+            nom   = parts[0].strip()
+            total = float(parts[1].strip()) / 1024  # MiB → Go
+            return True, nom, total
     except Exception:
-        return False, "Pas de GPU", 0.0
+        pass
+    if sys.platform.startswith("linux"):
+        try:
+            r = subprocess.run(
+                ["rocm-smi", "--showmeminfo", "vram", "--csv"],
+                capture_output=True, text=True, timeout=3,
+            )
+            if r.returncode == 0:
+                for ligne in r.stdout.splitlines()[1:]:
+                    cols = [c.strip() for c in ligne.split(",") if c.strip()]
+                    if len(cols) >= 2 and int(cols[1]) > 0:
+                        return True, "AMD Radeon (ROCm)", int(cols[1]) / 1e9
+        except Exception:
+            pass
+    return False, "Pas de GPU", 0.0
 
 CUDA, GPU_NOM, GPU_TOTAL = _nvidia_smi_info()
 
@@ -45,7 +61,7 @@ CONTROL_FILE = os.path.join(_SYS_DIR, "control.json")
 sys.path.insert(0, _SRC_DIR)
 from protection import (
     charger_seuils as _charger_seuils,
-    lire_nvidia as _lire_nvidia,
+    lire_nvidia_sante as _lire_nvidia_sante,
     vram_disponible,
     FICHIER_NIVEAU as _PROTECTION_FILE,
 )
@@ -57,16 +73,53 @@ class ThreadingHTTPServer(ServeurLocal):
     daemon_threads = True
 
 _PROT_SEUILS, _PROT_NIVEAU = _charger_seuils(_PROTECTION_FILE)
+_EST_ROCM = "ROCm" in GPU_NOM
+
+
+def _lire_rocm_vram_go():
+    try:
+        r = subprocess.run(["rocm-smi", "--showmeminfo", "vram", "--csv"],
+                           capture_output=True, text=True, timeout=2)
+        if r.returncode == 0:
+            for ligne in r.stdout.splitlines()[1:]:
+                cols = [c.strip() for c in ligne.split(",") if c.strip()]
+                if len(cols) >= 3:
+                    return int(cols[2]) / 1e9
+    except Exception:
+        pass
+    return 0.0
+
+
+def _lire_rocm_temp():
+    try:
+        r = subprocess.run(["rocm-smi", "--showtemp", "--csv"],
+                           capture_output=True, text=True, timeout=2)
+        if r.returncode == 0:
+            for ligne in r.stdout.splitlines()[1:]:
+                for champ in ligne.split(",")[1:]:
+                    champ = champ.strip()
+                    if champ:
+                        try:
+                            return int(float(champ))
+                        except ValueError:
+                            continue
+    except Exception:
+        pass
+    return 0
 
 
 def lire_vram_nvidia_smi():
-    """Lit la VRAM réelle du GPU 0 via nvidia-smi (tous processus confondus)."""
-    mib = _lire_nvidia("memory.used", avertir=CUDA)
+    """Lit la VRAM réelle du GPU 0 via nvidia-smi mis en cache (ou rocm-smi sur AMD)."""
+    if _EST_ROCM:
+        return _lire_rocm_vram_go()
+    mib, _ = _lire_nvidia_sante(avertir=CUDA, ttl=1.5)
     return mib / 1024 if mib is not None else 0.0  # MiB → Go
 
 def lire_temp_gpu():
-    """Lit la température du GPU 0 via nvidia-smi (0 si illisible, signalé une fois)."""
-    t = _lire_nvidia("temperature.gpu", avertir=CUDA)
+    """Lit la température du GPU 0 via nvidia-smi mis en cache (ou rocm-smi sur AMD)."""
+    if _EST_ROCM:
+        return _lire_rocm_temp()
+    _, t = _lire_nvidia_sante(avertir=CUDA, ttl=1.5)
     return int(t) if t is not None else 0
 
 def _lire_control():

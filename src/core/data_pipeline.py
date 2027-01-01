@@ -303,10 +303,23 @@ def get_batch(train_data, val_data, block_size, batch_size, device, split):
         offsets = torch.arange(block_size + 1, dtype=torch.long)
         _OFFSETS_CACHE[block_size] = offsets
     if isinstance(d, VueBlocs):
-        # Piochage direct dans les blocs autorisés sur le tenseur mmap (0 copie RAM, aucune traversée)
-        b_idx = d._blocs_t[torch.randint(len(d.blocs), (batch_size,))]
-        dans_bloc = torch.randint(d.taille_morceau - block_size, (batch_size,))
-        ix = b_idx * d.taille_morceau + dans_bloc
+        if d.taille_morceau <= block_size:
+            raise ValueError(f"taille_morceau ({d.taille_morceau}) doit dépasser block_size ({block_size}).")
+        # Piochage direct dans les blocs autorisés (et le reste final si > block_size) sur mmap
+        span_bloc = d.taille_morceau - block_size
+        span_reste = max(0, d.reste - block_size)
+        if span_reste > 0:
+            total_pos = len(d.blocs) * span_bloc + span_reste
+            pos = torch.randint(total_pos, (batch_size,))
+            en_bloc = pos < (len(d.blocs) * span_bloc)
+            b_idx = d._blocs_t[(pos // span_bloc).clamp(max=len(d.blocs) - 1)]
+            ix_bloc = b_idx * d.taille_morceau + (pos % span_bloc)
+            ix_reste = d.debut_reste + (pos - len(d.blocs) * span_bloc).clamp(min=0)
+            ix = torch.where(en_bloc, ix_bloc, ix_reste)
+        else:
+            b_idx = d._blocs_t[torch.randint(len(d.blocs), (batch_size,))]
+            dans_bloc = torch.randint(span_bloc, (batch_size,))
+            ix = b_idx * d.taille_morceau + dans_bloc
         source = d.data
     else:
         ix = torch.randint(len(d) - block_size, (batch_size,))

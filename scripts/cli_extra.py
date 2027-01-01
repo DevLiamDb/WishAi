@@ -582,7 +582,7 @@ def cmd_logs_cli(root, modele=None, lignes=30, erreurs=False, suivre=False, en_j
     if not modele and suivre:
         modele = _lire_json(os.path.join(root, "model", "active.json")).get("model")
         if not modele:
-            raise ValueError("Aucun entraînement actif à suivre. Précise un nom : wishai logs <modele> -f")
+            raise ValueError("Aucun entraînement actif à suivre. Précise un nom : wishai logs NOM -f")
 
     if modele:
         if not gm.nom_modele_valide(modele):

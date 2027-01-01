@@ -365,7 +365,8 @@ def main():
     eval_interval = max(1, _demander("Évaluer toutes les N étapes", d.eval or max(1, min(50, max_steps // 10)), int))
 
     v = _verdict.verdict(cfg_modele.n_embd, cfg_modele.n_layer, cfg_modele.block_size,
-                         batch_size, tok.taille_vocab)
+                         batch_size, tok.taille_vocab,
+                         eco_vram=_hw.eco_vram_demande(), arch_version=cfg_modele.arch_version)
     print(f"\n  {v['texte']}")
     if _verdict.refuser(v):
         raise SystemExit(_verdict.CODE_IMPOSSIBLE)

@@ -172,7 +172,11 @@ _TOK_IA      = os.path.join(_ROOT, "model", nom_modele, "tokenizer.json")
 tok, taille_vocab = _data.charger_tokenizer(_TOK_IA if _RESUME and os.path.isfile(_TOK_IA) else _TOK_SYSTEME)
 
 # Verdict avant de charger les données : autant le savoir tout de suite
-_v = _verdict.verdict(n_embd, n_layer, block_size, batch_size, taille_vocab)
+_arch_v_verdict = (int(cfg.get("arch_version") or 1) if _RESUME
+                   else (2 if os.environ.get("WISHAI_ARCH", "").strip().lower() in ("2", "v2")
+                         else int(cfg.get("arch_version") or 1)))
+_v = _verdict.verdict(n_embd, n_layer, block_size, batch_size, taille_vocab,
+                      eco_vram=_hw.eco_vram_demande(), arch_version=_arch_v_verdict)
 print(f"\n  {_v['texte']}")
 if _verdict.refuser(_v):
     print("  Choisis une taille plus petite (WISHAI_FORCE=1 pour essayer quand même).")
