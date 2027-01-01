@@ -153,6 +153,18 @@ fn arreter_serveur(etat: &Etat) {
     // Tout l'arbre : serveur, moniteur, chat, entraînement.
     #[cfg(windows)]
     let _ = sans_fenetre(Command::new("taskkill").args(["/T", "/F", "/PID", &enfant.id().to_string()])).status();
+    #[cfg(unix)]
+    {
+        // SIGTERM d'abord pour que dashboard.py exécute atexit (app_api.fermer()) et coupe chat/train.
+        let _ = Command::new("kill").args(["-TERM", &enfant.id().to_string()]).status();
+        let debut = Instant::now();
+        while debut.elapsed() < Duration::from_secs(3) {
+            if matches!(enfant.try_wait(), Ok(Some(_))) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
     let _ = enfant.kill();
     let _ = enfant.wait();
 }

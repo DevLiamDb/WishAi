@@ -188,8 +188,13 @@ def carte(d):
     garde = os.path.join(dossier, "carte_mots.json")
     with _verrou:
         try:
-            poids = _lire_tenseur_safetensors_fp32(
-                os.path.join(dossier, "modele.safetensors"), "token_embedding.weight")
+            st_path = os.path.join(dossier, "modele.safetensors")
+            if os.path.isfile(st_path):
+                poids = _lire_tenseur_safetensors_fp32(st_path, "token_embedding.weight")
+            else:
+                from core.checkpoints import charger_modele_dossier
+                ckpt = charger_modele_dossier(dossier, map_location="cpu", en_fp32=True)
+                poids = ckpt["modele_state"]["token_embedding.weight"].detach().float().numpy()
             with open(os.path.join(dossier, "tokenizer.json"), encoding="utf-8") as f:
                 vocab = json.load(f)["token_vers_id"]
         except (OSError, KeyError, ValueError):

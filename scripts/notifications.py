@@ -45,7 +45,7 @@ def notifier(titre, texte):
             commande = ["osascript", "-e", 'display notification (system attribute "WISHAI_TEXTE") '
                                            'with title (system attribute "WISHAI_TITRE")']
         else:
-            commande = ["notify-send", titre, texte]
+            commande = ["notify-send", "-a", "WishAI", "--", titre, texte]
         subprocess.Popen(commande, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError:

@@ -73,20 +73,28 @@ def _est_wsl():
 
 def collecter_doctor(root, version):
     """Diagnostic matériel et logiciel complet (sans effet de bord)."""
-    from core import hardware as hw
     from core import locks
-
-    info_hw = hw.infos_materiel()
-    device = info_hw["device"]
-    amp_on, _, _, _, amp_label = hw.configurer_amp(device)
 
     try:
         import torch
         torch_ver = torch.__version__
         cuda_ver = getattr(torch.version, "cuda", None)
         hip_ver = getattr(torch.version, "hip", None)
+        torch_ok = True
     except Exception as e:
         torch_ver, cuda_ver, hip_ver = f"absent ({e})", None, None
+        torch_ok = False
+
+    if torch_ok:
+        from core import hardware as hw
+        info_hw = hw.infos_materiel()
+        device = info_hw["device"]
+        amp_on, _, _, _, amp_label = hw.configurer_amp(device)
+        compile_ok = hw.peut_compiler(device)
+    else:
+        info_hw = {"device": "cpu", "backend": "cpu", "nom": "PyTorch absent", "vram_go": 0.0}
+        device = "cpu"
+        amp_on, amp_label, compile_ok = False, "float32", False
 
     try:
         import triton
@@ -95,7 +103,6 @@ def collecter_doctor(root, version):
         triton_ver = None
 
     compilateur = next((shutil.which(c) for c in ("g++", "gcc", "clang++", "clang") if shutil.which(c)), None)
-    compile_ok = hw.peut_compiler(device)
 
     try:
         disque = shutil.disk_usage(root)
@@ -113,11 +120,13 @@ def collecter_doctor(root, version):
         os_label += " [WSL2]"
 
     conseils = []
-    if sys.platform.startswith("linux") and device in ("cuda", "xpu") and not compilateur:
+    if not torch_ok:
+        conseils.append("PyTorch n'est pas installé dans cet environnement : relance ./installer/install.sh.")
+    elif sys.platform.startswith("linux") and device in ("cuda", "xpu") and not compilateur:
         conseils.append("Installe g++ (ex. sudo apt install build-essential) pour activer torch.compile (+30 % vitesse).")
     if disque_libre_go is not None and disque_libre_go < 2.0:
         conseils.append(f"Espace disque faible ({disque_libre_go} Go libres) : libère de la place avant d'entraîner.")
-    if device == "cpu":
+    if torch_ok and device == "cpu":
         conseils.append("Aucun GPU détecté : utilise --size NANO pour des essais rapides sur CPU.")
 
     return {
@@ -150,17 +159,20 @@ def afficher_doctor(d, tr=lambda s: s, en=False):
     c = couleur_active()
     ok_b = vert("OK", c)
     non_b = dim("non" if not en else "no", c)
+    unite = "GB" if en else "Go"
+    manque_gpp = sys.platform.startswith("linux") and d["device"] in ("cuda", "xpu") and not d["compilateur_cpp"]
+    compile_txt = ok_b if d["torch_compile"] else (f"{non_b} (g++ absent)" if manque_gpp else non_b)
     print(gras(f"WishAI {d['wishai_version']} — Doctor", c))
     print(dim("-" * 48, c))
     lignes = [
         ("OS", d["os"]),
         ("Python", f"{d['python']} ({d['python_exe']})"),
         ("PyTorch", f"{d['torch']}" + (f" | Triton {d['triton']}" if d["triton"] else "")),
-        ("GPU", f"{d['gpu']} [{d['backend'].upper()}]" + (f" — {d['vram_go']} Go" if d["vram_go"] else "")),
+        ("GPU", f"{d['gpu']} [{d['backend'].upper()}]" + (f" — {d['vram_go']} {unite}" if d["vram_go"] else "")),
         ("AMP", d["amp"]),
-        ("torch.compile", ok_b if d["torch_compile"] else f"{non_b}" + ("" if d["compilateur_cpp"] else " (g++ absent)")),
+        ("torch.compile", compile_txt),
         ("Disque" if not en else "Disk",
-         f"{d['disque_libre_go']} / {d['disque_total_go']} Go libres" if not en else f"{d['disque_libre_go']} / {d['disque_total_go']} GB free"),
+         f"{d['disque_libre_go']} / {d['disque_total_go']} {unite} " + ("free" if en else "libres")),
         ("CLI / GUI", f"CLI {ok_b} | GUI ({'wishai.exe' if os.name == 'nt' else 'wishai-app'}) " + (ok_b if d["gui_present"] else non_b)),
     ]
     for cle, val in lignes:
@@ -199,10 +211,12 @@ def collecter_info_modele(root, nom):
     if not hp and os.path.isfile(st_path):
         try:
             from safetensors import safe_open
+            from core.checkpoints import _meta_vers_dict
             with safe_open(st_path, framework="pt", device="cpu") as f:
                 meta = f.metadata() or {}
-            if meta.get("architecture"):
-                hp = json.loads(meta["architecture"])
+            arch_meta, _ = _meta_vers_dict(meta)
+            if arch_meta:
+                hp = arch_meta
         except Exception:
             pass
 
@@ -272,64 +286,82 @@ def afficher_info_modele(d, en=False):
 
 # ── wishai export ────────────────────────────────────────────────
 
-def exporter_cli(root, nom, formats, ollama=False):
+def exporter_cli(root, nom, formats, ollama=False, en_json=False):
     """Exporte un modèle vers un ou plusieurs formats (+ Modelfile Ollama optionnel)."""
+    import shlex
     import exporter as exp
 
     if not formats:
         formats = ["gguf-q8_0"]
-    elif "all" in formats:
-        formats = ["gguf-q8_0", "onnx-int8"]
 
-    # Normalise les alias simples : gguf -> gguf-q8_0, onnx -> onnx-int8, ollama -> gguf-q8_0 + Modelfile
+    demande_all = False
     resolues = []
     for f in formats:
         fl = f.lower().strip()
-        if fl == "ollama":
+        if fl == "all":
+            demande_all = True
+            cibles = ["gguf-q8_0", "onnx-int8"]
+        elif fl == "ollama":
             ollama = True
-            fl = "gguf-q8_0"
+            cibles = ["gguf-q8_0"]
         elif fl == "gguf":
-            fl = "gguf-q8_0"
+            cibles = ["gguf-q8_0"]
         elif fl == "onnx":
-            fl = "onnx-int8"
-        if fl not in exp.FORMATS:
-            raise ValueError(f"Format inconnu : {f}. Choix : {', '.join(exp.FORMATS)}, gguf, onnx, ollama, all.")
-        if fl not in resolues:
-            resolues.append(fl)
+            cibles = ["onnx-int8"]
+        else:
+            cibles = [fl]
+        for c_fmt in cibles:
+            if c_fmt not in exp.FORMATS:
+                raise ValueError(f"Format inconnu : {f}. Choix : {', '.join(exp.FORMATS)}, gguf, onnx, ollama, all.")
+            if c_fmt not in resolues:
+                resolues.append(c_fmt)
 
     resultats = []
+    ignores = []
     gguf_principal = None
-    for fmt in resolues:
-        r = exp.exporter(nom, fmt)
-        r["format"] = fmt
-        r["chemin"] = os.path.join(r["dossier"], r["fichier"])
-        resultats.append(r)
-        if fmt.startswith("gguf-") and gguf_principal is None:
-            gguf_principal = r
-
-    modelfile_path = None
-    if ollama:
-        if gguf_principal is None:
-            r = exp.exporter(nom, "gguf-q8_0")
-            r["format"] = "gguf-q8_0"
+    ctx_sortie = contextlib.redirect_stdout(sys.stderr) if en_json else contextlib.nullcontext()
+    with ctx_sortie:
+        for fmt in resolues:
+            try:
+                r = exp.exporter(nom, fmt)
+            except ValueError as e:
+                if demande_all and fmt.startswith("gguf-") and "QK-Norm" in str(e):
+                    ignores.append({"format": fmt, "raison": str(e)})
+                    continue
+                raise
+            r["format"] = fmt
             r["chemin"] = os.path.join(r["dossier"], r["fichier"])
             resultats.append(r)
-            gguf_principal = r
-        modelfile_path = os.path.join(gguf_principal["dossier"], "Modelfile")
-        contenu = (
-            f"FROM ./{gguf_principal['fichier']}\n"
-            "PARAMETER temperature 0.8\n"
-            "PARAMETER top_p 0.9\n"
-            "PARAMETER repeat_penalty 1.1\n"
-        )
-        with open(modelfile_path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(contenu)
+            if fmt.startswith("gguf-") and gguf_principal is None:
+                gguf_principal = r
+
+        modelfile_path = None
+        if ollama:
+            if gguf_principal is None:
+                r = exp.exporter(nom, "gguf-q8_0")
+                r["format"] = "gguf-q8_0"
+                r["chemin"] = os.path.join(r["dossier"], r["fichier"])
+                resultats.append(r)
+                gguf_principal = r
+            modelfile_path = os.path.join(gguf_principal["dossier"], "Modelfile")
+            contenu = (
+                f"FROM ./{gguf_principal['fichier']}\n"
+                "PARAMETER temperature 0.8\n"
+                "PARAMETER top_p 0.9\n"
+                "PARAMETER repeat_penalty 1.1\n"
+            )
+            with open(modelfile_path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(contenu)
+
+    def _quote(s):
+        return f'"{s}"' if os.name == "nt" else shlex.quote(s)
 
     return {
         "modele": nom,
         "exports": resultats,
+        "ignores": ignores,
         "modelfile": modelfile_path,
-        "commande_ollama": f"ollama create {nom} -f {modelfile_path}" if modelfile_path else None,
+        "commande_ollama": f"ollama create {_quote(nom)} -f {_quote(modelfile_path)}" if modelfile_path else None,
     }
 
 
@@ -358,8 +390,13 @@ def charger_modele_chat(root, nom):
     hw.activer_optimisations(device)
     dossier = os.path.join(gm.MODELES, nom)
     ckpt = charger_modele_dossier(dossier, map_location="cpu")
-    arch = ckpt["architecture"]
-    modele = WishAI_BPE(config_depuis_dict(arch, dropout=0.0))
+    if "char_vers_int" in ckpt:
+        raise ValueError("Ce modèle utilise l'ancien format caractère (non supporté par wishai chat).")
+    arch = ckpt.get("architecture") or ckpt.get("hyperparams")
+    if not isinstance(arch, dict):
+        raise ValueError("Architecture introuvable dans ce modèle.")
+    vocab = arch.get("vocab_size") or ckpt.get("taille_vocab") or arch.get("taille_vocab")
+    modele = WishAI_BPE(config_depuis_dict(arch, vocab_size=vocab, dropout=0.0))
     try:
         modele.load_state_dict(ckpt["modele_state"], assign=True)
     except TypeError:
@@ -485,12 +522,18 @@ def chat_interactif(root, nom, max_tokens=120, temperature=0.8, en=False):
             historique.clear()
             out.write(dim("Conversation réinitialisée.\n" if not en else "Conversation cleared.\n", c))
             continue
+        if invite == "/temp":
+            out.write(dim(f"temperature = {temperature} (ex. /temp 0.7)\n", c))
+            continue
         if invite.startswith("/temp "):
             try:
                 temperature = max(0.05, min(2.0, float(invite.split(None, 1)[1])))
                 out.write(dim(f"temperature = {temperature}\n", c))
             except ValueError:
                 out.write(rouge("Valeur invalide (ex. /temp 0.7)\n", c))
+            continue
+        if invite == "/tokens":
+            out.write(dim(f"tokens = {max_tokens} (ex. /tokens 200)\n", c))
             continue
         if invite.startswith("/tokens "):
             try:
@@ -538,8 +581,12 @@ def cmd_logs_cli(root, modele=None, lignes=30, erreurs=False, suivre=False, en_j
 
     if not modele and suivre:
         modele = _lire_json(os.path.join(root, "model", "active.json")).get("model")
+        if not modele:
+            raise ValueError("Aucun entraînement actif à suivre. Précise un nom : wishai logs <modele> -f")
 
     if modele:
+        if not gm.nom_modele_valide(modele):
+            raise ValueError("Nom de modèle invalide.")
         log_path = os.path.join(gm.MODELES, modele, "log_active.json")
         if not os.path.isfile(log_path):
             raise ValueError(f"Journal introuvable pour « {modele} ».")
@@ -560,8 +607,11 @@ def cmd_logs_cli(root, modele=None, lignes=30, erreurs=False, suivre=False, en_j
                         vl_s = f"{vl:.4f}" if isinstance(vl, (int, float)) else "-"
                         print(f"  step {st:>6}  │  train {tl_s}  │  val {vl_s}  │  {tm}s", flush=True)
                     deja = len(steps)
-                    if not gm._vivant(d) and d.get("status") not in ("en cours",):
-                        print(dim(f"  Fin ({d.get('status')}).", c))
+                    if not gm._vivant(d):
+                        st_fin = d.get("status")
+                        if st_fin == "en cours":
+                            st_fin = "interrompu"
+                        print(dim(f"  Fin ({st_fin}).", c))
                         break
                     time.sleep(2)
             except KeyboardInterrupt:
@@ -601,7 +651,7 @@ def afficher_logs(d):
         print(l)
 
 
-def cmd_serve_cli(root, port=8763, chat=False, ouvrir=False):
+def cmd_serve_cli(root, port=8763, chat=False, ouvrir=False, en_json=False):
     """Lance le serveur web WishAI (dashboard ou chat) en mode headless par défaut."""
     cible = os.path.join(root, "src", "chat_server.py" if chat else "dashboard.py")
     env = {
@@ -612,9 +662,16 @@ def cmd_serve_cli(root, port=8763, chat=False, ouvrir=False):
     }
     if not ouvrir:
         env["WISHAI_NO_BROWSER"] = "1"
-    proc = subprocess.Popen([sys.executable, "-u", cible], cwd=root, env=env)
+    kwargs = {"cwd": root, "env": env}
+    if en_json:
+        kwargs["stdout"] = sys.stderr
+    proc = subprocess.Popen([sys.executable, "-u", cible], **kwargs)
     try:
-        return proc.wait(), {"serveur": "chat" if chat else "dashboard", "port": port}
+        rc = proc.wait()
+        if rc != 0:
+            return rc, {"serveur": "chat" if chat else "dashboard", "port": port,
+                        "erreur": f"Le serveur s'est arrêté avec le code {rc}."}
+        return 0, {"serveur": "chat" if chat else "dashboard", "port": port}
     except KeyboardInterrupt:
         proc.terminate()
         try:
@@ -661,7 +718,8 @@ _wishai_completions() {{
                 COMPREPLY=( $(compgen -W "--help --json" -- "$cur") )
             else
                 local models
-                models=$(wishai list --json 2>/dev/null | sed -n 's/.*"nom": *"\\([^"]*\\)".*/\\1/p')
+                models=$(wishai list --json 2>/dev/null | python3 -c "import json,sys; print('\\n'.join(m['nom'] for m in json.load(sys.stdin).get('modeles', [])))" 2>/dev/null)
+                local IFS=$'\\n'
                 COMPREPLY=( $(compgen -W "$models" -- "$cur") )
             fi
             ;;
@@ -712,7 +770,7 @@ _wishai() {{
     case "$words[2]" in
         chat|info|export|sft|resume|rename|delete|check|logs)
             local -a models
-            models=(${{(f)"$(wishai list --json 2>/dev/null | sed -n 's/.*"nom": *"\\([^"]*\\)".*/\\1/p')"}})
+            models=(${{(f)"$(wishai list --json 2>/dev/null | python3 -c "import json,sys; print('\\n'.join(m['nom'] for m in json.load(sys.stdin).get('modeles', [])))" 2>/dev/null)"}})
             _describe 'model' models
             ;;
         completion)

@@ -81,7 +81,7 @@ def compte_du_processus(pid):
 
 
 def _uid_client_linux(port_client, port_serveur):
-    """Lit /proc/net/tcp pour trouver l'UID propriétaire de la connexion loopback."""
+    """Lit /proc/net/tcp pour trouver l'UID propriétaire de la connexion loopback établie."""
     cible_loc = f"0100007F:{port_client:04X}"
     cible_dst = f"0100007F:{port_serveur:04X}"
     try:
@@ -89,28 +89,35 @@ def _uid_client_linux(port_client, port_serveur):
             next(f, None)
             for ligne in f:
                 cols = ligne.split()
-                if len(cols) >= 8 and cols[1] == cible_loc and cols[2] == cible_dst:
+                if len(cols) >= 8 and cols[1] == cible_loc and cols[2] == cible_dst and cols[3] == "01":
                     return int(cols[7])
     except OSError:
         return None
     return None
 
 
-def _uid_client_macos(port_client):
-    """Lit l'UID du processus client sur macOS via lsof (natif)."""
+def _client_meme_utilisateur_macos(port_client, port_serveur):
+    """Vérifie via lsof (natif) qu'un processus de l'utilisateur courant (autre que ce serveur)
+    détient bien le bout client 127.0.0.1:port_client->127.0.0.1:port_serveur."""
+    cible = f"n127.0.0.1:{port_client}->127.0.0.1:{port_serveur}"
+    mon_pid = str(os.getpid())
     try:
         r = subprocess.run(
-            ["lsof", "-nP", "-a", f"-iTCP@127.0.0.1:{port_client}", "-F", "u"],
+            ["lsof", "-nP", "-a", "-u", str(os.getuid()),
+             f"-iTCP@127.0.0.1:{port_client}", "-F", "pn"],
             capture_output=True, text=True, timeout=1,
         )
-        if r.returncode != 0:
-            return None
-        for ligne in r.stdout.splitlines():
-            if ligne.startswith("u"):
-                return int(ligne[1:])
-    except Exception:
-        return None
-    return None
+    except (OSError, subprocess.SubprocessError):
+        return True  # lsof indisponible ou lent : repli ouvert
+    if r.returncode != 0 and not r.stdout:
+        return False
+    pid_courant = None
+    for ligne in r.stdout.splitlines():
+        if ligne.startswith("p"):
+            pid_courant = ligne[1:]
+        elif ligne == cible and pid_courant and pid_courant != mon_pid:
+            return True
+    return False
 
 
 def meme_compte(port_client, port_serveur):
@@ -145,8 +152,7 @@ def meme_compte(port_client, port_serveur):
         return uid is None or uid == os.getuid()
 
     if _MACOS and hasattr(os, "getuid"):
-        uid = _uid_client_macos(port_client)
-        return uid is None or uid == os.getuid()
+        return _client_meme_utilisateur_macos(port_client, port_serveur)
 
     return True
 

@@ -197,6 +197,7 @@ def _charger_modele(nom):
             mdl.load_state_dict(ckpt["modele_state"])
         del ckpt
         mdl.eval()
+        mdl.activer_fusion_eval(True)
 
         # Libère l'ancien modèle avant de transférer le nouveau sur le GPU (en bf16/fp16 : -50 % VRAM)
         dtype_inf = _hw.dtype_inference(device)

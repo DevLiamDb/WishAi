@@ -150,11 +150,20 @@ def _mps_bf16_supporte():
         return False
 
 
+def _cuda_bf16_natif():
+    """Vrai uniquement si le GPU NVIDIA supporte bfloat16 matériellement (Ampere+ / sm_80+),
+    sans émulation logicielle lente sur Turing/Volta/Pascal."""
+    try:
+        return bool(torch.cuda.is_bf16_supported(including_emulation=False))
+    except TypeError:
+        return bool(torch.cuda.is_bf16_supported())
+
+
 def dtype_inference(device):
     """Précision optimale des poids en inférence/chat : bf16/fp16 sur GPU (-50 % VRAM),
     float32 sur CPU (évite aussi le surcoût de dispatch d'autocast en T=1)."""
     if device == "cuda" and torch.cuda.is_available():
-        return torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        return torch.bfloat16 if _cuda_bf16_natif() else torch.float16
     if device == "xpu" and _xpu_disponible():
         return torch.bfloat16
     if device == "mps" and _mps_disponible():
@@ -178,7 +187,7 @@ def configurer_amp(device):
     Retourne (amp_on, amp_dtype, amp_ctx, scaler, etiquette).
     """
     if device == "cuda" and torch.cuda.is_available():
-        bf16 = bool(torch.cuda.is_bf16_supported())
+        bf16 = _cuda_bf16_natif()
         dtype = torch.bfloat16 if bf16 else torch.float16
         ctx = torch.amp.autocast(device_type="cuda", dtype=dtype)
         scaler = torch.amp.GradScaler("cuda", enabled=True) if dtype == torch.float16 else _ScalerInactif()
@@ -234,6 +243,12 @@ def charger_optimiseur(optimiseur, state_dict):
         for g, f in zip(optimiseur.param_groups, fused_cible):
             if "fused" in g:
                 g["fused"] = f
+            if f:
+                # AdamW non-fused stocke step sur CPU ; fused=True exige step sur p.device
+                for p in g["params"]:
+                    st = optimiseur.state.get(p)
+                    if st and isinstance(st.get("step"), torch.Tensor) and st["step"].device != p.device:
+                        st["step"] = st["step"].to(p.device)
         return True
     except (ValueError, RuntimeError, KeyError) as e:
         print(f"  ⚠️  État optimiseur incompatible ({e}) — "

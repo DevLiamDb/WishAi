@@ -148,7 +148,7 @@ def lire_memoire():
             etat.update(data)
 
         # L'affichage terminal en boucle est désactivé car il entre en conflit
-        # avec les logs d'entraînement (nanogpt.py) et crée des clones à l'écran.
+        # avec les logs d'entraînement (train.py) et crée des clones à l'écran.
         # Toutes ces données sont visibles en temps réel et en plus joli sur index.html !
         time.sleep(1)
 
@@ -158,7 +158,7 @@ lire_memoire._init = False
 def watchdog():
     """
     Surveille control.json.
-    - Si "pause"         : attend RAM OK → écrit "resume"    (nanogpt_bpe reprend)
+    - Si "pause"         : attend RAM OK → écrit "resume"    (train.py reprend)
     - Si "arret_critique": attend RAM+temp OK → écrit "reprendre" (go.py relance)
     """
     s = _PROT_SEUILS

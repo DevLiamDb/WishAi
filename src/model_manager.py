@@ -318,11 +318,14 @@ def garder(nom, choix):
         torch.save(modele, os.path.join(cible, "modele.pt.tmp"))
         os.replace(os.path.join(cible, "modele.pt.tmp"), os.path.join(cible, "modele.pt"))
     if not est_pt or os.path.isfile(os.path.join(dossier, "modele.safetensors")):
+        arch = modele.get("architecture") or {}
         meta = {"format": "wishai-bpe", "dtype": "bfloat16", "nom_modele": nom_cible,
                 "val_loss": str(fin.get("val_loss")) if fin.get("val_loss") is not None else "n/a",
-                **{k: str(v) for k, v in (modele.get("architecture") or {}).items()}}
+                **{k: str(v) for k, v in arch.items()}}
         st_cible = os.path.join(cible, "modele.safetensors")
-        save_file(_ckpt.poids_compacts(fin["modele_state"]), st_cible + ".tmp", metadata=meta)
+        exclure_tete = bool(arch.get("weight_tying") or int(arch.get("arch_version") or 1) >= 2)
+        save_file(_ckpt.poids_compacts(fin["modele_state"], exclure_tete_liee=exclure_tete),
+                  st_cible + ".tmp", metadata=meta)
         os.replace(st_cible + ".tmp", st_cible)
 
     log_file = os.path.join(cible, "log_active.json")
@@ -336,26 +339,39 @@ def garder(nom, choix):
 
 
 def _corbeille_unix(chemin):
-    """Envoie vers la Corbeille sur macOS (~/.Trash) ou Linux (Freedesktop Trash)."""
+    """Envoie vers la Corbeille sur macOS (~/.Trash ou Finder) ou Linux (Freedesktop Trash)."""
     from urllib.parse import quote
     nom_base = os.path.basename(os.path.normpath(chemin))
     if sys.platform == "darwin":
         corbeille = os.path.expanduser("~/.Trash")
-        os.makedirs(corbeille, exist_ok=True)
-        cible = os.path.join(corbeille, nom_base)
-        n = 1
-        while os.path.exists(cible):
-            cible = os.path.join(corbeille, f"{nom_base}-{n}")
-            n += 1
-        shutil.move(chemin, cible)
-        return
+        try:
+            os.makedirs(corbeille, mode=0o700, exist_ok=True)
+            cible = os.path.join(corbeille, nom_base)
+            n = 1
+            while os.path.exists(cible):
+                cible = os.path.join(corbeille, f"{nom_base}-{n}")
+                n += 1
+            shutil.move(chemin, cible)
+            return
+        except PermissionError:
+            # Sous macOS TCC récent, ~/.Trash peut être protégé → repli via Finder
+            import subprocess
+            echappe = os.path.abspath(chemin).replace("\\", "\\\\").replace('"', '\\"')
+            r = subprocess.run(
+                ["osascript", "-e", f'tell application "Finder" to delete POSIX file "{echappe}"'],
+                capture_output=True, text=True, timeout=15,
+            )
+            if r.returncode != 0:
+                raise OSError("Impossible de déplacer vers la Corbeille macOS (autorisation requise).")
+            return
 
     # Spécification Freedesktop Trash (Linux)
     xdg = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    dossier_files = os.path.join(xdg, "Trash", "files")
-    dossier_info  = os.path.join(xdg, "Trash", "info")
-    os.makedirs(dossier_files, exist_ok=True)
-    os.makedirs(dossier_info, exist_ok=True)
+    dossier_trash = os.path.join(xdg, "Trash")
+    dossier_files = os.path.join(dossier_trash, "files")
+    dossier_info  = os.path.join(dossier_trash, "info")
+    os.makedirs(dossier_files, mode=0o700, exist_ok=True)
+    os.makedirs(dossier_info, mode=0o700, exist_ok=True)
     nom_cible = nom_base
     n = 1
     while (os.path.exists(os.path.join(dossier_files, nom_cible))
@@ -364,15 +380,20 @@ def _corbeille_unix(chemin):
         n += 1
     date_iso = time.strftime("%Y-%m-%dT%H:%M:%S")
     info_path = os.path.join(dossier_info, nom_cible + ".trashinfo")
+    dest_path = os.path.join(dossier_files, nom_cible)
     with open(info_path, "w", encoding="utf-8") as f:
         f.write(f"[Trash Info]\nPath={quote(os.path.abspath(chemin), safe='/')}\nDeletionDate={date_iso}\n")
     try:
-        shutil.move(chemin, os.path.join(dossier_files, nom_cible))
+        shutil.move(chemin, dest_path)
     except Exception:
-        try:
-            os.remove(info_path)
-        except OSError:
-            pass
+        for reste in (info_path, dest_path):
+            try:
+                if os.path.isdir(reste):
+                    shutil.rmtree(reste)
+                elif os.path.exists(reste):
+                    os.remove(reste)
+            except OSError:
+                pass
         raise
 
 

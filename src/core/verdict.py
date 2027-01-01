@@ -5,7 +5,9 @@ La mémoire est une estimation, calée sur les mesures de scripts/bench.py.
 """
 
 import os
+import platform
 import subprocess
+import sys
 
 _CUDA = 300          # Mo pris par CUDA lui-même
 CODE_IMPOSSIBLE = 5  # code de sortie d'un entraînement refusé
@@ -24,15 +26,43 @@ def memoire_mo(n_embd, n_layer, block_size, batch_size, vocab):
 
 
 def carte_graphique():
-    """(mémoire totale, mémoire libre) en Mo, ou None sans carte NVIDIA."""
+    """(mémoire totale, mémoire libre) en Mo, ou None sans GPU supporté (sans importer torch)."""
+    # 1. NVIDIA CUDA
     try:
         r = subprocess.run(["nvidia-smi", "--query-gpu=memory.total,memory.free", "--format=csv,noheader,nounits"],
                            capture_output=True, text=True, timeout=10,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        total, libre = r.stdout.splitlines()[0].split(",")
-        return int(total), int(libre)
+        if r.returncode == 0 and r.stdout.strip():
+            total, libre = r.stdout.splitlines()[0].split(",")
+            return int(total), int(libre)
     except (OSError, subprocess.SubprocessError, ValueError, IndexError):
-        return None
+        pass
+
+    # 2. AMD ROCm (Linux)
+    if sys.platform.startswith("linux"):
+        try:
+            r = subprocess.run(["rocm-smi", "--showmeminfo", "vram", "--csv"],
+                               capture_output=True, text=True, timeout=5)
+            if r.returncode == 0:
+                for ligne in r.stdout.splitlines()[1:]:
+                    cols = [c.strip() for c in ligne.split(",") if c.strip()]
+                    if len(cols) >= 3:
+                        tot_b, used_b = int(cols[1]), int(cols[2])
+                        if tot_b > 0:
+                            return tot_b // (1024 * 1024), max(0, (tot_b - used_b) // (1024 * 1024))
+        except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+            pass
+
+    # 3. Apple Silicon MPS (mémoire unifiée : ~60 % utilisable par le GPU)
+    if sys.platform == "darwin" and platform.machine() in ("arm64", "aarch64"):
+        try:
+            import psutil
+            vm = psutil.virtual_memory()
+            return int(vm.total * 0.6 / 1e6), int(vm.available * 0.6 / 1e6)
+        except ImportError:
+            pass
+
+    return None
 
 
 def ram_utilisee():

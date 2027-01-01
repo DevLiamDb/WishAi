@@ -76,7 +76,7 @@ WishAi/
 |---|---|
 | `model.py` | Any architecture change **breaks compatibility** with existing models. Document clearly. Renaming a layer also breaks the GGUF name map in `exporter.py`. |
 | `tokenizer.py` | BPE must remain reproducible (same seed → same vocab). |
-| `nanogpt_bpe.py` / `core/*.py` | Unicode sections (em dash, emojis) can truncate the file with some tools. Use bash/heredoc to edit them. The training loop lives in `nanogpt_bpe.py`; hardware/config/data/checkpoint logic lives in `core/` — check both before assuming where something is. |
+| `train.py` / `core/*.py` | Unicode sections (em dash, emojis) can truncate the file with some tools. Use bash/heredoc to edit them. The training loop lives in `train.py`; hardware/config/data/checkpoint logic lives in `core/` — check both before assuming where something is. |
 | `monitor.py` | Port is now dynamic (`system/monitor_port.json`). Do not hardcode a port. |
 | `require.py` | Venv detection and lock file are intentional. |
 | `system/` | Files in this folder are auto-generated at runtime. Do not edit them manually. |

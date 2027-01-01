@@ -110,8 +110,9 @@ jobs:
           TMP_DIR="$(mktemp -d)"
           tar -xzf dist/WishAI-Linux-x86_64-*.tar.gz -C "$TMP_DIR"
           APP_DIR="$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
-          "$APP_DIR/installer/install.sh" --backend cpu --no-desktop
-          "$APP_DIR/wishai" list
+          "$APP_DIR/installer/install.sh" --backend cpu --cli-only
+          "$HOME/.local/bin/wishai" doctor --json
+          "$HOME/.local/bin/wishai" list
 
   macos:
     needs: tests
@@ -142,8 +143,9 @@ jobs:
           TMP_DIR="$(mktemp -d)"
           tar -xzf dist/WishAI-macOS-arm64-*.tar.gz -C "$TMP_DIR"
           APP_DIR="$(find "$TMP_DIR" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
-          "$APP_DIR/installer/install.sh" --backend cpu --no-desktop
-          "$APP_DIR/wishai" list
+          "$APP_DIR/installer/install.sh" --backend cpu --cli-only
+          "$HOME/.local/bin/wishai" doctor --json
+          "$HOME/.local/bin/wishai" list
 
   brouillon:
     if: github.ref_type == 'tag'

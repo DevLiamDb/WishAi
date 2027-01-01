@@ -19,7 +19,11 @@ UPDATE_ONLY=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --backend)
-            BACKEND="${2:-auto}"
+            if [ "$#" -lt 2 ]; then
+                echo "Option --backend requiert une valeur (auto|cuda|rocm|xpu|mps|cpu)." >&2
+                exit 2
+            fi
+            BACKEND="$2"
             shift 2
             ;;
         --no-desktop|--cli-only)
@@ -164,25 +168,38 @@ esac
 echo "  -> Installation des dependances WishAI..."
 TMP_REQ="$(mktemp)"
 grep -v -E '^[[:space:]]*(#|torch|gputil|nvidia-ml-py|onnxscript|$)' "$ROOT/requirements.txt" > "$TMP_REQ"
-"$UV_BIN" pip install --python "$VENV_PY" --no-cache -r "$TMP_REQ"
+UPGRADE_FLAG=""
+[ "$UPDATE_ONLY" -eq 1 ] && UPGRADE_FLAG="--upgrade"
+"$UV_BIN" pip install --python "$VENV_PY" --no-cache $UPGRADE_FLAG -r "$TMP_REQ"
 rm -f "$TMP_REQ"
 
-# 6. Droits d'execution + commande globale wishai dans ~/.local/bin
+# 6. Dossiers de travail + droits d'execution + commande globale wishai dans ~/.local/bin
+mkdir -p "$ROOT/system" "$ROOT/model" "$ROOT/data"
 chmod +x "$ROOT/wish" "$ROOT/wishai" "$ROOT/installer/install.sh"
 [ -f "$ROOT/wishai-app" ] && chmod +x "$ROOT/wishai-app"
 
 mkdir -p "$HOME/.local/bin"
 ln -sf "$ROOT/wishai" "$HOME/.local/bin/wishai"
 
-# 7. Autocompletion terminal (bash + zsh) pour la commande wishai
+# 7. Autocompletion terminal (bash + zsh) pour la commande wishai (ecriture atomique)
 if [ "$INSTALL_COMPLETION" -eq 1 ]; then
     BASH_COMP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions"
     if mkdir -p "$BASH_COMP_DIR" 2>/dev/null; then
-        "$VENV_PY" "$ROOT/scripts/cli.py" completion bash > "$BASH_COMP_DIR/wishai" 2>/dev/null || true
+        TMP_COMP="$(mktemp)"
+        if "$VENV_PY" "$ROOT/scripts/cli.py" completion bash > "$TMP_COMP" 2>/dev/null && [ -s "$TMP_COMP" ]; then
+            mv "$TMP_COMP" "$BASH_COMP_DIR/wishai"
+        else
+            rm -f "$TMP_COMP"
+        fi
     fi
     if command -v zsh >/dev/null 2>&1 || [ -d "$HOME/.zfunc" ]; then
         mkdir -p "$HOME/.zfunc" 2>/dev/null || true
-        "$VENV_PY" "$ROOT/scripts/cli.py" completion zsh > "$HOME/.zfunc/_wishai" 2>/dev/null || true
+        TMP_COMP="$(mktemp)"
+        if "$VENV_PY" "$ROOT/scripts/cli.py" completion zsh > "$TMP_COMP" 2>/dev/null && [ -s "$TMP_COMP" ]; then
+            mv "$TMP_COMP" "$HOME/.zfunc/_wishai"
+        else
+            rm -f "$TMP_COMP"
+        fi
     fi
 fi
 
@@ -195,7 +212,7 @@ if [ "$INSTALL_DESKTOP" -eq 1 ] && [ "$OS" = "Linux" ] && [ -x "$ROOT/wishai-app
 Type=Application
 Name=WishAI
 Comment=Train, fine-tune and chat with your own local AI
-Exec=$ROOT/wishai-app
+Exec="$ROOT/wishai-app"
 Path=$ROOT
 Terminal=false
 Categories=Development;Science;ArtificialIntelligence;

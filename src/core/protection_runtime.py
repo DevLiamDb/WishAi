@@ -1,7 +1,7 @@
 """
 Sécurité mémoire/température pendant l'entraînement — WishAI.
 
-Utilisé par nanogpt_bpe.py (boucle principale). Communique avec
+Utilisé par train.py (boucle principale). Communique avec
 monitor.py et go.py via system/control.json (3 phases : alerte,
 pause, critique — voir src/protection.py pour les seuils par niveau).
 """

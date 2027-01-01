@@ -2,7 +2,7 @@
 # Sert index.html, library.html ET expose une API pour les telechargements
 # python src/dashboard.py   (ou simplement : python go.py)
 
-import math, os, sys, socket, threading, time, webbrowser, json, subprocess, glob, urllib.request
+import math, os, signal, sys, socket, threading, time, webbrowser, json, subprocess, glob, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC  = os.path.dirname(os.path.abspath(__file__))
@@ -385,6 +385,9 @@ def _port_libre():
 
 def main():
     os.chdir(ROOT)
+    # Permet à atexit (app_api.fermer()) de couper proprement les enfants sur SIGTERM (Unix)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     model_manager.migrate_examples()
     if os.environ.get("WISHAI_APP"):
         app_api.oublier_session()             # l'application a pu être fermée en plein démarrage
@@ -404,6 +407,7 @@ def main():
     print("  bibliotheque -> " + lib_url)
     print("  Ctrl+C pour quitter\n")
 
+    os.makedirs(os.path.join(ROOT, "system"), exist_ok=True)
     with open(os.path.join(ROOT, "system", "dashboard_url.json"), "w", encoding="utf-8") as _f:
         json.dump({"port": port, "url": url, "lib_url": lib_url}, _f)
 

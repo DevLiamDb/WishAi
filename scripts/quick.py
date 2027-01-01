@@ -12,7 +12,10 @@
 # ============================================================
 
 import glob
-import os, sys, subprocess, time, json, webbrowser, shutil, atexit
+import os, signal, sys, subprocess, time, json, webbrowser, shutil, atexit
+
+if hasattr(signal, "SIGTERM"):
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
 # ── Utilitaires de base (définis en premier car utilisés partout) ────
 
@@ -57,6 +60,7 @@ _QUICK_DL_MO        = 50                   # 50 Mo = assez pour 21M params, peu 
 
 DATA_DIR   = os.path.join(ROOT, "data")
 DATA_QUICK = os.path.join(DATA_DIR, "data.txt")
+os.makedirs(SYS, exist_ok=True)
 
 # ============================================================
 #  TEXTE DE DÉMONSTRATION
@@ -368,7 +372,7 @@ try:
     while True:
         _ecrire_ctrl("run")
 
-        ret = run("nanogpt_bpe.py", ["--quick"])
+        ret = run("train.py", ["--quick"])
 
         # Arret critique RAM/VRAM/temperature : on ATTEND que le moniteur signale
         # « reprendre » (l'ancienne version lisait control.json une seule fois,

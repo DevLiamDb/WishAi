@@ -854,14 +854,14 @@ class TestCheckpoints(unittest.TestCase):
 
 
 # ─────────────────────────────────────────────────────────────────────
-#  Entrainement : gradient, NaN, durée (mêmes règles que nanogpt_bpe.py)
+#  Entrainement : gradient, NaN, durée (mêmes règles que train.py)
 # ─────────────────────────────────────────────────────────────────────
 class TestTrainingSourceInvariants(unittest.TestCase):
-    """nanogpt_bpe.py s'execute a l'import (script interactif) : on verifie par lecture
+    """train.py s'execute a l'import (script interactif) : on verifie par lecture
     du source que les garde-fous restent en place."""
     @classmethod
     def setUpClass(cls):
-        with open(os.path.join(SRC, "nanogpt_bpe.py"), encoding="utf-8") as f:
+        with open(os.path.join(SRC, "train.py"), encoding="utf-8") as f:
             cls.src = f.read()
 
     def test_gradient_clipping_and_nan_guard(self):

@@ -28,12 +28,18 @@ def fichier_modele(dossier):
 
 
 def poids_compacts(state_dict, exclure_tete_liee=False):
-    """Convertit les tenseurs flottants en bfloat16 sur CPU (2× moins lourd sur disque).
+    """Convertit les poids flottants en bfloat16 sur CPU (2× moins lourd sur disque),
+    tout en préservant les buffers RoPE (rope_cos / rope_sin) en FP32.
     exclure_tete_liee=True : omet tete_lm.weight (partagé avec token_embedding.weight
     en weight_tying, ce que safetensors interdit de sérialiser deux fois)."""
+    def _compact(k, v):
+        t = v.detach().cpu()
+        if t.is_floating_point() and not k.endswith(("rope_cos", "rope_sin")):
+            t = t.to(dtype=torch.bfloat16)
+        return t.contiguous()
+
     return {
-        k: (v.detach().to("cpu", dtype=torch.bfloat16).contiguous()
-            if v.is_floating_point() else v.detach().cpu().contiguous())
+        k: _compact(k, v)
         for k, v in state_dict.items()
         if not (exclure_tete_liee and k == "tete_lm.weight")
     }

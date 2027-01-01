@@ -98,7 +98,7 @@ def quantifier_q4_0(poids):
     extreme = np.take_along_axis(blocs, np.abs(blocs).argmax(1)[:, None], 1)     # avec son signe
     echelle = extreme / -8.0
     inverse = np.divide(1.0, echelle, out=np.zeros_like(echelle), where=echelle != 0)
-    q = np.minimum(15, (blocs * inverse + 8.5).astype(np.int32)).astype(np.uint8)
+    q = np.clip(np.floor(blocs * inverse + 8.5), 0, 15).astype(np.uint8)
     octets = np.empty((len(blocs), 18), np.uint8)
     octets[:, :2] = echelle.astype("<f2").view(np.uint8).reshape(-1, 2)
     octets[:, 2:] = q[:, :16] | (q[:, 16:] << 4)

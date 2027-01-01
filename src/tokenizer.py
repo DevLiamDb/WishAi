@@ -30,7 +30,7 @@ AVANTAGE vs caractères :
 
 UTILISATION :
   python tokenizer.py           → entraîne et sauvegarde tokenizer.json
-  python nanogpt_bpe.py         → entraîne le modèle avec BPE
+  python src/train.py           → entraîne le modèle avec BPE
 =================================================================
 """
 

@@ -6,7 +6,7 @@ Transforme un modèle déjà pré-entraîné (qui sait "compléter du texte")
 en modèle qui répond à des instructions — à partir d'un dataset de
 paires prompt/réponse (voir examples/example.json).
 
-Ce script est volontairement séparé de src/nanogpt_bpe.py : le
+Ce script est volontairement séparé de src/train.py : le
 pretraining continue de fonctionner exactement pareil, que ce
 fichier existe ou non.
 
@@ -385,7 +385,9 @@ def main():
             "max_iters": max_steps, "learning_rate": learning_rate,
             "eval_interval": eval_interval,
             "n_embd": cfg_modele.n_embd, "n_head": cfg_modele.n_head,
-            "n_layer": cfg_modele.n_layer, "dropout": cfg_modele.dropout,
+            "n_kv_head": cfg_modele.n_kv_head, "n_layer": cfg_modele.n_layer,
+            "dropout": cfg_modele.dropout, "arch_version": cfg_modele.arch_version,
+            "weight_tying": cfg_modele.weight_tying, "qk_norm": cfg_modele.qk_norm,
             "nb_params": nb_params, "taille_vocab": tok.taille_vocab,
             "tokenizer": "BPE", "device": device, "gpu": gpu_nom,
             "vram_total_go": round(vram_go, 1), "ram_total_go": round(ram_go, 1),

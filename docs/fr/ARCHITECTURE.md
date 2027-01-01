@@ -67,7 +67,7 @@ Quand tu lances `python go.py`, trois processus démarrent (plus `src/estimates.
 go.py (chef d'orchestre)
   ├── monitor.py        → port auto  (métriques système en temps réel)
   ├── dashboard.py      → port auto  (sert les pages de ui/ + API REST)
-  └── nanogpt_bpe.py    → terminal   (l'entraînement lui-même)
+  └── train.py          → terminal   (l'entraînement lui-même)
 ```
 
 `wishai train` et l'application utilisent le même script d'entraînement. `wishai` ne pose jamais de question. `wish` ouvre des menus.

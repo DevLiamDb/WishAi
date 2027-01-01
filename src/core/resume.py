@@ -3,7 +3,7 @@ Reprise automatique après un arrêt critique (RAM / VRAM / température) — Wi
 
 Protocole (voir aussi protection_runtime.py et monitor.py) :
 
-  nanogpt_bpe.py   détecte le seuil critique, sauvegarde un checkpoint, écrit
+  train.py         détecte le seuil critique, sauvegarde un checkpoint, écrit
                    "arret_critique" dans system/control.json et se termine avec
                    le code CODE_ARRET_CRITIQUE.
   monitor.py       (watchdog) attend que la RAM et la température redescendent,
@@ -22,7 +22,7 @@ import os
 import sys
 import time
 
-CODE_ARRET_CRITIQUE = 3          # code de sortie de nanogpt_bpe.py
+CODE_ARRET_CRITIQUE = 3          # code de sortie de train.py
 MAX_REPRISES        = 8          # garde-fou : évite une boucle infinie de redémarrages
 
 

@@ -1,6 +1,6 @@
 """
 Presets matériels et détection du PC — WishAI.
-Extrait de nanogpt_bpe.py pour alléger le fichier principal.
+Extrait de train.py pour alléger le fichier principal.
 """
 
 import psutil

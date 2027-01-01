@@ -35,9 +35,11 @@ def lister_modeles():
         date     = meta.get("date", "?")
         taille   = meta.get("taille_mo", 0)
         total_mo += taille
-        # Verifier si safetensors existe aussi
+        # Verifier les formats presents (.safetensors et/ou .pt)
         st = os.path.exists(os.path.join(MODEL_DIR, nom, "modele.safetensors"))
-        formats = ".pt" + (" + .safetensors" if st else "")
+        pt_ok = os.path.exists(os.path.join(MODEL_DIR, nom, "modele.pt"))
+        fmts = [f for f, ok_f in ((".safetensors", st), (".pt", pt_ok)) if ok_f]
+        formats = " + ".join(fmts) if fmts else os.path.basename(meta.get("chemin_pt", "?"))
         print(f"\n  Nom     : {nom}")
         print(f"  Params  : {params}   Val Loss : {val}   Date : {date}")
         print(f"  Taille  : {taille:.1f} Mo   Formats : {formats}")
@@ -104,18 +106,21 @@ def voir_hyperparams():
     nom = choisir_modele()
     if not nom:
         return
-    pt = os.path.join(MODEL_DIR, nom, "modele.pt")
-    if not os.path.exists(pt):
-        pt = os.path.join(MODEL_DIR, nom, "best_model.pt")
-        if not os.path.exists(pt):
-            pt = os.path.join(MODEL_DIR, nom, "checkpoint.pt")
-            
+    dossier = os.path.join(MODEL_DIR, nom)
     try:
-        import torch
         if os.path.join(ROOT, "src") not in sys.path:
             sys.path.insert(0, os.path.join(ROOT, "src"))
-        from core.safe_load import charger_checkpoint
-        data = charger_checkpoint(pt, map_location="cpu")
+        from core.checkpoints import fichier_modele, charger_modele_dossier
+        if fichier_modele(dossier):
+            data = charger_modele_dossier(dossier, map_location="cpu", en_fp32=False)
+        else:
+            from core.safe_load import charger_checkpoint
+            pt = next((os.path.join(dossier, n) for n in ("best_model.pt", "checkpoint.pt")
+                       if os.path.exists(os.path.join(dossier, n))), None)
+            if not pt:
+                err("Aucun fichier de poids trouve pour ce modele.")
+                return
+            data = charger_checkpoint(pt, map_location="cpu")
         arch = data.get("architecture", data.get("hyperparams", {}))
         if not arch and "log_data" in data:
             arch = data["log_data"].get("hyperparams", {})

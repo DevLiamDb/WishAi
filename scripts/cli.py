@@ -283,7 +283,7 @@ def cmd_info(a):
 def cmd_export(a):
     existant(a.modele)
     formats = a.format or []
-    return 0, cli_extra.exporter_cli(ROOT, a.modele, formats, ollama=a.ollama)
+    return 0, cli_extra.exporter_cli(ROOT, a.modele, formats, ollama=a.ollama, en_json=a.json)
 
 
 def cmd_pause(a):
@@ -297,7 +297,7 @@ def cmd_logs(a):
 
 
 def cmd_serve(a):
-    return cli_extra.cmd_serve_cli(ROOT, port=a.port, chat=a.chat, ouvrir=a.open)
+    return cli_extra.cmd_serve_cli(ROOT, port=a.port, chat=a.chat, ouvrir=a.open, en_json=a.json)
 
 
 def cmd_completion(a):
@@ -666,7 +666,9 @@ def executer(argv):
         propre_json = {k: v for k, v in donnees.items() if not k.startswith("_")}
         getattr(sys.stdout, "sortie", sys.stdout).write(json.dumps({"code": code, **propre_json}, ensure_ascii=False) + "\n")
     elif code == 1:
-        print(donnees["erreur"], file=sys.stderr)
+        err = donnees.get("erreur")
+        if isinstance(err, str) and err:
+            print(err, file=sys.stderr)
     else:
         afficher(a.commande, donnees)
     return code

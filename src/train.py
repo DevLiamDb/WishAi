@@ -14,7 +14,7 @@ COMMENT UTILISER CE PROJET (dans l'ordre) :
     python tokenizer.py
 
   Étape 3 — Lance l'entraînement de ton IA
-    python nanogpt_bpe.py
+    python src/train.py
 
   Étape 4 — Surveille l'entraînement en direct
     Ouvre ui/index.html dans ton navigateur
@@ -184,10 +184,12 @@ if _RESUME:
 else:
     DATA_SOURCE, DATA_LANG = _data.choisir_donnees(_QUICK_MODE)
 
-_data_dir   = os.path.dirname(DATA_SOURCE["chemin"])
+_data_dir   = (os.path.dirname(DATA_SOURCE["chemin"])
+               if DATA_SOURCE.get("type") == "manifest" else DATA_SOURCE["chemin"])
 CACHE_FILE  = os.path.join(_data_dir, "bpe_cache.pt")
-if os.environ.get("WISHAI_DONNEES") or (_RESUME and len(DATA_SOURCE.get("fichiers") or []) == 1):     # deux fichiers d'un même dossier : deux caches
-    CACHE_FILE = os.path.join(_data_dir, f"bpe_cache_{os.path.basename(DATA_SOURCE['fichiers'][0])}.pt")
+_fichiers_src = DATA_SOURCE.get("fichiers") or []
+if len(_fichiers_src) == 1 and (os.environ.get("WISHAI_DONNEES") or _RESUME):
+    CACHE_FILE = os.path.join(_data_dir, f"bpe_cache_{os.path.basename(_fichiers_src[0])}.pt")
 if _RESUME and os.path.isfile(_TOK_IA) and not _data.meme_tokenizer(tok, _TOK_SYSTEME):
     CACHE_FILE = os.path.join(_ROOT, "model", nom_modele, "bpe_cache.pt")     # le cache commun ne convient plus
 RELOAD_FLAG = os.path.join(_ROOT, "data", DATA_LANG, "reload_requested.flag") if DATA_LANG != "custom" else None
@@ -242,7 +244,11 @@ print("  🧠  CRÉATION DU MODÈLE")
 print("="*62)
 
 _hw.activer_optimisations(device)
-_arch_v = 2 if os.environ.get("WISHAI_ARCH", "").strip().lower() in ("2", "v2") else int(cfg.get("arch_version") or 1)
+if _RESUME:
+    _arch_v = int(cfg.get("arch_version") or 1)
+else:
+    _arch_v = 2 if os.environ.get("WISHAI_ARCH", "").strip().lower() in ("2", "v2") else int(cfg.get("arch_version") or 1)
+cfg["arch_version"] = _arch_v
 _cfg_modele = ConfigModele(
     vocab_size=taille_vocab, n_embd=n_embd, n_head=n_head,
     n_layer=n_layer, block_size=block_size, dropout=dropout,
@@ -481,14 +487,20 @@ def choisir_duree():
     print(f"\n  Durée cible : {hm}")
     print("  Calcul de la vitesse sur 100 étapes de warmup...")
 
+    # 2 pas non chronométrés pour absorber une éventuelle compilation torch.compile (Linux)
+    for _c in range(2):
+        _appliquer_lr(start_iter + _c)
+        _pas_entrainement()
+    _hw.synchroniser(device)
+
     debut_w = time.time()
     for _w in range(100):
-        _appliquer_lr(start_iter + _w)
+        _appliquer_lr(start_iter + 2 + _w)
         _pas_entrainement()      # même pas complet que l'entraînement (grad_accum inclus)
     _hw.synchroniser(device)
     vitesse = 100 / max(time.time() - debut_w, 1e-6)
 
-    new_start      = start_iter + 100
+    new_start      = start_iter + 102
     # 90 % du temps : le reste absorbe les évaluations, checkpoints et ralentissements
     iters_restants = int(vitesse * duree_s * 0.9)
     new_max        = new_start + iters_restants
@@ -523,7 +535,7 @@ if _RESUME:
         _QUICK_DEADLINE = time.time() + max(1, int(duree) - int(deja))
     else:
         _QUICK_DEADLINE = None
-elif _QUICK_MODE and _STEPS_FORCE > 0:
+elif _STEPS_FORCE > 0:
     max_iters = start_iter + _STEPS_FORCE
     log_data["hyperparams"]["max_iters"] = max_iters
     log_data["mode"] = f"{_STEPS_FORCE} étapes"
@@ -546,18 +558,23 @@ elif _QUICK_MODE:
     _QUICK_MAX_MINUTES = 30
     _QUICK_MAX_SEC     = _QUICK_MAX_MINUTES * 60
     print(f"\n  ⚡ Mode rapide — mesure de la vitesse (50 étapes)...")
+    # 2 pas non chronométrés pour absorber une éventuelle compilation torch.compile (Linux)
+    for _ci in range(2):
+        _appliquer_lr(start_iter + _ci)
+        _pas_entrainement()
+    _hw.synchroniser(device)
     _t0_warmup = time.time()
     for _wi in range(50):
-        _appliquer_lr(start_iter + _wi)
+        _appliquer_lr(start_iter + 2 + _wi)
         _pas_entrainement()
     _hw.synchroniser(device)
     _vitesse_quick = 50 / max(time.time() - _t0_warmup, 1e-6)
     _iters_30min   = int(_vitesse_quick * _QUICK_MAX_SEC)
-    max_iters      = start_iter + 50 + _iters_30min
+    max_iters      = start_iter + 52 + _iters_30min
     log_data["hyperparams"]["max_iters"] = max_iters
     log_data["mode"] = f"quick {_QUICK_MAX_MINUTES}min"
     _DUREE_S = _QUICK_MAX_SEC
-    new_start_iter  = start_iter + 50
+    new_start_iter  = start_iter + 52
     _heure_fin = time.strftime("%H:%M", time.localtime(time.time() + _QUICK_MAX_SEC))
     print(f"  Vitesse : {_vitesse_quick:.1f} it/s  →  ~{_iters_30min:,} étapes en {_QUICK_MAX_MINUTES} min")
     print(f"  Fin prévue à {_heure_fin}")
@@ -607,10 +624,32 @@ LOG_INTERVAL = 50      # fréquence de mise à jour du log pour le dashboard
 _dernier_log = time.time()
 _iter_log    = new_start_iter   # étape de la dernière mesure de vitesse
 
+def _ecrire_log_atomique(chemin, donnees):
+    """Écriture JSON atomique avec reprises sur PermissionError (Windows) et sans NaN."""
+    def _nettoyer(v):
+        if isinstance(v, float):
+            return v if math.isfinite(v) else None
+        if isinstance(v, dict):
+            return {k: _nettoyer(val) for k, val in v.items()}
+        if isinstance(v, list):
+            return [_nettoyer(val) for val in v]
+        return v
+    tmp = chemin + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(_nettoyer(donnees), f, ensure_ascii=False)
+    for essai in range(25):
+        try:
+            os.replace(tmp, chemin)
+            return
+        except PermissionError:
+            if essai == 24:
+                return
+            time.sleep(0.05)
+
+
 log_data["pid"] = os.getpid()      # pour savoir plus tard si cet entraînement vit encore
 log_data["last_update"] = time.time()      # à la reprise, l'ancienne date ferait croire à une coupure
-with open(LOG_FILE, "w", encoding="utf-8") as f:
-    json.dump(log_data, f, ensure_ascii=False)
+_ecrire_log_atomique(LOG_FILE, log_data)
 
 def _log_historique_temp():
     hist_file = os.path.join(_TEMP_DIR, "historique_entrainements.log")
@@ -701,15 +740,16 @@ for iteration in range(new_start_iter, max_iters):
         log_data["lr_actuel"]          = lr_actuel
         log_data["last_update"]        = time.time()
 
-        with open(LOG_FILE, "w", encoding="utf-8") as f:
-            json.dump(log_data, f, ensure_ascii=False)
+        _ecrire_log_atomique(LOG_FILE, log_data)
 
     # ── Évaluation (toutes les eval_interval étapes) ─────────────
     if iteration % eval_interval == 0 or iteration == max_iters - 1:
         pertes = estimer_perte()
         ecoul  = time.time() - debut - _prot.temps_pause
-        perp   = round(math.exp(pertes['val'].item()), 2)
-        gap    = round(pertes['val'].item() - pertes['train'].item(), 4)
+        val_f  = pertes['val'].item()
+        trn_f  = pertes['train'].item()
+        perp   = round(math.exp(min(val_f, 50.0)), 2) if math.isfinite(val_f) else float("inf")
+        gap    = round(val_f - trn_f, 4) if (math.isfinite(val_f) and math.isfinite(trn_f)) else float("nan")
 
         print(f"Étape {iteration:6,}  │  train: {pertes['train']:.4f}  "
               f"val: {pertes['val']:.4f}  "
@@ -740,14 +780,14 @@ for iteration in range(new_start_iter, max_iters):
             "exemple"   : exemple_texte[:120].strip(),
             "memoire"   : mem,
         })
+        log_data["iteration_courante"] = iteration
         log_data["status"]      = "termine" if iteration == max_iters - 1 else "en cours"
         log_data["progression"] = round(iteration / max_iters * 100, 1)
         log_data["memoire"]     = mem
         log_data["temp_gpu"]    = _prot.lire_temp_gpu()
         log_data["last_update"] = time.time()
 
-        with open(LOG_FILE, "w", encoding="utf-8") as f:
-            json.dump(log_data, f, ensure_ascii=False)
+        _ecrire_log_atomique(LOG_FILE, log_data)
 
         # Vérification sécurité mémoire/température (aussi faite à chaque itération,
         # voir plus bas : ici on force une vérification juste après l'évaluation)
@@ -894,9 +934,11 @@ if _divergence:
 _val_finale = log_data["steps"][-1]["val_loss"] if log_data.get("steps") else None
 _val_best = _ckpt.restaurer_meilleur_modele(modele, BEST_FILE, _val_finale, device)
 if _val_best is not None:
+    _vf_txt = f"{_val_finale:.4f}" if isinstance(_val_finale, (int, float)) else "?"
     print(f"\n  🏆 Le meilleur état (val_loss {_val_best:.4f}) est meilleur que le dernier "
-          f"({_val_finale:.4f}) — c'est lui qui est sauvegardé.")
+          f"({_vf_txt}) — c'est lui qui est sauvegardé.")
 
+log_data["iteration_courante"] = max(log_data.get("iteration_courante") or 0, _etape_faite + 1)
 _ckpt.sauvegarder_modele_final(
     MODEL_DIR, CHECKPOINT_FILE, nom_modele, cfg, modele, device,
     n_embd, n_head, n_layer, block_size, dropout,
@@ -910,16 +952,14 @@ if log_data.get("steps"):
               else log_data["steps"][-1])
     log_data["etat_garde"] = {"etape": _garde["step"],
                               "erreur": round(_val_best if _val_best is not None else _garde["val_loss"], 4)}
-    with open(LOG_FILE, "w", encoding="utf-8") as f:
-        json.dump(log_data, f, ensure_ascii=False)
+    _ecrire_log_atomique(LOG_FILE, log_data)
 # Le journal doit dire que c'est fini (arrêt au temps imparti ou demandé)
 if log_data.get("status") == "en cours" and not _divergence:
     log_data["status"] = "arrete" if _stop_demande else "termine"
     if not _stop_demande:
         log_data["progression"] = 100.0
     log_data["last_update"] = time.time()
-    with open(LOG_FILE, "w", encoding="utf-8") as f:
-        json.dump(log_data, f, ensure_ascii=False)
+    _ecrire_log_atomique(LOG_FILE, log_data)
 # Entraînement terminé : plus rien à reprendre
 del train_data, val_data
 gc.collect()

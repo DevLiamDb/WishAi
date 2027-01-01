@@ -1,5 +1,5 @@
 # protection.py — niveaux de sécurité pour l'entraînement WishAI
-# Utilisé par nanogpt_bpe.py, monitor.py et go.py
+# Utilisé par train.py, monitor.py et go.py
 #
 # Choix du niveau (dans cet ordre) :
 #   1. variable d'environnement WISHAI_PROTECTION=minim|standard|protection|max
@@ -8,7 +8,7 @@
 #
 # 3 phases par niveau :
 #   Phase 1 — alerte_ram       → alerte console + ralentit l'entraînement
-#   Phase 2 — pause_ram        → pause (nanogpt_bpe attend en boucle)
+#   Phase 2 — pause_ram        → pause (train.py attend en boucle)
 #   Phase 3 — critique_ram/temp → arrêt propre + reprise automatique via monitor
 
 import os

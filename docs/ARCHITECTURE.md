@@ -67,7 +67,7 @@ When you run `python go.py`, three processes start (plus `src/estimates.jl` if J
 go.py (orchestrator)
   ├── monitor.py        → automatic port  (live system metrics)
   ├── dashboard.py      → automatic port  (serves the ui/ pages + REST API)
-  └── nanogpt_bpe.py    → terminal        (the training itself)
+  └── train.py          → terminal        (the training itself)
 ```
 
 `wishai train` and the app use the same training script. `wishai` never asks a question. `wish` opens menus.

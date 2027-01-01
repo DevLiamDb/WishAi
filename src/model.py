@@ -90,9 +90,11 @@ class RMSNorm(nn.Module):
 
     def forward(self, x):
         # Noyau fusionné natif PyTorch (CUDA, ROCm, XPU, MPS, CPU) — mêmes poids, plus rapide.
+        # Cast léger de weight vers x.dtype pour déclencher le noyau CUDA fusionné sous AMP bf16/fp16.
         # Pendant un export ONNX opset 17 (TorchScript), aten::rms_norm n'est pas supporté → formule standard.
         if hasattr(F, "rms_norm") and not torch.onnx.is_in_onnx_export():
-            return F.rms_norm(x, (x.shape[-1],), self.weight, self.eps)
+            w = self.weight if self.weight.dtype == x.dtype else self.weight.to(x.dtype)
+            return F.rms_norm(x, (x.shape[-1],), w, self.eps)
         # Repli ONNX / anciennes versions : rsqrt = 1 / sqrt
         norme = x.pow(2).mean(-1, keepdim=True).add(self.eps).rsqrt()
         return self.weight * x * norme
@@ -390,7 +392,9 @@ def filtrer_logits(logits, recents, temperature=1.0, top_p=1.0, penalite=1.0, fi
         tri, ordre = logits.sort(dim=-1, descending=True)
         probs = F.softmax(tri, dim=-1)
         # on garde les plus probables jusqu'à atteindre top_p (au moins un)
-        tri    = tri.masked_fill(probs.cumsum(dim=-1) - probs >= top_p, float("-inf"))
+        masque = probs.cumsum(dim=-1) - probs >= top_p
+        masque[:, 0] = False
+        tri    = tri.masked_fill(masque, float("-inf"))
         logits = torch.zeros_like(tri).scatter_(1, ordre, tri)
     return logits
 
@@ -527,10 +531,8 @@ class WishAI_BPE(nn.Module):
         Génère les tokens un à un et les renvoie au fur et à mesure ([B, 1]).
         S'arrête sur le token `fin` (non renvoyé), pour un lot d'une seule séquence.
         """
-        if max_nouveaux_tokens <= 0:
+        if max_nouveaux_tokens <= 0 or idx.shape[1] == 0:
             return
-        if not self.training:
-            self.activer_fusion_eval(True)
         taille = self.cfg.block_size
         B      = idx.shape[0]
         # Tampon pré-alloué en int64 (requis par scatter_ dans _tirer_token même si idx est int16)

@@ -60,10 +60,13 @@ def construire(os_nom, arch, app_bin=None, dossier_sortie=None):
             with open(chemin_src, "rb") as f:
                 tf.addfile(info, f)
 
+    if app_bin and not os.path.isfile(app_bin):
+        raise SystemExit(f"Binaire introuvable : {app_bin}")
+
     with tarfile.open(archive, "w:gz") as tf:
         for rel in collecter_fichiers():
             _ajouter(tf, os.path.join(ROOT, rel), rel)
-        if app_bin and os.path.isfile(app_bin):
+        if app_bin:
             _ajouter(tf, app_bin, "wishai-app", executable=True)
         icone = os.path.join(ROOT, "app", "icons", "icon.png")
         if os.path.isfile(icone):

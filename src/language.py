@@ -29,7 +29,9 @@ def _systeme():
     if os.name == "nt":
         francais = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x0C
     else:
-        francais = (locale.getlocale()[0] or "").lower().startswith("fr")
+        brut = next((os.environ.get(v) for v in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(v)), "")
+        loc = brut or (locale.getlocale()[0] or "")
+        francais = loc.lower().startswith("fr")
     return "fr" if francais else "en"
 
 
@@ -54,6 +56,7 @@ def choisir(d):
     choix = (d or {}).get("langue")
     if choix not in LANGUES:
         raise ValueError("Langue inconnue.")
+    os.makedirs(os.path.dirname(CHOIX), exist_ok=True)
     with open(CHOIX, "w", encoding="utf-8") as f:
         json.dump({"langue": choix}, f)
     return {"langue": choix}

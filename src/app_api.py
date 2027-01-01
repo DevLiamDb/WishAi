@@ -256,12 +256,15 @@ def ouvrir_export(d):
         raise ValueError("Aucun fichier exporté pour cette IA.")
     if os.name == "nt":
         os.startfile(dossier)
-    elif sys.platform == "darwin":
-        subprocess.Popen(["open", dossier], stdin=subprocess.DEVNULL,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    else:
-        subprocess.Popen(["xdg-open", dossier], stdin=subprocess.DEVNULL,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return {"ok": True}
+    cmd = ["open", dossier] if sys.platform == "darwin" else None
+    if cmd is None:
+        lanceur = shutil.which("xdg-open") or shutil.which("wslview")
+        if not lanceur:
+            raise ValueError("Impossible d'ouvrir le dossier automatiquement (xdg-open absent).")
+        cmd = [lanceur, dossier]
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    threading.Thread(target=p.wait, daemon=True).start()
     return {"ok": True}
 
 
@@ -531,7 +534,7 @@ def arreter(_=None):
             f.write("stop")
     else:
         p = _taches["train"]
-        if _apprend():                        # nanogpt_bpe.py enregistre l'IA, puis se ferme
+        if _apprend():                        # train.py enregistre l'IA, puis se ferme
             with open(os.path.join(SYS, "stop"), "w", encoding="utf-8") as f:
                 f.write("stop")
             threading.Thread(target=_forcer_arret, args=(p, _nom, 90), daemon=True).start()
