@@ -263,6 +263,7 @@ def page(lang, nom, titre, corps, classe="", base=None):
 {f'<script src="{racine}vapor.js" defer></script><script src="{racine}folder.js" defer></script>' if "dossier" in classes else ""}
 </head>
 <body class="{classe}" data-copy="{t['copy']}" data-copied="{t['copied']}">
+<!--email_off--><!-- Cloudflare ne doit pas masquer les adresses des commandes (user@machine) -->
 <a class="skip" href="#content">{t['skip']}</a>
 <header>
   <div class="barre">
@@ -288,6 +289,7 @@ def page(lang, nom, titre, corps, classe="", base=None):
   <p class="geant" aria-hidden="true">WishAI</p>
   <div class="bas"><span>© <span class="annee">{date.today().year}</span> LiamDB – WishAI</span><span>{'100 % local · Gratuit' if fr else '100% local · Free'}</span></div>
 </footer>
+<!--/email_off-->
 </body>
 </html>
 """
