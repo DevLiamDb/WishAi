@@ -10,12 +10,12 @@
 
 <h3>Crée, entraîne et affine ta propre IA. Sur ton PC.</h3>
 
-[![Version](https://img.shields.io/badge/Version-1.6.3-368AFD)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.7.0-368AFD)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20ROCm%20%7C%20XPU%20%7C%20MPS%20%7C%20CPU-76b900)
 ![OS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20(b%C3%AAta)%20%7C%20macOS%20(b%C3%AAta)-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-245_r%C3%A9ussis-brightgreen)](../../tests/)
+[![Tests](https://img.shields.io/badge/Tests-277_r%C3%A9ussis-brightgreen)](../../tests/)
 [![Licence](https://img.shields.io/badge/Licence-Apache%202.0-8b5cf6)](../../LICENSE)
 
 **nanochat, c'est bien. Mais sa recette principale demande 8 gros GPU, tu entraînes depuis le terminal, et tu règles la mémoire à la main.**
@@ -98,7 +98,7 @@ Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface 
 <summary><b>Windows, depuis un terminal</b></summary>
 <br>
 
-Il te faut **Python 3.11 ou 3.12**, **pip** et **git**. WishAI n'est essayé que sur Windows pour l'instant (les tests unitaires tournent aussi sous Linux en CI).
+Il te faut **Python 3.11 ou 3.12**, **pip** et **git**. WishAI sert surtout sous Windows. Linux et macOS sont en bêta : ils ne sont pas encore terminés et certaines choses peuvent être imparfaites.
 
 ```bat
 git clone https://github.com/DevLiamDb/WishAi
@@ -226,6 +226,26 @@ Les licences sont celles déclarées par les auteurs. Vérifie-les avant de publ
 
 ---
 
+<a id="machines"></a>
+## 🍓 Tes autres machines
+
+Un **Raspberry Pi** (64 bits), une machine Linux ou un **Mac** peuvent s'entraîner pour toi. Installe WishAI dessus depuis ton PC :
+
+```powershell
+.\wishai.bat install utilisateur@192.168.1.20 --follow
+```
+
+- **Entraîne et affine** là-bas depuis l'application, suis l'avancement en direct : le modèle fini revient tout seul sur ton PC.
+- **Mes appareils** : ce PC et tes machines, le plus gros modèle que chacun peut entraîner, leurs textes, en ajouter ou en oublier une.
+- `--follow` donne à ton PC une clé SSH qui ne sait que piloter WishAI.
+- Les textes que tu apprends à l'IA sont envoyés à cette machine.
+
+Guide : **[Raspberry Pi et autres machines](RASPBERRY_PI.md)** (bêta).
+
+Chaque IA garde aussi une fiche, `model/<nom>/wishai.json` (date, données, crédits), et un bouton **Ouvrir le dossier**. WishAI ne supprime jamais un dossier de modèle qu'il n'a pas créé.
+
+---
+
 <a id="cli"></a>
 ## 🧰 Depuis le terminal
 
@@ -312,7 +332,7 @@ Mesurés sur un PC portable avec **NVIDIA RTX 3050 Ti (4 Go VRAM)**, Windows 11,
 python -m unittest discover -s tests
 ```
 
-**245 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
+**277 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
 
 ---
 

@@ -101,6 +101,7 @@ from core import data_pipeline as _data
 from core import checkpoints as _ckpt
 from core import verdict as _verdict
 from core import estimation as _estimation
+from core import fiche
 from core.resume import CODE_ARRET_CRITIQUE as _CODE_ARRET_CRITIQUE
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -366,6 +367,9 @@ def _appliquer_lr(iteration):
 # tout va dans model/<nom>/ — propre et rangé (chemins absolus pour eviter
 # tout bug de CWD entre la creation du dossier et l'ecriture du log)
 MODEL_DIR = os.path.join(_ROOT, "model", nom_modele)
+if fiche.occupe(MODEL_DIR):
+    print(f"\n  Un dossier « {nom_modele} » qui ne vient pas de WishAI est déjà dans model/. Choisis un autre nom.")
+    sys.exit(1)
 os.makedirs(MODEL_DIR, exist_ok=True)
 if os.environ.get("WISHAI_JETON"):     # lancé depuis un autre PC : la preuve voyage avec le dossier
     with open(os.path.join(MODEL_DIR, "distant.id"), "w", encoding="ascii") as f:
@@ -409,6 +413,7 @@ log_data = {
     "nom_modele" : nom_modele,
     "preset"     : cfg.get("preset", "CUSTOM"),
     "mode"       : "auto",
+    "textes"     : ", ".join(_data.noms_appris(DATA_SOURCE)) or None,   # pour la fiche de l'IA
     "steps"      : [],
     "status"     : "en cours",
     "debut"      : time.strftime("%H:%M:%S"),

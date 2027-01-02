@@ -7,6 +7,10 @@ Short answers, before you open an issue.
 - **Texts** You can add your own.
 - **Windows** The installer is not signed yet.
 
+## Do Linux and macOS work?
+
+Linux and macOS are in beta: they are not finished yet, and some things may not work perfectly. Windows is the most tried system. The Mac version is tested automatically on a virtual machine, not yet on a physical Mac.
+
 ## Training stopped on its own. Is it broken?
 
 No. In the automatic mode of `python go.py`, it stops when the error has not fallen for 5 evaluations. Fine-tuning without a step count uses the same patience, after the smaller of 200 steps and a quarter of the planned steps.

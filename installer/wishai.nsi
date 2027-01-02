@@ -12,6 +12,8 @@ RequestExecutionLevel user
 !include LogicLib.nsh
 !include WinVer.nsh
 !include x64.nsh
+!include StrFunc.nsh
+${Using:StrFunc} UnStrLoc
 
 !define CLE "Software\Microsoft\Windows\CurrentVersion\Uninstall\WishAI"
 !define CLE_APP "Software\WishAI"
@@ -58,6 +60,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 Var Accueil
 Var Bravo
 Var Deja          ; 1 quand WishAI est déjà dans le dossier choisi
+Var Bureau        ; 1 quand l'icône du bureau existait avant la mise à jour
 
 !define MUI_WELCOMEPAGE_TEXT "$Accueil"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE PreparerAccueil
@@ -72,6 +75,7 @@ Var Deja          ; 1 quand WishAI est déjà dans le dossier choisi
 !define MUI_FINISHPAGE_RUN "$INSTDIR\wishai.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "$(T_OUVRIR)"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE PreparerFin
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW ChoixBureau
 !define MUI_FINISHPAGE_SHOWREADME ""
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(T_BUREAU)"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION RaccourciBureau
@@ -190,6 +194,14 @@ Function PreparerFin
   ${EndIf}
 FunctionEnd
 
+; Mise à jour : l'icône du bureau reste comme elle est. Supprimée, elle ne revient pas ; présente, elle reste.
+Function ChoixBureau
+  ${If} $Deja == 1
+    ${NSD_Uncheck} $mui.FinishPage.ShowReadme
+    ShowWindow $mui.FinishPage.ShowReadme ${SW_HIDE}
+  ${EndIf}
+FunctionEnd
+
 Function RaccourciBureau
   SetOutPath "$INSTDIR"
   CreateShortcut "$DESKTOP\WishAI.lnk" "$INSTDIR\wishai.exe"
@@ -207,6 +219,9 @@ Section "WishAI" SecWishAI
     ${EndIf}
   ${EndIf}
   Call AttendreFermeture
+  ${If} ${FileExists} "$DESKTOP\WishAI.lnk"
+    StrCpy $Bureau 1
+  ${EndIf}
 
   ; L'ancienne version retire ses propres fichiers ; IA, textes et composants restent
   ${If} ${FileExists} "$INSTDIR\uninstall.exe"
@@ -259,6 +274,11 @@ Section "WishAI" SecWishAI
   WriteRegDWORD HKCU "${CLE}" "NoModify" 1
   WriteRegDWORD HKCU "${CLE}" "NoRepair" 1
   CreateShortcut "$SMPROGRAMS\WishAI.lnk" "$INSTDIR\wishai.exe"
+  ; une ancienne version a pu retirer l'icône du bureau en partant
+  ${If} $Bureau == 1
+  ${AndIfNot} ${FileExists} "$DESKTOP\WishAI.lnk"
+    Call RaccourciBureau
+  ${EndIf}
 
   ; Python et ses composants restent dans le dossier de WishAI, sans toucher à ceux de l'utilisateur
   System::Call 'kernel32::SetEnvironmentVariable(t "UV_PYTHON_INSTALL_DIR", t "$INSTDIR\python")'
@@ -352,13 +372,50 @@ Section "Uninstall"
     DeleteRegKey HKCU "${CLE_APP}"
     ; La marque reste avec les IA gardées : une réinstallation au même endroit les retrouve
     MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "$(T_SUPPRIMER)" /SD IDNO IDNO garder
-      RMDir /r "$INSTDIR\model"
+      ; seules les IA de WishAI partent : un dossier venu d'ailleurs, et model\ avec lui, restent
+      FindFirst $0 $1 "$INSTDIR\model\*"
+      ia:
+        StrCmp $1 "" fin_ia
+        StrCmp $1 "." ia_suivante
+        StrCmp $1 ".." ia_suivante
+        ; même règle que core/fiche.est_wishai : la fiche, le journal écrit par WishAI ou une reprise
+        IfFileExists "$INSTDIR\model\$1\wishai.json" ia_retirer
+        IfFileExists "$INSTDIR\model\$1\reprise.json" ia_retirer
+        IfFileExists "$INSTDIR\model\$1\log_active.json" 0 ia_vide
+        ClearErrors
+        FileOpen $2 "$INSTDIR\model\$1\log_active.json" r
+        ia_ligne:
+          FileRead $2 $3
+          IfErrors ia_lu
+          ${UnStrLoc} $4 $3 '"n_embd"' ">"
+          StrCmp $4 "" ia_ligne
+          FileClose $2
+          Goto ia_retirer
+        ia_lu:
+          FileClose $2
+          Goto ia_suivante
+        ia_vide:
+        ; à peine réservé : couleur choisie ou départ interrompu (RMDir n'enlève qu'un dossier vide)
+        Delete "$INSTDIR\model\$1\couleur.json"
+        RMDir "$INSTDIR\model\$1"
+        Goto ia_suivante
+      ia_retirer:
+        RMDir /r "$INSTDIR\model\$1"
+      ia_suivante:
+        FindNext $0 $1
+        Goto ia
+      fin_ia:
+      FindClose $0
+      Delete "$INSTDIR\model\active.json"
+      RMDir "$INSTDIR\model"
       RMDir /r "$INSTDIR\data"
       RMDir /r "$INSTDIR\examples"
       RMDir /r "$INSTDIR\exemples"
       RMDir /r "$INSTDIR\system"
       RMDir /r "$INSTDIR\src"
       RMDir /r "$LOCALAPPDATA\io.github.devliamdb.wishai"
+      ; une IA venue d'ailleurs est restée : la marque aussi, pour pouvoir réinstaller ici
+      IfFileExists "$INSTDIR\model\*.*" +2
       Delete "$INSTDIR\${MARQUE}"
       RMDir "$INSTDIR\installer"
     garder:

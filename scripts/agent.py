@@ -99,6 +99,52 @@ def _jeton(r):
     return jeton
 
 
+def _en_vie(nom):
+    """L'entraînement de « nom », lancé d'ici, a-t-il encore son processus ?"""
+    import psutil
+
+    lancement = _lancement()
+    if not nom or lancement.get("nom") != nom:
+        return False
+    try:
+        return bool({"train", "sft", "resume"} & set(psutil.Process(lancement["pid"]).cmdline()))
+    except (KeyError, TypeError, ValueError, psutil.Error, OSError):
+        return False
+
+
+def _avorte(nom, courant=None):
+    """Demandé par le PC, mais mort sans modèle ni point de reprise : ni fini, ni reprenable."""
+    dossier = os.path.join(gm.MODELES, nom)
+    return (_lances().get(nom, {}).get("genre") in ("modele", "sft") and not _en_vie(nom)
+            and not (nom == courant and locks.entrainement_en_cours())
+            and not gm.fichier_modele(dossier)                      # des poids, même partiels, ne se jettent pas
+            and not any(os.path.isfile(os.path.join(dossier, f))
+                        for f in ("checkpoint.pt", "best_model.pt", "dernier.pt")))
+
+
+def _morts(courant):
+    """Les travaux du PC morts avant d'avoir rien enregistré, avec la fin du journal quand on l'a."""
+    verrou = locks._prendre(_systeme("distant.lock"))
+    if not verrou:                    # un envoi est en cours : son entraînement n'a pas encore commencé
+        return {}
+    try:
+        morts = {}
+        for nom, v in _lances().items():
+            if not _avorte(nom, courant):
+                continue
+            raison = ""
+            if _lancement().get("nom") == nom:
+                try:
+                    with open(_systeme("distant_train.log"), encoding="utf-8", errors="replace") as f:
+                        raison = " ".join(f.read()[-2000:].split())[-200:]
+                except OSError:
+                    pass
+            morts[nom] = {"jeton": v.get("jeton"), "raison": raison}
+        return morts
+    finally:
+        verrou.close()
+
+
 def _lances():
     """Ce que le PC a fait créer ici : la seule chose qu'il a le droit de faire supprimer."""
     return _lire("distant_modeles.json")
@@ -139,6 +185,8 @@ def etat(status):
              eta=journal.get("eta_secondes"),
              phrase=" ".join(str(((journal.get("steps") or [{}])[-1]).get("exemple") or "").split())[:120],
              reprenable=any(i["nom"] == d.get("modele") for i in gm.inacheves()),
+             inacheves=sorted(i["nom"] for i in gm.inacheves() if i["nom"] in _lances() and not _en_vie(i["nom"])),
+             morts=_morts(d.get("modele")),
              telechargement=_telechargement())
     return d
 
@@ -189,6 +237,9 @@ def _libre(nom):
     _nom([nom])
     if locks.entrainement_en_cours():
         raise ValueError("Un entraînement est déjà en cours. Attends la fin ou arrête-le.")
+    reste = os.path.join(gm.MODELES, nom)
+    if os.path.isdir(reste) and _avorte(nom):      # un essai mort avant le premier point de reprise libère son nom
+        _retirer(reste)
     if nom.lower() in (m["nom"].lower() for m in gm.lister()) or os.path.exists(os.path.join(gm.MODELES, nom)):
         raise ValueError(f"Une IA « {nom} » existe déjà. Choisis un autre nom.")
 
@@ -196,6 +247,44 @@ def _libre(nom):
 def _place(octets):
     if shutil.disk_usage(ROOT).free < octets + 500_000_000:
         raise ValueError("Pas assez de place sur le disque de cette machine.")
+
+
+class _Flux:
+    """L'envoi du PC : une liaison coupée ne doit pas garder le verrou de la machine pendant des heures."""
+
+    def __init__(self, flux, delai=120):
+        import signal
+
+        self.flux, self.delai, self.signal = flux, delai, signal
+        signal.signal(signal.SIGALRM, self._coupe)
+
+    def _coupe(self, *_):
+        raise ValueError("La liaison avec le PC s'est coupée pendant l'envoi.")
+
+    def _lire(self, methode, *args):
+        self.signal.alarm(self.delai)
+        try:
+            return getattr(self.flux, methode)(*args)
+        finally:
+            self.signal.alarm(0)
+
+    def read(self, *args):
+        return self._lire("read", *args)
+
+    def read1(self, *args):
+        return self._lire("read1", *args)
+
+    def readline(self, *args):
+        return self._lire("readline", *args)
+
+    def __getattr__(self, nom):
+        return getattr(self.flux, nom)
+
+
+def _entree():
+    import signal
+
+    return _Flux(sys.stdin.buffer) if hasattr(signal, "SIGALRM") else sys.stdin.buffer
 
 
 def _entete(entree):
@@ -336,7 +425,8 @@ def recevoir_base(entree):
 
 def _retirer(dossier):
     """Efface les fichiers d'un modèle ; ce que quelqu'un d'autre a ajouté dans le dossier reste."""
-    for f in (*distant.FICHIERS_MODELE, MARQUE, "checkpoint.pt", "log_train.txt"):
+    for f in (*distant.FICHIERS_MODELE, MARQUE, "checkpoint.pt", "log_train.txt", "wishai.json",
+              "reprise.json", "couleur.json", "distant.id"):
         chemin = os.path.join(dossier, f)
         if os.path.isfile(chemin):
             os.remove(chemin)
@@ -369,7 +459,10 @@ def supprimer_copie(args):
         return {"supprime": True}
     if nom not in lances or not lances[nom].get("jeton") or _marque(dossier) != lances[nom]["jeton"]:
         raise ValueError("Ce modèle n'a pas été créé depuis le PC : il reste sur la machine.")
-    if locks.entrainement_en_cours():
+    # un autre entraînement lancé par le PC ne gêne pas, sauf s'il part de ce modèle
+    courant = _lancement().get("nom")
+    if locks.entrainement_en_cours() and (not _en_vie(courant) or nom == courant
+                                          or lances.get(courant, {}).get("base") == nom):
         raise ValueError("Un entraînement est déjà en cours. Attends la fin ou arrête-le.")
     if distant.empreinte_poids(dossier) != empreinte:
         raise ValueError("La copie du PC ne correspond pas : rien n'est supprimé.")
@@ -465,13 +558,13 @@ def repondre(argv, lire_status):
         elif action == "journal":
             d = journal_suivi(lire_status())
         elif action == "train":
-            d = entrainer(sys.stdin.buffer)
+            d = entrainer(_entree())
         elif action == "sft":
-            d = affiner(sys.stdin.buffer)
+            d = affiner(_entree())
         elif action == "base":
             d = base_presente(args)
         elif action == "put":
-            d = recevoir_base(sys.stdin.buffer)
+            d = recevoir_base(_entree())
         elif action == "purge":
             d = supprimer_copie(args)
         elif action == "data":

@@ -86,13 +86,18 @@ def supprimer_tous_modeles():
         print(f"    - {nom}")
     print()
     if confirmer("Supprimer TOUS les modeles ? (irreversible)"):
+        supprimes = 0
         for nom in modeles:
-            _gestion().supprimer(nom)
+            try:
+                _gestion().supprimer(nom)
+                supprimes += 1
+            except ValueError as e:               # venue d'ailleurs ou fichier ouvert : les autres partent quand même
+                err(f"{nom} : {e}")
         # Garder le dossier model/ mais vider active.json
         active = os.path.join(MODEL_DIR, "active.json")
         if os.path.exists(active):
             os.remove(active)
-        ok(f"{len(modeles)} modele(s) supprimes  |  {total:.1f} Mo liberes")
+        ok(f"{supprimes} modele(s) supprimes sur {len(modeles)}")
     else:
         info("Annule.")
 

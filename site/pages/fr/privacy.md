@@ -2,7 +2,7 @@
 
 WishAI n'a ni compte, ni publicité, ni mesure d'audience. Tes textes et tes IA restent sur ton PC.
 
-Dernière mise à jour : 25 décembre 2026
+Dernière mise à jour : 1er janvier 2027
 
 - **0 compte** Rien à créer pour utiliser WishAI ou lire ce site.
 - **0 cookie** Le site n'enregistre rien dans ton navigateur.
@@ -42,7 +42,11 @@ Comme tout service en ligne, ils reçoivent aussi ton adresse IP. Chacun appliqu
 
 Il est facultatif. S'il est ajouté, il est enregistré **en clair** dans le fichier `system/hf_token.txt` : une personne qui a accès à ton PC peut le lire. Il n'est envoyé qu'à Hugging Face.
 
-Pour l'effacer, choisis **Retirer** dans les réglages. Si la variable d'environnement `HF_TOKEN` ou `HUGGINGFACE_HUB_TOKEN` existe sur ton PC, WishAI l'utilise aussi.
+Pour l'effacer, choisis **Retirer** dans les réglages. WishAI utilise aussi un jeton déjà présent sur ton PC : la variable d'environnement `HF_TOKEN`, `HUGGING_FACE_HUB_TOKEN` ou `HUGGINGFACE_HUB_TOKEN`, ou celui enregistré par `hf auth login`. **Retirer** ne touche pas à ceux-là.
+
+## Tes autres machines
+
+Si tu entraînes sur un Raspberry Pi, une machine Linux ou un Mac que tu as ajouté, WishAI lui envoie par SSH les textes ou les exemples à apprendre (et le modèle à affiner). Ils restent sur cette machine jusqu'à ce que tu les effaces. Ton jeton Hugging Face n'est pas envoyé.
 
 ## Effacer tes données
 

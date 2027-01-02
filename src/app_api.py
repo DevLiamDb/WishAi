@@ -26,6 +26,7 @@ from core import locks
 import language
 import custom_data
 from core import estimation
+from core import fiche
 from core import licenses
 from core import verdict as vd
 from core.presets import PRESETS
@@ -251,11 +252,19 @@ def exporter_ia(d):
     return resultat
 
 
+def ouvrir_dossier(d):
+    """Le dossier d'une IA (model/<nom>), dans l'explorateur de fichiers."""
+    return _montrer_dossier(str(d.get("nom", "")))
+
+
 def ouvrir_export(d):
-    nom = str(d.get("nom", ""))
-    dossier = os.path.join(gm.MODELES, nom, "export")
+    return _montrer_dossier(str(d.get("nom", "")), "export", "Aucun fichier exporté pour cette IA.")
+
+
+def _montrer_dossier(nom, sous="", manquant="Modèle introuvable."):
+    dossier = os.path.join(gm.MODELES, nom, sous)
     if not gm.nom_modele_valide(nom) or not os.path.isdir(dossier):
-        raise ValueError("Aucun fichier exporté pour cette IA.")
+        raise ValueError(manquant)
     if os.name == "nt":
         os.startfile(dossier)
         return {"ok": True}
@@ -361,8 +370,10 @@ def enregistrer_dataset(d):
     if nom.endswith(".json"):
         _verifier_exemples(contenu)
     os.makedirs(DATASETS, exist_ok=True)
-    with open(os.path.join(DATASETS, nom), "w", encoding="utf-8") as f:
+    chemin = os.path.join(DATASETS, nom)          # à côté puis renommé : disque plein, l'ancien fichier reste
+    with open(chemin + ".tmp", "w", encoding="utf-8") as f:
         f.write(contenu)
+    os.replace(chemin + ".tmp", chemin)
     return {"fichier": nom}
 
 
@@ -474,6 +485,8 @@ def premier_modele(d=None):
         raise ValueError(f"Une IA « {nom} » existe déjà. Choisis un autre nom.")
     if nom.lower() in distant.reserves():
         raise ValueError("Ce nom est déjà pris.")
+    if fiche.occupe(os.path.join(gm.MODELES, nom)):
+        raise ValueError(f"Un dossier « {nom} » qui ne vient pas de WishAI est déjà dans model/. Choisis un autre nom.")
     if _inacheve(nom):
         raise ValueError(f"« {nom} » est inachevée. Reprends-la depuis l'accueil, supprime-la ou change de nom.")
     reglages, taille, lectures = _choisi(d)
@@ -770,7 +783,7 @@ def ce_pc(_=None):
 def machines_distantes(_=None):
     locaux = {m["nom"].lower() for m in gm.lister()}
     etats = [dict(e) for e in distant.suivi.lire()["machines"]]
-    if distant.finis(etats):                 # un modèle lancé d'ici est prêt : il arrive tout seul
+    if distant.finis(etats) or any(e.get("morts") for e in etats):     # prêt : il arrive tout seul ; mort : on le dit
         threading.Thread(target=distant.rapatrier_tout, args=(etats, gm.MODELES, gm.choisir_teinte), daemon=True).start()
     travaux = distant.travaux()
     for e in etats:
@@ -782,7 +795,10 @@ def machines_distantes(_=None):
         a_moi_rates = [n for n in a_moi if (e["cible"], n) in distant.echecs]
         e["a_recuperer"] += [n for n in a_moi_rates if n in (e.get("modeles") or []) and n not in e["a_recuperer"]]
         e["attendus"] = sorted(a_moi)
+        morts = [(n, r) for (c, n), r in list(distant.perdus.items()) if c == e["cible"]]
         e["echecs"] = [f"{n} : {language.traduire(distant.echecs[e['cible'], n])}" for n in a_moi_rates]
+        arrete = language.traduire("l'entraînement s'est arrêté avant de rien enregistrer.")
+        e["echecs"] += [f"{n} : {arrete} {r}".strip() for n, r in morts]
         f = e.get("fiche") or {}
         if f.get("ram_go") and f.get("carte") in ("cpu", "mps"):   # la mémoire d'une carte distante n'est pas connue
             ram = f["ram_go"] * 1073.74
@@ -918,7 +934,7 @@ GET = {"/api/app/device": ce_pc, "/api/app/machines": machines_distantes, "/api/
        "/api/app/catalogue": catalogue, "/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/status": statut,
        "/api/app/options": options, "/api/app/texts": textes,
        "/api/app/sources": sources_info, "/api/app/settings": reglages_generaux}
-POST = {"/api/app/remote": agir_a_distance, "/api/app/machines-add": ajouter_machine, "/api/app/machines-wifi": wifi_machine, "/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
+POST = {"/api/app/remote": agir_a_distance, "/api/app/machines-add": ajouter_machine, "/api/app/machines-wifi": wifi_machine, "/api/app/rename": renommer, "/api/app/open-folder": ouvrir_dossier, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
         "/api/app/sft": lancer_sft, "/api/app/first": premier_modele, "/api/app/stop": arreter,
         "/api/app/continue": continuer, "/api/app/keep": garder_etat,
         "/api/app/pause": pause, "/api/app/estimate": estimer, "/api/app/text-delete": supprimer_texte, "/api/app/resume": reprendre,

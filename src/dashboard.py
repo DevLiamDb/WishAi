@@ -61,13 +61,8 @@ def _autorisee_hf(dataset_id, usage):
 
 
 def _jeton_hf():
-    if os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_HUB_TOKEN"):
-        return True
-    try:
-        with open(os.path.join(ROOT, "system", "hf_token.txt"), encoding="utf-8") as f:
-            return bool(f.read().strip())
-    except OSError:
-        return False
+    import custom_data
+    return bool(custom_data.jeton_hf(ROOT)[0])
 
 
 def _source_gated(dataset_id):
@@ -96,6 +91,12 @@ class WishAIHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         entetes_securite(self)
         super().end_headers()
+
+    def send_head(self):
+        # Une autre version de WishAI, sur le même port, a des dates de fichiers plus anciennes ou plus
+        # récentes : un « 304 » sur la date laisserait la fenêtre avec une page d'une autre version.
+        del self.headers["If-Modified-Since"]
+        return super().send_head()
 
     def _garde(self, lecture_libre=False):
         """Refuse Host/Origin non locaux (CSRF, DNS rebinding). True si OK."""

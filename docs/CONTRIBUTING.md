@@ -66,7 +66,7 @@ WishAi/
 - **Encoding**: UTF-8 everywhere. Avoid emojis in f-strings and Python dicts (risk of truncation by some editors).
 - **Imports**: no external dependencies not listed in `require.py`. If you add one, update it. Add it to `requirements.txt` and `installer/versions.txt` too.
 - **Style**: no imposed linter, but stay consistent with existing code (4 spaces, no trailing whitespace).
-- **Checkpoints**: a training is saved at least every 5 minutes so that it can be resumed. The finished model is `modele.pt` + `modele.safetensors`.
+- **Checkpoints**: a training is saved at least every 5 minutes so that it can be resumed. The finished model is `modele.safetensors`.
 
 ---
 
@@ -119,8 +119,7 @@ To build the installer on your PC ([NSIS 3](https://nsis.sourceforge.io) and [uv
 - New GPU presets for Windows cards (RTX 4090, and others)
 - Multi-GPU support (`torch.nn.DataParallel`)
 - Hugging Face export (config.json + HF tokenizer)
-- Streaming output in terminal mode (`.\wish chat --terminal`)
-- Linux and macOS support (Windows is the only system tried for now)
+- Testing the Linux and macOS beta, above all on a physical Mac
 - Keep the French and English documentation in sync
 
 ---

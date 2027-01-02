@@ -7,6 +7,10 @@ Les réponses courtes, avant d'ouvrir un ticket.
 - **Textes** Tu peux ajouter les tiens.
 - **Windows** L'installateur n'est pas encore signé.
 
+## Linux et macOS fonctionnent-ils ?
+
+Linux et macOS sont en bêta : ils ne sont pas encore terminés et certaines choses peuvent être imparfaites. Windows est le système le plus essayé. La version Mac est testée automatiquement sur une machine virtuelle, pas encore sur un vrai Mac.
+
 ## L'entraînement s'arrête tout seul, c'est cassé ?
 
 Non. En mode automatique de `python go.py`, il s'arrête quand l'erreur ne baisse plus depuis 5 évaluations. L'affinage sans nombre d'étapes utilise la même patience, après le plus petit des deux nombres : 200 étapes, ou un quart des étapes prévues.

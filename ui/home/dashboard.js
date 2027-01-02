@@ -897,6 +897,12 @@ function updateDetails(data, hp) {
     }
   }
 
+  // Calculées par Julia (go.py) : dans l'application il n'y en a pas, les deux cases disparaissent
+  for (const id of ['plateau-est', 'chinchilla-risque']) {
+    const noeud = document.getElementById(id);
+    if (noeud) noeud.parentElement.hidden = !data.insights;
+  }
+
   // Chinchilla Overfitting Risk
   if (data.insights && data.insights.chinchilla) {
     const chin = data.insights.chinchilla;

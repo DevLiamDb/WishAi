@@ -60,6 +60,17 @@ def choisir_donnees(quick_mode):
     return data_source, data_lang
 
 
+def noms_appris(data_source):
+    """Noms des fichiers de textes appris, pour la fiche de l'IA."""
+    if data_source["type"] != "manifest":
+        return [os.path.basename(f) for f in data_source.get("fichiers") or []]
+    try:
+        with open(data_source["chemin"], "r", encoding="utf-8") as f:
+            return [s["fichier"] for s in json.load(f).get("sources", [])]
+    except Exception:
+        return []
+
+
 def cache_valide(cache_file, root, data_source):
     """Cache valide ssi il existe ET est plus récent que tokenizer.json et les sources."""
     if not os.path.exists(cache_file):

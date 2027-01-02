@@ -56,6 +56,7 @@ from core import presets as _presets
 from core import protection_runtime as _prot
 from core import checkpoints as _ckpt
 from core import verdict as _verdict
+from core import fiche
 from core.safe_load import charger_checkpoint
 from core.locks import reserver_entrainement
 from core.web_security import nom_modele_valide
@@ -373,6 +374,9 @@ def main():
 
     # ── PRÉPARATION DE L'ENTRAÎNEMENT ────────────────────────────
     MODEL_DIR       = os.path.join(_ROOT, "model", nom_sortie)
+    if fiche.occupe(MODEL_DIR):
+        print(f"\n  Un dossier « {nom_sortie} » qui ne vient pas de WishAI est déjà dans model/. Choisis un autre nom.")
+        sys.exit(1)
     os.makedirs(MODEL_DIR, exist_ok=True)
     if os.environ.get("WISHAI_JETON"):     # lancé depuis un autre PC : la preuve voyage avec le dossier
         with open(os.path.join(MODEL_DIR, "distant.id"), "w", encoding="ascii") as f:

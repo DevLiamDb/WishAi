@@ -273,7 +273,7 @@ def desinstaller_dependances():
 def reset_complet():
     sep("RESET COMPLET")
     print("  Ceci va supprimer :")
-    print("    - Tous les modeles entraines  (model/*/)")
+    print("    - Les modeles entraines avec WishAI (model/*/)")
     print("    - Tous les caches BPE         (bpe_cache.pt)")
     print("    - Le tokenizer                (tokenizer.json)")
     print("    - Les donnees de demo         (data/data.txt)")
@@ -288,8 +288,12 @@ def reset_complet():
         return
 
     # Modeles
+    if os.path.join(ROOT, "src") not in sys.path:
+        sys.path.insert(0, os.path.join(ROOT, "src"))
+    from core import fiche
+
     for dossier in glob.glob(os.path.join(MODEL_DIR, "*")):
-        if os.path.isdir(dossier) and os.path.basename(dossier) != "active.json":
+        if os.path.isdir(dossier) and fiche.est_wishai(dossier):      # une IA venue d'ailleurs reste
             shutil.rmtree(dossier, ignore_errors=True)
     active = os.path.join(MODEL_DIR, "active.json")
     if os.path.exists(active):

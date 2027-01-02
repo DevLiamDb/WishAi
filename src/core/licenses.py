@@ -46,14 +46,14 @@ def autorisee(cle, usage, licences=None):
     return bool(licence) and (usage == "perso" or categorie(licence) != "nc")
 
 
-def noter_credit(cle, racine=ROOT):
+def noter_credit(cle, racine=ROOT, fichier=None):
     """Ajoute la source à data/CREDITS.md (pas .txt : l'IA ne doit pas l'apprendre)."""
     with open(os.path.join(racine, "src", "datasets.json"), encoding="utf-8") as f:
         entree = next((e for e in json.load(f) if e["id"] == cle), None)
     if entree is None:
         entree = next(({**e, "raw_id": e["id"]} for e in catalogue(racine) if e["id"] == cle), {})
     lien = f" https://huggingface.co/datasets/{entree['raw_id']}" if entree.get("raw_id") else ""
-    ligne = f"- {entree.get('nom', cle)} : licence {table(racine).get(cle)}{lien}"
+    ligne = f"- {entree.get('nom', cle)} : licence {table(racine).get(cle)}{lien}" + (f" · {fichier}" if fichier else "")
     chemin = os.path.join(racine, "data", "CREDITS.md")
     os.makedirs(os.path.dirname(chemin), exist_ok=True)
     deja = ""

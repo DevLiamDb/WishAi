@@ -4,7 +4,9 @@
   'use strict';
 
   const TAU = Math.PI * 2;
-  const BLUE = [76, 141, 255], PALE = [141, 180, 255], WHITE = [238, 244, 255];
+  const COLD = [76, 141, 255], WHITE = [238, 244, 255];
+  let BLUE = COLD, PALE = [141, 180, 255];              // suivent la teinte de l'IA (--h)
+  const hsl = (h, l) => [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); });
 
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
   const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.max(0, Math.min(1, a)) + ')';
@@ -45,7 +47,7 @@
   const HOT = [255, 122, 0], PERIOD = 5;
   function cool(g, t) {
     const heat = 0.5 - 0.5 * Math.cos((t - 0.6) * TAU / PERIOD);
-    const color = mix(BLUE, HOT, heat), top = 19 - 12.5 * heat;    // niveau du liquide, dans un dessin de 32 x 32
+    const color = mix(COLD, HOT, heat), top = 19 - 12.5 * heat;    // niveau du liquide, dans un dessin de 32 x 32
     const x = 14, bulb = 24.2;
     dot(g, x, bulb, 7.2 + 0.5 * Math.sin(t * 3.4), color, 0.2);     // lueur du réservoir
 
@@ -118,6 +120,8 @@
 
   function paint(item, t) {
     const { g, kind } = item;
+    const h = parseFloat(getComputedStyle(item.el).getPropertyValue('--h'));
+    BLUE = h >= 0 ? hsl(h, 0.65) : COLD; PALE = h >= 0 ? hsl(h, 0.78) : [141, 180, 255];
     g.clearRect(0, 0, kind.w, kind.h);
     kind.draw(g, t, kind.w);
   }

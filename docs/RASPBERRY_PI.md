@@ -1,5 +1,7 @@
 # WishAI on a Raspberry Pi (beta)
 
+> Linux and macOS are in beta: they are not finished yet, and some things may not work perfectly.
+
 [🇫🇷 Français](fr/RASPBERRY_PI.md)
 
 The Raspberry Pi runs the command line: chat, small trainings and a chat page that stays on. Train large models on a PC, then copy the model folder to the Pi.

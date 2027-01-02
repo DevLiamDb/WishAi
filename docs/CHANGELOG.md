@@ -8,10 +8,24 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [1.7 — Unreleased]
+## [1.7.0] - 2027-01-01
+
+### ⭐ Highlights
+
+- **Linux and macOS (beta)**: they are not finished yet, and some things may not work perfectly.
+- **Your other machines**: train and fine-tune on a **Raspberry Pi** or a **Mac** from your PC, with a **My devices** page and a card for each AI.
+- **Significantly faster training**: **+26% to +112%** faster depending on preset (`+38%` on `MINI` ~21M, **2.1× faster** on `SMALL` ~7M) and **2.3× faster** evaluations on an RTX 3050 Ti (PyTorch 2.10), while staying 100% compatible with existing `modele.pt` checkpoints.
+- **Faster, lighter chat**: **+22% to +38%** faster generation (`124 → 159 tok/s` on `MINI`, `88 → 122 tok/s` on `MEDIUM`), **-50% VRAM** in GPU chat (`bfloat16`/`float16`) and **2–4 s faster** chat server startup (lazy PyTorch import).
+- **Universal hardware layer (`src/core/hardware.py`)**: unified support path for **NVIDIA CUDA**, **AMD ROCm** (Linux), **Intel XPU** (Arc / Core Ultra), **Apple Silicon MPS** and **CPU**.
+- **Much smaller disk & RAM footprint**: single `modele.safetensors` format in `bfloat16` (**-75% disk space per AI**, pickle-free, 100% backward-compatible with legacy `modele.pt`), zero-copy `VueBlocs` split over `mmap` (no full dataset RAM copy), zero-byte hardlinks in `data/` (**-50% to -66%** fewer duplicates), automatic chat server idle shutdown after 10 min, and pure-NumPy `bf16` reader in `word_map` (no `torch` import).
 
 ### 🍓 Raspberry Pi and other machines
 
+- Fixes: a downloaded source could be emptied when combining texts; a failed save no longer cuts an example file; a training that dies on another machine is reported and frees its name; a dropped connection no longer blocks the machine; chat, Devices page and AI card buttons.
+- Updating no longer offers to create the desktop icon: it stays as you left it.
+- Each AI gets a "Created with WishAI" card (`model/<name>/wishai.json`: name, date, data, credits) and an **Open folder** button. WishAI never deletes a model folder it did not create.
+- A Hugging Face token already on the PC (environment variable or `hf auth login`) is found and used.
+- The window no longer keeps a page from another WishAI version.
 - WishAI runs on a **Raspberry Pi** (64-bit): ONNX chat without PyTorch, processor temperature, optional chat service, dedicated guide (`docs/RASPBERRY_PI.md`). `wishai install user@host` sends it there from your PC.
 - **Train and fine-tune on another machine** (Raspberry Pi or Mac) from the app or `wishai train/sft --on`, with a restricted SSH key. Finished models come back to the PC by themselves.
 - **Same training card** on the home screen for this PC and other devices, with the device name, and a follow page with curves, generated text and parameter count.
@@ -19,13 +33,6 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Settings** have their own page, opened by the button at the top right.
 - A device that is off is shown as "Off or offline".
 - The language is chosen at installation (run the installer again to change it; `wishai lang` on the command line). The **FR / EN** buttons are gone.
-
-### ⭐ Highlights
-
-- **Significantly faster training**: **+26% to +112%** faster depending on preset (`+38%` on `MINI` ~21M, **2.1× faster** on `SMALL` ~7M) and **2.3× faster** evaluations on an RTX 3050 Ti (PyTorch 2.10), while staying 100% compatible with existing `modele.pt` checkpoints.
-- **Faster, lighter chat**: **+22% to +38%** faster generation (`124 → 159 tok/s` on `MINI`, `88 → 122 tok/s` on `MEDIUM`), **-50% VRAM** in GPU chat (`bfloat16`/`float16`) and **2–4 s faster** chat server startup (lazy PyTorch import).
-- **Universal hardware layer (`src/core/hardware.py`)**: unified support path for **NVIDIA CUDA**, **AMD ROCm** (Linux), **Intel XPU** (Arc / Core Ultra), **Apple Silicon MPS** and **CPU**.
-- **Much smaller disk & RAM footprint**: single `modele.safetensors` format in `bfloat16` (**-75% disk space per AI**, pickle-free, 100% backward-compatible with legacy `modele.pt`), zero-copy `VueBlocs` split over `mmap` (no full dataset RAM copy), zero-byte hardlinks in `data/` (**-50% to -66%** fewer duplicates), automatic chat server idle shutdown after 10 min, and pure-NumPy `bf16` reader in `word_map` (no `torch` import).
 
 ### ⚡ Performance & PyTorch engine
 

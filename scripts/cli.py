@@ -54,9 +54,10 @@ import language  # noqa: E402
 import model_manager as gm  # noqa: E402
 from core import verdict as vd  # noqa: E402
 from core import distant  # noqa: E402
+from core import fiche  # noqa: E402
 
 t = console.translate                      # sans effet en français
-VERSION = "1.6.3"
+VERSION = "1.7.0"
 DATASETS = os.path.join(ROOT, "examples")
 FICHIERS_STOP = [os.path.join(ROOT, "system", n) for n in ("stop", "sft_stop")]
 
@@ -80,6 +81,8 @@ def nouveau(nom):
         raise ValueError("Nom invalide : lettres, chiffres, espaces, - et _ seulement.")
     if gm.fichier_modele(os.path.join(gm.MODELES, nom)):
         raise ValueError(f"Un modèle « {nom} » existe déjà.")
+    if fiche.occupe(os.path.join(gm.MODELES, nom)):
+        raise ValueError(f"Un dossier « {nom} » qui ne vient pas de WishAI est déjà dans model/. Choisis un autre nom.")
     if any(m["nom"].lower() == nom.lower() for m in gm.inacheves()):
         raise ValueError(f"« {nom} » est inachevée. Voir : wishai resume {nom}")
     if str(nom).strip().lower() in distant.reserves():
@@ -307,6 +310,8 @@ def cmd_lang(a):
 def cmd_install(a):
     import deploy
 
+    if not distant.cible_valide(a.cible):        # avant d'installer tout PyTorch là-bas pour rien
+        return 1, {"erreur": "Destination attendue : utilisateur@machine"}
     cle_suivi = deploy.cle_de_suivi() if a.follow else None
     code = deploy.installer(ROOT, a.cible, cle=a.key, modeles=a.model or [], dossier_modeles=gm.MODELES, en_json=a.json,
                             suivi=cle_suivi)

@@ -254,6 +254,11 @@ class TestDashboardServer(unittest.TestCase):
             statut, _, corps = self.get(chemin)
             self.assertEqual(statut, 200, chemin)
 
+    def test_page_gardee_en_cache_n_est_pas_reutilisee(self):
+        """Autre version installée sur le même port, fichiers plus anciens : jamais de 304 sur la date."""
+        statut, _, corps = self.get("/ui/index.html", en_tetes={"If-Modified-Since": "Fri, 01 Jan 2100 00:00:00 GMT"})
+        self.assertEqual((statut, corps), (200, b"<html>dash</html>"))
+
     def test_token_and_code_are_not_served(self):
         for chemin in ("/system/hf_token.txt", "/system/control.json", "/src/model.py",
                        "/ui/../system/hf_token.txt", "/%2e%2e/system/hf_token.txt"):

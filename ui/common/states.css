@@ -22,8 +22,8 @@
 
 /* Streaming : le texte neuf sort d'une brume bleue (couleur et ombre seulement, la mise en page ne bouge pas) */
 @keyframes tok-condense {
-  from { -webkit-text-fill-color: transparent; text-shadow: 0 0 9px rgba(141, 180, 255, .95); }
-  55%  { -webkit-text-fill-color: #8db4ff; text-shadow: 0 0 5px rgba(76, 141, 255, .6); }
+  from { -webkit-text-fill-color: transparent; text-shadow: 0 0 9px var(--ia-doux, #8db4ff); }
+  55%  { -webkit-text-fill-color: var(--ia-doux, #8db4ff); text-shadow: 0 0 5px var(--ia-vif, #4c8dff); }
 }
 .tok { animation: tok-condense 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 @media (prefers-reduced-motion: reduce) { .tok { animation: none; } }

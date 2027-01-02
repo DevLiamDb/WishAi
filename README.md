@@ -10,12 +10,12 @@
 
 <h3>Train, fine-tune and chat with your own AI. On your PC.</h3>
 
-[![Version](https://img.shields.io/badge/Version-1.6.3-368AFD)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.7.0-368AFD)](docs/CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20ROCm%20%7C%20XPU%20%7C%20MPS%20%7C%20CPU-76b900)
 ![OS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20(beta)%20%7C%20macOS%20(beta)-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-245_passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-277_passing-brightgreen)](tests/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-8b5cf6)](LICENSE)
 
 **nanochat is great. But its main recipe needs 8 big GPUs, you train from the terminal, and you adjust the memory by hand.**
@@ -98,7 +98,7 @@ Then press **New AI** to create your first model. The interface is in English or
 <summary><b>Windows, from a terminal</b></summary>
 <br>
 
-You need **Python 3.11 or 3.12**, **pip** and **git**. WishAI is only tried on Windows for now (the unit tests also run on Linux in CI).
+You need **Python 3.11 or 3.12**, **pip** and **git**. WishAI is mostly used on Windows. Linux and macOS are in beta: they are not finished yet, and some things may not work perfectly.
 
 ```bat
 git clone https://github.com/DevLiamDb/WishAi
@@ -226,6 +226,26 @@ Licenses are the ones declared by the authors. Check them before you publish or 
 
 ---
 
+<a id="machines"></a>
+## 🍓 Your other machines
+
+A **Raspberry Pi** (64-bit), a Linux box or a **Mac** can train for you. Install WishAI there from your PC:
+
+```powershell
+.\wishai.bat install user@192.168.1.20 --follow
+```
+
+- **Train and fine-tune** there from the app, follow it live, and the finished model comes back to your PC by itself.
+- **My devices**: this PC and your machines, the largest model each can train, their texts, adding or forgetting one.
+- `--follow` gives your PC an SSH key that can only drive WishAI.
+- The texts you train on are sent to that machine.
+
+Guide: **[Raspberry Pi and other machines](docs/RASPBERRY_PI.md)** (beta).
+
+Each AI also keeps a card, `model/<name>/wishai.json` (date, data, credits), and an **Open folder** button. WishAI never deletes a model folder it did not create.
+
+---
+
 <a id="cli"></a>
 ## 🧰 From the command line
 
@@ -310,7 +330,7 @@ Measured on a laptop with an **NVIDIA RTX 3050 Ti (4 GB VRAM)**, Windows 11, PyT
 python -m unittest discover -s tests
 ```
 
-**245 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
+**277 tests**, on the CPU, without downloads. They cover the tokenizer, the model, fine-tuning, the command line, local server security, hardware protection and resume. They also run on GitHub at every push and pull request ([`tests.yml`](.github/workflows/tests.yml)).
 
 ---
 

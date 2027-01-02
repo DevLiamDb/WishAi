@@ -200,8 +200,9 @@ def creer_texte_demo():
     while len("\n".join(lignes)) < 400_000:
         lignes.append(random.choice(_PHRASES))
     texte = "\n".join(lignes)
-    with open(DATA_QUICK, "w", encoding="utf-8") as f:
+    with open(DATA_QUICK + ".tmp", "w", encoding="utf-8") as f:      # data.txt peut être un lien vers une source
         f.write(texte)
+    os.replace(DATA_QUICK + ".tmp", DATA_QUICK)
     taille_ko = len(texte) // 1000
     print(f"  ✅ Texte de démo créé : data/data.txt ({taille_ko} Ko)")
 

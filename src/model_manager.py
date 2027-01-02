@@ -18,6 +18,7 @@ ROOT = os.path.dirname(SRC)
 sys.path.insert(0, SRC)
 
 import custom_data
+from core import fiche
 from core.web_security import nom_modele_valide, chemin_dans
 
 MODELES = os.path.join(ROOT, "model")
@@ -183,6 +184,7 @@ def lister():
         if not poids:
             continue
         log = _lire_json(os.path.join(dossier, "log_active.json")) or {}
+        fiche.ecrire(dossier, os.path.dirname(MODELES))
         tok = _lire_json(os.path.join(dossier, "tokenizer.json"))
         t2i = (tok or {}).get("token_vers_id") or {}
         assistant = (log.get("genre") != "texte"
@@ -199,6 +201,7 @@ def lister():
             "erreur": erreur(log),
             "date": int(os.path.getmtime(poids)),
             "teinte": teinte(nom),
+            "wishai": fiche.est_wishai(dossier),
         })
     return res
 
@@ -245,6 +248,7 @@ def renommer(ancien, nouveau):
 
     # « cible » garde l'ancienne casse quand seule la casse change : repartir du nom voulu
     os.rename(source, os.path.join(os.path.dirname(source), nouveau))
+    fiche.ecrire(os.path.join(os.path.dirname(source), nouveau), os.path.dirname(MODELES))
 
     actif = os.path.join(MODELES, "active.json")
     data = _lire_json(actif)
@@ -267,6 +271,7 @@ def dupliquer(source_nom, nouveau):
     try:
         shutil.copytree(source, cible, ignore=shutil.ignore_patterns("export", "*.tmp"))
         _inscrire_nom(cible, nouveau)
+        fiche.ecrire(cible, os.path.dirname(MODELES))
     except BaseException:
         shutil.rmtree(cible, ignore_errors=True)     # jamais de copie à moitié faite
         raise
@@ -418,6 +423,8 @@ def supprimer(nom):
     dossier = _dossier(nom)
     if not os.path.isdir(dossier):
         raise ValueError("Modèle introuvable.")
+    if not fiche.est_wishai(dossier):
+        raise ValueError("Cette IA ne vient pas de WishAI : il ne la supprime pas. Retire son dossier à la main.")
     _corbeille(dossier)
     custom_data.nettoyer(nom)
     actif = os.path.join(MODELES, "active.json")

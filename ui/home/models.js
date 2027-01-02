@@ -495,6 +495,7 @@
     ren: '<path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/>',
     dup: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>',
     exp: '<path d="M12 15V3M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
+    dossier: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
     del: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   };
   function action(texte, icone, onclick, cls = '') {
@@ -537,7 +538,9 @@
         action(tr('Exporter'), 'exp', () => exporter(detail, m)),
         action(tr('Dupliquer'), 'dup', () => dupliquer(detail, m)),
         action(tr('Renommer'), 'ren', () => renommer(detail, m)),
-        action(tr('Supprimer'), 'del', () => supprimer(detail, m), 'danger')));
+        action(tr('Ouvrir le dossier'), 'dossier', () => api('/api/app/open-folder', { nom: m.nom }).catch(e => alert(e.message))),
+        // une IA venue d'ailleurs : WishAI ne la supprime pas
+        ...(m.wishai === false ? [] : [action(tr('Supprimer'), 'del', () => supprimer(detail, m), 'danger')])));
     t.append(initiale([...m.nom][0].toUpperCase()), el('div', { className: 'ai-fog' }),
       el('span', { className: 'ai-name', textContent: m.nom }), el('span', { className: 'ai-meta', textContent: type + ' · ' + taille }),
       panneau, hit);

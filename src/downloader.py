@@ -789,18 +789,9 @@ def telecharger_common_crawl(output_file, filtre, limite_chars, mode="w"):
 # ================================================================
 
 def _lire_hf_token():
-    """Lit le token HuggingFace depuis env ou system/hf_token.txt."""
-    token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_HUB_TOKEN")
-    if token:
-        return token.strip()
-    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    token_file = os.path.join(_root, "system", "hf_token.txt")
-    if os.path.isfile(token_file):
-        with open(token_file, "r", encoding="utf-8") as f:
-            t = f.read().strip()
-            if t:
-                return t
-    return None
+    """Le token HuggingFace de ce PC : voir custom_data.jeton_hf."""
+    import custom_data
+    return custom_data.jeton_hf(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))[0]
 
 
 def _charger_dataset_hf(src, tentative=1, max_tentatives=4):
@@ -1174,11 +1165,13 @@ def _combiner_et_copier(cles_sources):
         fichiers     = lister_sources(lang_comb)
         if not fichiers:
             continue
-        with open(output_final, "w", encoding="utf-8") as out:
+        # data.txt est parfois un lien vers une source : l'ouvrir en écriture viderait la source
+        with open(output_final + ".tmp", "w", encoding="utf-8") as out:
             for f in fichiers:
                 chemin = os.path.join(sources_dir, f)
                 with open(chemin, encoding="utf-8", errors="ignore") as sf:
                     out.write(sf.read())
+        os.replace(output_final + ".tmp", output_final)
         mo_final = os.path.getsize(output_final) / 1_000_000
         print(f"  {lang_comb}/data.txt : {mo_final:.1f} Mo")
 
@@ -1215,9 +1208,9 @@ def _autorisee(cle):
     return False
 
 
-def _crediter(cle):
+def _crediter(cle, fichier):
     if not SOURCES.get(cle, {}).get("_custom"):
-        licenses.noter_credit(cle)
+        licenses.noter_credit(cle, fichier=os.path.basename(fichier))
 
 
 def _telecharger_plan(sources_plan):
@@ -1242,7 +1235,7 @@ def _telecharger_plan(sources_plan):
         else:
             ok = telecharger_hf(src, output_file, mo * 1_000_000, "w")
         if ok:
-            _crediter(cle)
+            _crediter(cle, output_file)
             _creer_flag_reload(langue_src)
         print()
 
@@ -1541,7 +1534,7 @@ def main():
         ok = telecharger_hf(src, output_file, limite, mode)
 
     if ok:
-        _crediter(cle_finale)
+        _crediter(cle_finale, output_file)
         maj_manifest(langue)
         _creer_flag_reload(langue)
 
@@ -1691,7 +1684,7 @@ if __name__ == "__main__":
         ok = telecharger_hf(src, output_file, args.mo * 1_000_000, "w")
         if not ok:
             sys.exit(1)
-        _crediter(args.download)
+        _crediter(args.download, output_file)
         if args.combine:
             combiner_sources(langue, auto=True)
     else:

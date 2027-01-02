@@ -12,6 +12,7 @@ model/**/bpe_cache.pt
 bpe_cache_*.pt
 model/**/log_active.json
 model/**/couleur.json
+model/**/wishai.json
 model/**/carte_mots.json
 model/active.json
 

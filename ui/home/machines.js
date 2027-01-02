@@ -45,6 +45,13 @@
     // Pendant un entraînement, les commandes sont sur sa carte, en haut de l'accueil
     if (m.modele) boutons.push(el('a', { className: enCours(m) ? 'pill primary' : 'pill tonal', textContent: enCours(m) ? tr('Voir l’entraînement') : tr('Voir le suivi'), href: `${accueil}#machine=${encodeURIComponent(m.cible)}` }));
     if (m.etat === 'interrompu' && m.reprenable) boutons.push(bouton(tr('Reprendre'), 'resume', m.modele, tr('Démarrage…')));
+    // un entraînement plus ancien, laissé en route par un plus récent, se reprend aussi
+    if (m.etat === 'aucun' || m.etat === 'interrompu') {
+      for (const n of m.inacheves || []) {
+        if (m.etat === 'interrompu' && n === m.modele && m.reprenable) continue;
+        boutons.push(bouton(tr`Reprendre ${n}`, 'resume', n, tr('Démarrage…')));
+      }
+    }
     for (const nom of m.a_recuperer || []) boutons.push(bouton(tr`Récupérer « ${nom} »`, 'fetch', nom, tr('Copie en cours…')));
     boutons.push(el('button', { type: 'button', className: 'pill tonal', textContent: tr('Textes de la machine'), onclick: () => ouvrirTextes(m) }));
     if (appareil(m).startsWith('Raspberry')) boutons.push(el('button', { type: 'button', className: 'pill tonal', textContent: tr('Wi-Fi : reconnexion automatique'), onclick: () => regleWifi(m) }));
@@ -172,7 +179,7 @@
     }
     if (!zone) return;
     // Les boutons ne sont refaits que s'ils changent : la température bouge sans cesse et un clic serait perdu
-    const neuf = JSON.stringify([liste.map(m => [m.cible, m.etat, m.pilotable, m.reprenable, m.modele, m.genre, m.a_recuperer, m.echecs, m.attendus]), message]);
+    const neuf = JSON.stringify([liste.map(m => [m.cible, m.etat, m.pilotable, m.reprenable, m.modele, m.genre, m.a_recuperer, m.echecs, m.attendus, m.inacheves]), message]);
     if (neuf === affiche && !tout) return blocs.querySelectorAll('.machine').forEach((bloc, i) => {
       bloc.querySelector('.machine-etat').textContent = phrase(liste[i]);
       bloc.querySelectorAll('.machine-suite').forEach((e, k) => { e.textContent = suite(liste[i])[k]; });

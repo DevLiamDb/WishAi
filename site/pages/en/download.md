@@ -29,6 +29,8 @@ Get-FileHash .\WishAI-Setup-*.exe -Algorithm SHA256
 
 ## Linux (x86_64) & macOS Apple Silicon (arm64) — CLI-first Beta
 
+Linux and macOS are in beta: they are not finished yet, and some things may not work perfectly. For a Raspberry Pi, take `WishAI-Linux-arm64-<version>.tar.gz`.
+
 On Linux and macOS, WishAI puts a **complete, zero-GUI-dependency CLI first** (built for dev machines, WSL2, SSH servers, and Raspberry Pi): no GTK/WebKit required, `bash`/`zsh` tab completion, streaming interactive chat, GGUF/ONNX/Ollama export, and headless web dashboard (`wishai serve`). The desktop window (`wishai-app`) is optional.
 
 Download `WishAI-Linux-x86_64-<version>.tar.gz` or `WishAI-macOS-arm64-<version>.tar.gz` (along with its `.sha256`) from the [latest release](https://github.com/DevLiamDb/WishAi/releases/latest), then run:

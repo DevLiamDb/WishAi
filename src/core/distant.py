@@ -106,7 +106,8 @@ def machine(cible):
 
 
 def _commande(m, suite, autre_adresse=None):
-    commande = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5"]
+    commande = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+                "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4"]
     if m.get("cle"):
         commande += ["-o", "IdentitiesOnly=yes", "-i", m["cle"]]
     cible = m["cible"]
@@ -143,6 +144,7 @@ def _reponse(sortie):
 
 
 HORS_LIGNE = "Appareil éteint ou hors ligne."
+CLE_REFUSEE = "La machine refuse la connexion : relance l'installation depuis ce PC (wishai install … --follow)."
 
 
 def interroger_toutes(liste=None):
@@ -182,7 +184,7 @@ def interroger(m, delai=30):
     return {"cible": cible, "etat": etat, "pilotable": "agent" in d,
             **{c: d.get(c) for c in ("modele", "etape", "etapes", "temp", "carte", "hote", "modeles", "reprenable",
                                      "genre", "fiche", "telechargement", "jetons",
-                                     "parametres", "erreur", "eta", "phrase")}}
+                                     "parametres", "erreur", "eta", "phrase", "inacheves", "morts")}}
 
 
 def _agir(cible, suite, delai=60, **kwargs):
@@ -192,6 +194,8 @@ def _agir(cible, suite, delai=60, **kwargs):
     except subprocess.TimeoutExpired:
         raise ValueError(HORS_LIGNE)
     if r.returncode == 255:
+        if b"Permission denied" in r.stderr or b"Host key verification failed" in r.stderr:
+            raise ValueError(CLE_REFUSEE)          # un refus clair : le nom n'est pas réservé
         raise ValueError(HORS_LIGNE)
     try:
         d = _reponse(r.stdout)
@@ -257,6 +261,7 @@ def _confier(travail, reglages, envoyer):
     Le jeton relie ce travail au modèle créé là-bas : un homonyme n'est ni copié ni supprimé."""
     reglages["jeton"] = secrets.token_hex(8)
     travail = {**travail, "jeton": reglages["jeton"], "depuis": time.time()}
+    perdus.pop((travail["cible"], travail["nom"]), None)
     _noter_travail(travail)
     try:
         return envoyer()
@@ -412,6 +417,16 @@ def finis(etats):
     return prets
 
 
+def _oublier_les_morts(etats):
+    """Un entraînement mort avant d'avoir rien enregistré : le dire, et rendre son nom."""
+    par_cible = {e.get("cible"): e for e in etats}
+    for t in travaux():
+        mort = ((par_cible.get(t["cible"]) or {}).get("morts") or {}).get(t["nom"])
+        if mort and not t.get("copie") and mort.get("jeton") == t.get("jeton") and time.time() - t.get("depuis", 0) > 120:
+            perdus[t["cible"], t["nom"]] = mort.get("raison") or ""
+            _noter_travail(retirer=t)
+
+
 def _oublier_les_perdus(etats):
     """Un envoi coupé avant le démarrage ne doit pas réserver son nom pour toujours."""
     par_cible = {e.get("cible"): e for e in etats}
@@ -424,6 +439,8 @@ def _oublier_les_perdus(etats):
 
 _rapatriement = threading.Lock()
 echecs = {}             # (cible, nom) → pourquoi la dernière copie automatique a échoué
+reessai = {}            # (cible, nom) → pas de nouvelle copie automatique avant cette heure
+perdus = {}             # (cible, nom) → fin du journal d'un entraînement mort sur la machine
 
 
 def rapatrier_tout(etats, modeles, teinter=None):
@@ -432,14 +449,18 @@ def rapatrier_tout(etats, modeles, teinter=None):
         return []
     arrives = []
     try:
+        _oublier_les_morts(etats)
         _oublier_les_perdus(etats)
         for t in finis(etats):
+            if time.time() < reessai.get((t["cible"], t["nom"]), 0):
+                continue            # disque plein, liaison faible : pas un nouveau téléchargement toutes les 5 s
             try:
                 rapatrier(t, modeles, teinter)
                 arrives.append(t["nom"])
                 echecs.pop((t["cible"], t["nom"]), None)
             except (ValueError, OSError, subprocess.TimeoutExpired) as e:
                 echecs[t["cible"], t["nom"]] = str(e)
+                reessai[t["cible"], t["nom"]] = time.time() + 300
     finally:
         _rapatriement.release()
     return arrives

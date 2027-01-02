@@ -44,7 +44,10 @@
       el('p', { className: 'helper', textContent: tr('Plus la protection est forte, plus vite WishAI ralentit ou met en pause pour épargner la mémoire et la carte graphique.') }),
     ), el('section', { className: 'new-ai' },
       el('h2', { textContent: tr('Compte HuggingFace') }),
-      el('p', { className: 'helper', textContent: r.hf ? tr('Un jeton est enregistré sur ce PC.') : tr('Seulement pour les textes marqués « compte HuggingFace requis ».') }),
+      el('p', { className: 'helper', textContent: r.hf_source === 'wishai' ? tr('Un jeton est enregistré sur ce PC.')
+        : r.hf_source === 'connexion' ? tr('Jeton trouvé : la connexion Hugging Face de ce PC est utilisée. Rien d’autre à faire.')
+          : r.hf_source ? tr`Jeton trouvé : la variable ${r.hf_source} est utilisée. Rien d’autre à faire.`
+            : tr('Seulement pour les textes marqués « compte HuggingFace requis ».') }),
       el('ol', {},
         el('li', {}, lien(tr('Crée un compte gratuit'), 'https://huggingface.co/join')),
         el('li', {}, lien(tr('Crée un jeton de type « Read »'), 'https://huggingface.co/settings/tokens')),

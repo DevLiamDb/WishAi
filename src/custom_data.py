@@ -122,6 +122,27 @@ def _jeton(racine):
     return os.path.join(racine, "system", "hf_token.txt")
 
 
+_VARIABLES_HF = ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "HUGGINGFACE_HUB_TOKEN")
+
+
+def jeton_hf(racine=ROOT):
+    """(jeton, d'où il vient) ou (None, None). Cherche, dans l'ordre : les variables d'environnement, le jeton
+    enregistré dans WishAI, puis la connexion Hugging Face de ce PC (« hf auth login »). Rien n'est recopié."""
+    for nom in _VARIABLES_HF:
+        if jeton := os.environ.get(nom, "").strip():
+            return jeton, nom
+    dossier = os.environ.get("HF_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "huggingface")
+    for chemin, source in ((_jeton(racine), "wishai"),
+                           (os.environ.get("HF_TOKEN_PATH") or os.path.join(dossier, "token"), "connexion")):
+        try:
+            with open(chemin, encoding="utf-8") as f:
+                if jeton := f.read().strip():
+                    return jeton, source
+        except (OSError, UnicodeDecodeError):
+            pass
+    return None, None
+
+
 def reglages(racine=ROOT):
     try:
         with open(os.path.join(racine, "system", "protection.json"), encoding="utf-8") as f:
@@ -131,7 +152,8 @@ def reglages(racine=ROOT):
     ram = protection._ram_totale_go()
     return {"protection": niveau if niveau in protection.NIVEAUX else "auto",
             "conseille": protection.niveau_auto(ram) if ram else protection.DEFAUT,
-            "hf": os.path.isfile(_jeton(racine))}        # le jeton lui-même ne ressort jamais
+            "hf": os.path.isfile(_jeton(racine)),         # le jeton lui-même ne ressort jamais
+            "hf_source": jeton_hf(racine)[1]}
 
 
 def regler(d, racine=ROOT):

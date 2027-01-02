@@ -1409,5 +1409,14 @@
   "carte graphique de {0} Go": "{0} GB graphics card",
   "Plus gros modèle entraînable": "Largest trainable model",
   "En réglages avancés. Plus grande taille proposée : {0}": "With advanced settings. Largest offered size: {0}",
-  "Taille « {0} »": "“{0}” size"
+  "Taille « {0} »": "“{0}” size",
+  "Jeton trouvé : la connexion Hugging Face de ce PC est utilisée. Rien d’autre à faire.": "Token found: this PC's Hugging Face login is used. Nothing else to do.",
+  "Jeton trouvé : la variable {0} est utilisée. Rien d’autre à faire.": "Token found: the {0} variable is used. Nothing else to do.",
+  "Cette IA ne vient pas de WishAI : il ne la supprime pas. Retire son dossier à la main.": "This AI does not come from WishAI: it will not delete it. Remove its folder by hand.",
+  "Un dossier « {nom} » qui ne vient pas de WishAI est déjà dans model/. Choisis un autre nom.": "A folder “{nom}” that does not come from WishAI is already in model/. Choose another name.",
+  "Reprendre {0}": "Resume {0}",
+  "l'entraînement s'est arrêté avant de rien enregistrer.": "training stopped before saving anything.",
+  "La machine refuse la connexion : relance l'installation depuis ce PC (wishai install … --follow).": "The machine refuses the connection: run the installation from this PC again (wishai install … --follow).",
+  "La liaison avec le PC s'est coupée pendant l'envoi.": "The connection to the PC dropped during the upload.",
+  "Rouvre WishAI, puis réessaie.": "Reopen WishAI, then try again."
 }

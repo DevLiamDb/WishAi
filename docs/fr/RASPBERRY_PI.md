@@ -1,5 +1,7 @@
 # WishAI sur un Raspberry Pi (bêta)
 
+> Linux et macOS sont en bêta : ils ne sont pas encore terminés et certaines choses peuvent être imparfaites.
+
 [🇬🇧 English](../RASPBERRY_PI.md)
 
 Le Raspberry Pi fait tourner la ligne de commande : le chat, de petits entraînements et une page de chat toujours allumée. Entraîne les gros modèles sur un PC, puis copie le dossier du modèle sur le Pi.

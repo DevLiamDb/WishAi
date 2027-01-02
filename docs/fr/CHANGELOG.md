@@ -12,10 +12,24 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ---
 
-## [1.7 — En cours]
+## [1.7.0] - 2027-01-01
+
+### ⭐ À retenir
+
+- **Linux et macOS (bêta)** : ils ne sont pas encore terminés et certaines choses peuvent être imparfaites.
+- **Tes autres machines** : entraîne et affine sur un **Raspberry Pi** ou un **Mac** depuis ton PC, avec une page **Mes appareils** et une fiche pour chaque IA.
+- **Entraînement nettement plus rapide** : **+26 % à +112 %** selon la taille (`+38 %` sur `MINI` ~21 M, **2,1× plus rapide** sur `SMALL` ~7 M) et évaluations **2,3× plus rapides** sur RTX 3050 Ti (PyTorch 2.10), sans aucun changement de format de modèle (`modele.pt` 100 % rétrocompatible).
+- **Chat plus rapide et plus léger** : **+22 % à +38 %** de tokens/s en génération (`124 → 159 tok/s` sur `MINI`, `88 → 122 tok/s` sur `MEDIUM`), **-50 % de VRAM** en chat GPU (`bfloat16`/`float16`) et ouverture du serveur de chat **2 à 4 s plus rapide** (import paresseux de PyTorch).
+- **Socle matériel universel (`src/core/hardware.py`)** : préparation native de **NVIDIA CUDA**, **AMD ROCm** (Linux), **Intel XPU** (Arc / Core Ultra), **Apple Silicon MPS** et **CPU** dans un seul module.
+- **Stockage & mémoire massivement allégés** : format unique `modele.safetensors` en `bfloat16` (**-75 % d'espace disque par IA**, sans pickle, 100 % rétrocompatible avec les anciens `modele.pt`), vue `VueBlocs` zéro-copie sur `mmap` (ne copie plus le dataset en RAM), liens matériels sans copie dans `data/` (**-50 à -66 %** sur les doublons), fermeture automatique du serveur de chat après 10 min d'inactivité et `word_map` `bf16` en pur NumPy (sans `torch`).
 
 ### 🍓 Raspberry Pi et autres machines
 
+- Corrections : une source téléchargée pouvait être vidée en combinant les textes ; un enregistrement raté ne coupe plus un fichier d'exemples ; un entraînement mort sur une autre machine est signalé et libère son nom ; une coupure ne bloque plus la machine ; chat, page Appareils et boutons de la carte d'une IA.
+- Une mise à jour ne propose plus de créer l'icône du bureau : elle reste comme tu l'as laissée.
+- Chaque IA reçoit une fiche « Créé avec WishAI » (`model/<nom>/wishai.json` : nom, date, données, crédits) et un bouton **Ouvrir le dossier**. WishAI ne supprime jamais un dossier de modèle qu'il n'a pas créé.
+- Un jeton Hugging Face déjà présent sur le PC (variable d'environnement ou `hf auth login`) est trouvé et utilisé.
+- La fenêtre ne garde plus la page d'une autre version de WishAI.
 - WishAI tourne sur **Raspberry Pi** (64 bits) : chat ONNX sans PyTorch, température du processeur, service de chat facultatif, guide dédié (`docs/fr/RASPBERRY_PI.md`). `wishai install utilisateur@machine` l'installe depuis ton PC.
 - **Entraîner et affiner sur une autre machine** (Raspberry Pi ou Mac) depuis l'application ou `wishai train/sft --on`, avec une clé SSH limitée. Les modèles terminés reviennent seuls sur le PC.
 - **La même carte d'entraînement** sur l'accueil pour ce PC et les autres appareils, avec le nom de l'appareil, et une page de suivi (courbes, textes écrits, nombre de paramètres).
@@ -23,13 +37,6 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - Les **Réglages** ont leur propre page, ouverte par le bouton en haut à droite.
 - Un appareil éteint est affiché « Éteint ou hors ligne ».
 - La langue se choisit à l'installation (relance l'installateur pour la changer ; `wishai lang` en ligne de commande). Les boutons **FR / EN** disparaissent.
-
-### ⭐ À retenir
-
-- **Entraînement nettement plus rapide** : **+26 % à +112 %** selon la taille (`+38 %` sur `MINI` ~21 M, **2,1× plus rapide** sur `SMALL` ~7 M) et évaluations **2,3× plus rapides** sur RTX 3050 Ti (PyTorch 2.10), sans aucun changement de format de modèle (`modele.pt` 100 % rétrocompatible).
-- **Chat plus rapide et plus léger** : **+22 % à +38 %** de tokens/s en génération (`124 → 159 tok/s` sur `MINI`, `88 → 122 tok/s` sur `MEDIUM`), **-50 % de VRAM** en chat GPU (`bfloat16`/`float16`) et ouverture du serveur de chat **2 à 4 s plus rapide** (import paresseux de PyTorch).
-- **Socle matériel universel (`src/core/hardware.py`)** : préparation native de **NVIDIA CUDA**, **AMD ROCm** (Linux), **Intel XPU** (Arc / Core Ultra), **Apple Silicon MPS** et **CPU** dans un seul module.
-- **Stockage & mémoire massivement allégés** : format unique `modele.safetensors` en `bfloat16` (**-75 % d'espace disque par IA**, sans pickle, 100 % rétrocompatible avec les anciens `modele.pt`), vue `VueBlocs` zéro-copie sur `mmap` (ne copie plus le dataset en RAM), liens matériels sans copie dans `data/` (**-50 à -66 %** sur les doublons), fermeture automatique du serveur de chat après 10 min d'inactivité et `word_map` `bf16` en pur NumPy (sans `torch`).
 
 ### ⚡ Performances et moteur PyTorch
 

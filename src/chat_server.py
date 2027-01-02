@@ -287,6 +287,12 @@ class ChatHandler(SimpleHTTPRequestHandler):
         entetes_securite(self)
         super().end_headers()
 
+    def send_head(self):
+        # Une autre version de WishAI, sur le même port, a des dates de fichiers plus anciennes ou plus
+        # récentes : un « 304 » sur la date laisserait la fenêtre avec une page d'une autre version.
+        del self.headers["If-Modified-Since"]
+        return super().send_head()
+
     def _garde(self):
         """Refuse Host/Origin non locaux (CSRF, DNS rebinding). True si OK."""
         global _derniere_activite

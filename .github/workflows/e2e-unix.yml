@@ -21,6 +21,8 @@ on:
       - "wish"
       - "wishai"
       - "tests/e2e_distant.py"
+      - "tests/distro_linux.sh"
+      - "requirements.txt"
       - ".github/workflows/e2e-unix.yml"
 
 permissions:
@@ -179,3 +181,34 @@ jobs:
           "$PY" scripts/cli.py install "$USER@fausse-machine" --key "$S/admin" --follow
           "$PY" tests/e2e_distant.py "$USER@fausse-machine" --key "$HOME/.ssh/wishai_suivi" || { cat "$S/journal"; exit 1; }
           kill "$(cat "$S/pid")"
+
+  # L'archive Linux installée dans des distributions vierges : installation, mini-entraînement, réponse.
+  # Pas de carte graphique ni de fenêtre de bureau ici. Les distributions à base de musl (Alpine) ne sont pas prises en charge.
+  distributions:
+    name: Linux ${{ matrix.image }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - ubuntu:22.04
+          - ubuntu:24.04
+          - debian:12
+          - debian:13
+          - fedora:latest
+          - rockylinux:9
+          - archlinux:latest
+          - opensuse/tumbleweed
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construire l'archive Linux (ligne de commande)
+        run: python3 installer/build_unix.py --os linux --arch x86_64 --out dist
+
+      - name: Installer et essayer dans ${{ matrix.image }}
+        run: docker run --rm -v "$PWD:/src:ro" ${{ matrix.image }} bash /src/tests/distro_linux.sh /src/dist
