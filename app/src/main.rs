@@ -68,11 +68,21 @@ fn python(dossier: &Path) -> PathBuf {
 
 fn port_libre() -> u16 {
     // Port fixe de préférence : le navigateur intégré garde ainsi ses brouillons.
-    TcpListener::bind(("127.0.0.1", 8763))
-        .or_else(|_| TcpListener::bind(("127.0.0.1", 0)))
-        .and_then(|s| s.local_addr())
-        .map(|a| a.port())
+    essayer_port(8763)
+        .or_else(|_| essayer_port(0))
         .unwrap_or(8763)
+}
+
+/// Le port doit être libre en IPv4 et sur ::1, que « localhost » essaie en premier.
+fn essayer_port(voulu: u16) -> std::io::Result<u16> {
+    let v4 = TcpListener::bind(("127.0.0.1", voulu))?;
+    let port = v4.local_addr()?.port();
+    // Un programme qui répond déjà sur ::1 se ferait passer pour WishAI : autre port.
+    let v6 = std::net::SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, port));
+    if TcpStream::connect_timeout(&v6, Duration::from_millis(200)).is_ok() {
+        return Err(std::io::ErrorKind::AddrInUse.into());
+    }
+    Ok(port)
 }
 
 fn sans_fenetre(cmd: &mut Command) -> &mut Command {

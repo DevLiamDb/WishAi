@@ -151,6 +151,11 @@ def fichier_modele(dossier):
     return None
 
 
+def chemin_local(chemin):
+    """Un chemin lu dans un journal, sauf un partage réseau : l'ouvrir livrerait l'identifiant Windows."""
+    return chemin if isinstance(chemin, str) and not chemin.replace("/", "\\").startswith("\\\\") else None
+
+
 def inacheves():
     """IA interrompues avant la fin, qu'on peut reprendre : un checkpoint, pas de modèle final."""
     res = []
@@ -163,13 +168,13 @@ def inacheves():
         sft = log.get("mode") == "sft"
         if not sft and not os.path.isfile(os.path.join(dossier, "reprise.json")):
             continue
-        donnees, chemin = log.get("dataset"), log.get("dataset_chemin")
+        donnees, chemin = log.get("dataset"), chemin_local(log.get("dataset_chemin"))
         if not (chemin and os.path.isfile(chemin)):        # un fichier resté en place garde son nom
             donnees = RENAMED_EXAMPLES.get(donnees, donnees)
         res.append({"nom": nom, "genre": "sft" if sft else "premier",
                     "etape": log.get("iteration_courante") or 0,
                     "etapes": (log.get("hyperparams") or {}).get("max_iters"),
-                    "base": log.get("modele_base"), "donnees": donnees, "chemin": chemin,
+                    "base": log.get("modele_base") if nom_modele_valide(log.get("modele_base")) else None, "donnees": donnees, "chemin": chemin,
                     "teinte": teinte(nom),
                     # écrit à l'instant : il tourne peut-être encore (autre fenêtre, ligne de commande)
                     "vivant": _vivant(log)})

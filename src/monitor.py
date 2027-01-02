@@ -66,7 +66,7 @@ from protection import (
     FICHIER_NIVEAU as _PROTECTION_FILE,
 )
 from core.capteurs import lire_temp_cpu
-from core.local_server import ServeurLocal
+from core.local_server import ServeurLocal, port_libre
 from core.web_security import requete_locale_ok, entetes_securite
 
 class ThreadingHTTPServer(ServeurLocal):
@@ -310,9 +310,7 @@ threading.Thread(target=watchdog,     daemon=True).start()
 
 def _port_libre():
     """Trouve un port TCP disponible."""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("localhost", 0))
-        return s.getsockname()[1]
+    return port_libre()
 
 port = _port_libre()
 

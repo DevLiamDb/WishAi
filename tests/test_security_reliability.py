@@ -16,6 +16,7 @@ import contextlib
 import http.client
 import io
 import json
+import http.server
 import os
 import pickle
 import re
@@ -103,6 +104,32 @@ class TestWebSecurity(unittest.TestCase):
                 with unittest.mock.patch.object(local_server, "compte_du_processus",
                                                 lambda pid: None if pid == os.getpid() else b"client"):
                     self.assertFalse(local_server.meme_compte(*ports))
+
+    def test_nobody_else_can_take_localhost_over_ipv6(self):
+        from core import local_server
+        try:
+            with socket.socket(socket.AF_INET6) as s:
+                s.bind(("::1", 0))
+        except OSError:
+            self.skipTest("pas d'IPv6 sur cette machine")
+        with socket.socket(socket.AF_INET6) as autre:       # quelqu'un tient déjà ::1 : le port est écarté
+            autre.bind(("::1", 0))
+            autre.listen()
+            pris = autre.getsockname()[1]
+            self.assertNotEqual(local_server.port_libre(pris), pris)
+        srv = local_server.ServeurLocal(("localhost", 0), http.server.BaseHTTPRequestHandler)
+        try:
+            with socket.socket(socket.AF_INET6) as intrus:
+                with self.assertRaises(OSError):
+                    intrus.bind(("::1", srv.server_address[1]))
+        finally:
+            srv.server_close()
+
+    def test_a_network_path_in_a_log_is_never_opened(self):
+        import model_manager
+        for chemin in ("\\\\hote\\partage\\a.json", "//hote/partage/a.json", "/\\hote/partage", "\\/hote/partage", None, 3):
+            self.assertIsNone(model_manager.chemin_local(chemin), chemin)
+        self.assertEqual(model_manager.chemin_local("C:/textes/a.json"), "C:/textes/a.json")
 
     def test_model_names(self):
         for bon in ("monIA", "GPT_v1", "swift-2", "a.b"):

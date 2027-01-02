@@ -118,13 +118,29 @@ def _commande(m, suite, autre_adresse=None):
     return commande + [cible, " ".join([WISHAI, *(shlex.quote(x) for x in suite)])]
 
 
-def _ssh(m, suite, delai=30, **kwargs):
+def _lancer(commande, limite=None, **options):
+    """subprocess.run, avec en plus une taille maximale pour le fichier reçu."""
+    if not limite:
+        return subprocess.run(commande, **options)
+    fin = time.monotonic() + options.pop("timeout")
+    with subprocess.Popen(commande, **options) as p:
+        while True:
+            try:
+                sortie, erreurs = p.communicate(timeout=0.5)
+                return subprocess.CompletedProcess(commande, p.returncode, sortie, erreurs)
+            except subprocess.TimeoutExpired:
+                if os.fstat(options["stdout"].fileno()).st_size > limite or time.monotonic() > fin:
+                    p.kill()
+                    raise ValueError("La copie du modèle a échoué.")
+
+
+def _ssh(m, suite, delai=30, limite=None, **kwargs):
     """Lance une action sur la machine ; essaie <nom>.local si son adresse ne répond plus."""
     options = dict(timeout=delai, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **kwargs)
     if "stdin" not in options:
         options["stdin"] = subprocess.DEVNULL
     options.setdefault("stdout", subprocess.PIPE)
-    r = subprocess.run(_commande(m, suite), stderr=subprocess.PIPE, **options)
+    r = _lancer(_commande(m, suite), limite, stderr=subprocess.PIPE, **options)
     hote = str(m.get("hote") or "").removesuffix(".local")
     # seulement si la connexion n'a pas eu lieu : un ordre arrivé ne doit pas partir deux fois
     injoignable = any(x in r.stderr for x in (b"ssh: connect to host", b"Could not resolve"))
@@ -132,7 +148,7 @@ def _ssh(m, suite, delai=30, **kwargs):
         for flux in (options.get("stdin"), options.get("stdout")):
             if hasattr(flux, "seek"):
                 flux.seek(0)
-        autre = subprocess.run(_commande(m, suite, f"{hote}.local"), stderr=subprocess.PIPE, **options)
+        autre = _lancer(_commande(m, suite, f"{hote}.local"), limite, stderr=subprocess.PIPE, **options)
         if autre.returncode != 255:
             return autre
     return r
@@ -338,7 +354,7 @@ def recuperer(cible, nom, modeles):
         archive, dossier = os.path.join(temporaire, "m.tar.gz"), os.path.join(temporaire, "m")
         os.mkdir(dossier)
         with open(archive, "w+b") as sortie:
-            r = _ssh(m, ["fetch", nom], delai=3600, stdout=sortie)
+            r = _ssh(m, ["fetch", nom], delai=3600, limite=20 * 10**9, stdout=sortie)
         with open(archive, "rb") as f:
             if r.returncode:
                 try:

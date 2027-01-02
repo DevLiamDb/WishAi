@@ -15,7 +15,7 @@ import model_manager
 import custom_data
 import language
 from core import licenses
-from core.local_server import ServeurLocal
+from core.local_server import ServeurLocal, port_libre
 from core.web_security import (
     requete_locale_ok, chemin_statique_ok, nom_modele_valide, entetes_securite, est_json,
 )
@@ -380,9 +380,7 @@ def _fini(valeur):
 
 
 def _port_libre():
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("localhost", 0))
-        return s.getsockname()[1]
+    return port_libre()
 
 def main():
     os.chdir(ROOT)

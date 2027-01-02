@@ -17,6 +17,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 ### ⭐ À retenir
 
 - **Linux et macOS (bêta)** : ils ne sont pas encore terminés et certaines choses peuvent être imparfaites.
+- **Sécurité** : un autre compte du PC ne peut plus se faire passer pour WishAI ni atteindre ses serveurs (`::1`, contrôle de compte sous Linux et macOS), et le journal d'un modèle ne peut plus faire ouvrir un partage réseau.
 - **Tes autres machines** : entraîne et affine sur un **Raspberry Pi** ou un **Mac** depuis ton PC, avec une page **Mes appareils** et une fiche pour chaque IA.
 - **Entraînement nettement plus rapide** : **+26 % à +112 %** selon la taille (`+38 %` sur `MINI` ~21 M, **2,1× plus rapide** sur `SMALL` ~7 M) et évaluations **2,3× plus rapides** sur RTX 3050 Ti (PyTorch 2.10), sans aucun changement de format de modèle (`modele.pt` 100 % rétrocompatible).
 - **Chat plus rapide et plus léger** : **+22 % à +38 %** de tokens/s en génération (`124 → 159 tok/s` sur `MINI`, `88 → 122 tok/s` sur `MEDIUM`), **-50 % de VRAM** en chat GPU (`bfloat16`/`float16`) et ouverture du serveur de chat **2 à 4 s plus rapide** (import paresseux de PyTorch).

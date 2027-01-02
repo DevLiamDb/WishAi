@@ -10,6 +10,8 @@ import re
 import time
 import unicodedata
 
+from core.web_security import nom_modele_valide
+
 SIGNATURE = "Créé avec WishAI"
 NOM = "wishai.json"
 
@@ -74,7 +76,8 @@ def ecrire(dossier, racine, vus=()):
     credits = ancienne.get("credits")
     if credits is None:
         de_base = None
-        if base and base not in vus:          # un affinage hérite : la fiche de la base d'abord
+        # le journal peut venir d'ailleurs : jamais un chemin (ni un partage réseau) à la place d'un nom
+        if base and base not in vus and nom_modele_valide(base):          # un affinage hérite : la fiche de la base d'abord
             source = os.path.join(os.path.dirname(dossier), str(base))
             ecrire(source, racine, (*vus, os.path.basename(dossier)))
             de_base = _lire(os.path.join(source, NOM)).get("credits")

@@ -13,7 +13,7 @@ sys.path.insert(0, SRC)
 from protection import lire_nvidia_sante
 import model_manager
 import language
-from core.local_server import ServeurLocal
+from core.local_server import ServeurLocal, port_libre
 from core.locks import entrainement_en_cours
 from core.web_security import (
     requete_locale_ok, chemin_statique_ok, chemin_normalise, nom_modele_valide, chemin_dans, entetes_securite, est_json,
@@ -443,13 +443,7 @@ _PORT_HABITUEL = 8764      # l'historique du chat est rangé par adresse : elle 
 
 
 def _port_libre():
-    for port in (_PORT_HABITUEL, 0):
-        with socket.socket() as s:
-            try:
-                s.bind(("localhost", port))
-            except OSError:
-                continue
-            return s.getsockname()[1]
+    return port_libre(_PORT_HABITUEL)
 
 def _ids_conversation(prompt, messages, enc, sft, block):
     """Construit les ids du contexte : historique + dernier message, tronqué à block_size."""

@@ -97,7 +97,24 @@ elif [ -x "$HOME/.local/bin/uv" ]; then
     UV_BIN="$HOME/.local/bin/uv"
 else
     dire "  -> Downloading uv..." "  -> Telechargement de uv..."
-    curl -LsSf https://astral.sh/uv/install.sh | sh
+    # Même version que l'installateur Windows, et empreinte vérifiée avant de l'exécuter
+    UV_VERSION=0.13.8
+    case "$OS-$ARCH" in
+        Linux-x86_64) UV_CIBLE=x86_64-unknown-linux-gnu UV_SHA=5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91 ;;
+        Linux-aarch64|Linux-arm64) UV_CIBLE=aarch64-unknown-linux-gnu UV_SHA=74f2f5c6024d397481db228db8fc25eed420db192243f88438c118e7e013e585 ;;
+        Darwin-arm64) UV_CIBLE=aarch64-apple-darwin UV_SHA=6b71028a6b904f2ae3340ef52e595512de807d06c0a20eaef2f692581b246558 ;;
+        *) dire "  [ERROR] Unsupported system: $OS $ARCH. Install uv yourself, then run this again." "  [ERREUR] Systeme non pris en charge : $OS $ARCH. Installe uv toi-meme, puis relance." >&2; exit 1 ;;
+    esac
+    curl -fLsS -o "$UV_TMP/uv.tar.gz" "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-$UV_CIBLE.tar.gz"
+    if command -v sha256sum >/dev/null 2>&1; then
+        echo "$UV_SHA  $UV_TMP/uv.tar.gz" | sha256sum -c - >/dev/null
+    else
+        echo "$UV_SHA  $UV_TMP/uv.tar.gz" | shasum -a 256 -c - >/dev/null
+    fi
+    tar -xzf "$UV_TMP/uv.tar.gz" -C "$UV_TMP"
+    mkdir -p "$HOME/.local/bin"
+    cp "$UV_TMP/uv-$UV_CIBLE/uv" "$HOME/.local/bin/uv"
+    chmod +x "$HOME/.local/bin/uv"
     UV_BIN="$HOME/.local/bin/uv"
 fi
 
@@ -192,7 +209,7 @@ TMP_REQ="$(mktemp)"
 grep -v -E '^[[:space:]]*(#|torch|gputil|nvidia-ml-py|onnxscript|$)' "$ROOT/requirements.txt" > "$TMP_REQ"
 UPGRADE_FLAG=""
 [ "$UPDATE_ONLY" -eq 1 ] && UPGRADE_FLAG="--upgrade"
-"$UV_BIN" pip install --python "$VENV_PY" --no-cache $UPGRADE_FLAG -r "$TMP_REQ"
+"$UV_BIN" pip install --python "$VENV_PY" --no-cache $UPGRADE_FLAG -r "$TMP_REQ" -c "$ROOT/installer/versions.txt"
 rm -f "$TMP_REQ"
 
 # 6. Dossiers de travail + droits d'execution + commande globale wishai dans ~/.local/bin

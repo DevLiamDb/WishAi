@@ -36,6 +36,10 @@ fn chemin_socket() -> PathBuf {
             return p.join("wishai.sock");
         }
     }
+    // Dossier personnel d'abord : dans /tmp, un autre compte pourrait créer la socket avant nous.
+    if let Some(maison) = std::env::var_os("HOME") {
+        return PathBuf::from(maison).join(".wishai.sock");
+    }
     let user = std::env::var("USER").unwrap_or_else(|_| "user".into());
     std::env::temp_dir().join(format!("wishai-{user}.sock"))
 }
