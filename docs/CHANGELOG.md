@@ -8,6 +8,17 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.7.1] - 2027-01-02
+
+### ⭐ Highlights
+
+- **AMD cards on Linux**: `install.sh` now takes PyTorch from the ROCm 7.2 or 7.1 index. The 6.x indexes it used have no PyTorch 2.10, so 1.7.0 installed the processor version. Running the script again now replaces it. Not tested on an AMD card.
+- **`wishai install user@machine`**: `installer/versions.txt` is now sent to the other machine. Without it, 1.7.0 fails while installing the libraries.
+- **`go.py` with an AMD card**: it looks for PyTorch in the same ROCm 7.2 and 7.1 indexes.
+- **Linux and macOS**: `./wish repair` works again (`pip` was missing from the environment), and the README explains how to update without losing your models.
+
+---
+
 ## [1.7.0] - 2027-01-01
 
 ### ⭐ Highlights
@@ -60,6 +71,8 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 | **MINI** *(default)* | 20.8M | 5.6 it/s | **7.7 it/s** (+38%) | **12.16 it/s** (**2.17×**) | 159 → **228 tok/s** | **579 MB** |
 | **MINI v2** *(GQA)* | 17.8M | — | — | **12.29 it/s** (**2.19×**) | — | **529 MB** |
 | **MEDIUM** | 42.6M | 3.7 it/s | **4.7 it/s** (+26%) | — | 122 tok/s | 1,178 MB |
+
+Peak VRAM is the Windows value, except for **MINI** (579 MB, and 529 MB for v2), measured on Linux with `torch.compile`.
 
 > *Indicative numbers measured on an RTX 3050 Ti Laptop 4 GB; real results depend on your hardware and may continue to evolve in upcoming WishAI releases.*
 

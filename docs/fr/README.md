@@ -10,7 +10,7 @@
 
 <h3>Crée, entraîne et affine ta propre IA. Sur ton PC.</h3>
 
-[![Version](https://img.shields.io/badge/Version-1.7.0-368AFD)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.7.1-368AFD)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
 ![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20ROCm%20%7C%20XPU%20%7C%20MPS%20%7C%20CPU-76b900)
@@ -77,7 +77,7 @@ Get-FileHash .\WishAI-Setup-*.exe -Algorithm SHA256
 
 Si elle correspond : **Informations complémentaires**, puis **Exécuter quand même**. Sinon, supprime le fichier.
 
-Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface est en français ou en anglais : l'installateur te le demande. Pour la changer ensuite, relance l'installateur.
+Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface est en français ou en anglais : l'installateur te le demande. Pour la changer ensuite, relance l'installateur, ou tape `.\wishai.bat lang fr` (ou `en`) dans le dossier WishAI.
 
 <div align="center">
 <img src="../../assets/images/French/screenshot_home.webp" srcset="../../assets/images/French/screenshot_home-800.webp 800w, ../../assets/images/French/screenshot_home.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="Accueil de WishAI : chaque IA dans un carré de couleur" />
@@ -133,7 +133,7 @@ python go.py
 | Carte graphique | État |
 |-----------------|------|
 | **NVIDIA** (CUDA) | Mesurée sur une RTX 3050 Ti 4 Go (Windows, et Linux via WSL2) |
-| **AMD** (ROCm, Linux seulement) | Non testée. `install.sh` installe pour l'instant la version processeur de PyTorch |
+| **AMD** (ROCm, Linux seulement) | Prévue dans le code, non testée. En 1.7.0, `install.sh` installe la version processeur ; corrigé en 1.7.1 |
 | **Intel Arc / Core Ultra** (XPU) | Prévue dans le code (`--backend xpu`), non testée |
 | **Apple Silicon** (MPS) | Prévue dans le code, non testée sur un vrai Mac |
 | Sans carte graphique (processeur) | Testé, mais lent |
@@ -151,6 +151,13 @@ wishai doctor
 ```
 
 Aucun droit administrateur n'est demandé : `install.sh` apporte son propre Python 3.12. Il a besoin de `curl` et `tar`. Pour un Raspberry Pi, voir le **[guide dédié](RASPBERRY_PI.md)**.
+
+**Mise à jour :** extrais la nouvelle archive par-dessus ton dossier WishAI, pour garder tes modèles et tes textes (remplace `~/WishAI` par ton dossier) :
+
+```bash
+tar -xzf WishAI-*.tar.gz --strip-components=1 --exclude='*/src/custom_sources.json' -C ~/WishAI
+~/WishAI/installer/install.sh --update
+```
 
 ---
 
@@ -250,7 +257,7 @@ Chaque lumière est un mot. Plus deux mots sont proches, plus l'IA les trouve se
 </td>
 <td width="46%" valign="top">
 
-- **Un catalogue de 6 300 sources**, dont **[109 sélectionnées](DATASETS.md)**
+- **Un catalogue de 6 300 sources**, dont **[109 sélectionnées](DATASETS.md)** (80 avec une licence connue)
 - **La recherche HuggingFace et GitHub**
 - **Des filtres** par domaine, langue, éditeur et usage (personnel ou commercial)
 - **La licence affichée** : une source sans licence connue ne se télécharge pas, et les crédits sont notés pour toi dans `data/CREDITS.md`

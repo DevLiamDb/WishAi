@@ -43,7 +43,7 @@ cd WishAI-*/
 wishai doctor
 ```
 
-`install.sh` installe `uv`, crée un `.venv` Python 3.12 isolé, ajoute la commande globale `wishai` (avec autocomplétion) et choisit automatiquement PyTorch (**NVIDIA CUDA**, **Apple Silicon MPS** ou **CPU** ; ajoute `--backend xpu` pour Intel Arc / Core Ultra). Avec une carte **AMD**, il installe pour l'instant la version processeur.
+`install.sh` installe `uv`, crée un `.venv` Python 3.12 isolé, ajoute la commande globale `wishai` (avec autocomplétion) et choisit automatiquement PyTorch (**NVIDIA CUDA**, **Apple Silicon MPS** ou **CPU** ; ajoute `--backend xpu` pour Intel Arc / Core Ultra). Avec une carte **AMD**, la version 1.7.0 installe la version processeur.
 
 Commandes principales :
 
