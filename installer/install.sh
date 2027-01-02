@@ -125,7 +125,7 @@ fi
 
 # 2. Creer l'environnement Python 3.12 isole dans $ROOT/.venv
 dire "  -> Preparing the Python 3.12 environment (.venv)..." "  -> Preparation de l'environnement Python 3.12 (.venv)..."
-"$UV_BIN" venv --python 3.12 --allow-existing "$ROOT/.venv"
+"$UV_BIN" venv --python 3.12 --allow-existing --seed "$ROOT/.venv"   # --seed : pip, pour « ./wish repair »
 VENV_PY="$ROOT/.venv/bin/python"
 
 # 3. Detecter le backend GPU si --backend auto

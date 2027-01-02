@@ -15,6 +15,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **AMD cards on Linux**: `install.sh` now takes PyTorch from the ROCm 7.2 or 7.1 index. The 6.x indexes it used have no PyTorch 2.10, so 1.7.0 installed the processor version. Running the script again now replaces it. Not tested on an AMD card.
 - **`wishai install user@machine`**: `installer/versions.txt` is now sent to the other machine. Without it, 1.7.0 fails while installing the libraries.
 - **`go.py` with an AMD card**: it looks for PyTorch in the same ROCm 7.2 and 7.1 indexes.
+- **Linux and macOS**: `./wish repair` works again (`pip` was missing from the environment), and the README explains how to update without losing your models.
 
 ---
 

@@ -178,9 +178,69 @@ jobs:
           /usr/sbin/sshd -f "$S/config" -E "$S/journal"
           printf 'Host fausse-machine\n  HostName 127.0.0.1\n  Port 2222\n  StrictHostKeyChecking no\n  UserKnownHostsFile /dev/null\n' >> "$HOME/.ssh/config"
           PY="$APP_DIR/.venv/bin/python"
-          "$PY" scripts/cli.py install "$USER@fausse-machine" --key "$S/admin" --follow
+          # Machine « neuve » : sans ce retrait, l'envoi irait dans l'installation déjà faite et ne manquerait rien
+          rm -f "$HOME/.local/bin/wishai"
+          test ! -e "$HOME/WishAI"
+          "$PY" "$APP_DIR/scripts/cli.py" install "$USER@fausse-machine" --key "$S/admin" --follow
+          test -x "$HOME/WishAI/.venv/bin/python"
           "$PY" tests/e2e_distant.py "$USER@fausse-machine" --key "$HOME/.ssh/wishai_suivi" || { cat "$S/journal"; exit 1; }
           kill "$(cat "$S/pid")"
+
+  # Une 1.7.0 avec un modèle et des sources, mise à jour avec l'archive de cette branche
+  mise-a-jour:
+    name: Mise à jour depuis 1.7.0 (${{ matrix.os }} ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-22.04, os: linux, nom: Linux, arch: x86_64}
+          - {runner: macos-15, os: macos, nom: macOS, arch: arm64}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer la 1.7.0 publiée, entraîner un modèle, ajouter une source
+        env:
+          WISHAI_SANS_NOTIF: "1"
+          WISHAI_LANG: "en"
+        run: |
+          set -euo pipefail
+          A="WishAI-${{ matrix.nom }}-${{ matrix.arch }}-1.7.0.tar.gz"
+          curl -fLsS -o "$RUNNER_TEMP/$A" "https://github.com/${{ github.repository }}/releases/download/v1.7.0/$A"
+          mkdir -p "$RUNNER_TEMP/WishAI"
+          tar -xzf "$RUNNER_TEMP/$A" --strip-components=1 -C "$RUNNER_TEMP/WishAI"
+          "$RUNNER_TEMP/WishAI/installer/install.sh" --backend cpu --cli-only
+          python3 -c 'import sys; open(sys.argv[1], "w").write("Once upon a time a small AI learned to write. " * 350)' "$RUNNER_TEMP/corpus.txt"
+          "$HOME/.local/bin/wishai" train ancien --size NANO --steps 5 --no-compile --data "$RUNNER_TEMP/corpus.txt"
+          echo '{"garde": true}' > "$RUNNER_TEMP/WishAI/src/custom_sources.json"
+
+      - name: Mettre à jour (commande du README) et vérifier que rien n'est perdu
+        env:
+          WISHAI_SANS_NOTIF: "1"
+          WISHAI_LANG: "en"
+        run: |
+          set -euo pipefail
+          python3 installer/build_unix.py --os ${{ matrix.os }} --arch ${{ matrix.arch }} --out "$RUNNER_TEMP/dist"
+          tar -xzf "$RUNNER_TEMP"/dist/WishAI-*.tar.gz --strip-components=1 --exclude='*/src/custom_sources.json' -C "$RUNNER_TEMP/WishAI"
+          "$RUNNER_TEMP/WishAI/installer/install.sh" --update --backend cpu --cli-only
+          grep -q garde "$RUNNER_TEMP/WishAI/src/custom_sources.json"
+          CLI="$HOME/.local/bin/wishai"
+          "$CLI" --version
+          "$CLI" chat ancien "Once upon a time" --tokens 8
+
+      # Un paquet retiré doit être remis par « ./wish repair »
+      - name: Réparer une installation abîmée
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/WishAI"
+          .venv/bin/python -m pip uninstall -y gguf
+          ./wish repair
+          .venv/bin/python -c "import gguf"
 
   # L'archive Linux installée dans des distributions vierges : installation, mini-entraînement, réponse.
   # Pas de carte graphique ni de fenêtre de bureau ici. Les distributions à base de musl (Alpine) ne sont pas prises en charge.

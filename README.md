@@ -152,6 +152,13 @@ wishai doctor
 
 No administrator rights are needed: `install.sh` brings its own Python 3.12. It needs `curl` and `tar`. For a Raspberry Pi, see the **[dedicated guide](docs/RASPBERRY_PI.md)**.
 
+**Update:** extract the new archive over your WishAI folder, so your models and texts stay (replace `~/WishAI` with your folder):
+
+```bash
+tar -xzf WishAI-*.tar.gz --strip-components=1 --exclude='*/src/custom_sources.json' -C ~/WishAI
+~/WishAI/installer/install.sh --update
+```
+
 ---
 
 <a id="create"></a>

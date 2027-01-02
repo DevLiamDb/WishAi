@@ -19,6 +19,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - **Cartes AMD sous Linux** : `install.sh` prend maintenant PyTorch dans l'index ROCm 7.2 ou 7.1. Les index 6.x utilisés avant n'ont pas PyTorch 2.10 : la 1.7.0 installait donc la version processeur. Relancer le script la remplace maintenant. Non testé sur une carte AMD.
 - **`wishai install utilisateur@machine`** : `installer/versions.txt` est maintenant envoyé à l'autre machine. Sans lui, la 1.7.0 échoue à l'installation des bibliothèques.
 - **`go.py` avec une carte AMD** : il cherche PyTorch dans les mêmes index ROCm 7.2 et 7.1.
+- **Linux et macOS** : `./wish repair` refonctionne (`pip` manquait dans l'environnement), et le README explique comment mettre à jour sans perdre ses modèles.
 
 ---
 
