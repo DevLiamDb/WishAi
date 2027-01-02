@@ -12,6 +12,7 @@ model/**/bpe_cache.pt
 bpe_cache_*.pt
 model/**/log_active.json
 model/**/couleur.json
+model/**/wishai.json
 model/**/carte_mots.json
 model/active.json
 
@@ -108,3 +109,7 @@ data/recherche/
 # Installateur construit (installer/build_installer.py)
 dist/
 system/serveur.log
+system/machines.json
+system/distant*
+system/serveur_fond.json
+system/serveur_fond.log

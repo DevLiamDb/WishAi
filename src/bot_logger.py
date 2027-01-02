@@ -149,7 +149,6 @@ PAQUETS_IMPORT = {
     "numpy":          "numpy",
     "gguf":           "gguf",
     "onnx":           "onnx",
-    "onnxscript":     "onnxscript",
 }
 
 
@@ -195,7 +194,7 @@ def auto_repair(paquet_import: str, pip_name: str = None) -> bool:
             )
 
         result = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "--upgrade", pip_name],
+            [sys.executable, "-m", "pip", "install", "--no-cache-dir", "--upgrade", pip_name],
             capture_output=True, text=True, timeout=120
         )
 

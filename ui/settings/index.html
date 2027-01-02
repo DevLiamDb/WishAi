@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Réglages — WishAI</title>
+<link rel="icon" href="data:,">
+<script src="/language.js"></script>
+<script src="../common/language.js"></script>
+<link rel="stylesheet" href="../common/geist.css">
+<link rel="stylesheet" href="../common/icons.css">
+<link rel="stylesheet" href="../common/states.css">
+<link rel="stylesheet" href="../common/colors.css">
+<link rel="stylesheet" href="../common/palette.css">
+<link rel="stylesheet" href="../home/home.css">
+<link rel="stylesheet" href="../common/fades.css">
+<link rel="stylesheet" href="../common/levels.css">
+</head>
+<body>
+
+<div id="idle-screen" class="teinte">
+  <div id="idle-inner">
+    <header class="home-bar">
+      <a class="wordmark" href="../index.html#accueil" title="Retour à l’accueil">WishAI</a>
+      <nav class="home-nav" aria-label="Outils">
+        <a class="home-link" href="../library/library.html">Données</a>
+        <a class="home-link" href="../finetune/index.html">Affiner</a>
+        <a class="home-link" href="../index.html#dashboard">Entraînement</a>
+        <a class="home-link" href="../devices/index.html">Appareils</a>
+        <a class="home-reglages" href="../settings/index.html" title="Réglages" aria-label="Réglages" aria-current="page"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></a>
+      </nav>
+    </header>
+    <div class="home-head">
+      <div>
+        <h1>Réglages</h1>
+        <p class="helper">Protection de ce PC et compte HuggingFace.</p>
+      </div>
+    </div>
+    <div id="reglages" aria-live="polite"></div>
+  </div>
+</div>
+
+<script src="../common/translate.js"></script>
+<script src="../common/common.js"></script>
+<script src="../home/settings.js"></script>
+</body>
+</html>

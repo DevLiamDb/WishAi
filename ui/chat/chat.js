@@ -297,7 +297,7 @@ function replayMessages(messages) {
   clearMessages(false);
   flipDock(() => $('app').classList.toggle('has-chat', messages.length > 0));
   fadeMessages();
-  messages.forEach(m => addMessage(m.role, m.text, m.meta, false, m.att));
+  messages.forEach(m => addMessage(m.role, m.text || (m.meta?.stopped ? tr('(génération interrompue)') : ''), m.meta, false, m.att));
   scrollBottom(true);
 }
 
@@ -460,7 +460,7 @@ function showLive(kind, label) {
 // Traduit une erreur technique en [ce qui se passe, quoi faire]
 function explain(message) {
   const m = String(message);
-  if (/failed to fetch|networkerror|load failed/i.test(m)) return [tr('Le serveur ne répond plus.'), tr('Relance le chat depuis le terminal, puis réessaie.')];
+  if (/failed to fetch|networkerror|load failed/i.test(m)) return [tr('Le serveur ne répond plus.'), tr('Rouvre WishAI, puis réessaie.')];
   if (/aucun mod[eè]le/i.test(m)) return [tr('Aucun modèle n’est chargé.'), tr('Choisis un modèle à côté du bouton d’envoi, puis réessaie.')];
   if (/out of memory|alloc/i.test(m)) return [tr('Le modèle ne tient pas dans la mémoire.'), tr('Ferme d’autres applications ou choisis un modèle plus petit.')];
   if (/entra[iî]nement est en cours|training is running/i.test(m)) return [tr('Un entraînement est en cours.'), tr('Attends la fin ou arrête-le avant de discuter.')];
@@ -560,7 +560,7 @@ async function _doGenerate(prompt) {
   const condense = window.WishState.condenser(body, () => fxOn('stream') && 320 / (settings.fx.speed / 60));
 
   try {
-    const messages = (currentConv?.messages || []).slice(-20).map((m, i, arr) => ({
+    const messages = (currentConv?.messages || []).filter(m => m.text || m.att).slice(-20).map((m, i, arr) => ({
       role: m.role, text: m.text, att: m.att && m.att.texte && i >= arr.length - 4 ? { texte: m.att.texte } : undefined,
     }));
     const resp = await fetch('/api/chat', {
@@ -610,13 +610,14 @@ async function _doGenerate(prompt) {
 
   if (failed) {
     renderError(row, failed);
+    await saveConv();          // la question reste, même sans réponse
   } else {
     const meta = {
       ms: elapsed, tokens: tokenCount, model: _cachedModelName || '',
       tps: elapsed > 0 ? tokenCount / (elapsed / 1000) : 0, stopped,
     };
     attachActions(row, meta);
-    currentConv.messages.push({ role: 'ai', text: aiText || '(interrompu)', ts: Date.now(), meta });
+    currentConv.messages.push({ role: 'ai', text: aiText, ts: Date.now(), meta });
     await saveConv();
   }
   updateSendBtn();

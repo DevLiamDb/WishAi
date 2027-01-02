@@ -22,11 +22,15 @@ TERMINAL_MODE = "--terminal" in sys.argv or "-t" in sys.argv
 
 def lister_modeles():
     """Retourne la liste des modèles disponibles dans model/."""
+    import model_manager as gm
     modeles = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "model", "*", "modele.pt"))):
-        nom = os.path.basename(os.path.dirname(f))
+    racine = os.path.join(ROOT, "model")
+    for nom in sorted(os.listdir(racine)) if os.path.isdir(racine) else []:
+        f = gm.fichier_modele(os.path.join(racine, nom))
+        if not f:
+            continue
         taille = os.path.getsize(f) / 1_000_000
-        modeles.append({"fichier": f, "nom": nom, "taille": taille})
+        modeles.append({"fichier": f, "dossier": os.path.join(racine, nom), "nom": nom, "taille": taille})
     return modeles
 
 
@@ -102,8 +106,10 @@ def mode_terminal():
         sys.exit(1)
     import json
     import torch
+    from core import hardware as _hw
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = _hw.detecter_device()
+    _hw.activer_optimisations(device)
 
     print("\n  ╔══════════════════════════════════════╗")
     print("  ║       WishAI  —  Chat Terminal       ║")
@@ -135,11 +141,11 @@ def mode_terminal():
     print(f"\n  → Chargement de {nom}...\n")
 
     # ── Chargement ───────────────────────────────────────────────
-    from model import REGLAGES_CHAT, WishAI_BPE, ConfigModele
+    from model import REGLAGES_CHAT, WishAI_BPE, config_depuis_dict
 
-    from core.safe_load import charger_checkpoint
+    from core.checkpoints import charger_modele_dossier
     try:
-        ckpt = charger_checkpoint(modele_info["fichier"], map_location=device)
+        ckpt = charger_modele_dossier(modele_info["dossier"], map_location="cpu")
     except Exception as e:
         print(f"\n  ❌ {e}\n")
         sys.exit(1)
@@ -183,16 +189,14 @@ def mode_terminal():
         hp = ckpt.get("architecture") or ckpt["hyperparams"]
         taille_vocab = hp.get("vocab_size") or ckpt.get("taille_vocab") or hp.get("taille_vocab")
 
-    cfg = ConfigModele(
-        vocab_size  = taille_vocab,
-        n_embd      = hp["n_embd"],
-        n_head      = hp["n_head"],
-        n_layer     = hp["n_layer"],
-        block_size  = hp["block_size"],
-        dropout     = hp.get("dropout", 0.0),
-    )
-    modele = WishAI_BPE(cfg).to(device)
-    modele.load_state_dict(ckpt["modele_state"])
+    cfg = config_depuis_dict(hp, vocab_size=taille_vocab)
+    modele = WishAI_BPE(cfg)
+    try:
+        modele.load_state_dict(ckpt["modele_state"], assign=True)
+    except TypeError:
+        modele.load_state_dict(ckpt["modele_state"])
+    del ckpt
+    modele = modele.to(device=device, dtype=_hw.dtype_inference(device))
     modele.eval()
 
     nb_params = sum(p.numel() for p in modele.parameters())
@@ -236,7 +240,7 @@ def mode_terminal():
                 print("  Format : n=300")
             continue
 
-        with torch.no_grad():
+        with torch.inference_mode():
             ids = encoder(entree) if entree else []
             if sft_tokens is not None:
                 ids = [sft_tokens["prompt"]] + ids + [sft_tokens["response"]]

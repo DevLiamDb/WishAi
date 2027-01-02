@@ -1,6 +1,6 @@
 """
 Presets matériels et détection du PC — WishAI.
-Extrait de nanogpt_bpe.py pour alléger le fichier principal.
+Extrait de train.py pour alléger le fichier principal.
 """
 
 import psutil
@@ -125,37 +125,31 @@ def verifier_pc():
     Analyse le matériel disponible et recommande un preset.
     Retourne : (device, gpu_nom, vram_go, ram_go, preset_recommande)
     """
-    import torch   # ici seulement : le serveur de l'application lit PRESETS et torch lui coûterait 450 Mo
+    from . import hardware as _hw   # ici seulement : le serveur de l'application lit PRESETS et torch lui coûterait 450 Mo
     print("\n" + "="*62)
     print("  🖥️  VÉRIFICATION DE TON PC")
     print("="*62)
 
     # ── GPU et VRAM ──────────────────────────────────────────────
-    if torch.cuda.is_available():
-        gpu_nom = torch.cuda.get_device_name(0)
-        vram_go = torch.cuda.get_device_properties(0).total_memory / 1e9
-        device  = "cuda"
-        print(f"  ✅ GPU      : {gpu_nom}")
-        print(f"  ✅ VRAM     : {vram_go:.1f} Go")
-    elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
-        # Apple Silicon : memoire unifiee (pas de VRAM dediee).
-        # On estime la part utilisable depuis la RAM systeme pour la reco de preset.
-        gpu_nom = "Apple Silicon (MPS)"
-        ram_totale = psutil.virtual_memory().total / 1e9
-        vram_go = ram_totale * 0.6
-        device  = "mps"
-        print(f"  ✅ GPU      : {gpu_nom}")
-        print(f"  ✅ Mémoire  : unifiée (~{vram_go:.1f} Go utilisables sur {ram_totale:.0f} Go)")
-    else:
-        gpu_nom = "Pas de GPU (CPU uniquement)"
-        vram_go = 0.0
-        device  = "cpu"
+    info = _hw.infos_materiel()
+    device  = info["device"]
+    gpu_nom = info["nom"]
+    vram_go = info["vram_go"]
+    ram_go  = psutil.virtual_memory().total / 1e9
+
+    if device == "cpu":
         print("  ⚠️  Aucun GPU détecté — entraînement sur CPU")
         print("     L'entraînement sera lent.")
         print("     → Utilise le preset NANO pour rester raisonnable.")
+    elif info["memoire_unifiee"]:
+        print(f"  ✅ GPU      : {gpu_nom}")
+        print(f"  ✅ Mémoire  : unifiée (~{vram_go:.1f} Go utilisables sur {ram_go:.0f} Go)")
+    else:
+        etiquette = f" ({info['backend'].upper()})" if info["backend"] not in ("cuda", "cpu") else ""
+        print(f"  ✅ GPU      : {gpu_nom}{etiquette}")
+        print(f"  ✅ VRAM     : {vram_go:.1f} Go")
 
     # ── RAM système ──────────────────────────────────────────────
-    ram_go = psutil.virtual_memory().total / 1e9
     print(f"  ✅ RAM      : {ram_go:.1f} Go")
 
     # ── Recommandation automatique ───────────────────────────────

@@ -2,7 +2,7 @@
 
 How WishAI protects your PC, and how to report a flaw without making it public.
 
-Last updated: 25 December 2026
+Last updated: 1 January 2027
 
 - **localhost** No other device can connect to WishAI.
 - **Safe loading** A `.pt` file is read without running the code it contains.
@@ -23,6 +23,7 @@ Test on your own PC only, and allow time for a fix before you talk about it publ
 ## What WishAI protects
 
 - **Its servers** listen on `localhost` only. They refuse requests from another website or another server on the PC.
+- **Your other machines**: if you add one, the PC talks to it over SSH, with a key that can only drive WishAI. The texts and models to train travel to it.
 - **Its files**: only a precise list is served to the interface. Your token and the code are not on it.
 - **Its pages** cannot run any script hidden in a text, and only contact Hugging Face and GitHub.
 - **Checkpoints** (`.pt`) are loaded without running the code they may contain.

@@ -11,7 +11,7 @@ Checked in December 2026, from each project's own documentation and code. These 
 | Feature | 🧠 WishAI | [nanoGPT](https://github.com/karpathy/nanoGPT) | [nanochat](https://github.com/karpathy/nanochat) | [LitGPT](https://github.com/Lightning-AI/litgpt) | [GPT-NeoX](https://github.com/EleutherAI/gpt-neox) | [Axolotl](https://github.com/axolotl-ai-cloud/axolotl) | [DeepSpeed](https://github.com/deepspeedai/DeepSpeed) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Goal** | Learn on your PC | Learn from the code | Small ChatGPT, end to end | Recipes for 20+ LLMs | Billions of parameters | Fine-tune existing LLMs | Library for large-scale training |
-| **Systems** | Windows | Linux, macOS | Linux, macOS | Linux, macOS, Windows | Linux (clusters) | Linux, macOS, Windows via WSL2 | Linux, Windows (partial) |
+| **Systems** | Windows, Linux (beta), macOS (beta) | Linux, macOS | Linux, macOS | Linux, macOS, Windows | Linux (clusters) | Linux, macOS, Windows via WSL2 | Linux, Windows (partial) |
 | **State** | Active | ⚠️ Deprecated, replaced by nanochat | Active | Active | Active | Active | Active |
 | **Level** | Beginner | Developer | Developer | ML engineer | Research lab | ML practitioner | ML engineer |
 | **Training dashboard** | ✅ Built in | ⚠️ W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B | ⚠️ TensorBoard, W&B | ⚠️ W&B | ⚠️ TensorBoard, W&B |

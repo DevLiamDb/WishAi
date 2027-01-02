@@ -16,6 +16,7 @@ import contextlib
 import http.client
 import io
 import json
+import http.server
 import os
 import pickle
 import re
@@ -103,6 +104,32 @@ class TestWebSecurity(unittest.TestCase):
                 with unittest.mock.patch.object(local_server, "compte_du_processus",
                                                 lambda pid: None if pid == os.getpid() else b"client"):
                     self.assertFalse(local_server.meme_compte(*ports))
+
+    def test_nobody_else_can_take_localhost_over_ipv6(self):
+        from core import local_server
+        try:
+            with socket.socket(socket.AF_INET6) as s:
+                s.bind(("::1", 0))
+        except OSError:
+            self.skipTest("pas d'IPv6 sur cette machine")
+        with socket.socket(socket.AF_INET6) as autre:       # quelqu'un tient déjà ::1 : le port est écarté
+            autre.bind(("::1", 0))
+            autre.listen()
+            pris = autre.getsockname()[1]
+            self.assertNotEqual(local_server.port_libre(pris), pris)
+        srv = local_server.ServeurLocal(("localhost", 0), http.server.BaseHTTPRequestHandler)
+        try:
+            with socket.socket(socket.AF_INET6) as intrus:
+                with self.assertRaises(OSError):
+                    intrus.bind(("::1", srv.server_address[1]))
+        finally:
+            srv.server_close()
+
+    def test_a_network_path_in_a_log_is_never_opened(self):
+        import model_manager
+        for chemin in ("\\\\hote\\partage\\a.json", "//hote/partage/a.json", "/\\hote/partage", "\\/hote/partage", None, 3):
+            self.assertIsNone(model_manager.chemin_local(chemin), chemin)
+        self.assertEqual(model_manager.chemin_local("C:/textes/a.json"), "C:/textes/a.json")
 
     def test_model_names(self):
         for bon in ("monIA", "GPT_v1", "swift-2", "a.b"):
@@ -253,6 +280,11 @@ class TestDashboardServer(unittest.TestCase):
         for chemin in ("/ui/index.html", "/ui/library/library.html", "/src/datasets.json"):
             statut, _, corps = self.get(chemin)
             self.assertEqual(statut, 200, chemin)
+
+    def test_page_gardee_en_cache_n_est_pas_reutilisee(self):
+        """Autre version installée sur le même port, fichiers plus anciens : jamais de 304 sur la date."""
+        statut, _, corps = self.get("/ui/index.html", en_tetes={"If-Modified-Since": "Fri, 01 Jan 2100 00:00:00 GMT"})
+        self.assertEqual((statut, corps), (200, b"<html>dash</html>"))
 
     def test_token_and_code_are_not_served(self):
         for chemin in ("/system/hf_token.txt", "/system/control.json", "/src/model.py",
@@ -838,7 +870,7 @@ class TestCheckpoints(unittest.TestCase):
             checkpoints.sauvegarder_modele_final(
                 self.tmp.name, self.ckpt, "t", {"preset": "NANO"}, m, "cpu",
                 16, 2, 1, 8, 0.0, 20, 1234, log, val_loss_finale=1.25)
-        ckpt = safe_load.charger_checkpoint(os.path.join(self.tmp.name, "modele.pt"))
+        ckpt = checkpoints.charger_modele_dossier(self.tmp.name)
         self.assertEqual(ckpt["entrainement"]["val_loss"], 1.25)
 
     def test_final_save_drops_the_best_model_copy_unless_it_is_better(self):
@@ -854,14 +886,14 @@ class TestCheckpoints(unittest.TestCase):
 
 
 # ─────────────────────────────────────────────────────────────────────
-#  Entrainement : gradient, NaN, durée (mêmes règles que nanogpt_bpe.py)
+#  Entrainement : gradient, NaN, durée (mêmes règles que train.py)
 # ─────────────────────────────────────────────────────────────────────
 class TestTrainingSourceInvariants(unittest.TestCase):
-    """nanogpt_bpe.py s'execute a l'import (script interactif) : on verifie par lecture
+    """train.py s'execute a l'import (script interactif) : on verifie par lecture
     du source que les garde-fous restent en place."""
     @classmethod
     def setUpClass(cls):
-        with open(os.path.join(SRC, "nanogpt_bpe.py"), encoding="utf-8") as f:
+        with open(os.path.join(SRC, "train.py"), encoding="utf-8") as f:
             cls.src = f.read()
 
     def test_gradient_clipping_and_nan_guard(self):

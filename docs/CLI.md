@@ -86,6 +86,17 @@ Fine-tune in the language your AI has read. The included `english_basics.json` a
 | [`chat`](#c-chat) | Get one answer from an AI |
 | [`list`](#c-list) · [`rename`](#c-list) · [`delete`](#c-list) | Manage your AIs |
 | [`bench`](#c-bench) | Measure the speed of the PC |
+| `app` | Open the desktop application |
+| [`remote`](RASPBERRY_PI.md#control-the-pi-from-your-pc) | See the trainings running on your other machines |
+| [`install`](RASPBERRY_PI.md#install-from-your-pc-easiest) | Install WishAI on a Raspberry Pi or a Mac over SSH, from this PC |
+| [`info`](#c-more) | See the card of one AI |
+| [`doctor`](#c-more) | Check the hardware and the installation |
+| [`export`](#c-more) | Export an AI to GGUF or ONNX |
+| [`pause`](#c-more) | Pause the training |
+| [`logs`](#c-more) | Read the log of a training |
+| [`serve`](#c-more) | Serve the pages to a browser |
+| [`lang`](#c-more) | Choose the language |
+| [`completion`](#c-more) | Completion in bash or zsh |
 
 <a id="c-overview"></a>
 ### `wishai`: see everything at once
@@ -223,7 +234,7 @@ Resumes an interrupted training or fine-tuning, with the same texts. If the name
 | `--tokens` | Maximum length of the answer | `100` |
 | `--temperature` | Low: predictable. High: surprising | `0.8` |
 
-A fine-tuned AI answers. Any other AI continues your text. Each call is independent: nothing is remembered between messages. For a real conversation, use the app or `wish chat`.
+A fine-tuned AI answers. Any other AI continues your text. Each call is independent: nothing is remembered between messages. For a conversation, run `chat` without a text, or use the app.
 
 <a id="c-list"></a>
 ### `wishai list`, `rename`, `delete`: manage your AIs
@@ -248,6 +259,25 @@ Briefly trains a model of about 10M parameters, then throws it away. `--pas` is 
 ---
 
 <a id="json"></a>
+<a id="c-more"></a>
+## More commands
+
+```powershell
+.\wishai.bat info my-ai                                   # architecture, size, loss
+.\wishai.bat doctor                                       # hardware, dependencies, temperature
+.\wishai.bat export my-ai --format gguf-q4_0 --ollama     # GGUF or ONNX, see EXPORT.md
+.\wishai.bat pause                                        # pause; "pause --off" to go on
+.\wishai.bat logs -f                                      # follow live; -n 50, --errors
+.\wishai.bat serve --open                                 # pages in the browser; --chat, --port, --background, --stop
+.\wishai.bat lang en                                      # en or fr
+```
+
+`wishai completion bash` or `zsh` writes the completion script (Linux and macOS).
+
+More options for `train`: `--steps N` (exact number of steps), `--arch v2` (GQA architecture), `--eco-vram` (less graphics memory, slower), `--no-compile`, `--device cuda|rocm|xpu|mps|cpu`. For `chat`: with no text, a conversation opens in the terminal; `--engine onnx`, `--no-stream`.
+
+Linux and macOS are in beta: they are not finished yet, and some things may not work perfectly.
+
 ## JSON and exit codes
 
 Add `--json` to any command. Standard output then holds **a single JSON answer**, and everything else goes to standard error.
@@ -361,3 +391,26 @@ That name has an interrupted training: resume it with `.\wishai.bat resume <name
 **The answers make no sense**
 
 Look at the error with `.\wishai.bat list`. Above 4, the AI is still a beginner: give it more texts or more time.
+
+## Other machines (Raspberry Pi, Mac)
+
+`wishai install user@host --follow` installs WishAI on another machine and lets this PC control it.
+
+| Command | What it does |
+|---|---|
+| `wishai train NAME --on user@host --data FILE` | train on that machine |
+| `wishai sft BASE --on user@host --data FILE` | fine-tune on that machine |
+| `wishai train NAME --on user@host --there --data FILE` | use a text already on that machine |
+| `wishai train NAME --on user@host --keep …` | also keep the model on that machine once it is back (`sft` too) |
+| `wishai remote data user@host` | list the texts on that machine |
+| `wishai remote download user@host ID [--mo N]` | download a catalog source onto that machine |
+| `wishai remote` | state of each registered machine |
+| `wishai remote pause\|unpause\|stop user@host` | control its training |
+| `wishai remote resume\|fetch user@host NAME` | resume a training, or copy a finished model here |
+| `wishai remote find` | machines with SSH on your local network |
+| `wishai remote add\|forget user@host` | register or forget a machine |
+| `wishai remote wifi user@host` | make a Pi reconnect to Wi-Fi on its own (asks its administrator password) |
+
+`install` also takes `--model NAME` (send a model too, repeatable). `install` and `remote` take `--key FILE` to choose the SSH key.
+
+See [RASPBERRY_PI.md](RASPBERRY_PI.md).

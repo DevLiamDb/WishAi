@@ -17,6 +17,8 @@ WishAi/
 │   ├── chat/           ← talk to your AI
 │   ├── words/          ← word map
 │   ├── library/        ← text library
+│   ├── devices/        ← your machines
+│   ├── settings/       ← settings
 │   ├── home/           ← list of your AIs
 │   └── common/         ← colours, icons, fonts, animations
 ├── src/                ← the Python engine (training, fine-tuning, servers)
@@ -45,7 +47,8 @@ WishAi/
 2. Create a **virtualenv**:
    ```bash
    python -m venv .venv
-   .venv\Scripts\activate
+   .venv\Scripts\activate        # Windows
+   source .venv/bin/activate     # Linux, macOS
    ```
 3. Install dependencies:
    ```bash
@@ -66,7 +69,7 @@ WishAi/
 - **Encoding**: UTF-8 everywhere. Avoid emojis in f-strings and Python dicts (risk of truncation by some editors).
 - **Imports**: no external dependencies not listed in `require.py`. If you add one, update it. Add it to `requirements.txt` and `installer/versions.txt` too.
 - **Style**: no imposed linter, but stay consistent with existing code (4 spaces, no trailing whitespace).
-- **Checkpoints**: a training is saved at least every 5 minutes so that it can be resumed. The finished model is `modele.pt` + `modele.safetensors`.
+- **Checkpoints**: a training is saved at least every 5 minutes so that it can be resumed. The finished model is `modele.safetensors`.
 
 ---
 
@@ -76,7 +79,7 @@ WishAi/
 |---|---|
 | `model.py` | Any architecture change **breaks compatibility** with existing models. Document clearly. Renaming a layer also breaks the GGUF name map in `exporter.py`. |
 | `tokenizer.py` | BPE must remain reproducible (same seed → same vocab). |
-| `nanogpt_bpe.py` / `core/*.py` | Unicode sections (em dash, emojis) can truncate the file with some tools. Use bash/heredoc to edit them. The training loop lives in `nanogpt_bpe.py`; hardware/config/data/checkpoint logic lives in `core/` — check both before assuming where something is. |
+| `train.py` / `core/*.py` | Unicode sections (em dash, emojis) can truncate the file with some tools. Use bash/heredoc to edit them. The training loop lives in `train.py`; hardware/config/data/checkpoint logic lives in `core/` — check both before assuming where something is. |
 | `monitor.py` | Port is now dynamic (`system/monitor_port.json`). Do not hardcode a port. |
 | `require.py` | Venv detection and lock file are intentional. |
 | `system/` | Files in this folder are auto-generated at runtime. Do not edit them manually. |
@@ -97,6 +100,8 @@ WishAi/
    - **What**: what you're changing
    - **Why**: the problem it solves
    - **How to test**: steps to verify it works
+
+On GitHub, every pull request also runs the unit tests. Changes to the engine, the command line or the installer run a full Linux and macOS test, and an install test on 8 Linux distributions (`tests/distro_linux.sh`).
 
 ---
 
@@ -119,8 +124,7 @@ To build the installer on your PC ([NSIS 3](https://nsis.sourceforge.io) and [uv
 - New GPU presets for Windows cards (RTX 4090, and others)
 - Multi-GPU support (`torch.nn.DataParallel`)
 - Hugging Face export (config.json + HF tokenizer)
-- Streaming output in terminal mode (`.\wish chat --terminal`)
-- Linux and macOS support (Windows is the only system tried for now)
+- Testing the Linux and macOS beta, above all on a physical Mac
 - Keep the French and English documentation in sync
 
 ---

@@ -18,6 +18,7 @@ ROOT = os.path.dirname(SRC)
 sys.path.insert(0, SRC)
 
 import custom_data
+from core import fiche
 from core.web_security import nom_modele_valide, chemin_dans
 
 MODELES = os.path.join(ROOT, "model")
@@ -141,25 +142,39 @@ def migrate_examples(root=ROOT):
         pass                                      # dossier retenu par un autre programme
 
 
+def fichier_modele(dossier):
+    """Chemin du modèle final dans `dossier` : modele.safetensors (1.7+) ou modele.pt (1.6.x)."""
+    for nom in ("modele.safetensors", "modele.pt"):
+        chemin = os.path.join(dossier, nom)
+        if os.path.isfile(chemin):
+            return chemin
+    return None
+
+
+def chemin_local(chemin):
+    """Un chemin lu dans un journal, sauf un partage réseau : l'ouvrir livrerait l'identifiant Windows."""
+    return chemin if isinstance(chemin, str) and not chemin.replace("/", "\\").startswith("\\\\") else None
+
+
 def inacheves():
     """IA interrompues avant la fin, qu'on peut reprendre : un checkpoint, pas de modèle final."""
     res = []
     for nom in sorted(os.listdir(MODELES)) if os.path.isdir(MODELES) else []:
         dossier = os.path.join(MODELES, nom)
-        if (os.path.isfile(os.path.join(dossier, "modele.pt"))
+        if (fichier_modele(dossier)
                 or not os.path.isfile(os.path.join(dossier, "checkpoint.pt"))):
             continue
         log = _lire_json(os.path.join(dossier, "log_active.json")) or {}
         sft = log.get("mode") == "sft"
         if not sft and not os.path.isfile(os.path.join(dossier, "reprise.json")):
             continue
-        donnees, chemin = log.get("dataset"), log.get("dataset_chemin")
+        donnees, chemin = log.get("dataset"), chemin_local(log.get("dataset_chemin"))
         if not (chemin and os.path.isfile(chemin)):        # un fichier resté en place garde son nom
             donnees = RENAMED_EXAMPLES.get(donnees, donnees)
         res.append({"nom": nom, "genre": "sft" if sft else "premier",
                     "etape": log.get("iteration_courante") or 0,
                     "etapes": (log.get("hyperparams") or {}).get("max_iters"),
-                    "base": log.get("modele_base"), "donnees": donnees, "chemin": chemin,
+                    "base": log.get("modele_base") if nom_modele_valide(log.get("modele_base")) else None, "donnees": donnees, "chemin": chemin,
                     "teinte": teinte(nom),
                     # écrit à l'instant : il tourne peut-être encore (autre fenêtre, ligne de commande)
                     "vivant": _vivant(log)})
@@ -170,13 +185,15 @@ def lister():
     res = []
     for nom in sorted(os.listdir(MODELES)) if os.path.isdir(MODELES) else []:
         dossier = os.path.join(MODELES, nom)
-        poids = os.path.join(dossier, "modele.pt")
-        if not os.path.isfile(poids):
+        poids = fichier_modele(dossier)
+        if not poids:
             continue
         log = _lire_json(os.path.join(dossier, "log_active.json")) or {}
+        fiche.ecrire(dossier, os.path.dirname(MODELES))
         tok = _lire_json(os.path.join(dossier, "tokenizer.json"))
+        t2i = (tok or {}).get("token_vers_id") or {}
         assistant = (log.get("genre") != "texte"
-                     and (log.get("preset") == "SFT" or "<|response|>" in json.dumps(tok or {})))
+                     and (log.get("preset") == "SFT" or "<|response|>" in t2i))
         steps = log.get("steps") or []
         res.append({
             "affine": log.get("mode") == "sft" or log.get("preset") == "SFT" or assistant,
@@ -189,12 +206,25 @@ def lister():
             "erreur": erreur(log),
             "date": int(os.path.getmtime(poids)),
             "teinte": teinte(nom),
+            "wishai": fiche.est_wishai(dossier),
         })
     return res
 
 
 def _inscrire_nom(source, nouveau):
-    """Écrit le nom dans les fichiers de l'IA."""
+    """Écrit le nom dans les fichiers de l'IA (safetensors et/ou ancien .pt)."""
+    st = os.path.join(source, "modele.safetensors")
+    if os.path.isfile(st):
+        from safetensors import safe_open
+        from safetensors.torch import save_file
+
+        with safe_open(st, framework="pt") as f:
+            meta = dict(f.metadata() or {})
+            tenseurs = {k: f.get_tensor(k).clone() for k in f.keys()}
+        meta["nom_modele"] = nouveau
+        save_file(tenseurs, st + ".tmp", metadata=meta)
+        os.replace(st + ".tmp", st)
+
     poids = os.path.join(source, "modele.pt")
     if os.path.isfile(poids):
         import torch
@@ -204,18 +234,6 @@ def _inscrire_nom(source, nouveau):
         ckpt.setdefault("entrainement", {})["nom_modele"] = nouveau
         torch.save(ckpt, poids + ".tmp")
         os.replace(poids + ".tmp", poids)
-
-        st = os.path.join(source, "modele.safetensors")
-        if os.path.isfile(st):
-            from safetensors import safe_open
-            from safetensors.torch import save_file
-
-            with safe_open(st, framework="pt") as f:
-                meta = dict(f.metadata() or {})
-                tenseurs = {k: f.get_tensor(k).clone() for k in f.keys()}
-            meta["nom_modele"] = nouveau
-            save_file(tenseurs, st + ".tmp", metadata=meta)
-            os.replace(st + ".tmp", st)
 
     log_file = os.path.join(source, "log_active.json")
     log = _lire_json(log_file)
@@ -235,6 +253,7 @@ def renommer(ancien, nouveau):
 
     # « cible » garde l'ancienne casse quand seule la casse change : repartir du nom voulu
     os.rename(source, os.path.join(os.path.dirname(source), nouveau))
+    fiche.ecrire(os.path.join(os.path.dirname(source), nouveau), os.path.dirname(MODELES))
 
     actif = os.path.join(MODELES, "active.json")
     data = _lire_json(actif)
@@ -257,6 +276,7 @@ def dupliquer(source_nom, nouveau):
     try:
         shutil.copytree(source, cible, ignore=shutil.ignore_patterns("export", "*.tmp"))
         _inscrire_nom(cible, nouveau)
+        fiche.ecrire(cible, os.path.dirname(MODELES))
     except BaseException:
         shutil.rmtree(cible, ignore_errors=True)     # jamais de copie à moitié faite
         raise
@@ -291,22 +311,32 @@ def garder(nom, choix):
 
     import torch
     from safetensors.torch import save_file
+    from core import checkpoints as _ckpt
     from core.safe_load import charger_checkpoint
 
-    modele = charger_checkpoint(os.path.join(dossier, "modele.pt"), map_location="cpu")
+    est_pt = os.path.isfile(os.path.join(dossier, "modele.pt"))
+    modele = _ckpt.charger_modele_dossier(dossier, map_location="cpu")
     fin = charger_checkpoint(dernier, map_location="cpu")
-    modele["modele_state"] = fin["modele_state"]
-    infos = modele.setdefault("entrainement", {})
-    infos.update(nom_modele=nom_cible, val_loss=fin.get("val_loss"))
 
     if choix == "deux":
         shutil.copytree(dossier, cible, ignore=shutil.ignore_patterns("*.pt", "*.safetensors"))
-    torch.save(modele, os.path.join(cible, "modele.pt.tmp"))
-    os.replace(os.path.join(cible, "modele.pt.tmp"), os.path.join(cible, "modele.pt"))
-    meta = {"format": "wishai-bpe", "nom_modele": nom_cible,
-            **{k: str(v) for k, v in (modele.get("architecture") or {}).items()}}
-    save_file({k: v.clone() for k, v in fin["modele_state"].items()},
-              os.path.join(cible, "modele.safetensors"), metadata=meta)
+
+    if est_pt:
+        modele["modele_state"] = fin["modele_state"]
+        infos = modele.setdefault("entrainement", {})
+        infos.update(nom_modele=nom_cible, val_loss=fin.get("val_loss"))
+        torch.save(modele, os.path.join(cible, "modele.pt.tmp"))
+        os.replace(os.path.join(cible, "modele.pt.tmp"), os.path.join(cible, "modele.pt"))
+    if not est_pt or os.path.isfile(os.path.join(dossier, "modele.safetensors")):
+        arch = modele.get("architecture") or {}
+        meta = {"format": "wishai-bpe", "dtype": "bfloat16", "nom_modele": nom_cible,
+                "val_loss": str(fin.get("val_loss")) if fin.get("val_loss") is not None else "n/a",
+                **{k: str(v) for k, v in arch.items()}}
+        st_cible = os.path.join(cible, "modele.safetensors")
+        exclure_tete = bool(arch.get("weight_tying") or int(arch.get("arch_version") or 1) >= 2)
+        save_file(_ckpt.poids_compacts(fin["modele_state"], exclure_tete_liee=exclure_tete),
+                  st_cible + ".tmp", metadata=meta)
+        os.replace(st_cible + ".tmp", st_cible)
 
     log_file = os.path.join(cible, "log_active.json")
     log = _lire_json(log_file)
@@ -318,10 +348,69 @@ def garder(nom, choix):
     _retirer(dernier, meilleur)
 
 
+def _corbeille_unix(chemin):
+    """Envoie vers la Corbeille sur macOS (~/.Trash ou Finder) ou Linux (Freedesktop Trash)."""
+    from urllib.parse import quote
+    nom_base = os.path.basename(os.path.normpath(chemin))
+    if sys.platform == "darwin":
+        corbeille = os.path.expanduser("~/.Trash")
+        try:
+            os.makedirs(corbeille, mode=0o700, exist_ok=True)
+            cible = os.path.join(corbeille, nom_base)
+            n = 1
+            while os.path.exists(cible):
+                cible = os.path.join(corbeille, f"{nom_base}-{n}")
+                n += 1
+            shutil.move(chemin, cible)
+            return
+        except PermissionError:
+            # Sous macOS TCC récent, ~/.Trash peut être protégé → repli via Finder
+            import subprocess
+            echappe = os.path.abspath(chemin).replace("\\", "\\\\").replace('"', '\\"')
+            r = subprocess.run(
+                ["osascript", "-e", f'tell application "Finder" to delete POSIX file "{echappe}"'],
+                capture_output=True, text=True, timeout=15,
+            )
+            if r.returncode != 0:
+                raise OSError("Impossible de déplacer vers la Corbeille macOS (autorisation requise).")
+            return
+
+    # Spécification Freedesktop Trash (Linux)
+    xdg = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    dossier_trash = os.path.join(xdg, "Trash")
+    dossier_files = os.path.join(dossier_trash, "files")
+    dossier_info  = os.path.join(dossier_trash, "info")
+    os.makedirs(dossier_files, mode=0o700, exist_ok=True)
+    os.makedirs(dossier_info, mode=0o700, exist_ok=True)
+    nom_cible = nom_base
+    n = 1
+    while (os.path.exists(os.path.join(dossier_files, nom_cible))
+           or os.path.exists(os.path.join(dossier_info, nom_cible + ".trashinfo"))):
+        nom_cible = f"{nom_base}-{n}"
+        n += 1
+    date_iso = time.strftime("%Y-%m-%dT%H:%M:%S")
+    info_path = os.path.join(dossier_info, nom_cible + ".trashinfo")
+    dest_path = os.path.join(dossier_files, nom_cible)
+    with open(info_path, "w", encoding="utf-8") as f:
+        f.write(f"[Trash Info]\nPath={quote(os.path.abspath(chemin), safe='/')}\nDeletionDate={date_iso}\n")
+    try:
+        shutil.move(chemin, dest_path)
+    except Exception:
+        for reste in (info_path, dest_path):
+            try:
+                if os.path.isdir(reste):
+                    shutil.rmtree(reste)
+                elif os.path.exists(reste):
+                    os.remove(reste)
+            except OSError:
+                pass
+        raise
+
+
 def _corbeille(chemin):
-    """Envoie vers la Corbeille (récupérable)."""
+    """Envoie vers la Corbeille (récupérable) sur Windows, Linux et macOS."""
     if os.name != "nt":
-        raise ValueError("La mise à la corbeille n'est prise en charge que sous Windows.")
+        return _corbeille_unix(chemin)
 
     class Op(ctypes.Structure):
         _fields_ = [("hwnd", ctypes.c_void_p), ("wFunc", ctypes.c_uint), ("pFrom", ctypes.c_wchar_p),
@@ -339,6 +428,8 @@ def supprimer(nom):
     dossier = _dossier(nom)
     if not os.path.isdir(dossier):
         raise ValueError("Modèle introuvable.")
+    if not fiche.est_wishai(dossier):
+        raise ValueError("Cette IA ne vient pas de WishAI : il ne la supprime pas. Retire son dossier à la main.")
     _corbeille(dossier)
     custom_data.nettoyer(nom)
     actif = os.path.join(MODELES, "active.json")

@@ -77,6 +77,24 @@ def debit(taille):
     return points[-1][1] * math.exp(points[-1][0] - x)     # plus gros : ralentit d'autant
 
 
+def plafond(ram_mo, carte_mo=None):
+    """Le plus gros modèle que cette mémoire peut entraîner : les mêmes limites que le verdict « Impossible ».
+    {"params": maximum en mémoire (réglages avancés), "taille": nom de la plus grande taille proposée qui tient,
+    "params_taille": ses paramètres} ; "taille" vaut None si aucune ne tient."""
+    limite = carte_mo * 0.85 if carte_mo else ram_mo * 0.8
+
+    def tient(n_embd, n_layer):
+        return vd.memoire_mo(n_embd, n_layer, 256, 4, 4000) + vd._CUDA <= limite
+
+    formes = [(l, c) for c in range(64, 2049, 64) for l in range(1, 49) if tient(c, l)]
+    maxi = max((vd.compter_params(c, l, 4000) for l, c in formes), default=0)
+    proposees = [n for n in TAILLES
+                 if vd.memoire_mo(PRESETS[n]["n_embd"], PRESETS[n]["n_layer"], PRESETS[n]["block_size"],
+                                  PRESETS[n]["batch_size"], 4000) + vd._CUDA <= limite]
+    grande = max(proposees, key=parametres) if proposees else None
+    return {"params": maxi, "taille": grande and TAILLES[grande], "params_taille": parametres(grande) if grande else 0}
+
+
 def _par_pas(taille):
     p = _reglages(taille)
     return p["batch_size"] * p["grad_accum_steps"] * p["block_size"]
@@ -120,8 +138,8 @@ def sources(racine=ROOT):
             continue
         # mes textes restent proposés même petits
         if octets > 100_000 or miens in chemin:
-            with open(chemin, "rb") as f:                # deux textes de même taille restent deux textes
-                empreinte = hashlib.sha1(f.read()).hexdigest()
+            with open(chemin, "rb") as f:                # hachage en flux : évite de charger tout le corpus en RAM
+                empreinte = hashlib.file_digest(f, "sha1").hexdigest()
             vus.setdefault(empreinte, {"fichier": os.path.relpath(chemin, racine).replace(os.sep, "/"),
                                     "mo": max(round(octets / 1e6, 1), 0.1)})
     return list(vus.values())

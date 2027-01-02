@@ -1,4 +1,4 @@
-"""Écrit THIRD-PARTY-LICENSES.txt : les licences du code tiers que contient l'installateur.
+"""Écrit THIRD-PARTY-LICENSES.txt : les licences du code tiers que contiennent l'installateur et les archives.
 
     python tools/third_party_licenses.py               écrit le fichier
     python tools/third_party_licenses.py --verifier    échoue s'il n'est plus à jour
@@ -15,7 +15,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SORTIE = os.path.join(ROOT, "THIRD-PARTY-LICENSES.txt")
-CIBLE = "x86_64-pc-windows-msvc"
+# Un système par paquet publié qui contient l'application : Windows, Linux x86_64, macOS Apple Silicon
+CIBLES = ("x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin")
 NOM_LICENCE = re.compile(r"(un)?licen[cs]e|copying|copyright|notice", re.I)
 
 MIT = """MIT License
@@ -78,10 +79,21 @@ SANS_FICHIER = {
     "webview2-com-sys": ("Bill Avery", MIT.format("2021 Bill Avery"), None),
 }
 
+# Paquets Linux et macOS sans fichier de licence. Au choix entre plusieurs licences : le texte Apache 2.0.
+# MIT seule : le texte MIT, au nom des auteurs déclarés par le paquet.
+MADS, DLOPEN = "Mads Marquart", "Szymon Wieloch, OpenByte"
+SOUS_APACHE = ("dispatch2", "libappindicator-sys", "objc2-app-kit", "objc2-core-foundation", "objc2-core-graphics",
+               "objc2-exception-helper", "objc2-io-surface", "objc2-quartz-core", "objc2-web-kit")
+for _nom, _auteurs in (("block2", MADS), ("objc2", MADS), ("objc2-encode", MADS), ("objc2-foundation", MADS),
+                       ("dlopen2", DLOPEN), ("dlopen2_derive", DLOPEN)):
+    SANS_FICHIER[_nom] = (_auteurs, MIT.format(_auteurs), None)
+
 ENTETE = """THIRD-PARTY LICENSES
 
-WishAI-Setup contains the software listed below: the Rust packages used to build
-wishai.exe, and uv. Each keeps its own license, and its authors do not endorse WishAI.
+The WishAI application (wishai.exe on Windows, wishai-app in the Linux x86_64 and
+macOS archives) is built with the Rust packages listed below. WishAI-Setup also
+contains uv and the WebView2 Loader. Some packages are used on one system only.
+Each keeps its own license, and its authors do not endorse WishAI.
 The numbers in brackets refer to the license texts at the end of this file.
 Packages under MPL-2.0 are used unmodified. Their source code is at the "Source" address.
 
@@ -95,23 +107,25 @@ def lire(chemin):
 
 
 def paquets():
-    """Les paquets Rust dont dépend wishai.exe sous Windows, sans les outils de build.rs.
+    """Les paquets Rust dont dépend l'application sur les systèmes de CIBLES, sans les outils de build.rs.
 
     Les macros restent : le code qu'elles génèrent finit dans l'exécutable.
     """
-    sortie = subprocess.run(["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", CIBLE],
-                            cwd=os.path.join(ROOT, "app"), stdout=subprocess.PIPE, check=True).stdout
-    meta = json.loads(sortie.decode("utf-8"))
-    noeuds = {n["id"]: n for n in meta["resolve"]["nodes"]}
-    racine = meta["resolve"]["root"]
-    vus, a_voir = set(), [racine]
-    while a_voir:
-        i = a_voir.pop()
-        if i not in vus:
-            vus.add(i)
-            a_voir += [d["pkg"] for d in noeuds[i]["deps"] if any(k["kind"] is None for k in d["dep_kinds"])]
-    return sorted((p for p in meta["packages"] if p["id"] in vus and p["id"] != racine),
-                  key=lambda p: (p["name"], p["version"]))
+    trouves = {}
+    for cible in CIBLES:
+        sortie = subprocess.run(["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", cible],
+                                cwd=os.path.join(ROOT, "app"), stdout=subprocess.PIPE, check=True).stdout
+        meta = json.loads(sortie.decode("utf-8"))
+        noeuds = {n["id"]: n for n in meta["resolve"]["nodes"]}
+        racine = meta["resolve"]["root"]
+        vus, a_voir = set(), [racine]
+        while a_voir:
+            i = a_voir.pop()
+            if i not in vus:
+                vus.add(i)
+                a_voir += [d["pkg"] for d in noeuds[i]["deps"] if any(k["kind"] is None for k in d["dep_kinds"])]
+        trouves.update({p["id"]: p for p in meta["packages"] if p["id"] in vus and p["id"] != racine})
+    return sorted(trouves.values(), key=lambda p: (p["name"], p["version"]))
 
 
 def textes_du_paquet(paquet):
@@ -157,6 +171,8 @@ def rediger():
         if not textes and nom in SANS_FICHIER:
             auteurs, texte, voisin = SANS_FICHIER[nom]
             textes = [texte] if texte else next((t for (n, _), t in fichiers.items() if n == voisin), None)
+        if not textes and nom in SOUS_APACHE and "Apache-2.0" in (p["license"] or ""):
+            auteurs, textes = ", ".join(p["authors"]) or None, [lire(os.path.join(ROOT, "LICENSE"))]
         # Moins de 500 caractères : un renvoi vers une licence, pas une licence
         if not textes or not p["license"] or max(map(len, textes)) < 500:
             raise SystemExit(f"{nom} {p['version']} n'a pas de licence lisible : complète SANS_FICHIER.")

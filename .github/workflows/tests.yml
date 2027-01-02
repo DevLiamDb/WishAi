@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, "v1.7"]
   pull_request:
     branches: [main]
   workflow_call:
@@ -12,10 +12,23 @@ permissions:
 
 jobs:
   unittest:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+            torch-index: "--index-url https://download.pytorch.org/whl/cpu"
+          - os: ubuntu-latest
+            python-version: "3.12"
+            torch-index: "--index-url https://download.pytorch.org/whl/cpu"
+          - os: windows-latest
+            python-version: "3.12"
+            torch-index: "--index-url https://download.pytorch.org/whl/cpu"
+          - os: macos-15
+            python-version: "3.12"
+            torch-index: ""
 
     steps:
       - name: Checkout
@@ -32,8 +45,30 @@ jobs:
       - name: Install CPU dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install --index-url https://download.pytorch.org/whl/cpu torch
-          pip install numpy safetensors psutil requests gguf onnx onnxscript onnxruntime
+          pip install ${{ matrix.torch-index }} torch
+          pip install numpy safetensors psutil requests gguf onnx onnx-ir onnxruntime
 
       - name: Run unit test suite
+        env:
+          PYTHONUTF8: "1"
         run: python -m unittest discover -s tests -v
+
+  rust-check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Linux WebKitGTK headers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev
+      - name: Check Rust Tauri app
+        working-directory: app
+        run: cargo check --locked

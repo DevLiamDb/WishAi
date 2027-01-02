@@ -2,10 +2,10 @@
 
 Who publishes this website, who hosts it and who to write to.
 
-Last updated: 25 December 2026
+Last updated: 1 January 2027
 
 - **LiamDB** Publishes this website and develops WishAI.
-- **GitHub** Hosts the website and the downloads.
+- **Cloudflare** Hosts the website. GitHub hosts the downloads.
 - **Non-professional** Nothing sold, no advertising.
 - **Apache 2.0** The license of the code and documentation.
 
@@ -17,17 +17,17 @@ Responsible for publication: LiamDB. To write privately: [devliam.com](https://d
 
 ## Host
 
-The website is hosted by GitHub Pages, and the installation files by GitHub Releases.
+The website is hosted by Cloudflare Pages, and the installation files by GitHub Releases.
 
-**GitHub, Inc.**  
-88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States  
-[github.com](https://github.com) · [support](https://support.github.com)
+**Cloudflare, Inc.**  
+101 Townsend Street, San Francisco, CA 94107, United States  
+[cloudflare.com](https://www.cloudflare.com) · [support](https://support.cloudflare.com)
 
 ## Report content
 
 Does a page contain a mistake, mention you wrongly or infringe your rights? Write from [devliam.com](https://devliam.com) with the address of the page, the passage concerned and the reason. A reply or a correction costs nothing.
 
-You can also contact the host directly: [report content to GitHub](https://support.github.com/contact/report-content).
+You can also contact the host directly: [report content to Cloudflare](https://abuse.cloudflare.com/).
 
 ## Intellectual property
 
@@ -38,7 +38,7 @@ You can also contact the host directly: [report content to GitHub](https://suppo
 
 ## Trademarks mentioned
 
-Microsoft and Windows are trademarks of the Microsoft group of companies. NVIDIA, GitHub, Hugging Face, PyTorch, Wikimedia and the other names and logos mentioned belong to their owners. They are used to refer to their products and text datasets. WishAI is not affiliated with any of them.
+Microsoft and Windows are trademarks of the Microsoft group of companies. NVIDIA, Cloudflare, GitHub, Hugging Face, PyTorch, Wikimedia and the other names and logos mentioned belong to their owners. They are used to refer to their products and text datasets. WishAI is not affiliated with any of them.
 
 ## Personal data
 

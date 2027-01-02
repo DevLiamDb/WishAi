@@ -33,7 +33,7 @@ SPECIAUX = {"<|prompt|>", "<|response|>", "<|end|>", "<|pad|>", "<|endoftext|>"}
 
 
 def _fichier_modele(dossier):
-    for nom in ("modele.pt", "best_model.pt", "checkpoint.pt"):
+    for nom in ("modele.safetensors", "modele.pt", "best_model.pt", "checkpoint.pt"):
         chemin = os.path.join(dossier, nom)
         if os.path.exists(chemin):
             return chemin
@@ -42,22 +42,20 @@ def _fichier_modele(dossier):
 
 def _extraire_config(ckpt, dossier):
     """Extrait ConfigModele depuis le checkpoint (prioritaire) ou log_active.json (fallback)."""
-    from model import ConfigModele
+    from model import config_depuis_dict
     for cle in ("architecture", "hyperparams"):
         hp = ckpt.get(cle)
         if isinstance(hp, dict):
             vocab = hp.get("vocab_size") or ckpt.get("taille_vocab") or hp.get("taille_vocab")
             if vocab:
-                return ConfigModele(vocab_size=vocab, n_embd=hp["n_embd"], n_head=hp["n_head"],
-                                    n_layer=hp["n_layer"], block_size=hp["block_size"], dropout=0.0)
+                return config_depuis_dict(hp, vocab_size=vocab, dropout=0.0)
     try:
         with open(os.path.join(dossier, "log_active.json"), encoding="utf-8") as f:
             hp = json.load(f)["hyperparams"]
         vocab = hp.get("taille_vocab") or hp.get("vocab_size")
         if not vocab:
             raise ValueError("Impossible de lire la taille du vocabulaire de cette IA.")
-        return ConfigModele(vocab_size=vocab, n_embd=hp["n_embd"], n_head=hp["n_head"],
-                            n_layer=hp["n_layer"], block_size=hp["block_size"], dropout=0.0)
+        return config_depuis_dict(hp, vocab_size=vocab, dropout=0.0)
     except ValueError:
         raise
     except (OSError, KeyError):
@@ -66,13 +64,22 @@ def _extraire_config(ckpt, dossier):
 
 def charger(dossier):
     from model import WishAI_BPE
+    from core.checkpoints import charger_modele_dossier
     from core.safe_load import charger_checkpoint
-    lu = charger_checkpoint(_fichier_modele(dossier), map_location="cpu")
+    chemin = _fichier_modele(dossier)
+    if os.path.basename(chemin) in ("modele.safetensors", "modele.pt"):
+        lu = charger_modele_dossier(dossier, map_location="cpu", en_fp32=True)
+    else:
+        lu = charger_checkpoint(chemin, map_location="cpu")
     if not isinstance(lu, dict):
         return lu.eval()
     modele = WishAI_BPE(_extraire_config(lu, dossier))
     etat = lu.get("modele_state", lu)
-    modele.load_state_dict({k.replace("_orig_mod.", ""): v for k, v in etat.items()})
+    poids = {k.replace("_orig_mod.", ""): (v.float() if v.is_floating_point() else v) for k, v in etat.items()}
+    try:
+        modele.load_state_dict(poids, assign=True)
+    except TypeError:
+        modele.load_state_dict(poids)
     return modele.eval()
 
 
@@ -91,7 +98,7 @@ def quantifier_q4_0(poids):
     extreme = np.take_along_axis(blocs, np.abs(blocs).argmax(1)[:, None], 1)     # avec son signe
     echelle = extreme / -8.0
     inverse = np.divide(1.0, echelle, out=np.zeros_like(echelle), where=echelle != 0)
-    q = np.minimum(15, (blocs * inverse + 8.5).astype(np.int32)).astype(np.uint8)
+    q = np.clip(np.floor(blocs * inverse + 8.5), 0, 15).astype(np.uint8)
     octets = np.empty((len(blocs), 18), np.uint8)
     octets[:, :2] = echelle.astype("<f2").view(np.uint8).reshape(-1, 2)
     octets[:, 2:] = q[:, :16] | (q[:, 16:] << 4)
@@ -120,6 +127,8 @@ def exporter_gguf(modele, dossier, sortie, precision):
     from gguf.quants import quantize
 
     cfg = modele.cfg
+    if cfg.qk_norm:
+        raise ValueError("L'export GGUF (architecture llama) ne supporte pas QK-Norm : utilise ONNX.")
     if precision in ("q4_0", "q8_0") and cfg.n_embd % 32:
         raise ValueError("Int4 et Int8 en GGUF demandent une largeur multiple de 32. Prends FP16.")
     etat = modele.state_dict()
@@ -139,7 +148,7 @@ def exporter_gguf(modele, dossier, sortie, precision):
     writer.add_block_count(cfg.n_layer)
     writer.add_feed_forward_length(etat["blocs.0.ffn.w1.weight"].shape[0])    # w1 est (ff_dim, n_embd)
     writer.add_head_count(cfg.n_head)
-    writer.add_head_count_kv(cfg.n_head)        # Pas de GQA par defaut dans WishAI
+    writer.add_head_count_kv(cfg.n_kv_head or cfg.n_head)
     writer.add_layer_norm_rms_eps(1e-6)
     writer.add_rope_dimension_count(cfg.n_embd // cfg.n_head)
     writer.add_file_type({"f32": gguf.LlamaFileType.ALL_F32, "f16": gguf.LlamaFileType.MOSTLY_F16,
@@ -204,6 +213,8 @@ def exporter_gguf(modele, dossier, sortie, precision):
 def exporter_onnx(modele, sortie, precision):
     import torch
 
+    # ONNX opset 17 / ORT CPU attend du FP32 en entrée de traçage (même si le checkpoint était bf16/fp16)
+    modele = modele.float()
     cfg = modele.cfg
     longueur = min(cfg.block_size, 16)
     exemple = torch.randint(0, cfg.vocab_size, (1, longueur), dtype=torch.long)

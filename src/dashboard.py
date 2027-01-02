@@ -2,7 +2,7 @@
 # Sert index.html, library.html ET expose une API pour les telechargements
 # python src/dashboard.py   (ou simplement : python go.py)
 
-import math, os, sys, socket, threading, time, webbrowser, json, subprocess, glob, urllib.request
+import math, os, signal, sys, socket, threading, time, webbrowser, json, subprocess, glob, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC  = os.path.dirname(os.path.abspath(__file__))
@@ -15,7 +15,7 @@ import model_manager
 import custom_data
 import language
 from core import licenses
-from core.local_server import ServeurLocal
+from core.local_server import ServeurLocal, port_libre
 from core.web_security import (
     requete_locale_ok, chemin_statique_ok, nom_modele_valide, entetes_securite, est_json,
 )
@@ -61,13 +61,8 @@ def _autorisee_hf(dataset_id, usage):
 
 
 def _jeton_hf():
-    if os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_HUB_TOKEN"):
-        return True
-    try:
-        with open(os.path.join(ROOT, "system", "hf_token.txt"), encoding="utf-8") as f:
-            return bool(f.read().strip())
-    except OSError:
-        return False
+    import custom_data
+    return bool(custom_data.jeton_hf(ROOT)[0])
 
 
 def _source_gated(dataset_id):
@@ -96,6 +91,12 @@ class WishAIHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         entetes_securite(self)
         super().end_headers()
+
+    def send_head(self):
+        # Une autre version de WishAI, sur le même port, a des dates de fichiers plus anciennes ou plus
+        # récentes : un « 304 » sur la date laisserait la fenêtre avec une page d'une autre version.
+        del self.headers["If-Modified-Since"]
+        return super().send_head()
 
     def _garde(self, lecture_libre=False):
         """Refuse Host/Origin non locaux (CSRF, DNS rebinding). True si OK."""
@@ -379,12 +380,13 @@ def _fini(valeur):
 
 
 def _port_libre():
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("localhost", 0))
-        return s.getsockname()[1]
+    return port_libre()
 
 def main():
     os.chdir(ROOT)
+    # Permet à atexit (app_api.fermer()) de couper proprement les enfants sur SIGTERM (Unix)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     model_manager.migrate_examples()
     if os.environ.get("WISHAI_APP"):
         app_api.oublier_session()             # l'application a pu être fermée en plein démarrage
@@ -404,12 +406,13 @@ def main():
     print("  bibliotheque -> " + lib_url)
     print("  Ctrl+C pour quitter\n")
 
+    os.makedirs(os.path.join(ROOT, "system"), exist_ok=True)
     with open(os.path.join(ROOT, "system", "dashboard_url.json"), "w", encoding="utf-8") as _f:
         json.dump({"port": port, "url": url, "lib_url": lib_url}, _f)
 
     open_page = os.environ.get("_WISHAI_OPEN_PAGE", "ui/index.html")
     open_url  = "http://localhost:" + str(port) + "/" + open_page
-    if not os.environ.get("WISHAI_APP"):
+    if not os.environ.get("WISHAI_APP") and not os.environ.get("WISHAI_NO_BROWSER"):
         webbrowser.open(open_url)
 
     try:

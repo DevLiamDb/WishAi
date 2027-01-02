@@ -33,24 +33,28 @@ def lister_modeles_dispo():
         if nom.startswith(".") or not nom:
             continue
             
-        # Cherche un fichier PyTorch valide
-        fichiers_pt = [
+        # Cherche modele.safetensors (1.7+) ou un fichier PyTorch (.pt)
+        fichiers_mdl = [
+            os.path.join(dossier, "modele.safetensors"),
             os.path.join(dossier, "modele.pt"),
             os.path.join(dossier, "best_model.pt"),
-            os.path.join(dossier, "checkpoint.pt")
+            os.path.join(dossier, "checkpoint.pt"),
         ]
-        pt = next((f for f in fichiers_pt if os.path.exists(f)), None)
-        
+        pt = next((f for f in fichiers_mdl if os.path.exists(f)), None)
+
         if not pt:
             continue
-            
+
         meta = {}
         try:
-            import torch
             if os.path.join(ROOT, "src") not in sys.path:
                 sys.path.insert(0, os.path.join(ROOT, "src"))
-            from core.safe_load import charger_checkpoint
-            data = charger_checkpoint(pt, map_location="cpu")
+            if pt.endswith(".safetensors") or os.path.basename(pt) == "modele.pt":
+                from core.checkpoints import charger_modele_dossier
+                data = charger_modele_dossier(dossier, map_location="cpu", en_fp32=False)
+            else:
+                from core.safe_load import charger_checkpoint
+                data = charger_checkpoint(pt, map_location="cpu")
             arch = data.get("architecture", data.get("hyperparams", {}))
             if not arch and "log_data" in data:
                 arch = data["log_data"].get("hyperparams", {})

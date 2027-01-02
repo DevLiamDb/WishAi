@@ -150,7 +150,50 @@
     let basculer = () => {};
     const reglages = () => Object.fromEntries(REGLAGES.slice(0, -1).map(([c]) => [c, Number(champs[c].value)]));
     const demandeAvancee = () => ({ ...(avance ? { reglages: reglages(), lectures: Number(champs.lectures.value) } : {}), ...(ajout.checked ? { mes_textes: true } : {}) });
+    // Où l'entraîner : ce PC, ou une machine enregistrée qui répond
+    const ou = el('select', {}), ligneOu = el('div', { className: 'new-form new-choix new-ou', hidden: true }, el('label', {}, tr('Où l’entraîner'), ou));
+    const alerte = el('p', { className: 'helper new-alerte', hidden: true });
+    const garder = el('input', { type: 'checkbox' }), ligneGarder = el('label', { className: 'new-ajout', hidden: true }, garder, el('span', { textContent: tr('Laisser aussi le modèle sur la machine') }));
+    let carteIci = '', ailleurs = () => null, textesLa = '', demandeTextes = 0, envoi = false;
+    const prevenir = () => {
+      const m = ailleurs(), sansCarte = (m ? m.carte : carteIci) === 'cpu';
+      alerte.hidden = !sansCarte && !m;
+      alerte.textContent = m?.absente ? tr('Cet appareil est éteint ou hors ligne.')
+        : [sansCarte ? tr('Pas de carte graphique : l’entraînement utilise le processeur et la RAM, c’est beaucoup plus long.') : '',
+          m ? tr('La durée n’est pas estimée pour une autre machine. Commence par la plus petite taille.') : '',
+          m?.fiche ? [m.fiche.modele, m.fiche.ram_go && tr`${fr(m.fiche.ram_go)} Go de RAM`, tr`${fr(m.fiche.disque_libre_go)} Go libres`].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' ');
+      ligneGarder.hidden = !m;
+      if (m) go.disabled = envoi || !!m.absente;
+    };
+    // Les textes déjà présents sur la machine choisie, ajoutés à la liste
+    const textesDeLaMachine = async m => {
+      if (textesLa === (m?.cible || '')) return;
+      textesLa = m?.cible || '';
+      const n = ++demandeTextes;
+      textes.querySelectorAll('optgroup').forEach(g => g.remove());
+      if (!m || m.absente) { textesLa = ''; return; }
+      try {
+        const { textes: la } = await api('/api/app/remote', { cible: m.cible, action: 'textes' });
+        if (n === demandeTextes && la.length) textes.append(el('optgroup', { label: tr('Déjà sur la machine') },
+          ...la.map(d => el('option', { value: `la:${d.fichier}`, textContent: tr`${d.fichier.replace('data/', '')} · ${fr(d.mo)} Mo` }))));
+      } catch { if (n === demandeTextes) textesLa = ''; }
+    };
     api('/api/app/options').then(o => {
+      carteIci = o.carte;
+      prevenir();
+      ailleurs = ChoixMachine({ ligne: ligneOu, liste: ou, actif: () => ou.isConnected, change: (m, rafraichi) => {
+        if (!rafraichi) {
+          textesDeLaMachine(m);            // d'abord : un texte de la machine ne doit pas rester choisi sur ce PC
+          if (m?.carte === 'cpu') taille.value = 'NANO';
+          if (m && avance) basculer(false);
+          mode.hidden = chiffres.hidden = !!m;
+          etat.hidden = !!m;
+          go.textContent = m ? tr('Lancer sur cette machine') : tr('Créer ma nouvelle IA');
+          if (!m) taille.onchange();
+        }
+        prevenir();
+        textesDeLaMachine(m);
+      } });
       taille.replaceChildren(...o.tailles.map(t => el('option', { value: t.id, textContent: `${t.nom} · ${fr(Math.round(t.params / 1e6))} M`, selected: t.id === 'MINI' })));
       textes.replaceChildren(...o.donnees.map(d => el('option', { value: d.fichier, textContent: d.fichier ? tr`${d.fichier.replace('data/', '')} · ${fr(d.mo)} Mo` : tr`TinyStories, à télécharger · ${fr(d.mo)} Mo` })));
       const choisie = () => o.tailles.find(x => x.id === taille.value);
@@ -166,10 +209,12 @@
         ecrire(params, fr(Math.round(nbParams / 1e6)) + ' M');
         ecrire(lu, tr`${fr(mo)} Mo`);
         const neuf = verdict(v);
+        neuf.hidden = !!ailleurs();
         etat.replaceWith(neuf); etat = neuf;
-        go.disabled = v.niveau === 'rouge';
+        go.disabled = v.niveau === 'rouge' && !ailleurs();
       };
       const calculer = async () => {
+        if (ailleurs()) return;
         const n = ++demande, t = choisie(), d = o.donnees[textes.selectedIndex];
         ligneAjout.hidden = !o.mes_textes || !textes.value;      // TinyStories n'est pas encore sur le PC
         if (ligneAjout.hidden) ajout.checked = false;
@@ -188,7 +233,7 @@
         calculer();
       };
       taille.onchange = () => { remplir(); calculer(); };
-      textes.onchange = ajout.onchange = calculer;
+      textes.onchange = ajout.onchange = () => { ligneAjout.hidden = textes.value.startsWith('la:') || !o.mes_textes || !textes.value; if (ligneAjout.hidden) ajout.checked = false; calculer(); };
       for (const s of Object.values(champs)) s.onchange = calculer;
       remplir();
       basculer(false);
@@ -200,10 +245,19 @@
       go.disabled = true;
       info.classList.remove('bad'); info.textContent = tr('Démarrage…');
       try {
+        const m = ailleurs();
+        if (m?.absente) throw new Error(tr('Cet appareil est éteint ou hors ligne.'));
+        if (m) {
+          envoi = true;
+          await api('/api/app/remote', { cible: m.cible, action: 'train', nom: nom.value.trim(), taille: taille.value, donnees: textes.value, mes_textes: ajout.checked, teinte, garder: garder.checked });
+          envoi = false;
+          info.textContent = tr`Entraînement lancé sur ${m.cible}. Son état s’affiche en haut de l’accueil.`;
+          return;
+        }
         await api('/api/app/first', { nom: nom.value.trim(), teinte, taille: taille.value, donnees: textes.value, ...demandeAvancee() });
         ouvertCreation = false;
         suivre();
-      } catch (e) { info.textContent = e.message; info.classList.add('bad'); go.disabled = false; }
+      } catch (e) { envoi = false; info.textContent = e.message; info.classList.add('bad'); go.disabled = false; }
     };
     const plus = el('div', { className: 'new-mark' }, el('span', { textContent: '+' }));
     plus.setAttribute('aria-hidden', 'true');
@@ -214,7 +268,7 @@
       el('div', { className: 'new-head' }, plus, el('div', {},
         el('h2', { textContent: vide ? tr('Crée ta première IA') : tr('Créer une nouvelle IA') }),
         el('p', { className: 'helper', textContent: tr('Elle part de zéro et apprend à écrire en lisant des textes, directement sur ton PC.') }))),
-      mode, choix, ligneAjout, detail, chiffres, couleur, form, info, etat);
+      ligneOu, alerte, ligneGarder, mode, choix, ligneAjout, detail, chiffres, couleur, form, info, etat);
     creation.replaceChildren(panneau);
     colorer(panneau, teinte);
     creation.dataset.etat = 'form';
@@ -232,45 +286,56 @@
     : s.pause && s.etape === 2 ? ['pause', tr('En pause')] : s.etape !== 2 ? ['preparation', tr('Préparation')]
     : s.reprise ? ['reprise', tr('Reprise de l’entraînement')] : ['apprentissage', tr('Apprentissage')];
   const RAISON = tr('Une IA à la fois : tu pourras en créer une autre quand celle-ci sera finie.');
+  // La même carte pour un entraînement sur ce PC ou sur un autre appareil : seuls changent l'appareil et les boutons
+  function carteEnCours({ titre, appareil, teinte, boutons, raison }) {
+    const panneau = el('section', { className: 'new-ai teinte en-cours' },
+      el('div', { className: 'new-tete' }, el('p', { className: 'new-bandeau' }), el('span', { className: 'new-appareil', textContent: appareil })),
+      el('h2', { textContent: titre }),
+      el('ol', { className: 'new-steps' }, ...ETAPES.map(t => el('li', { textContent: t }))),
+      el('p', { className: 'helper new-phase' }),
+      el('div', { className: 'new-leds' }),
+      el('p', { className: 'helper new-chiffres' }),
+      el('p', { className: 'new-phrase' }),
+      raison ? el('p', { className: 'helper', textContent: raison }) : '',
+      el('div', { className: 'new-acts' }, ...boutons));
+    panneau.style.setProperty('--h', teinte ?? 219);
+    const barre = window.BarreLed?.(panneau.querySelector('.new-leds'));
+    const peindre = s => {
+      const i = s.etape || 0, $$ = c => panneau.querySelector(c);
+      panneau.querySelectorAll('.new-steps li').forEach((li, k) => {
+        li.className = k < i ? 'fait' : k === i ? 'ici' : '';
+        k === i ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current');
+      });
+      const [etat, mot] = bandeau(s);
+      panneau.dataset.etat = etat;
+      $$('.new-bandeau').textContent = mot;
+      const apprend = i === 2 && s.etapes > 0 && s.etape_n != null;
+      $$('.new-leds').hidden = !apprend;
+      if (apprend) barre?.set(s.etape_n / s.etapes * 100, { vague: etat !== 'pause' && !calme.matches });
+      $$('.new-chiffres').textContent = !apprend ? '' : [tr`Étape ${fr(s.etape_n)} sur ${fr(s.etapes)}`,
+        s.eta > 0 && tr`encore ${duree(s.eta)}`, s.temperature > 0 && (s.sansCarte ? tr`processeur ${Math.round(s.temperature)} °C` : tr`carte graphique ${Math.round(s.temperature)} °C`)].filter(Boolean).join(' · ');
+      $$('.new-phrase').textContent = apprend && s.phrase ? tr`Ce qu’elle écrit : « ${s.phrase} »` : '';
+    };
+    return { panneau, peindre };
+  }
+  window.WishCarte = carteEnCours;
+  let carte = null;
   function panneauEnCours(s) {
     if (creation.dataset.etat !== 'cours') {
       creation.dataset.etat = 'cours';
-      const panneau = el('section', { className: 'new-ai teinte en-cours' },
-        el('p', { className: 'new-bandeau' }),
-        el('div', { className: 'new-run' }, window.WishState ? WishState.create('think', { label: tr('Création en cours…') }) : tr('Création en cours…')),
-        el('h2', { textContent: s.nom ? tr`« ${s.nom} » prend forme` : tr('Ton IA prend forme') }),
-        el('ol', { className: 'new-steps' }, ...ETAPES.map(t => el('li', { textContent: t }))),
-        el('p', { className: 'helper new-phase' }),
-        el('div', { className: 'new-leds' }),
-        el('p', { className: 'helper new-chiffres' }),
-        el('p', { className: 'new-phrase' }),
-        el('p', { className: 'helper', textContent: RAISON }),
-        el('div', { className: 'new-acts' }, el('button', { type: 'button', className: 'pill tonal new-voir', textContent: tr('Voir l’entraînement'), onclick: () => document.getElementById('open-dash').click() }),
-          button('', () => pauseBtn.onclick(), 'pill tonal new-pause'), button(tr('Arrêter'), () => stopBtn.onclick(), 'pill danger')));
-      creation.replaceChildren(panneau);
-      colorer(panneau, s.teinte ?? 219);
-      barre = window.BarreLed?.(panneau.querySelector('.new-leds'));
+      carte = carteEnCours({ titre: s.nom ? tr`« ${s.nom} » prend forme` : tr('Ton IA prend forme'), appareil: tr('Sur ce PC'), teinte: s.teinte, raison: RAISON,
+        boutons: [el('button', { type: 'button', className: 'pill tonal new-voir', textContent: tr('Voir l’entraînement'), onclick: () => document.getElementById('open-dash').click() }),
+          button('', () => pauseBtn.onclick(), 'pill tonal new-pause'), button(tr('Arrêter'), () => stopBtn.onclick(), 'pill danger')] });
+      creation.replaceChildren(carte.panneau);
+      colorer(carte.panneau, s.teinte ?? 219);
     }
     const i = s.etape || 0;
-    creation.querySelectorAll('.new-steps li').forEach((li, k) => {
-      li.className = k < i ? 'fait' : k === i ? 'ici' : '';
-      k === i ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current');
-    });
+    carte.peindre(s);
     creation.querySelector('.new-voir').hidden = i < 2;            // rien à suivre avant l'entraînement
     boutonPause(creation.querySelector('.new-pause'), s);
-    const [etat, mot] = bandeau(s), $$ = c => creation.querySelector(c);
-    $$('.new-ai').dataset.etat = etat;
-    $$('.new-bandeau').textContent = mot;
-    const apprend = i === 2 && s.etapes > 0 && s.etape_n != null;
-    $$('.new-leds').hidden = !apprend;
-    if (apprend) barre?.set(s.etape_n / s.etapes * 100, { vague: etat !== 'pause' && !calme.matches });
-    $$('.new-chiffres').textContent = !apprend ? '' : [tr`Étape ${fr(s.etape_n)} sur ${fr(s.etapes)}`,
-      s.eta > 0 && tr`encore ${duree(s.eta)}`, s.temperature > 0 && tr`carte graphique ${Math.round(s.temperature)} °C`].filter(Boolean).join(' · ');
-    $$('.new-phrase').textContent = apprend && s.phrase ? tr`Ce qu’elle écrit : « ${s.phrase} »` : '';
     creation.querySelector('.new-phase').textContent = s.arret ? ARRET : s.pause_voulue ? VOULUE : s.pause && i === 2 ? PAUSE : [tr('Le premier téléchargement peut prendre quelques minutes.'),
       tr('Elle découpe les textes en morceaux de mots.'), tr('Elle apprend. Tu peux suivre ses progrès en direct.')][i];
   }
-  let barre = null;
   function fermerCreation() { creation.replaceChildren(); delete creation.dataset.etat; eclairer(); }
   // Le formulaire et toute la page prennent la couleur choisie
   function colorer(panneau, t) { panneau.style.setProperty('--h', t); eclairer(); }
@@ -430,6 +495,7 @@
     ren: '<path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/>',
     dup: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>',
     exp: '<path d="M12 15V3M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
+    dossier: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
     del: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   };
   function action(texte, icone, onclick, cls = '') {
@@ -472,7 +538,9 @@
         action(tr('Exporter'), 'exp', () => exporter(detail, m)),
         action(tr('Dupliquer'), 'dup', () => dupliquer(detail, m)),
         action(tr('Renommer'), 'ren', () => renommer(detail, m)),
-        action(tr('Supprimer'), 'del', () => supprimer(detail, m), 'danger')));
+        action(tr('Ouvrir le dossier'), 'dossier', () => api('/api/app/open-folder', { nom: m.nom }).catch(e => alert(e.message))),
+        // une IA venue d'ailleurs : WishAI ne la supprime pas
+        ...(m.wishai === false ? [] : [action(tr('Supprimer'), 'del', () => supprimer(detail, m), 'danger')])));
     t.append(initiale([...m.nom][0].toUpperCase()), el('div', { className: 'ai-fog' }),
       el('span', { className: 'ai-name', textContent: m.nom }), el('span', { className: 'ai-meta', textContent: type + ' · ' + taille }),
       panneau, hit);
@@ -586,16 +654,6 @@
     try { await api(encours.pause_voulue ? '/api/app/resume' : '/api/app/pause', {}); suivre(); }
     catch (e) { say(e.message, true); }
   };
-
-  // Langue : enregistrée par le serveur, pour que le chat et l'icône près de l'horloge la suivent
-  for (const b of document.querySelectorAll('#langues button')) {
-    b.setAttribute('aria-pressed', String(b.dataset.langue === LANGUE));
-    b.onclick = async () => {
-      if (b.dataset.langue === LANGUE) return;
-      try { await api('/api/app/lang', { langue: b.dataset.langue }); location.reload(); }
-      catch (e) { say(e.message, true); }
-    };
-  }
 
   // « Discuter » depuis l'icône près de l'horloge : #discuter=nom
   reprendre().then(() => {

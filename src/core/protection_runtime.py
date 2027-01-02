@@ -1,7 +1,7 @@
 """
 Sécurité mémoire/température pendant l'entraînement — WishAI.
 
-Utilisé par nanogpt_bpe.py (boucle principale). Communique avec
+Utilisé par train.py (boucle principale). Communique avec
 monitor.py et go.py via system/control.json (3 phases : alerte,
 pause, critique — voir src/protection.py pour les seuils par niveau).
 """
@@ -24,9 +24,11 @@ CONTROL_FILE = os.path.join(_SYS_DIR, "control.json")
 FICHIER_PAUSE = os.path.join(_SYS_DIR, "pause")   # présent : l'utilisateur a demandé une pause
 
 sys.path.insert(0, _SRC_DIR)
+from core.capteurs import lire_temp_cpu
+from core import hardware as _hw
 from protection import (
     charger_seuils as _charger_seuils,
-    lire_nvidia as _lire_nvidia,
+    lire_nvidia_sante as _lire_nvidia_sante,
     FICHIER_NIVEAU as PROTECTION_FILE,
 )
 
@@ -89,8 +91,7 @@ def configurer_limites_memoire(vram_total_go, ram_total_go):
 def _init_limites():
     """Limites par défaut d'après le matériel réel (le wizard les recalcule ensuite)."""
     try:
-        vram = (torch.cuda.get_device_properties(0).total_memory / 1e9
-                if torch.cuda.is_available() else 0.0)
+        vram = _hw.memoire_totale_go()
         configurer_limites_memoire(vram, psutil.virtual_memory().total / 1e9)
     except Exception:
         pass
@@ -99,27 +100,41 @@ def _init_limites():
 _init_limites()
 
 
+def _nvidia_actif():
+    """Vrai uniquement si l'entraînement tourne réellement sur GPU NVIDIA (respecte WISHAI_DEVICE=cpu)."""
+    return _hw.detecter_device() == "cuda" and not _hw.est_rocm()
+
+
 def lire_vram_systeme():
-    """Lit la VRAM utilisée (en Go) du GPU 0 via nvidia-smi (repli : mémoire allouée par torch)."""
-    mib = _lire_nvidia("memory.used", avertir=torch.cuda.is_available())
-    if mib is not None:
-        return mib * 1048576 / 1e9        # même unité que le total de la carte
-    if torch.cuda.is_available():
-        return torch.cuda.memory_allocated() / 1e9
-    return 0.0
+    """Lit la VRAM utilisée (en Go) du GPU 0 via nvidia-smi caché (repli : mémoire allouée par torch
+    sur CUDA, ROCm, XPU ou MPS)."""
+    if _nvidia_actif():
+        mib, _ = _lire_nvidia_sante(avertir=True)
+        if mib is not None:
+            return mib * 1048576 / 1e9        # même unité que le total de la carte
+    return _hw.memoire_allouee_go()
+
+
+def _sonde():
+    return "CPU" if _hw.detecter_device() == "cpu" else "GPU"
 
 
 def lire_temp_gpu():
-    """Lit la température du GPU 0 (en °C) via nvidia-smi. 0 si illisible (signalé une fois)."""
-    t = _lire_nvidia("temperature.gpu", avertir=torch.cuda.is_available())
+    """Lit la température du GPU 0 (en °C) via nvidia-smi caché ou rocm-smi. 0 si illisible.
+    Sans GPU sur une carte ARM (Raspberry Pi), c'est celle du processeur."""
+    if _hw.detecter_device() != "cuda":
+        return lire_temp_cpu() if _hw.detecter_device() == "cpu" else 0
+    if _hw.est_rocm():
+        t = _hw.lire_rocm_temp()
+        return int(t) if t is not None else 0
+    _, t = _lire_nvidia_sante(avertir=True)
     return int(t) if t is not None else 0
 
 
 def get_memoire():
     """Retourne un dict avec toutes les infos mémoire et CPU."""
     vram_utilise = lire_vram_systeme()
-    vram_total   = (torch.cuda.get_device_properties(0).total_memory / 1e9
-                    if torch.cuda.is_available() else 6.0)
+    vram_total   = _hw.memoire_totale_go() or 6.0
     ram          = psutil.virtual_memory()
     return {
         "vram_go"      : round(vram_utilise, 2),
@@ -178,13 +193,13 @@ def check_securite(log_data, log_file):
     crit_ram  = ram_pct >= s["critique_ram"]
     crit_temp = temp > 0 and temp >= s["critique_temp"]
     global _temp_illisible_dite
-    if temp == 0 and torch.cuda.is_available() and not _temp_illisible_dite:
+    if temp == 0 and _hw.detecter_device() == "cuda" and not _temp_illisible_dite:
         print("  ⚠️  Température GPU illisible — la protection thermique ne peut pas s'appliquer.")
         _temp_illisible_dite = True
     if crit_ram or crit_temp:
         raison = []
         if crit_ram:  raison.append(f"RAM {ram_pct:.1f}% ≥ {s['critique_ram']}%")
-        if crit_temp: raison.append(f"GPU {temp}°C ≥ {s['critique_temp']}°C")
+        if crit_temp: raison.append(f"{_sonde()} {temp}°C ≥ {s['critique_temp']}°C")
         raison_str = " + ".join(raison)
         print(f"\n🔴 CRITIQUE : {raison_str}")
         print("   Arrêt propre — reprise automatique dès que les conditions s'améliorent")
@@ -216,7 +231,7 @@ def check_securite(log_data, log_file):
             local_ok = (ram_now <= s["resume_ram"]
                         and (temp_now == 0 or temp_now <= s["resume_temp"]))
             if ctrl.get("commande") == "resume" or local_ok:
-                print(f"   ▶️  Reprise — RAM {ram_now:.1f}%  GPU {temp_now}°C")
+                print(f"   ▶️  Reprise — RAM {ram_now:.1f}%  {_sonde()} {temp_now}°C")
                 _ecrire_control("resume")
                 _ecrire_log("en cours")
                 _ralentir = False
@@ -241,12 +256,12 @@ def check_securite(log_data, log_file):
         _ecrire_log("arret_critique")
         _ecrire_control("arret_critique", raison=raison)
         return False
-    elif mem["vram_go"] > LIMITE_VRAM_GO - 0.5:
-        torch.cuda.empty_cache()
-        time.sleep(3)
-    elif mem["vram_go"] > LIMITE_VRAM_GO - 1.0:
-        torch.cuda.empty_cache()
-        time.sleep(1)
+    elif mem["vram_go"] > LIMITE_VRAM_GO * 0.92:
+        _hw.vider_cache()
+        time.sleep(2)
+    elif mem["vram_go"] > LIMITE_VRAM_GO * 0.85:
+        _hw.vider_cache()
+        time.sleep(0.5)
 
     return True
 

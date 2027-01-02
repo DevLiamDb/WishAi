@@ -10,7 +10,7 @@
     <img src="../../assets/images/French/architecture.webp" srcset="../../assets/images/French/architecture-800.webp 800w, ../../assets/images/French/architecture.webp 2800w" sizes="(max-width: 800px) 100vw, 800px" width="2800" height="1580" alt="Les étapes de WishAI, des textes à l'export" />
 </div>
 
-WishAI est une application Windows. Le chemin habituel est la fenêtre de bureau. Le même moteur peut aussi partir du terminal avec `python go.py`, `wishai` ou `wish`.
+WishAI est surtout une application Windows. Linux et macOS sont en bêta : ils ne sont pas encore terminés et certaines choses peuvent être imparfaites. Là, la ligne de commande passe d'abord. Le chemin habituel est la fenêtre de bureau. Le même moteur peut aussi partir du terminal avec `python go.py`, `wishai` ou `wish`.
 
 ## 🔬 Architecture Transformer
 
@@ -67,14 +67,14 @@ Quand tu lances `python go.py`, trois processus démarrent (plus `src/estimates.
 go.py (chef d'orchestre)
   ├── monitor.py        → port auto  (métriques système en temps réel)
   ├── dashboard.py      → port auto  (sert les pages de ui/ + API REST)
-  └── nanogpt_bpe.py    → terminal   (l'entraînement lui-même)
+  └── train.py          → terminal   (l'entraînement lui-même)
 ```
 
 `wishai train` et l'application utilisent le même script d'entraînement. `wishai` ne pose jamais de question. `wish` ouvre des menus.
 
 ## 🌐 Serveurs locaux
 
-Les trois n'écoutent que sur **localhost**, refusent un `Host` ou un `Origin` non local, et sous Windows ne répondent qu'au compte qui les a lancés. Détail : [SECURITY.md](../../SECURITY.md).
+Les trois n'écoutent que sur **localhost**, refusent un `Host` ou un `Origin` non local, et ne répondent qu'au compte utilisateur qui les a lancés (Windows, Linux et macOS). Détail : [SECURITY.md](../../SECURITY.md).
 
 **`dashboard.py`**
 
@@ -85,6 +85,8 @@ Les trois n'écoutent que sur **localhost**, refusent un `Host` ou un `Origin` n
 | `/ui/finetune/index.html` | GET | Affinage |
 | `/ui/chat/index.html` | GET | Page de chat (parle à `chat_server.py`) |
 | `/ui/words/index.html` | GET | Carte des mots |
+| `/ui/devices/index.html` | GET | Page Appareils |
+| `/ui/settings/index.html` | GET | Page Réglages |
 | `/api/ping` | GET | Vérifie que le serveur est en ligne |
 | `/api/events` | GET | Flux SSE : logs d'entraînement, session, métriques système |
 | `/api/models` | GET | Historiques de tous les modèles, pour la comparaison |
@@ -96,6 +98,10 @@ Les trois n'écoutent que sur **localhost**, refusent un `Host` ou un `Origin` n
 
 **`monitor.py`** : RAM, VRAM et température en direct, utilisées par le tableau de bord et par la boucle de protection.
 
+## 🍓 Autres machines
+
+`wishai install` installe WishAI sur un Raspberry Pi, une machine Linux ou un Mac. Le PC le pilote ensuite par SSH (`src/core/distant.py`) avec une clé qui ne peut lancer que `wishai agent` (`scripts/agent.py`). Voir le [guide](RASPBERRY_PI.md) (bêta).
+
 ## 📁 Fichiers partagés entre processus
 
 **`system/control.json`**
@@ -106,7 +112,7 @@ Les trois n'écoutent que sur **localhost**, refusent un `Host` ou un `Origin` n
 
 L'entraînement contrôle mémoire et température toutes les 5 secondes au plus, et lit ce fichier pendant une pause. Les demandes de pause et d'arrêt de l'application passent par `system/pause` et `system/stop`. `monitor.py` écrit `control.json` quand les conditions de reprise sont réunies. `go.py` le lit après chaque run pour décider de relancer ou non.
 
-Chaque IA terminée vit dans `model/<nom>/` : `modele.pt`, `modele.safetensors`, son propre `tokenizer.json`, et `log_active.json`. L'export est à part : l'application ou `wish export` lance `src/exporter.py`, qui écrit les [fichiers GGUF ou ONNX](EXPORT.md).
+Chaque IA terminée vit dans `model/<nom>/` : `modele.safetensors`, son propre `tokenizer.json`, `log_active.json` et sa fiche `wishai.json` (les anciennes IA en `modele.pt` restent lisibles). L'export est à part : l'application, `wishai export` ou `wish export` lance `src/exporter.py`, qui écrit les [fichiers GGUF ou ONNX](EXPORT.md).
 
 ## 🗂️ Structure des fichiers
 
@@ -119,6 +125,8 @@ WishAi/
 │   ├── chat/           ← discuter avec ton IA
 │   ├── words/          ← carte des mots
 │   ├── library/        ← bibliothèque de textes
+│   ├── devices/        ← tes machines
+│   ├── settings/       ← réglages
 │   ├── home/           ← liste de tes IA
 │   └── common/         ← couleurs, icônes, polices, animations
 ├── src/                ← le moteur en Python (entraînement, affinage, serveurs)

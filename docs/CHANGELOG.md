@@ -8,6 +8,63 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.7.0] - 2027-01-01
+
+### ⭐ Highlights
+
+- **Linux and macOS (beta)**: they are not finished yet, and some things may not work perfectly.
+- **Security**: another account on the PC can no longer pose as WishAI or reach its servers (`::1`, Linux and macOS account check), and a model log can no longer make WishAI open a network share.
+- **Your other machines**: train and fine-tune on a **Raspberry Pi** or a **Mac** from your PC, with a **My devices** page and a card for each AI.
+- **Significantly faster training**: **+26% to +112%** faster depending on preset (`+38%` on `MINI` ~21M, **2.1× faster** on `SMALL` ~7M) and **2.3× faster** evaluations on an RTX 3050 Ti (PyTorch 2.10), while staying 100% compatible with existing `modele.pt` checkpoints.
+- **Faster, lighter chat**: **+22% to +38%** faster generation (`124 → 159 tok/s` on `MINI`, `88 → 122 tok/s` on `MEDIUM`), **-50% VRAM** in GPU chat (`bfloat16`/`float16`) and **2–4 s faster** chat server startup (lazy PyTorch import).
+- **Universal hardware layer (`src/core/hardware.py`)**: unified support path for **NVIDIA CUDA**, **AMD ROCm** (Linux), **Intel XPU** (Arc / Core Ultra), **Apple Silicon MPS** and **CPU**.
+- **Much smaller disk & RAM footprint**: single `modele.safetensors` format in `bfloat16` (**-75% disk space per AI**, pickle-free, 100% backward-compatible with legacy `modele.pt`), zero-copy `VueBlocs` split over `mmap` (no full dataset RAM copy), zero-byte hardlinks in `data/` (**-50% to -66%** fewer duplicates), automatic chat server idle shutdown after 10 min, and pure-NumPy `bf16` reader in `word_map` (no `torch` import).
+
+### 🍓 Raspberry Pi and other machines
+
+- Fixes: a downloaded source could be emptied when combining texts; a failed save no longer cuts an example file; a training that dies on another machine is reported and frees its name; a dropped connection no longer blocks the machine; chat, Devices page and AI card buttons.
+- Updating no longer offers to create the desktop icon: it stays as you left it.
+- Each AI gets a "Created with WishAI" card (`model/<name>/wishai.json`: name, date, data, credits) and an **Open folder** button. WishAI never deletes a model folder it did not create.
+- A Hugging Face token already on the PC (environment variable or `hf auth login`) is found and used.
+- The window no longer keeps a page from another WishAI version.
+- WishAI runs on a **Raspberry Pi** (64-bit): ONNX chat without PyTorch, processor temperature, optional chat service, dedicated guide (`docs/RASPBERRY_PI.md`). `wishai install user@host` sends it there from your PC.
+- **Train and fine-tune on another machine** (Raspberry Pi or Mac) from the app or `wishai train/sft --on`, with a restricted SSH key. Finished models come back to the PC by themselves.
+- **Same training card** on the home screen for this PC and other devices, with the device name, and a follow page with curves, generated text and parameter count.
+- **My devices** page: this PC and your machines, specs, largest model each can train, texts, adding or forgetting a machine, and automatic Wi-Fi reconnection for the Pi (`wishai remote wifi`).
+- **Settings** have their own page, opened by the button at the top right.
+- A device that is off is shown as "Off or offline".
+- The language is chosen at installation (run the installer again to change it; `wishai lang` on the command line). The **FR / EN** buttons are gone.
+
+### ⚡ Performance & PyTorch engine
+
+- `RMSNorm` now uses PyTorch's fused `F.rms_norm` kernel (with automatic fallback during ONNX opset 17 export).
+- Fixed an implicit FP32 upcast in RoPE (`appliquer_rope`) under `bfloat16`/`float16` AMP.
+- `AdamW` enables `fused=True` on CUDA/XPU and excludes 1D normalization weights (`RMSNorm`) from `weight_decay` for cleaner convergence. Resuming an older 1.6.3 single-group checkpoint is handled gracefully.
+- Faster inference: pre-allocated static KV-cache (`CacheKV`), on-the-fly Q/K/V and FFN `w1`/`w2` fusion in `eval()` (without changing `state_dict`), last-token-only `tete_lm` during prefill, sorted top-p sampling without a second `softmax`, and native `bf16`/`fp16` GPU inference weights.
+- Enabled TF32 (`set_float32_matmul_precision("high")`), OS-specific `PYTORCH_ALLOC_CONF`, AMP inside pretraining `estimer_perte()`, `@torch.inference_mode()`, single `T + 1` `int16` gather in `get_batch()`, and cached batched `nvidia-smi` polling (`lire_nvidia_sante`).
+- SFT: moved `zero_grad()` before forward (**-10% to -20%** peak VRAM), removed redundant `isfinite(perte)` sync, keep small datasets (< 50 MB) on GPU, streaming validation batches, and `torch.compile` support on Linux+GPU.
+- Low-VRAM mode (`WISHAI_ECO_VRAM=1`, up to **-42%** VRAM), CPU-staged loading (`assign=True`, eliminates 2×–3× VRAM spikes and fixes an SFT VRAM leak), `int16` + `mmap` BPE cache, `int16` SFT datasets (**-75%** RAM), and `--no-cache-dir` in `pip` (**2.5–7.5 GB** saved on CLI installs).
+- Cleanup: renamed `src/nanogpt_bpe.py` to `src/train.py`, `hashlib.file_digest` in `estimation.py`, removed unused packages (`gputil`, `nvidia-ml-py`, `onnxscript`), LTO size optimization for the Tauri binary (`app/Cargo.toml`), and unified hardware routing (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
+- **Linux & macOS Apple Silicon CLI-first beta**: full zero-GUI-dependency `wishai` CLI (`doctor`, `info`, `export` GGUF/ONNX/Ollama, streaming interactive `chat` + `stdin` pipe, headless `serve`, `pause`, `logs -f`, `completion bash|zsh`, `train --steps/--arch v2/--eco-vram/--no-compile/--device`), `NO_COLOR`-aware terminal styling, `uv`-based `installer/install.sh` (off-`tmpfs` `TMPDIR`, `--cli-only`, `--update`), `installer/build_unix.py`, optional desktop GUI (`wishai-app`), and CI builds on `ubuntu-22.04` + `macos-15`.
+- **Opt-in v2 model architecture (`WISHAI_ARCH=v2` / `--arch v2`)**: native **GQA** (`enable_gqa=True`, -50% KV cache), **weight tying** (`tete_lm.weight = token_embedding.weight`), **QK-Norm**, and no dead `masque_causal` buffer — 100% backward-compatible with all v1 models.
+- Linux is tested automatically on **8 distributions** (Ubuntu 22.04 and 24.04, Debian 12 and 13, Fedora, Rocky Linux 9, Arch, openSUSE Tumbleweed): install, short training and answer, on the processor.
+- `install.sh` downloads a fixed version of `uv`, checks its SHA-256 before running it, and installs the same library versions as Windows.
+- New unit tests in `tests/test_hardware_optim.py`, `tests/test_v2_and_unix.py`, and `tests/test_cli_complete.py`.
+
+### 📊 Real benchmarks (RTX 3050 Ti Laptop 4 GB, bfloat16)
+
+| Size | Parameters | Win 1.6.3 (before) | Win 1.7 | Linux 1.7 + `torch.compile` | Chat (Win → Linux) | Peak VRAM |
+|------|------------|--------------------|---------|-----------------------------|--------------------|-----------|
+| **NANO** | 1.9M | 20.7 it/s | **38.7 it/s** (+87%) | — | 297 tok/s | 129 MB |
+| **SMALL** | 6.9M | 6.6 it/s | **14.0 it/s** (+112%) | — | 248 tok/s | 273 MB |
+| **MINI** *(default)* | 20.8M | 5.6 it/s | **7.7 it/s** (+38%) | **12.16 it/s** (**2.17×**) | 159 → **228 tok/s** | **579 MB** |
+| **MINI v2** *(GQA)* | 17.8M | — | — | **12.29 it/s** (**2.19×**) | — | **529 MB** |
+| **MEDIUM** | 42.6M | 3.7 it/s | **4.7 it/s** (+26%) | — | 122 tok/s | 1,178 MB |
+
+> *Indicative numbers measured on an RTX 3050 Ti Laptop 4 GB; real results depend on your hardware and may continue to evolve in upcoming WishAI releases.*
+
+---
+
 ## [1.6.3] - 2026-12-31
 
 ### ⭐ Highlights

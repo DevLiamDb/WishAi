@@ -14,6 +14,7 @@ import threading
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 import console  # noqa: E402
+from core.capteurs import lire_temp_cpu  # noqa: E402
 
 TEMPERATURE_HAUTE = 83          # °C
 TESTS_SANS_PROGRES = 6          # tests d'affilée sans que l'erreur baisse
@@ -45,7 +46,7 @@ def notifier(titre, texte):
             commande = ["osascript", "-e", 'display notification (system attribute "WISHAI_TEXTE") '
                                            'with title (system attribute "WISHAI_TITRE")']
         else:
-            commande = ["notify-send", titre, texte]
+            commande = ["notify-send", "-a", "WishAI", "--", titre, texte]
         subprocess.Popen(commande, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError:
@@ -60,7 +61,8 @@ def alertes(log):
         res["pause"] = "Le PC manque de mémoire ou chauffe trop : l'entraînement attend."
     temperature = log.get("temp_gpu")
     if isinstance(temperature, (int, float)) and temperature >= TEMPERATURE_HAUTE:
-        res["chaud"] = f"La carte graphique est à {temperature:.0f} °C. Aère le PC."
+        res["chaud"] = (f"Le processeur est à {temperature:.0f} °C. Aère la machine." if lire_temp_cpu()
+                        else f"La carte graphique est à {temperature:.0f} °C. Aère le PC.")
     vals = [s["val_loss"] for s in log.get("steps") or [] if isinstance(s.get("val_loss"), (int, float))]
     if len(vals) > 1:
         meilleur = min(vals)

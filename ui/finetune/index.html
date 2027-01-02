@@ -152,6 +152,7 @@ textarea::placeholder, input::placeholder { color: #7d818e; }
   .retirer { grid-column: 2; grid-row: 1; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } .pill:active, .option:active { transform: none; } }
+.ou-affiner { display: grid; gap: 6px; } .ou-affiner[hidden] { display: none; }
 </style>
 </head>
 <body class="teinte">
@@ -229,6 +230,7 @@ textarea::placeholder, input::placeholder { color: #7d818e; }
 <script src="../common/translate.js"></script>
 <script src="../common/states.js"></script>
 <script src="../common/common.js"></script>
+<script src="../common/machine-choice.js"></script>
 <script src="finetune.js"></script>
 </body>
 </html>

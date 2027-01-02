@@ -6,6 +6,7 @@
   --g-blue-soft: var(--ia-doux);
   --g-pale: oklch(from var(--ia) .91 calc(c * .25) h);
   --g-fill: var(--ia-fill);
+  --g-lead: linear-gradient(90deg, oklch(from var(--ia-vif) l c h / .08) 0%, var(--ia-vif) 70%, var(--g-pale) 100%);
   --md-sys-color-primary: var(--ia-doux);
   --md-sys-color-on-primary: oklch(from var(--ia) .2 calc(c * .5) h);
   --md-sys-color-primary-container: oklch(from var(--ia) .34 calc(c * .55) h);

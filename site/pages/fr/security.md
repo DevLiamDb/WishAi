@@ -2,7 +2,7 @@
 
 Comment WishAI protège ton PC, et comment signaler une faille sans la rendre publique.
 
-Dernière mise à jour : 25 décembre 2026
+Dernière mise à jour : 1 janvier 2027
 
 - **localhost** Aucun autre appareil ne peut se connecter à WishAI.
 - **Chargement sûr** Un fichier `.pt` est lu sans exécuter le code qu'il contient.
@@ -23,6 +23,7 @@ Teste seulement sur ton propre PC, et laisse le temps de corriger avant d'en par
 ## Ce que WishAI protège
 
 - **Ses serveurs** n'écoutent que sur `localhost`. Ils refusent les requêtes venues d'un autre site ou d'un autre serveur du PC.
+- **Tes autres machines** : si tu en ajoutes une, le PC lui parle par SSH, avec une clé qui ne peut que piloter WishAI. Les textes et les modèles à entraîner y sont envoyés.
 - **Ses fichiers** : seule une liste précise est servie à l'interface. Ton jeton et le code n'en font pas partie.
 - **Ses pages** ne peuvent exécuter aucun script ajouté dans un texte, et ne contactent que Hugging Face et GitHub.
 - **Les checkpoints** (`.pt`) sont chargés sans exécuter le code qu'ils peuvent contenir.

@@ -60,6 +60,17 @@ def choisir_donnees(quick_mode):
     return data_source, data_lang
 
 
+def noms_appris(data_source):
+    """Noms des fichiers de textes appris, pour la fiche de l'IA."""
+    if data_source["type"] != "manifest":
+        return [os.path.basename(f) for f in data_source.get("fichiers") or []]
+    try:
+        with open(data_source["chemin"], "r", encoding="utf-8") as f:
+            return [s["fichier"] for s in json.load(f).get("sources", [])]
+    except Exception:
+        return []
+
+
 def cache_valide(cache_file, root, data_source):
     """Cache valide ssi il existe ET est plus récent que tokenizer.json et les sources."""
     if not os.path.exists(cache_file):
@@ -133,21 +144,59 @@ def _encoder(tok, data_source):
 
     # Encodage par morceaux : la liste Python d'ids (36 octets par token) n'est
     # jamais construite pour tout le corpus, seulement pour un morceau à la fois.
+    # int16 (2 octets/token) tant que le vocabulaire tient sous 32 767 → 2× moins de RAM/disque.
     import numpy as np
+    dtype_np = np.int16 if tok.taille_vocab <= 32_767 else np.int32
     parts = []
     for morceau in _morceaux(texte):
-        parts.append(np.asarray(tok.encoder_dataset(morceau), dtype=np.int32))
+        parts.append(np.asarray(tok.encoder_dataset(morceau), dtype=dtype_np))
     del texte
     gc.collect()
     if not parts:
-        return torch.zeros(0, dtype=torch.int32)
+        return torch.zeros(0, dtype=torch.int16 if dtype_np == np.int16 else torch.int32)
     data = torch.from_numpy(np.concatenate(parts))
     del parts
     gc.collect()
     return data
 
 
-def decouper_train_val(data, block_size, ratio_val=0.1, taille_morceau=None):
+class VueBlocs:
+    """Vue zéro-copie sur un tenseur (y compris mmap) découpé en blocs entrelacés.
+    Permet à get_batch() de piocher train/val sans jamais copier le dataset en RAM."""
+
+    def __init__(self, data, taille_morceau, pas, est_val):
+        self.data = data
+        self.taille_morceau = taille_morceau
+        self.pas = pas
+        self.est_val = est_val
+        n = len(data)
+        nb = n // taille_morceau
+        self.blocs = [i for i in range(nb) if ((i % pas) == (pas - 1)) == est_val]
+        self._blocs_t = torch.tensor(self.blocs, dtype=torch.long)
+        self.debut_reste = nb * taille_morceau
+        self.reste = (n - self.debut_reste) if not est_val else 0
+        self._longueur = len(self.blocs) * taille_morceau + self.reste
+
+    def __len__(self):
+        return self._longueur
+
+    def element_size(self):
+        return self.data.element_size()
+
+    def nelement(self):
+        return self._longueur
+
+    def tolist(self):
+        out = []
+        tm = self.taille_morceau
+        for b in self.blocs:
+            out.extend(self.data[b * tm:(b + 1) * tm].tolist())
+        if self.reste:
+            out.extend(self.data[self.debut_reste:self.debut_reste + self.reste].tolist())
+        return out
+
+
+def decouper_train_val(data, block_size, ratio_val=0.1, taille_morceau=None, sans_copie=False):
     """
     Sépare `data` en (train, val) par MORCEAUX entrelacés (1 morceau sur 10 -> val).
 
@@ -155,6 +204,7 @@ def decouper_train_val(data, block_size, ratio_val=0.1, taille_morceau=None):
     (rechargement à chaud) ne déplace pas les morceaux existants : ce qui était en
     validation y reste, aucune fuite vers l'entraînement.
 
+    sans_copie=True : retourne des VueBlocs (0 octet copié en RAM, préserve le mmap).
     Trop petit pour être découpé en morceaux -> découpage contigu 90/10 classique.
     """
     n = len(data)
@@ -165,6 +215,12 @@ def decouper_train_val(data, block_size, ratio_val=0.1, taille_morceau=None):
     if nb < pas * 2:                       # au moins 2 morceaux de validation
         coupe = int((1 - ratio_val) * n)
         return data[:coupe], data[coupe:]
+
+    if sans_copie:
+        return (
+            VueBlocs(data, taille_morceau, pas, est_val=False),
+            VueBlocs(data, taille_morceau, pas, est_val=True),
+        )
 
     corps = data[:nb * taille_morceau].view(nb, taille_morceau)
     masque_val = (torch.arange(nb) % pas) == (pas - 1)
@@ -185,12 +241,22 @@ def recharger_donnees(tok, data_source, cache_file):
     return new_data
 
 
+_SEUIL_MMAP_OCTETS = 16_000_000   # >= 16 Mo : ouverture mmap pour économiser la RAM
+
+
 def charger_ou_encoder(tok, data_source, cache_file, root, temp_dir):
     """Charge les tokens depuis le cache, ou encode + met en cache si besoin."""
     if cache_valide(cache_file, root, data_source):
         print("  ✅ Cache BPE trouvé — chargement instantané...")
         try:
-            data = torch.load(cache_file, weights_only=True)
+            utiliser_mmap = os.path.getsize(cache_file) >= _SEUIL_MMAP_OCTETS
+            if utiliser_mmap:
+                try:
+                    data = torch.load(cache_file, weights_only=True, mmap=True)
+                except Exception:
+                    data = torch.load(cache_file, weights_only=True)
+            else:
+                data = torch.load(cache_file, weights_only=True)
             print(f"     {len(data):,} tokens chargés")
             return data
         except Exception as e:
@@ -227,6 +293,9 @@ def charger_ou_encoder(tok, data_source, cache_file, root, temp_dir):
     return data
 
 
+_OFFSETS_CACHE = {}
+
+
 def get_batch(train_data, val_data, block_size, batch_size, device, split):
     """
     Extrait un mini-batch aléatoire du dataset.
@@ -240,7 +309,35 @@ def get_batch(train_data, val_data, block_size, batch_size, device, split):
     d  = train_data if split == 'train' else val_data
     if len(d) <= block_size:
         raise ValueError(f"Pas assez de tokens ({len(d)}) pour block_size={block_size}.")
-    ix = torch.randint(len(d) - block_size, (batch_size,))
-    x  = torch.stack([d[i:i+block_size]     for i in ix]).long()
-    y  = torch.stack([d[i+1:i+block_size+1] for i in ix]).long()
-    return x.to(device), y.to(device)
+    offsets = _OFFSETS_CACHE.get(block_size)
+    if offsets is None:
+        offsets = torch.arange(block_size + 1, dtype=torch.long)
+        _OFFSETS_CACHE[block_size] = offsets
+    if isinstance(d, VueBlocs):
+        if d.taille_morceau <= block_size:
+            raise ValueError(f"taille_morceau ({d.taille_morceau}) doit dépasser block_size ({block_size}).")
+        # Piochage direct dans les blocs autorisés (et le reste final si > block_size) sur mmap
+        span_bloc = d.taille_morceau - block_size
+        span_reste = max(0, d.reste - block_size)
+        if span_reste > 0:
+            total_pos = len(d.blocs) * span_bloc + span_reste
+            pos = torch.randint(total_pos, (batch_size,))
+            en_bloc = pos < (len(d.blocs) * span_bloc)
+            b_idx = d._blocs_t[(pos // span_bloc).clamp(max=len(d.blocs) - 1)]
+            ix_bloc = b_idx * d.taille_morceau + (pos % span_bloc)
+            ix_reste = d.debut_reste + (pos - len(d.blocs) * span_bloc).clamp(min=0)
+            ix = torch.where(en_bloc, ix_bloc, ix_reste)
+        else:
+            b_idx = d._blocs_t[torch.randint(len(d.blocs), (batch_size,))]
+            dans_bloc = torch.randint(span_bloc, (batch_size,))
+            ix = b_idx * d.taille_morceau + dans_bloc
+        source = d.data
+    else:
+        ix = torch.randint(len(d) - block_size, (batch_size,))
+        source = d
+    # Un seul gather [B, T+1] dans le dtype compact (int16/int32), puis conversion .long() sur GPU
+    # → 4× moins de bande passante PCIe et zéro cudaHostAlloc par micro-batch.
+    buf = source[ix.unsqueeze(1) + offsets.unsqueeze(0)]
+    if device != "cpu":
+        buf = buf.to(device, non_blocking=True)
+    return buf[:, :-1].long().contiguous(), buf[:, 1:].long().contiguous()

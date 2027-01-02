@@ -184,7 +184,7 @@ with open(os.path.join(SYS_DIR, "session.json"), "w", encoding="utf-8") as _sf:
     json.dump({"id": str(int(time.time())), "status": "starting", "ts": time.time()}, _sf)
 
 # -- Boucle d'entrainement (reprise auto phase 3) ----------------------
-# Si nanogpt_bpe.py s'arrete sur un seuil critique (RAM / VRAM / temperature) :
+# Si train.py s'arrete sur un seuil critique (RAM / VRAM / temperature) :
 #   1. il sauvegarde un checkpoint et sort avec le code CODE_ARRET_CRITIQUE ;
 #   2. on ATTEND ici que le moniteur signale « reprendre » (conditions sures) ;
 #   3. on relance avec --resume : meme configuration, aucune question.
@@ -198,7 +198,7 @@ args_train = []
 
 while True:
     ecrire_control("run")
-    code = run_args("nanogpt_bpe.py", args_train)
+    code = run_args("train.py", args_train)
 
     ctrl = lire_control()
     # Arret critique = code de sortie dedie ; un autre code d'erreur avec control.json en

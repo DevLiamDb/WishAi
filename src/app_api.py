@@ -20,10 +20,13 @@ import urllib.request
 import word_map
 import exporter
 import model_manager as gm
+from core import capteurs
+from core import distant
 from core import locks
 import language
 import custom_data
 from core import estimation
+from core import fiche
 from core import licenses
 from core import verdict as vd
 from core.presets import PRESETS
@@ -53,9 +56,10 @@ def _lancer(cle, args, journal, **env):
         reprendre()
     os.makedirs(os.path.join(SYS, "logs"), exist_ok=True)
     with open(os.path.join(SYS, "logs", journal), "w", encoding="utf-8") as sortie:
+        extra = {"creationflags": _SANS_FENETRE} if os.name == "nt" else {"start_new_session": True}
         _taches[cle] = subprocess.Popen(
             [sys.executable, "-u"] + args, cwd=ROOT, stdin=subprocess.DEVNULL,
-            stdout=sortie, stderr=subprocess.STDOUT, creationflags=_SANS_FENETRE,
+            stdout=sortie, stderr=subprocess.STDOUT, **extra,
             env={**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "WISHAI_APP": "1", **env})
     return _taches[cle]
 
@@ -66,14 +70,27 @@ def _en_cours(cle):
 
 
 def _tuer(p):
-    """Arrête le processus et ses enfants."""
+    """Arrête le processus et ses enfants (Windows Job/taskkill ou groupe POSIX)."""
     if p.poll() is not None:
         return
     if os.name == "nt":
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)],
                        capture_output=True, creationflags=_SANS_FENETRE)
     else:
-        p.terminate()
+        import signal
+        try:
+            os.killpg(p.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            return
+        except OSError:
+            p.terminate()
+        try:
+            p.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                p.kill()
 
 
 @atexit.register
@@ -133,7 +150,7 @@ def options(_=None):
                for n, nom in estimation.TAILLES.items()]
     for t in tailles:
         t["reglages"] = {c: PRESETS[t["id"]][c] for c in estimation.BORNES}
-    return {"tailles": tailles, "donnees": textes, "bornes": estimation.BORNES,
+    return {"tailles": tailles, "donnees": textes, "bornes": estimation.BORNES, "carte": capteurs.carte(),
             "mes_textes": len(custom_data.mes_textes()),
             "lectures": estimation.LECTURES_CHOIX}
 
@@ -235,12 +252,30 @@ def exporter_ia(d):
     return resultat
 
 
+def ouvrir_dossier(d):
+    """Le dossier d'une IA (model/<nom>), dans l'explorateur de fichiers."""
+    return _montrer_dossier(str(d.get("nom", "")))
+
+
 def ouvrir_export(d):
-    nom = str(d.get("nom", ""))
-    dossier = os.path.join(gm.MODELES, nom, "export")
+    return _montrer_dossier(str(d.get("nom", "")), "export", "Aucun fichier exporté pour cette IA.")
+
+
+def _montrer_dossier(nom, sous="", manquant="Modèle introuvable."):
+    dossier = os.path.join(gm.MODELES, nom, sous)
     if not gm.nom_modele_valide(nom) or not os.path.isdir(dossier):
-        raise ValueError("Aucun fichier exporté pour cette IA.")
-    os.startfile(dossier)
+        raise ValueError(manquant)
+    if os.name == "nt":
+        os.startfile(dossier)
+        return {"ok": True}
+    cmd = ["open", dossier] if sys.platform == "darwin" else None
+    if cmd is None:
+        lanceur = shutil.which("xdg-open") or shutil.which("wslview")
+        if not lanceur:
+            raise ValueError("Impossible d'ouvrir le dossier automatiquement (xdg-open absent).")
+        cmd = [lanceur, dossier]
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    threading.Thread(target=p.wait, daemon=True).start()
     return {"ok": True}
 
 
@@ -335,8 +370,10 @@ def enregistrer_dataset(d):
     if nom.endswith(".json"):
         _verifier_exemples(contenu)
     os.makedirs(DATASETS, exist_ok=True)
-    with open(os.path.join(DATASETS, nom), "w", encoding="utf-8") as f:
+    chemin = os.path.join(DATASETS, nom)          # à côté puis renommé : disque plein, l'ancien fichier reste
+    with open(chemin + ".tmp", "w", encoding="utf-8") as f:
         f.write(contenu)
+    os.replace(chemin + ".tmp", chemin)
     return {"fichier": nom}
 
 
@@ -411,7 +448,7 @@ def lancer_sft(d, chemin=None):
         raise ValueError(f"« {base} » est déjà affinée.")
     if not gm.nom_modele_valide(sortie):
         raise ValueError("Nom du nouveau modèle invalide.")
-    if sortie.lower() in (n.lower() for n in noms):
+    if sortie.lower() in (n.lower() for n in noms) or sortie.lower() in distant.reserves():
         raise ValueError("Ce nom est déjà pris.")
     reste = _inacheve(sortie)
     if reste and (reste["genre"], reste["base"], reste["donnees"]) != ("sft", base, donnees):
@@ -446,6 +483,10 @@ def premier_modele(d=None):
         raise ValueError("Nom invalide : lettres, chiffres, espaces, - et _ seulement.")
     if nom.lower() in (m["nom"].lower() for m in gm.lister()):      # Windows ignore la casse
         raise ValueError(f"Une IA « {nom} » existe déjà. Choisis un autre nom.")
+    if nom.lower() in distant.reserves():
+        raise ValueError("Ce nom est déjà pris.")
+    if fiche.occupe(os.path.join(gm.MODELES, nom)):
+        raise ValueError(f"Un dossier « {nom} » qui ne vient pas de WishAI est déjà dans model/. Choisis un autre nom.")
     if _inacheve(nom):
         raise ValueError(f"« {nom} » est inachevée. Reprends-la depuis l'accueil, supprime-la ou change de nom.")
     reglages, taille, lectures = _choisi(d)
@@ -510,7 +551,7 @@ def arreter(_=None):
             f.write("stop")
     else:
         p = _taches["train"]
-        if _apprend():                        # nanogpt_bpe.py enregistre l'IA, puis se ferme
+        if _apprend():                        # train.py enregistre l'IA, puis se ferme
             with open(os.path.join(SYS, "stop"), "w", encoding="utf-8") as f:
                 f.write("stop")
             threading.Thread(target=_forcer_arret, args=(p, _nom, 90), daemon=True).start()
@@ -567,7 +608,8 @@ def _forcer_arret(p, nom, delai=0):
         _tuer(p)
         oublier_session()
     dossier = os.path.join(gm.MODELES, nom)
-    fini = any(os.path.exists(os.path.join(dossier, f)) for f in ("modele.pt", "best_model.pt"))
+    fini = any(os.path.exists(os.path.join(dossier, f))
+               for f in ("modele.safetensors", "modele.pt", "best_model.pt"))
     if _dossier_neuf and not fini and os.path.isdir(dossier):
         try:
             p.wait(timeout=10)
@@ -724,10 +766,175 @@ def arriere_plan(_=None):
     return {"ok": True}
 
 
-GET = {"/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/status": statut,
+def _plafond(ram_mo, carte_mo=None):
+    p = estimation.plafond(ram_mo, carte_mo)
+    return {**p, "taille": p["taille"] and language.traduire(p["taille"])}
+
+
+def ce_pc(_=None):
+    """Ce qu'est ce PC et le plus gros modèle qu'il peut entraîner."""
+    f = capteurs.fiche(ROOT)
+    gpu = vd.carte_graphique()
+    if gpu:
+        f["carte_go"] = round(gpu[0] / 1000, 1)
+    return {"fiche": f, "maxi": _plafond(f.get("ram_go", 0) * 1073.74, gpu[0] if gpu else None)}
+
+
+def machines_distantes(_=None):
+    locaux = {m["nom"].lower() for m in gm.lister()}
+    etats = [dict(e) for e in distant.suivi.lire()["machines"]]
+    if distant.finis(etats) or any(e.get("morts") for e in etats):     # prêt : il arrive tout seul ; mort : on le dit
+        threading.Thread(target=distant.rapatrier_tout, args=(etats, gm.MODELES, gm.choisir_teinte), daemon=True).start()
+    travaux = distant.travaux()
+    for e in etats:
+        a_moi = {t["nom"]: t for t in travaux if t["cible"] == e["cible"]}
+        # un modèle en cours d'entraînement, ou interrompu, n'est pas encore à copier ; les miens arrivent seuls
+        e["a_recuperer"] = [n for n in e.get("modeles") or [] if n.lower() not in locaux
+                            and (e["etat"] == "aucun" or n != e.get("modele"))
+                            and (n not in a_moi or (e["cible"], n) in distant.echecs)]
+        a_moi_rates = [n for n in a_moi if (e["cible"], n) in distant.echecs]
+        e["a_recuperer"] += [n for n in a_moi_rates if n in (e.get("modeles") or []) and n not in e["a_recuperer"]]
+        e["attendus"] = sorted(a_moi)
+        morts = [(n, r) for (c, n), r in list(distant.perdus.items()) if c == e["cible"]]
+        e["echecs"] = [f"{n} : {language.traduire(distant.echecs[e['cible'], n])}" for n in a_moi_rates]
+        arrete = language.traduire("l'entraînement s'est arrêté avant de rien enregistrer.")
+        e["echecs"] += [f"{n} : {arrete} {r}".strip() for n, r in morts]
+        f = e.get("fiche") or {}
+        if f.get("ram_go") and f.get("carte") in ("cpu", "mps"):   # la mémoire d'une carte distante n'est pas connue
+            ram = f["ram_go"] * 1073.74
+            e["maxi"] = _plafond(ram, ram * 0.6 if f["carte"] == "mps" else None)
+    return {"machines": etats}
+
+
+def _nom_libre(nom):
+    if not gm.nom_modele_valide(nom):
+        raise ValueError("Nom invalide : lettres, chiffres, espaces, - et _ seulement.")
+    if (os.path.exists(os.path.join(gm.MODELES, nom)) or nom.lower() in (m["nom"].lower() for m in gm.lister())
+            or nom.lower() in distant.reserves()):
+        raise ValueError("Ce nom est déjà pris.")
+
+
+_envois = {}            # un seul lancement à la fois par machine : deux clics ne font pas deux envois
+
+
+def agir_a_distance(d):
+    """Tout ce que la page demande à une autre machine enregistrée."""
+    d = d or {}
+    cible, action, nom = str(d.get("cible") or ""), str(d.get("action") or ""), str(d.get("nom") or "").strip()
+    distant.machine(cible)
+    if action not in ("train", "sft"):
+        return _agir_a_distance(d, cible, action, nom)
+    verrou = _envois.setdefault(cible, threading.Lock())
+    if not verrou.acquire(blocking=False):
+        raise ValueError("Un envoi vers cette machine est déjà en cours.")
+    try:
+        return _agir_a_distance(d, cible, action, nom)
+    finally:
+        verrou.release()
+
+
+def _agir_a_distance(d, cible, action, nom):
+    if action == "journal":
+        return distant.journal(cible)
+    reponse = {}
+    if action == "train":
+        _nom_libre(nom)
+        donnees = str(d.get("donnees") or "")
+        taille = str(d.get("taille") or "")
+        if taille not in estimation.TAILLES:
+            raise ValueError("Taille inconnue.")
+        if donnees.startswith("la:"):                      # textes déjà sur la machine, vérifiés là-bas
+            distant.lancer(cible, nom, taille, sur_machine=donnees[3:], teinte=d.get("teinte"), garder=d.get("garder"))
+        else:
+            if donnees not in (s["fichier"] for s in estimation.sources()):
+                raise ValueError("Télécharge d'abord des textes (page Données), puis choisis-les.")
+            chemin = os.path.join(ROOT, *donnees.split("/"))
+            if d.get("mes_textes"):
+                chemin = custom_data.melanger(donnees, nom)
+            distant.lancer(cible, nom, taille, chemin, teinte=d.get("teinte"), garder=d.get("garder"))
+    elif action == "sft":
+        _nom_libre(nom)
+        base = str(d.get("base") or "")
+        if base not in (m["nom"] for m in gm.lister() if not m["affine"]):
+            raise ValueError("Modèle de base introuvable.")
+        exemples = os.path.join(DATASETS, _nom_fichier(str(d.get("donnees") or "")))
+        if not os.path.isfile(exemples):
+            raise ValueError("Fichier d'exemples introuvable.")
+        try:
+            etapes = max(0, min(int(d.get("etapes") or 0), 1_000_000))
+        except (TypeError, ValueError):
+            raise ValueError("Nombre d'étapes invalide.")
+        distant.affiner(cible, nom, os.path.join(gm.MODELES, base), exemples, etapes, teinte=d.get("teinte"),
+                        garder=d.get("garder"))
+    elif action == "textes":
+        return {"ok": True, **distant.textes(cible)}
+    elif action == "download":
+        try:
+            mo = int(d.get("mo") or 0)
+        except (TypeError, ValueError):
+            mo = 0
+        if not 1 <= mo <= 20_000:
+            raise ValueError("Taille inconnue.")
+        distant.telecharger(cible, str(d.get("source") or ""), mo)
+    elif action == "forget":
+        distant.oublier(cible)
+    elif action in ("resume", "fetch"):
+        if not gm.nom_modele_valide(nom):
+            raise ValueError("Nom invalide : lettres, chiffres, espaces, - et _ seulement.")
+        if action == "fetch":
+            distant.recuperer_demande(cible, nom, gm.MODELES, gm.choisir_teinte)
+        else:
+            distant.ordonner(cible, action, nom)
+    else:
+        distant.ordonner(cible, action)
+    threading.Thread(target=distant.suivi.verifier, daemon=True).start()
+    return {"ok": True, **reponse}
+
+
+def chercher_machines(_=None):
+    return {"trouvees": distant.chercher()}
+
+
+def _dans_une_fenetre(*args):
+    """Lance « wishai … » dans une fenêtre où l'utilisateur tape le mot de passe : l'application ne le voit jamais."""
+    python = sys.executable.replace("pythonw.exe", "python.exe")
+    commande = [python, os.path.join(ROOT, "scripts", "cli.py"), *args]
+    if os.name == "nt":
+        attendre = "import subprocess, sys; subprocess.call(sys.argv[1:]); input(chr(10) + 'Entree / Enter')"
+        subprocess.Popen([python, "-c", attendre, *commande], cwd=ROOT, creationflags=subprocess.CREATE_NEW_CONSOLE)
+        return {"ok": True, "ouvert": True}
+    return {"ok": True, "ouvert": False, "commande": "wishai " + " ".join(args)}
+
+
+def ajouter_machine(d):
+    """Installe WishAI sur une machine du réseau."""
+    cible = str((d or {}).get("cible") or "").strip()
+    if not distant.cible_valide(cible):
+        raise ValueError("Destination attendue : utilisateur@machine")
+    return _dans_une_fenetre("install", cible, "--follow")
+
+
+def wifi_machine(d):
+    """Règle une machine enregistrée pour qu'elle revienne seule sur le Wi-Fi."""
+    cible = str((d or {}).get("cible") or "")
+    distant.machine(cible)
+    return _dans_une_fenetre("remote", "wifi", cible)
+
+
+def catalogue(_=None):
+    """Les sources de textes qu'une autre machine peut télécharger elle-même."""
+    sys.path.insert(0, os.path.join(ROOT, "scripts")) if os.path.join(ROOT, "scripts") not in sys.path else None
+    import cli
+
+    return {"sources": [{"id": s["id"], "nom": s["nom"]} for s in cli.toutes_les_sources("perso")
+                        if s["telechargeable"] and "/" not in s["nom"]]}      # le catalogue choisi, pas tout Hugging Face
+
+
+GET = {"/api/app/device": ce_pc, "/api/app/machines": machines_distantes, "/api/app/machines-find": chercher_machines,
+       "/api/app/catalogue": catalogue, "/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/status": statut,
        "/api/app/options": options, "/api/app/texts": textes,
        "/api/app/sources": sources_info, "/api/app/settings": reglages_generaux}
-POST = {"/api/app/lang": language.choisir, "/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
+POST = {"/api/app/remote": agir_a_distance, "/api/app/machines-add": ajouter_machine, "/api/app/machines-wifi": wifi_machine, "/api/app/rename": renommer, "/api/app/open-folder": ouvrir_dossier, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
         "/api/app/sft": lancer_sft, "/api/app/first": premier_modele, "/api/app/stop": arreter,
         "/api/app/continue": continuer, "/api/app/keep": garder_etat,
         "/api/app/pause": pause, "/api/app/estimate": estimer, "/api/app/text-delete": supprimer_texte, "/api/app/resume": reprendre,

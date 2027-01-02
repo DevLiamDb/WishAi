@@ -2,7 +2,7 @@
 
 WishAI has no account, no advertising and no analytics. Your texts and AIs stay on your PC.
 
-Last updated: 25 December 2026
+Last updated: 1 January 2027
 
 - **0 accounts** Nothing to create to use WishAI or read this website.
 - **0 cookies** The website stores nothing in your browser.
@@ -32,7 +32,7 @@ These connections go straight from your PC to the service concerned, without goi
 |---|---|---|
 | Install or repair | GitHub, PyPI, PyTorch, Microsoft | The download request |
 | Browse the text library | Hugging Face, GitHub | Your search words, the names of the sources shown |
-| Download texts | Hugging Face, Common Crawl | The chosen source, the versions of the Python libraries used, and your Hugging Face token if you added one |
+| Download texts | Hugging Face, Common Crawl | The chosen source, the versions of the Python libraries used, and your Hugging Face token if WishAI has one |
 
 Like any online service, they also receive your IP address. Each applies its own policy: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Hugging Face](https://huggingface.co/privacy), [Microsoft](https://privacy.microsoft.com/privacystatement).
 
@@ -42,7 +42,11 @@ Like any online service, they also receive your IP address. Each applies its own
 
 It is optional. If you add one, it is stored **as plain text** in the `system/hf_token.txt` file: anyone with access to your PC can read it. It is sent to Hugging Face only.
 
-To erase it, choose **Remove** in the settings. If the `HF_TOKEN` or `HUGGINGFACE_HUB_TOKEN` environment variable exists on your PC, WishAI uses it too.
+To erase it, choose **Remove** in the settings. WishAI also uses a token already on your PC: the `HF_TOKEN`, `HUGGING_FACE_HUB_TOKEN` or `HUGGINGFACE_HUB_TOKEN` environment variable, or the one saved by `hf auth login`. **Remove** does not affect those.
+
+## Your other machines
+
+If you train on a Raspberry Pi, a Linux box or a Mac that you added, WishAI sends it over SSH the texts or examples to learn (and the model to fine-tune). They stay on that machine until you erase them. Your Hugging Face token is not sent.
 
 ## Erase your data
 
@@ -57,7 +61,7 @@ To erase it, choose **Remove** in the settings. If the `HF_TOKEN` or `HUGGINGFAC
 
 It sets no cookie, uses no analytics and loads nothing from another server.
 
-Its host, GitHub Pages, logs visitors' IP addresses for security reasons. WishAI's author has no access to them. GitHub may process this data in the United States; its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) explains how these transfers are covered.
+Its host, Cloudflare Pages, logs visitors' IP addresses for security reasons. WishAI's author has no access to them. Cloudflare may process this data in the United States; its [privacy statement](https://www.cloudflare.com/privacypolicy/) explains how these transfers are covered.
 
 The **Download** button and external links open other websites, with their own rules.
 

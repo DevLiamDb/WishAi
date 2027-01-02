@@ -10,7 +10,7 @@
     <img src="../assets/images/English/architecture.webp" srcset="../assets/images/English/architecture-800.webp 800w, ../assets/images/English/architecture.webp 2800w" sizes="(max-width: 800px) 100vw, 800px" width="2800" height="1530" alt="How WishAI works: texts, tokenizer, training, fine-tuning, your AI" />
 </div>
 
-WishAI is a Windows app. The usual path is the desktop window. The same engine can also be started from the terminal with `python go.py`, `wishai` or `wish`.
+WishAI is mainly a Windows app. Linux and macOS are in beta: they are not finished yet, and some things may not work perfectly. There, the command line comes first. The usual path is the desktop window. The same engine can also be started from the terminal with `python go.py`, `wishai` or `wish`.
 
 ## 🔬 Transformer architecture
 
@@ -67,14 +67,14 @@ When you run `python go.py`, three processes start (plus `src/estimates.jl` if J
 go.py (orchestrator)
   ├── monitor.py        → automatic port  (live system metrics)
   ├── dashboard.py      → automatic port  (serves the ui/ pages + REST API)
-  └── nanogpt_bpe.py    → terminal        (the training itself)
+  └── train.py          → terminal        (the training itself)
 ```
 
 `wishai train` and the app use the same training script. `wishai` never asks a question. `wish` opens menus.
 
 ## 🌐 Local servers
 
-All three listen on **localhost** only, refuse a non-local `Host` or `Origin`, and on Windows only answer the account that started them. Details: [SECURITY.md](../SECURITY.md).
+All three listen on **localhost** only, refuse a non-local `Host` or `Origin`, and only answer the user account that started them (Windows, Linux and macOS). Details: [SECURITY.md](../SECURITY.md).
 
 **`dashboard.py`**
 
@@ -85,6 +85,8 @@ All three listen on **localhost** only, refuse a non-local `Host` or `Origin`, a
 | `/ui/finetune/index.html` | GET | Fine-tuning |
 | `/ui/chat/index.html` | GET | Chat page (talks to `chat_server.py`) |
 | `/ui/words/index.html` | GET | Word map |
+| `/ui/devices/index.html` | GET | Devices page |
+| `/ui/settings/index.html` | GET | Settings page |
 | `/api/ping` | GET | Checks that the server is up |
 | `/api/events` | GET | SSE stream: training logs, session, system metrics |
 | `/api/models` | GET | History of all models, for comparison |
@@ -96,6 +98,10 @@ All three listen on **localhost** only, refuse a non-local `Host` or `Origin`, a
 
 **`monitor.py`**: live RAM, VRAM and temperature, used by the dashboard and by the protection loop.
 
+## 🍓 Other machines
+
+`wishai install` puts WishAI on a Raspberry Pi, a Linux box or a Mac. The PC then drives it over SSH (`src/core/distant.py`) with a key that can only run `wishai agent` (`scripts/agent.py`). See the [guide](RASPBERRY_PI.md) (beta).
+
 ## 📁 Files that processes share
 
 **`system/control.json`**
@@ -106,7 +112,7 @@ All three listen on **localhost** only, refuse a non-local `Host` or `Origin`, a
 
 The training checks memory and temperature every 5 seconds at most, and reads this file while it is paused. Pause and stop requests from the app use `system/pause` and `system/stop`. `monitor.py` writes `control.json` when it is safe to resume. `go.py` reads it after each run to decide whether to restart.
 
-Each finished AI lives in `model/<name>/`: `modele.pt`, `modele.safetensors`, its own `tokenizer.json`, and `log_active.json`. Export is separate: the app or `wish export` runs `src/exporter.py`, which writes [GGUF or ONNX files](EXPORT.md).
+Each finished AI lives in `model/<name>/`: `modele.safetensors`, its own `tokenizer.json`, `log_active.json` and its card `wishai.json` (older AIs with `modele.pt` still load). Export is separate: the app, `wishai export` or `wish export` runs `src/exporter.py`, which writes [GGUF or ONNX files](EXPORT.md).
 
 ## 🗂️ Project structure
 
@@ -119,6 +125,8 @@ WishAi/
 │   ├── chat/           ← talk to your AI
 │   ├── words/          ← word map
 │   ├── library/        ← text library
+│   ├── devices/        ← your machines
+│   ├── settings/       ← settings
 │   ├── home/           ← list of your AIs
 │   └── common/         ← colours, icons, fonts, animations
 ├── src/                ← the Python engine (training, fine-tuning, servers)

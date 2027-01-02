@@ -1,6 +1,6 @@
 [package]
 name = "wishai"
-version = "1.6.3"
+version = "1.7.0"
 edition = "2021"
 license = "Apache-2.0"
 
@@ -19,3 +19,6 @@ tauri-build = { version = "2", features = [] }
 
 [profile.release]
 strip = true
+lto = true
+codegen-units = 1
+opt-level = "z"

@@ -1,4 +1,4 @@
-"""\n=================================================================\n  TÉLÉCHARGEUR UNIFIÉ — WishAI by Liam\n  Toutes les sources de données au même endroit.\n=================================================================\n\nSTRUCTURE DES FICHIERS GÉNÉRÉS :\n  data/fr/data.txt     ← données françaises\n  data/en/data.txt     ← données anglaises\n  data/multi/data.txt  ← données multilingues\n  data/data.txt        ← dernier téléchargement (utilisé par nanogpt.py)\n\nSOURCES DISPONIBLES :\n  [1-8]  HuggingFace  (Wikipedia, Wikitext, OpenWebText, OSCAR...)\n  [9-11] Common Crawl (scraping direct du web, 3 bots en parallèle)\n=================================================================\n"""
+"""\n=================================================================\n  TÉLÉCHARGEUR UNIFIÉ — WishAI by Liam\n  Toutes les sources de données au même endroit.\n=================================================================\n\nSTRUCTURE DES FICHIERS GÉNÉRÉS :\n  data/fr/data.txt     ← données françaises\n  data/en/data.txt     ← données anglaises\n  data/multi/data.txt  ← données multilingues\n  data/data.txt        ← dernier téléchargement (utilisé par train.py)\n\nSOURCES DISPONIBLES :\n  [1-8]  HuggingFace  (Wikipedia, Wikitext, OpenWebText, OSCAR...)\n  [9-11] Common Crawl (scraping direct du web, 3 bots en parallèle)\n=================================================================\n"""
 
 import os
 import re
@@ -218,6 +218,27 @@ def afficher_sources_dispo(langue):
         print(f"    [{i+1}] {f:<40} {mo:.1f} Mo")
     return tailles
 
+def _lier_ou_copier(src, dst):
+    """Crée un lien matériel (hardlink, 0 octet copié sur NTFS/POSIX) ou copie en repli."""
+    if os.path.abspath(src) == os.path.abspath(dst):
+        return
+    os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
+    tmp = dst + f".link.{os.getpid()}.tmp"
+    try:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        os.link(src, tmp)
+        os.replace(tmp, dst)
+        return
+    except OSError:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+    shutil.copy2(src, dst)
+
+
 def combiner_sources(langue=None, auto=False):
     """Combine les sources en data/{langue}/data.txt avec proportions custom."""
     if not langue:
@@ -285,26 +306,34 @@ def combiner_sources(langue=None, auto=False):
 
     # Deux téléchargements d'une même langue : chacun son tour, et jamais de fichier à moitié écrit
     with locks.exclusif(output_file + ".lock"):
-        with open(output_file + ".tmp", 'w', encoding='utf-8') as out:
-            for f in fichiers:
-                chemin    = os.path.join(sources_dir, f)
-                limite    = chars_par_src[f]
-                chars_lus = 0
-                with open(chemin, 'r', encoding='utf-8') as sf:
-                    while chars_lus < limite:
-                        chunk = sf.read(65536)
-                        if not chunk:
-                            break
-                        restant = limite - chars_lus
-                        out.write(chunk[:restant])
-                        chars_lus += min(len(chunk), restant)
-                print(f"  ✅ {f}  ({chars_lus//1_000_000:.1f} Mo)")
-        os.replace(output_file + ".tmp", output_file)
+        # Un seul fichier pris en entier : lien matériel (0 octet dupliqué sur disque)
+        seul = (len(fichiers) == 1
+                and os.path.getsize(os.path.join(sources_dir, fichiers[0])) <= chars_par_src[fichiers[0]])
+        if seul:
+            chemin_seul = os.path.join(sources_dir, fichiers[0])
+            _lier_ou_copier(chemin_seul, output_file)
+            print(f"  ✅ {fichiers[0]}  ({os.path.getsize(chemin_seul)//1_000_000:.1f} Mo, sans copie)")
+        else:
+            with open(output_file + ".tmp", 'w', encoding='utf-8') as out:
+                for f in fichiers:
+                    chemin    = os.path.join(sources_dir, f)
+                    limite    = chars_par_src[f]
+                    chars_lus = 0
+                    with open(chemin, 'r', encoding='utf-8') as sf:
+                        while chars_lus < limite:
+                            chunk = sf.read(65536)
+                            if not chunk:
+                                break
+                            restant = limite - chars_lus
+                            out.write(chunk[:restant])
+                            chars_lus += min(len(chunk), restant)
+                    print(f"  ✅ {f}  ({chars_lus//1_000_000:.1f} Mo)")
+            os.replace(output_file + ".tmp", output_file)
 
     taille_finale = os.path.getsize(output_file) / 1_000_000
     principal = os.path.join(DATA_ROOT, "data.txt")
     if not (auto and os.path.exists(principal)):     # ne pas remplacer tes textes sans demander
-        shutil.copy2(output_file, principal)
+        _lier_ou_copier(output_file, principal)
 
     print(f"\n{'='*62}")
     print(f"  ✅ data.txt combiné : {taille_finale:.1f} Mo")
@@ -363,7 +392,7 @@ def _maj_manifests(cles_sources):
     print()
 
 def _creer_flag_reload(langue):
-    """Crée le fichier signal pour que nanogpt_bpe.py recharge les données à chaud."""
+    """Crée le fichier signal pour que train.py recharge les données à chaud."""
     try:
         flag = os.path.join(DATA_ROOT, langue, "reload_requested.flag")
         open(flag, 'w').close()
@@ -760,18 +789,9 @@ def telecharger_common_crawl(output_file, filtre, limite_chars, mode="w"):
 # ================================================================
 
 def _lire_hf_token():
-    """Lit le token HuggingFace depuis env ou system/hf_token.txt."""
-    token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_HUB_TOKEN")
-    if token:
-        return token.strip()
-    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    token_file = os.path.join(_root, "system", "hf_token.txt")
-    if os.path.isfile(token_file):
-        with open(token_file, "r", encoding="utf-8") as f:
-            t = f.read().strip()
-            if t:
-                return t
-    return None
+    """Le token HuggingFace de ce PC : voir custom_data.jeton_hf."""
+    import custom_data
+    return custom_data.jeton_hf(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))[0]
 
 
 def _charger_dataset_hf(src, tentative=1, max_tentatives=4):
@@ -1145,11 +1165,13 @@ def _combiner_et_copier(cles_sources):
         fichiers     = lister_sources(lang_comb)
         if not fichiers:
             continue
-        with open(output_final, "w", encoding="utf-8") as out:
+        # data.txt est parfois un lien vers une source : l'ouvrir en écriture viderait la source
+        with open(output_final + ".tmp", "w", encoding="utf-8") as out:
             for f in fichiers:
                 chemin = os.path.join(sources_dir, f)
                 with open(chemin, encoding="utf-8", errors="ignore") as sf:
                     out.write(sf.read())
+        os.replace(output_final + ".tmp", output_final)
         mo_final = os.path.getsize(output_final) / 1_000_000
         print(f"  {lang_comb}/data.txt : {mo_final:.1f} Mo")
 
@@ -1157,7 +1179,7 @@ def _combiner_et_copier(cles_sources):
         src_path = os.path.join(DATA_ROOT, prio, "data.txt")
         if os.path.exists(src_path) and os.path.getsize(src_path) > 1000:
             dst = os.path.join(DATA_ROOT, "data.txt")
-            shutil.copy2(src_path, dst)
+            _lier_ou_copier(src_path, dst)
             print(f"\n  data/data.txt mis a jour ({os.path.getsize(dst)/1_000_000:.1f} Mo)"
                   f" - pret pour l'entrainement !")
             break
@@ -1186,9 +1208,9 @@ def _autorisee(cle):
     return False
 
 
-def _crediter(cle):
+def _crediter(cle, fichier):
     if not SOURCES.get(cle, {}).get("_custom"):
-        licenses.noter_credit(cle)
+        licenses.noter_credit(cle, fichier=os.path.basename(fichier))
 
 
 def _telecharger_plan(sources_plan):
@@ -1213,7 +1235,7 @@ def _telecharger_plan(sources_plan):
         else:
             ok = telecharger_hf(src, output_file, mo * 1_000_000, "w")
         if ok:
-            _crediter(cle)
+            _crediter(cle, output_file)
             _creer_flag_reload(langue_src)
         print()
 
@@ -1512,7 +1534,7 @@ def main():
         ok = telecharger_hf(src, output_file, limite, mode)
 
     if ok:
-        _crediter(cle_finale)
+        _crediter(cle_finale, output_file)
         maj_manifest(langue)
         _creer_flag_reload(langue)
 
@@ -1662,7 +1684,7 @@ if __name__ == "__main__":
         ok = telecharger_hf(src, output_file, args.mo * 1_000_000, "w")
         if not ok:
             sys.exit(1)
-        _crediter(args.download)
+        _crediter(args.download, output_file)
         if args.combine:
             combiner_sources(langue, auto=True)
     else:

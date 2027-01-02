@@ -1,7 +1,7 @@
 /* Réglages généraux : protection du PC et compte HuggingFace. */
 (() => {
-  const zone = document.getElementById('reglages'), ouvrir = document.getElementById('open-reglages');
-  if (!zone || !ouvrir) return;
+  const zone = document.getElementById('reglages');
+  if (!zone) return;
   const { el, api } = Wish;
   const NIVEAUX = {
     minim: tr('Légère (plus de 32 Go de RAM)'), standard: tr('Standard (16 à 32 Go de RAM)'),
@@ -39,11 +39,15 @@
     const lien = (textContent, href) => el('a', { textContent, href, target: '_blank', rel: 'noopener noreferrer' });
 
     zone.replaceChildren(el('section', { className: 'new-ai' },
-      el('h2', { textContent: tr('Réglages') }),
+      el('h2', { textContent: tr('Protection du PC') }),
       el('div', { className: 'new-form' }, el('label', {}, tr('Protection du PC pendant l’entraînement'), niveau)),
       el('p', { className: 'helper', textContent: tr('Plus la protection est forte, plus vite WishAI ralentit ou met en pause pour épargner la mémoire et la carte graphique.') }),
+    ), el('section', { className: 'new-ai' },
       el('h2', { textContent: tr('Compte HuggingFace') }),
-      el('p', { className: 'helper', textContent: r.hf ? tr('Un jeton est enregistré sur ce PC.') : tr('Seulement pour les textes marqués « compte HuggingFace requis ».') }),
+      el('p', { className: 'helper', textContent: r.hf_source === 'wishai' ? tr('Un jeton est enregistré sur ce PC.')
+        : r.hf_source === 'connexion' ? tr('Jeton trouvé : la connexion Hugging Face de ce PC est utilisée. Rien d’autre à faire.')
+          : r.hf_source ? tr`Jeton trouvé : la variable ${r.hf_source} est utilisée. Rien d’autre à faire.`
+            : tr('Seulement pour les textes marqués « compte HuggingFace requis ».') }),
       el('ol', {},
         el('li', {}, lien(tr('Crée un compte gratuit'), 'https://huggingface.co/join')),
         el('li', {}, lien(tr('Crée un jeton de type « Read »'), 'https://huggingface.co/settings/tokens')),
@@ -52,12 +56,6 @@
       compte, etat));
   }
 
-  ouvrir.onclick = async () => {
-    const montrer = zone.hidden;
-    zone.hidden = !montrer;
-    ouvrir.setAttribute('aria-expanded', String(montrer));
-    if (!montrer) return;
-    try { dessiner(await api('/api/app/settings')); }
-    catch (e) { zone.replaceChildren(el('p', { className: 'helper', textContent: e.message })); }
-  };
+  api('/api/app/settings').then(dessiner,
+    e => zone.replaceChildren(el('p', { className: 'helper', textContent: e.message })));
 })();

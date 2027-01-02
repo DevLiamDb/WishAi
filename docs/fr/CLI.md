@@ -86,6 +86,17 @@ Affine dans la langue que ton IA a lue. Les fichiers `english_basics.json` et `s
 | [`chat`](#c-chat) | Obtenir une réponse d'une IA |
 | [`list`](#c-list) · [`rename`](#c-list) · [`delete`](#c-list) | Gérer tes IA |
 | [`bench`](#c-bench) | Mesurer la vitesse du PC |
+| `app` | Ouvrir l'application de bureau |
+| [`install`](RASPBERRY_PI.md#installer-depuis-ton-pc-le-plus-simple) | Installer WishAI sur un Raspberry Pi ou un Mac par SSH |
+| [`info`](#c-more) | Voir la fiche d'une IA |
+| [`doctor`](#c-more) | Vérifier le matériel et l'installation |
+| [`export`](#c-more) | Exporter une IA en GGUF ou ONNX |
+| [`pause`](#c-more) | Mettre l'entraînement en pause |
+| [`logs`](#c-more) | Lire le journal d'un entraînement |
+| [`serve`](#c-more) | Servir les pages dans un navigateur |
+| [`lang`](#c-more) | Choisir la langue |
+| [`completion`](#c-more) | Complétion dans bash ou zsh |
+| [`remote`](RASPBERRY_PI.md#piloter-le-pi-depuis-ton-pc) | Voir les entraînements des autres machines |
 
 <a id="c-vue"></a>
 ### `wishai` : tout voir d'un coup
@@ -223,7 +234,7 @@ Reprend un entraînement ou un affinage interrompu, avec les mêmes textes. Si l
 | `--tokens` | Longueur maximale de la réponse | `100` |
 | `--temperature` | Bas : prévisible. Haut : surprenant | `0.8` |
 
-Une IA affinée répond. Une IA non affinée continue ton texte. Chaque appel est indépendant : rien n'est retenu d'un message à l'autre. Pour une vraie conversation, utilise l'application ou `wish chat`.
+Une IA affinée répond. Une IA non affinée continue ton texte. Chaque appel est indépendant : rien n'est retenu d'un message à l'autre. Pour une conversation, lance `chat` sans texte, ou utilise l'application.
 
 <a id="c-list"></a>
 ### `wishai list`, `rename`, `delete` : gérer tes IA
@@ -248,6 +259,25 @@ Entraîne quelques instants un modèle d'environ 10 M, puis le jette. Rien n'est
 ---
 
 <a id="json"></a>
+<a id="c-more"></a>
+## Autres commandes
+
+```powershell
+.\wishai.bat info mon-ia                                  # architecture, taille, erreur
+.\wishai.bat doctor                                       # matériel, dépendances, température
+.\wishai.bat export mon-ia --format gguf-q4_0 --ollama    # GGUF ou ONNX, voir EXPORT.md
+.\wishai.bat pause                                        # pause ; « pause --off » pour reprendre
+.\wishai.bat logs -f                                      # suivre en direct ; -n 50, --errors
+.\wishai.bat serve --open                                 # pages dans le navigateur ; --chat, --port, --background, --stop
+.\wishai.bat lang fr                                      # fr ou en
+```
+
+`wishai completion bash` ou `zsh` écrit le script de complétion (Linux et macOS).
+
+Options en plus pour `train` : `--steps N` (nombre exact d'étapes), `--arch v2` (architecture GQA), `--eco-vram` (moins de mémoire graphique, plus lent), `--no-compile`, `--device cuda|rocm|xpu|mps|cpu`. Pour `chat` : sans texte, une discussion s'ouvre dans le terminal ; `--engine onnx`, `--no-stream`.
+
+Linux et macOS sont en bêta : ils ne sont pas encore terminés et certaines choses peuvent être imparfaites.
+
 ## JSON et codes de sortie
 
 Ajoute `--json` à n'importe quelle commande. La sortie standard contient alors **une seule réponse JSON**, et tout le reste part sur la sortie d'erreur.
@@ -361,3 +391,26 @@ Ce nom a un entraînement interrompu : reprends-le avec `.\wishai.bat resume <no
 **Les réponses n'ont pas de sens**
 
 Regarde l'erreur avec `.\wishai.bat list`. Au-dessus de 4, l'IA débute encore : donne-lui plus de textes ou plus de temps.
+
+## Autres machines (Raspberry Pi, Mac)
+
+`wishai install utilisateur@machine --follow` installe WishAI sur une autre machine et permet à ce PC de la piloter.
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `wishai train NOM --on utilisateur@machine --data FICHIER` | entraîner sur cette machine |
+| `wishai sft BASE --on utilisateur@machine --data FICHIER` | affiner sur cette machine |
+| `wishai train NOM --on utilisateur@machine --there --data FICHIER` | utiliser un texte déjà sur cette machine |
+| `wishai train NOM --on utilisateur@machine --keep …` | garder aussi le modèle sur cette machine une fois revenu (`sft` aussi) |
+| `wishai remote data utilisateur@machine` | lister les textes de cette machine |
+| `wishai remote download utilisateur@machine ID [--mo N]` | télécharger une source du catalogue sur cette machine |
+| `wishai remote` | état de chaque machine enregistrée |
+| `wishai remote pause\|unpause\|stop utilisateur@machine` | piloter son entraînement |
+| `wishai remote resume\|fetch utilisateur@machine NOM` | reprendre un entraînement, ou recopier ici un modèle terminé |
+| `wishai remote find` | machines avec SSH sur ton réseau local |
+| `wishai remote add\|forget utilisateur@machine` | enregistrer ou oublier une machine |
+| `wishai remote wifi utilisateur@machine` | faire revenir seul le Pi sur le Wi-Fi (demande son mot de passe administrateur) |
+
+`install` accepte aussi `--model NOM` (envoyer un modèle, répétable). `install` et `remote` acceptent `--key FICHIER` pour choisir la clé SSH.
+
+Voir [RASPBERRY_PI.md](RASPBERRY_PI.md).

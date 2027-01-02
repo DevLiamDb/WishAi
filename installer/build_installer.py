@@ -22,7 +22,9 @@ DEPOT = "https://github.com/DevLiamDb/WishAi"
 
 # Seuls ces fichiers partent chez les gens : jamais model/, data/ ni system/.
 FICHIERS = ("LICENSE", "NOTICE", "THIRD-PARTY-LICENSES.txt", "requirements.txt", "go.py", "wishai.bat", "wish.bat",
-            "installer/components.py", "installer/versions.txt")
+            "installer/components.py", "installer/versions.txt",
+            # envoyés tels quels à un Raspberry Pi ou un Mac par « wishai install »
+            "wish", "wishai", "installer/install.sh")
 DOSSIERS = ("src/", "ui/", "scripts/", "examples/")
 # Modifiés par l'utilisateur : une mise à jour les laisse en place, comme la désinstallation.
 GARDES = ("src/custom_sources.json",)
@@ -136,6 +138,8 @@ def notes():
 
 Windows may show "Windows protected your PC", because the installer is not signed yet: **More info**, then **Run anyway**. You can compare the file with its `.sha256`.
 
+**Linux (x86_64, arm64) and macOS Apple Silicon, beta:** take the `.tar.gz` archive for your system, then see [Compatibility]({DEPOT}/blob/v{v}/README.md#compatibility). With an AMD card, the Linux installer currently gets the processor version of PyTorch.
+
 ## ⭐ Highlights
 
 {_resume(section(v, "docs", "CHANGELOG.md"))}
@@ -149,6 +153,8 @@ Windows may show "Windows protected your PC", because the installer is not signe
 **Windows 10 / 11 :** télécharge `WishAI-Setup-{v}.exe` ci-dessous et ouvre-le. Tu choisis français ou anglais, et il installe tout, Python compris. Prévois environ 2,5 Go de téléchargement avec une carte NVIDIA.
 
 Windows peut afficher « Windows a protégé votre ordinateur », car l'installateur n'est pas encore signé : **Informations complémentaires**, puis **Exécuter quand même**. Tu peux comparer le fichier avec son `.sha256`.
+
+**Linux (x86_64, arm64) et macOS Apple Silicon, en bêta :** prends l'archive `.tar.gz` de ton système, puis vois la [compatibilité]({DEPOT}/blob/v{v}/docs/fr/README.md#compatibilite). Avec une carte AMD, l'installateur Linux installe pour l'instant la version processeur de PyTorch.
 
 ## ⭐ À retenir
 

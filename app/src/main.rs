@@ -19,6 +19,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+#[cfg(target_os = "macos")]
+use tauri::menu::Submenu;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use language::{tr, trf};
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder, Wry};
@@ -60,17 +62,27 @@ fn python(dossier: &Path) -> PathBuf {
     match std::env::var_os("WISHAI_PYTHON") {
         Some(choisi) => choisi.into(),
         None if local.is_file() => local,
-        None => "python".into(),
+        None => if cfg!(windows) { "python" } else { "python3" }.into(),
     }
 }
 
 fn port_libre() -> u16 {
     // Port fixe de préférence : le navigateur intégré garde ainsi ses brouillons.
-    TcpListener::bind(("127.0.0.1", 8763))
-        .or_else(|_| TcpListener::bind(("127.0.0.1", 0)))
-        .and_then(|s| s.local_addr())
-        .map(|a| a.port())
+    essayer_port(8763)
+        .or_else(|_| essayer_port(0))
         .unwrap_or(8763)
+}
+
+/// Le port doit être libre en IPv4 et sur ::1, que « localhost » essaie en premier.
+fn essayer_port(voulu: u16) -> std::io::Result<u16> {
+    let v4 = TcpListener::bind(("127.0.0.1", voulu))?;
+    let port = v4.local_addr()?.port();
+    // Un programme qui répond déjà sur ::1 se ferait passer pour WishAI : autre port.
+    let v6 = std::net::SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, port));
+    if TcpStream::connect_timeout(&v6, Duration::from_millis(200)).is_ok() {
+        return Err(std::io::ErrorKind::AddrInUse.into());
+    }
+    Ok(port)
 }
 
 fn sans_fenetre(cmd: &mut Command) -> &mut Command {
@@ -153,6 +165,18 @@ fn arreter_serveur(etat: &Etat) {
     // Tout l'arbre : serveur, moniteur, chat, entraînement.
     #[cfg(windows)]
     let _ = sans_fenetre(Command::new("taskkill").args(["/T", "/F", "/PID", &enfant.id().to_string()])).status();
+    #[cfg(unix)]
+    {
+        // SIGTERM d'abord pour que dashboard.py exécute atexit (app_api.fermer()) et coupe chat/train.
+        let _ = Command::new("kill").args(["-TERM", &enfant.id().to_string()]).status();
+        let debut = Instant::now();
+        while debut.elapsed() < Duration::from_secs(3) {
+            if matches!(enfant.try_wait(), Ok(Some(_))) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
     let _ = enfant.kill();
     let _ = enfant.wait();
 }
@@ -259,11 +283,37 @@ fn ouvrir(app: &AppHandle, page: Option<&str>) {
     }
     let creer = || -> tauri::Result<_> {
         let bouton = MenuItem::with_id(app, "accueil", tr("Accueil"), true, None::<&str>)?;
+        #[cfg(target_os = "macos")]
+        let barre = {
+            let menu_app = Submenu::with_items(
+                app,
+                "WishAI",
+                true,
+                &[&bouton, &PredefinedMenuItem::separator(app)?, &PredefinedMenuItem::quit(app, None)?],
+            )?;
+            let menu_edit = Submenu::with_items(
+                app,
+                "Edit",
+                true,
+                &[
+                    &PredefinedMenuItem::undo(app, None)?,
+                    &PredefinedMenuItem::redo(app, None)?,
+                    &PredefinedMenuItem::separator(app)?,
+                    &PredefinedMenuItem::cut(app, None)?,
+                    &PredefinedMenuItem::copy(app, None)?,
+                    &PredefinedMenuItem::paste(app, None)?,
+                    &PredefinedMenuItem::select_all(app, None)?,
+                ],
+            )?;
+            Menu::with_items(app, &[&menu_app, &menu_edit])?
+        };
+        #[cfg(not(target_os = "macos"))]
+        let barre = Menu::with_items(app, &[&bouton])?;
         WebviewWindowBuilder::new(app, "main", WebviewUrl::App(format!("index.html#{}", language::courante()).into()))
             .title("WishAI")
             .inner_size(1200.0, 820.0)
             .min_inner_size(420.0, 560.0)
-            .menu(Menu::with_items(app, &[&bouton])?)
+            .menu(barre)
             // La langue se change dans la page, qui se recharge ensuite
             .on_page_load(move |_, _| {
                 let _ = bouton.set_text(tr("Accueil"));
@@ -523,6 +573,7 @@ fn arreter_et_quitter(app: &AppHandle) {
 }
 
 fn main() {
+    systeme::preparer_environnement();
     // Une seule application : la relancer montre la fenêtre de celle qui tourne déjà.
     let Some(appel) = systeme::premiere_instance() else { return };
 

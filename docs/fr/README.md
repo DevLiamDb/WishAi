@@ -10,12 +10,12 @@
 
 <h3>Crée, entraîne et affine ta propre IA. Sur ton PC.</h3>
 
-[![Version](https://img.shields.io/badge/Version-1.6.3-368AFD)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.7.0-368AFD)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/release/python-31210/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.10%2B-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
-![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20CPU-76b900?logo=nvidia&logoColor=white)
-![OS](https://img.shields.io/badge/OS-Windows-0078D4)
-[![Tests](https://img.shields.io/badge/Tests-220_r%C3%A9ussis-brightgreen)](../../tests/)
+![GPU](https://img.shields.io/badge/GPU-CUDA%20%7C%20ROCm%20%7C%20XPU%20%7C%20MPS%20%7C%20CPU-76b900)
+![OS](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20(b%C3%AAta)%20%7C%20macOS%20(b%C3%AAta)-0078D4)
+[![Tests](https://img.shields.io/badge/Tests-279_r%C3%A9ussis-brightgreen)](../../tests/)
 [![Licence](https://img.shields.io/badge/Licence-Apache%202.0-8b5cf6)](../../LICENSE)
 
 **nanochat, c'est bien. Mais sa recette principale demande 8 gros GPU, tu entraînes depuis le terminal, et tu règles la mémoire à la main.**
@@ -24,6 +24,7 @@
 
 <p>
   <a href="#demarrer">Démarrer</a> •
+  <a href="#compatibilite">Compatibilité</a> •
   <a href="#creer">Créer</a> •
   <a href="#tableau">Tableau de bord</a> •
   <a href="#sft">Affiner et discuter</a> •
@@ -76,7 +77,7 @@ Get-FileHash .\WishAI-Setup-*.exe -Algorithm SHA256
 
 Si elle correspond : **Informations complémentaires**, puis **Exécuter quand même**. Sinon, supprime le fichier.
 
-Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface est en français ou en anglais : l'installateur te le demande, et **FR / EN** en haut de l'accueil la change.
+Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface est en français ou en anglais : l'installateur te le demande. Pour la changer ensuite, relance l'installateur.
 
 <div align="center">
 <img src="../../assets/images/French/screenshot_home.webp" srcset="../../assets/images/French/screenshot_home-800.webp 800w, ../../assets/images/French/screenshot_home.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="Accueil de WishAI : chaque IA dans un carré de couleur" />
@@ -98,7 +99,7 @@ Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface 
 <summary><b>Windows, depuis un terminal</b></summary>
 <br>
 
-Il te faut **Python 3.11 ou 3.12**, **pip** et **git**. WishAI n'est essayé que sur Windows pour l'instant (les tests unitaires tournent aussi sous Linux en CI).
+Il te faut **Python 3.11 ou 3.12**, **pip** et **git**. WishAI sert surtout sous Windows. Linux et macOS sont en bêta : ils ne sont pas encore terminés et certaines choses peuvent être imparfaites.
 
 ```bat
 git clone https://github.com/DevLiamDb/WishAi
@@ -113,6 +114,43 @@ python go.py
 **GPU :** avec une carte NVIDIA, `src/require.py` choisit la bonne version de PyTorch (pour l'imposer : `WISHAI_TORCH_INDEX=cu126`). Sans GPU, WishAI tourne sur le processeur, lentement : choisis la plus petite taille.
 
 </details>
+
+---
+
+<a id="compatibilite"></a>
+## 💻 Compatibilité
+
+| Système | État | Comment c'est vérifié |
+|---------|------|-----------------------|
+| **Windows 10 / 11**, 64 bits | Pris en charge | Utilisé sur un vrai PC Windows 11. Tests unitaires sous Windows à chaque push |
+| **Linux** x86_64 | Bêta | Tests automatiques : 8 distributions, et un parcours complet sur Ubuntu 22.04 |
+| **Linux** arm64, Raspberry Pi | Bêta | Essayé sur un vrai Raspberry Pi 4, et tests automatiques sur arm64. Pi 5 non essayé |
+| **macOS** Apple Silicon | Bêta | Tests automatiques sur machine virtuelle seulement, pas encore sur un vrai Mac |
+| Mac Intel, Alpine et autres systèmes musl, 32 bits | Non pris en charge | |
+
+**Distributions Linux testées automatiquement :** Ubuntu 22.04 et 24.04, Debian 12 et 13, Fedora, Rocky Linux 9, Arch Linux et openSUSE Tumbleweed. Chacune part de zéro, installe WishAI, entraîne un très petit modèle sur quelques étapes et obtient une réponse. Le test tourne sur le processeur, en ligne de commande : il ne vérifie ni carte graphique ni fenêtre de bureau.
+
+| Carte graphique | État |
+|-----------------|------|
+| **NVIDIA** (CUDA) | Mesurée sur une RTX 3050 Ti 4 Go (Windows, et Linux via WSL2) |
+| **AMD** (ROCm, Linux seulement) | Non testée. `install.sh` installe pour l'instant la version processeur de PyTorch |
+| **Intel Arc / Core Ultra** (XPU) | Prévue dans le code (`--backend xpu`), non testée |
+| **Apple Silicon** (MPS) | Prévue dans le code, non testée sur un vrai Mac |
+| Sans carte graphique (processeur) | Testé, mais lent |
+
+### Linux et macOS (bêta)
+
+Linux et macOS ne sont pas encore terminés et certaines choses peuvent être imparfaites. Les archives arrivent avec la version 1.7, dans les [versions publiées](https://github.com/DevLiamDb/WishAi/releases). La ligne de commande passe en premier ; la fenêtre de bureau est optionnelle et n'a pas été essayée.
+
+```bash
+sha256sum -c WishAI-*.tar.gz.sha256        # sur macOS : shasum -a 256 -c WishAI-*.tar.gz.sha256
+tar -xzf WishAI-*.tar.gz
+cd WishAI-*/
+./installer/install.sh --lang fr
+wishai doctor
+```
+
+Aucun droit administrateur n'est demandé : `install.sh` apporte son propre Python 3.12. Il a besoin de `curl` et `tar`. Pour un Raspberry Pi, voir le **[guide dédié](RASPBERRY_PI.md)**.
 
 ---
 
@@ -226,6 +264,26 @@ Les licences sont celles déclarées par les auteurs. Vérifie-les avant de publ
 
 ---
 
+<a id="machines"></a>
+## 🍓 Tes autres machines
+
+Un **Raspberry Pi** (64 bits), une machine Linux ou un **Mac** peuvent s'entraîner pour toi. Installe WishAI dessus depuis ton PC :
+
+```powershell
+.\wishai.bat install utilisateur@192.168.1.20 --follow
+```
+
+- **Entraîne et affine** là-bas depuis l'application, suis l'avancement en direct : le modèle fini revient tout seul sur ton PC.
+- **Mes appareils** : ce PC et tes machines, le plus gros modèle que chacun peut entraîner, leurs textes, en ajouter ou en oublier une.
+- `--follow` donne à ton PC une clé SSH qui ne sait que piloter WishAI.
+- Les textes que tu apprends à l'IA sont envoyés à cette machine.
+
+Guide : **[Raspberry Pi et autres machines](RASPBERRY_PI.md)** (bêta).
+
+Chaque IA garde aussi une fiche, `model/<nom>/wishai.json` (date, données, crédits), et un bouton **Ouvrir le dossier**. WishAI ne supprime jamais un dossier de modèle qu'il n'a pas créé.
+
+---
+
 <a id="cli"></a>
 ## 🧰 Depuis le terminal
 
@@ -255,6 +313,7 @@ Les licences sont celles déclarées par les auteurs. Vérifie-les avant de publ
 
 ```bash
 .\wish export <nom_du_modele> gguf-q4_0 onnx-int8
+.\wishai.bat export <nom_du_modele> --format gguf-q4_0 --ollama   # un format, avec un Modelfile Ollama
 ```
 
 Ou dans l'application : ouvre une IA et clique sur **Exporter**. Formats : GGUF et ONNX, chacun en Int4, Int8, FP16 ou FP32. 👉 **[Guide de l'export](EXPORT.md)** : tailles, fichiers créés, limites.
@@ -275,6 +334,19 @@ Ou dans l'application : ouvre une IA et clique sur **Exporter**. Formats : GGUF 
 | **LARGE** | `.\wish go` seulement | ~119 M | 12 Go ou plus |
 
 Compté avec un vocabulaire de 4 000 tokens. **MINI** est la taille par défaut de l'application et de `wishai`. `wish go` ne la liste pas parce qu'elle est réservée à `wish quick`, qui l'entraîne sans aucune question ; `wish go` propose NANO, SMALL, MEDIUM, LARGE et une taille sur mesure.
+
+### Benchmarks réels
+
+Mesurés sur un PC portable avec **NVIDIA RTX 3050 Ti (4 Go VRAM)**, Windows 11, PyTorch 2.10 (`bfloat16`), vocabulaire de 4 000 tokens, réglages par défaut des presets :
+
+| Taille | Paramètres | Avant (1.6.3) | Après (1.7) | Gain | Génération (chat) | Pic VRAM (1.6.3 → 1.7) |
+|--------|------------|---------------|-------------|------|-------------------|------------------------|
+| **NANO** | 1,9 M | 20,7 it/s | **38,7 it/s** | **+87 %** | 297 tok/s | 134 → 129 Mo |
+| **SMALL** | 6,9 M | 6,6 it/s | **14,0 it/s** | **+112 %** | 248 tok/s | 286 → 273 Mo |
+| **MINI** *(défaut)* | 20,8 M | 5,6 it/s | **7,7 it/s** | **+38 %** | 159 tok/s | 688 → 656 Mo |
+| **MEDIUM** | 42,6 M | 3,7 it/s | **4,7 it/s** | **+26 %** | 122 tok/s | 1 230 → 1 178 Mo |
+
+> Lance `.\wishai.bat bench` (ou `python scripts/bench.py`) pour mesurer sur ton propre PC. Utilise `WISHAI_ECO_VRAM=1` pour activer le mode Éco VRAM (*gradient checkpointing*). Ces chiffres varient selon ton matériel et pourront encore évoluer dans les prochaines versions.
 
 ### Lire l'erreur (val loss)
 
@@ -299,7 +371,7 @@ Compté avec un vocabulaire de 4 000 tokens. **MINI** est la taille par défaut 
 python -m unittest discover -s tests
 ```
 
-**220 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
+**279 tests**, sur le processeur et sans téléchargement. Ils couvrent le tokenizer, le modèle, l'affinage, la ligne de commande, la sécurité des serveurs locaux, la protection du matériel et la reprise. GitHub les relance à chaque push et pull request ([`tests.yml`](../../.github/workflows/tests.yml)).
 
 ---
 
@@ -342,7 +414,7 @@ Pour changer de niveau : définis `WISHAI_PROTECTION` ou édite `system/protecti
 <summary><b>🔒 Sécurité</b></summary>
 <br>
 
-- Le dashboard, le monitor et le serveur de chat n'écoutent que sur **localhost** et refusent toute requête dont le `Host` ou l'`Origin` n'est pas local (protège contre les pages web malveillantes et le DNS rebinding). Sous Windows, ils ne répondent qu'au compte qui les a lancés. Ils ne servent qu'une liste blanche de fichiers — jamais les tokens, le code source ou les checkpoints (de `system/`, seul `session.json`) — et n'envoient aucun en-tête CORS.
+- Le dashboard, le monitor et le serveur de chat n'écoutent que sur **localhost** et refusent toute requête dont le `Host` ou l'`Origin` n'est pas local (protège contre les pages web malveillantes et le DNS rebinding). Ils ne répondent qu'au compte utilisateur qui les a lancés (Windows, Linux et macOS). Ils ne servent qu'une liste blanche de fichiers — jamais les tokens, le code source ou les checkpoints (de `system/`, seul `session.json`) — et n'envoient aucun en-tête CORS.
 - Les checkpoints (`.pt`) sont toujours chargés avec `weights_only=True` : un `.pt` malveillant ne peut pas exécuter de code. **N'ouvre jamais un `.pt` en qui tu n'as pas confiance.** Si un ancien checkpoint à toi est refusé, donne son chemin dans `WISHAI_UNSAFE_LOAD` pour ce lancement uniquement.
 - Ton token Hugging Face reste dans `system/hf_token.txt` (local, jamais servi, jamais commité).
 
@@ -395,6 +467,7 @@ WishAI ne revendique aucun droit sur tes modèles. Les données d'entraînement 
 - [Les réglages d'entraînement expliqués](PARAMETERS.md)
 - [Affinage (SFT)](SFT.md)
 - [Exporter en GGUF ou ONNX](EXPORT.md)
+- [Raspberry Pi et autres machines](RASPBERRY_PI.md) (bêta)
 - [Les 109 sources sélectionnées](DATASETS.md)
 - [Notes de version](CHANGELOG.md)
 - [Contribuer](CONTRIBUTING.md)

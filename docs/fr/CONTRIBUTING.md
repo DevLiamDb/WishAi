@@ -21,6 +21,8 @@ WishAi/
 │   ├── chat/           ← discuter avec ton IA
 │   ├── words/          ← carte des mots
 │   ├── library/        ← bibliothèque de textes
+│   ├── devices/        ← tes machines
+│   ├── settings/       ← réglages
 │   ├── home/           ← liste de tes IA
 │   └── common/         ← couleurs, icônes, polices, animations
 ├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
@@ -49,7 +51,8 @@ WishAi/
 2. Crée un **virtualenv** :
    ```bash
    python -m venv .venv
-   .venv\Scripts\activate
+   .venv\Scripts\activate        # Windows
+   source .venv/bin/activate     # Linux, macOS
    ```
 3. Installe les dépendances :
    ```bash
@@ -70,7 +73,7 @@ WishAi/
 - **Encodage** : UTF-8 partout. Évite les emojis dans les f-strings et les dicts Python (risque de troncature par certains éditeurs).
 - **Imports** : pas de dépendances externes non listées dans `require.py`. Si tu en ajoutes une, mets-la à jour. Ajoute-la aussi à `requirements.txt` et `installer/versions.txt`.
 - **Style** : pas de linter imposé, mais reste cohérent avec le code existant (4 espaces, pas de trailing whitespace).
-- **Checkpoints** : un entraînement est sauvegardé au moins toutes les 5 minutes pour pouvoir être repris. Le modèle terminé est `modele.pt` + `modele.safetensors`.
+- **Checkpoints** : un entraînement est sauvegardé au moins toutes les 5 minutes pour pouvoir être repris. Le modèle terminé est `modele.safetensors`.
 
 ---
 
@@ -80,7 +83,7 @@ WishAi/
 |---|---|
 | `model.py` | Tout changement d'architecture **casse la compatibilité** avec les modèles existants. Documente clairement. Renommer une couche casse aussi la table des noms GGUF dans `exporter.py`. |
 | `tokenizer.py` | Le BPE doit rester reproductible (même seed → même vocab). |
-| `nanogpt_bpe.py` / `core/*.py` | Les sections Unicode (em dash, emojis) peuvent tronquer le fichier avec certains outils. Utilise du bash/heredoc pour les éditer. La boucle d'entraînement vit dans `nanogpt_bpe.py` ; la logique matériel/config/données/checkpoint vit dans `core/` — vérifie les deux avant de supposer où se trouve quelque chose. |
+| `train.py` / `core/*.py` | Les sections Unicode (em dash, emojis) peuvent tronquer le fichier avec certains outils. Utilise du bash/heredoc pour les éditer. La boucle d'entraînement vit dans `train.py` ; la logique matériel/config/données/checkpoint vit dans `core/` — vérifie les deux avant de supposer où se trouve quelque chose. |
 | `monitor.py` | Le port est désormais dynamique (`system/monitor_port.json`). Ne hardcode plus de port. |
 | `require.py` | La détection de venv et le lock file sont intentionnels. |
 | `system/` | Les fichiers de ce dossier sont créés pendant l'exécution. Ne les modifie pas à la main. |
@@ -101,6 +104,8 @@ WishAi/
    - **Quoi** : ce que tu changes
    - **Pourquoi** : le problème que ça résout
    - **Comment tester** : les étapes pour vérifier que ça marche
+
+Sur GitHub, chaque pull request relance aussi les tests unitaires. Un changement du moteur, de la ligne de commande ou de l'installateur lance un test complet Linux et macOS, et un essai d'installation sur 8 distributions Linux (`tests/distro_linux.sh`).
 
 ---
 
@@ -123,8 +128,7 @@ Pour construire l'installateur sur ton PC ([NSIS 3](https://nsis.sourceforge.io)
 - Nouveaux presets GPU pour les cartes Windows (RTX 4090, et d'autres)
 - Support multi-GPU (`torch.nn.DataParallel`)
 - Export Hugging Face (config.json + tokenizer HF)
-- Streaming dans le mode terminal (`.\wish chat --terminal`)
-- Support de Linux et macOS (Windows est le seul système essayé pour l'instant)
+- Essayer la bêta Linux et macOS, surtout sur un vrai Mac
 - Garder la documentation française et anglaise alignée
 
 ---

@@ -307,8 +307,10 @@ class TestAttente(unittest.TestCase):
             fichier, journal, log = os.path.join(d, "pause"), os.path.join(d, "log.json"), {"status": "en cours"}
             open(fichier, "w").close()
             vus = []
+            attendre = prot.time.sleep
 
             def dormir(_):
+                attendre(0.05)                      # l'horloge de Windows avance par pas de 15 ms
                 with open(journal, encoding="utf-8") as f:
                     vus.append(json.load(f)["status"])
                 os.remove(fichier)

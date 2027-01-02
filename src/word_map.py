@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import struct
 import threading
 from collections import Counter
 
@@ -18,22 +19,46 @@ MAX_MOTS = 2000                  # le placement compare tous les mots deux à de
 VERSION = 3                      # à changer quand le calcul change : les cartes gardées sont refaites
 _TEXTE = os.path.join(gm.ROOT, "data", "data.txt")
 _LU = 15_000_000                 # le début du texte suffit pour savoir quels mots existent
-_vus = (None, Counter())         # (date du texte, compte)
 # Restes d'apostrophes : « Let’s » abîmé en « Letâs », ou la fin de « I’ll »
 _ABIME = re.compile(r"â(s|m|re|ll|ve|d)$|nât$|^(ll|ve|re)$")
 _verrou = threading.Lock()       # une seule carte calculée à la fois
 
 
 def _compte():
-    global _vus
-    try:
-        date = os.path.getmtime(_TEXTE)
-        if _vus[0] != date:
-            with open(_TEXTE, encoding="utf-8", errors="ignore") as f:
-                _vus = (date, Counter(re.findall(r"[^\W\d_]+", f.read(_LU))))
-    except OSError:
-        return Counter()
-    return _vus[1]
+    """Compte les mots courants sans conserver le Counter en RAM après le calcul."""
+    candidats = [_TEXTE,
+                 os.path.join(gm.ROOT, "data", "en", "data.txt"),
+                 os.path.join(gm.ROOT, "data", "fr", "data.txt")]
+    for chemin in candidats:
+        try:
+            with open(chemin, encoding="utf-8", errors="ignore") as f:
+                return Counter(re.findall(r"[^\W\d_]+", f.read(_LU)))
+        except OSError:
+            continue
+    return Counter()
+
+
+def _lire_tenseur_safetensors_fp32(chemin, cle):
+    """Lit un tenseur float32/float16/bfloat16 depuis un fichier .safetensors en pur NumPy
+    (sans importer torch → dashboard.py reste léger sous ~30 Mo RAM)."""
+    import numpy as np
+    with open(chemin, "rb") as f:
+        n_entete = struct.unpack("<Q", f.read(8))[0]
+        entete = json.loads(f.read(n_entete).decode("utf-8"))
+        info = entete[cle]
+        debut, fin = info["data_offsets"]
+        f.seek(8 + n_entete + debut)
+        brut = f.read(fin - debut)
+    dtype = info["dtype"]
+    shape = tuple(info["shape"])
+    if dtype == "F32":
+        return np.frombuffer(brut, dtype="<f4").reshape(shape).copy()
+    if dtype == "F16":
+        return np.frombuffer(brut, dtype="<f2").reshape(shape).astype(np.float32)
+    if dtype == "BF16":
+        u16 = np.frombuffer(brut, dtype="<u2").reshape(shape)
+        return (u16.astype(np.uint32) << 16).view(np.float32)
+    raise ValueError(f"Type safetensors non supporté : {dtype}")
 
 
 def _mots_entiers(vocab, compte):
@@ -163,12 +188,16 @@ def carte(d):
     garde = os.path.join(dossier, "carte_mots.json")
     with _verrou:
         try:
-            from safetensors import safe_open
-            with safe_open(os.path.join(dossier, "modele.safetensors"), framework="np") as f:
-                poids = f.get_tensor("token_embedding.weight").astype("float32")
+            st_path = os.path.join(dossier, "modele.safetensors")
+            if os.path.isfile(st_path):
+                poids = _lire_tenseur_safetensors_fp32(st_path, "token_embedding.weight")
+            else:
+                from core.checkpoints import charger_modele_dossier
+                ckpt = charger_modele_dossier(dossier, map_location="cpu", en_fp32=True)
+                poids = ckpt["modele_state"]["token_embedding.weight"].detach().float().numpy()
             with open(os.path.join(dossier, "tokenizer.json"), encoding="utf-8") as f:
                 vocab = json.load(f)["token_vers_id"]
-        except OSError:
+        except (OSError, KeyError, ValueError):
             raise ValueError("Il manque un fichier à cette IA pour lire ses mots.")
         # L'empreinte suit les poids, pas le nom ni la date : renommer l'IA ne refait pas la carte
         empreinte = f"{VERSION}-{hashlib.sha1(poids.tobytes()).hexdigest()}"

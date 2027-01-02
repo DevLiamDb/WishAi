@@ -228,4 +228,4 @@
 .icon-btn.menu-btn { display: none; }
 @media (max-width: 839.98px) { .icon-btn.menu-btn { display: grid; } }
 .icon-btn-tonal.scroll-down { position: absolute; }
-.menu [role="option"].opt-top[aria-selected="true"] { background: linear-gradient(100deg, rgba(31, 92, 255, .30), color-mix(in srgb, var(--g-blue-soft) 10%, transparent) 70%, transparent); }
+.menu [role="option"].opt-top[aria-selected="true"] { background: linear-gradient(100deg, color-mix(in srgb, var(--g-blue-deep) 30%, transparent), color-mix(in srgb, var(--g-blue-soft) 10%, transparent) 70%, transparent); }
