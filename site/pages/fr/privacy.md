@@ -61,7 +61,7 @@ Si tu entraînes sur un Raspberry Pi, une machine Linux ou un Mac que tu as ajou
 
 Il ne dépose aucun cookie, n'utilise aucun outil de mesure et ne charge rien depuis un autre serveur.
 
-Son hébergeur, GitHub Pages, enregistre l'adresse IP des visiteurs pour des raisons de sécurité. L'auteur de WishAI n'y a pas accès. GitHub peut traiter ces données aux États-Unis ; sa [déclaration de confidentialité](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) explique comment ces transferts sont encadrés.
+Son hébergeur, Cloudflare Pages, enregistre l'adresse IP des visiteurs pour des raisons de sécurité. L'auteur de WishAI n'y a pas accès. Cloudflare peut traiter ces données aux États-Unis ; sa [déclaration de confidentialité](https://www.cloudflare.com/privacypolicy/) explique comment ces transferts sont encadrés.
 
 Le bouton **Télécharger** et les liens externes ouvrent d'autres sites, avec leurs propres règles.
 

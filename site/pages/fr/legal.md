@@ -2,10 +2,10 @@
 
 Qui publie ce site, qui l'héberge et à qui écrire.
 
-Dernière mise à jour : 25 décembre 2026
+Dernière mise à jour : 1er janvier 2027
 
 - **LiamDB** Publie ce site et développe WishAI.
-- **GitHub** Héberge le site et les téléchargements.
+- **Cloudflare** Héberge le site. GitHub, les téléchargements.
 - **Non professionnel** Aucune vente, aucune publicité.
 - **Apache 2.0** La licence du code et de la documentation.
 
@@ -17,17 +17,17 @@ Responsable de la publication : LiamDB. Pour écrire en privé : [devliam.com](h
 
 ## Hébergeur
 
-Le site est hébergé par GitHub Pages, et les fichiers d'installation par GitHub Releases.
+Le site est hébergé par Cloudflare Pages, et les fichiers d'installation par GitHub Releases.
 
-**GitHub, Inc.**  
-88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis  
-[github.com](https://github.com) · [assistance](https://support.github.com)
+**Cloudflare, Inc.**  
+101 Townsend Street, San Francisco, CA 94107, États-Unis  
+[cloudflare.com](https://www.cloudflare.com) · [assistance](https://support.cloudflare.com)
 
 ## Signaler un contenu
 
 Une page contient une erreur, te cite à tort ou porte atteinte à tes droits ? Écris depuis [devliam.com](https://devliam.com) en indiquant l'adresse de la page, le passage concerné et la raison. Une réponse ou une correction ne coûte rien.
 
-Tu peux aussi t'adresser directement à l'hébergeur : [signaler un contenu à GitHub](https://support.github.com/contact/report-content).
+Tu peux aussi t'adresser directement à l'hébergeur : [signaler un contenu à Cloudflare](https://abuse.cloudflare.com/).
 
 ## Propriété intellectuelle
 
@@ -38,7 +38,7 @@ Tu peux aussi t'adresser directement à l'hébergeur : [signaler un contenu à G
 
 ## Marques citées
 
-Microsoft et Windows sont des marques du groupe Microsoft. NVIDIA, GitHub, Hugging Face, PyTorch, Wikimedia et les autres noms et logos cités appartiennent à leurs propriétaires. Ils servent à désigner leurs produits et leurs jeux de textes. WishAI n'est affilié à aucun d'eux.
+Microsoft et Windows sont des marques du groupe Microsoft. NVIDIA, Cloudflare, GitHub, Hugging Face, PyTorch, Wikimedia et les autres noms et logos cités appartiennent à leurs propriétaires. Ils servent à désigner leurs produits et leurs jeux de textes. WishAI n'est affilié à aucun d'eux.
 
 ## Données personnelles
 

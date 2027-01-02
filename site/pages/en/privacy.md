@@ -61,7 +61,7 @@ If you train on a Raspberry Pi, a Linux box or a Mac that you added, WishAI send
 
 It sets no cookie, uses no analytics and loads nothing from another server.
 
-Its host, GitHub Pages, logs visitors' IP addresses for security reasons. WishAI's author has no access to them. GitHub may process this data in the United States; its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) explains how these transfers are covered.
+Its host, Cloudflare Pages, logs visitors' IP addresses for security reasons. WishAI's author has no access to them. Cloudflare may process this data in the United States; its [privacy statement](https://www.cloudflare.com/privacypolicy/) explains how these transfers are covered.
 
 The **Download** button and external links open other websites, with their own rules.
 
