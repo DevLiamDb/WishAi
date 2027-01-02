@@ -6,7 +6,7 @@
 
 # 📊 Comparaison avec les alternatives
 
-Vérifié en décembre 2026, dans la documentation et le code de chaque projet. Ces outils n'ont pas tous le même but : WishAI est le plus simple, pas le plus puissant.
+Vérifié en décembre 2026 (autres machines : janvier 2027), dans la documentation et le code de chaque projet. Ces outils n'ont pas tous le même but : WishAI est le plus simple, pas le plus puissant.
 
 | Fonctionnalité | 🧠 WishAI | [nanoGPT](https://github.com/karpathy/nanoGPT) | [nanochat](https://github.com/karpathy/nanochat) | [LitGPT](https://github.com/Lightning-AI/litgpt) | [GPT-NeoX](https://github.com/EleutherAI/gpt-neox) | [Axolotl](https://github.com/axolotl-ai-cloud/axolotl) | [DeepSpeed](https://github.com/deepspeedai/DeepSpeed) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -21,9 +21,10 @@ Vérifié en décembre 2026, dans la documentation et le code de chaque projet. 
 | **Arrêt automatique (early stopping)** | ⚠️ Mode auto de `go.py` et affinage | ❌ | ❌ | ❌ | ❌ | ⚠️ En option | ❌ |
 | **Affinage** | ✅ SFT | ⚠️ Basique | ✅ SFT, RL | ✅ SFT, LoRA | ✅ SFT, DPO | ✅ LoRA, DPO, RL | ⚠️ Avec ton propre code |
 | **Export** | ✅ ONNX, GGUF (Int4 → FP32) | ❌ | ❌ | ⚠️ Hugging Face | ⚠️ Hugging Face | ✅ GGUF | ❌ |
+| **Entraîner sur tes autres machines** | ✅ Bêta : Pi, Linux ou Mac, depuis ton PC par SSH | ⚠️ À la main | ⚠️ À la main | ⚠️ À la main | ⚠️ Clusters | ⚠️ À la main | ⚠️ Clusters |
 | **Plusieurs GPU** | ❌ | ✅ | ✅ Une machine | ✅ | ✅ | ✅ | ✅ |
 | **Entraînement en 4 ou 8 bits** | ❌ | ❌ | ⚠️ FP8 | ✅ | ⚠️ FP8 | ✅ | ✅ |
 
-WishAI entraîne en précision complète. L'export en Int4 ou Int8 est décrit dans le [guide de l'export](EXPORT.md).
+WishAI entraîne en précision mixte sur carte graphique (`bfloat16` ou `float16`) et en `float32` sur processeur, pas en 4 ou 8 bits. L'export en Int4 ou Int8 est décrit dans le [guide de l'export](EXPORT.md).
 
 WishAI s'inspire beaucoup du moteur de **nanoGPT**.

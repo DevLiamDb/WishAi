@@ -147,9 +147,12 @@ dire "  -> Accelerator: $BACKEND" "  -> Accelerateur retenu : $BACKEND"
 TORCH_OK=0
 case "$BACKEND" in
     cuda)
+        # Un torch deja installe sans CUDA satisfait "torch>=2.10" : uv ne changerait rien
+        REINSTALL=""
+        "$VENV_PY" -c "import sys, torch; sys.exit(0 if torch.version.cuda else 1)" >/dev/null 2>&1 || REINSTALL="--reinstall-package torch"
         for IDX in cu128 cu126; do
             dire "  -> Trying PyTorch ($IDX)..." "  -> Essai PyTorch ($IDX)..."
-            if "$UV_BIN" pip install --python "$VENV_PY" --no-cache "torch>=2.10" \
+            if "$UV_BIN" pip install --python "$VENV_PY" --no-cache $REINSTALL "torch>=2.10" \
                 --index-url "https://download.pytorch.org/whl/$IDX"; then
                 if "$VENV_PY" -c "import sys, torch; sys.exit(0 if torch.cuda.is_available() else 1)" >/dev/null 2>&1; then
                     TORCH_OK=1
@@ -160,22 +163,38 @@ case "$BACKEND" in
         done
         if [ "$TORCH_OK" -eq 0 ]; then
             dire "  -> Falling back to PyTorch CPU..." "  -> Repli sur PyTorch CPU..."
-            "$UV_BIN" pip install --python "$VENV_PY" --no-cache "torch>=2.10" \
+            "$UV_BIN" pip install --python "$VENV_PY" --no-cache $REINSTALL "torch>=2.10" \
                 --index-url "https://download.pytorch.org/whl/cpu"
         fi
         ;;
     rocm)
-        for IDX in rocm6.3 rocm6.2; do
+        REINSTALL=""
+        "$VENV_PY" -c "import sys, torch; sys.exit(0 if torch.version.hip else 1)" >/dev/null 2>&1 || REINSTALL="--reinstall-package torch"
+        for IDX in rocm7.2 rocm7.1; do   # les index plus anciens n'ont pas torch 2.10
             dire "  -> Trying PyTorch AMD ($IDX)..." "  -> Essai PyTorch AMD ($IDX)..."
-            if "$UV_BIN" pip install --python "$VENV_PY" --no-cache "torch>=2.10" \
+            if "$UV_BIN" pip install --python "$VENV_PY" --no-cache $REINSTALL "torch>=2.10" \
                 --index-url "https://download.pytorch.org/whl/$IDX"; then
                 TORCH_OK=1
                 echo "  -> PyTorch ROCm ($IDX) : OK"
                 break
             fi
         done
+        # Carte vue mais incapable de calculer (modele non pris en charge) : version processeur
+        if [ "$TORCH_OK" -eq 1 ]; then
+            code=0
+            "$VENV_PY" -c "import sys, torch
+if not torch.cuda.is_available(): sys.exit(3)
+(torch.ones(8, 8, device='cuda') @ torch.ones(8, 8, device='cuda')).sum().item()" >/dev/null 2>&1 || code=$?
+            if [ "$code" -eq 3 ]; then
+                dire "  /!\\ No AMD card visible: WishAI will use the processor. Check the driver and that you are in the render and video groups." \
+                     "  /!\\ Aucune carte AMD visible : WishAI utilisera le processeur. Verifie le pilote et ton appartenance aux groupes render et video."
+            elif [ "$code" -ne 0 ]; then
+                TORCH_OK=0
+            fi
+        fi
         if [ "$TORCH_OK" -eq 0 ]; then
-            "$UV_BIN" pip install --python "$VENV_PY" --no-cache "torch>=2.10" \
+            dire "  -> Falling back to PyTorch CPU..." "  -> Repli sur PyTorch CPU..."
+            "$UV_BIN" pip install --python "$VENV_PY" --no-cache --reinstall-package torch "torch>=2.10" \
                 --index-url "https://download.pytorch.org/whl/cpu"
         fi
         ;;

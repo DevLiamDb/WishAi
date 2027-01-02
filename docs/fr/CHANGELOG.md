@@ -12,6 +12,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ---
 
+## [1.7.1] - 2027-01-02
+
+### ⭐ À retenir
+
+- **Cartes AMD sous Linux** : `install.sh` prend maintenant PyTorch dans l'index ROCm 7.2 ou 7.1. Les index 6.x utilisés avant n'ont pas PyTorch 2.10 : la 1.7.0 installait donc la version processeur. Relancer le script la remplace maintenant. Non testé sur une carte AMD.
+- **`wishai install utilisateur@machine`** : `installer/versions.txt` est maintenant envoyé à l'autre machine. Sans lui, la 1.7.0 échoue à l'installation des bibliothèques.
+- **`go.py` avec une carte AMD** : il cherche PyTorch dans les mêmes index ROCm 7.2 et 7.1.
+
+---
+
 ## [1.7.0] - 2027-01-01
 
 ### ⭐ À retenir
@@ -64,6 +74,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 | **MINI** *(défaut)* | 20,8 M | 5,6 it/s | **7,7 it/s** (+38 %) | **12,16 it/s** (**×2,17**) | 159 → **228 tok/s** | **579 Mo** |
 | **MINI v2** *(GQA)* | 17,8 M | — | — | **12,29 it/s** (**×2,19**) | — | **529 Mo** |
 | **MEDIUM** | 42,6 M | 3,7 it/s | **4,7 it/s** (+26 %) | — | 122 tok/s | 1 178 Mo |
+
+La VRAM maximale est la valeur Windows, sauf pour **MINI** (579 Mo, et 529 Mo en v2), mesurée sous Linux avec `torch.compile`.
 
 > *Chiffres indicatifs mesurés sur une RTX 3050 Ti Laptop 4 Go ; ils varient selon ton matériel et pourront encore évoluer dans les prochaines versions de WishAI.*
 

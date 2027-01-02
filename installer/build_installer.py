@@ -138,7 +138,7 @@ def notes():
 
 Windows may show "Windows protected your PC", because the installer is not signed yet: **More info**, then **Run anyway**. You can compare the file with its `.sha256`.
 
-**Linux (x86_64, arm64) and macOS Apple Silicon, beta:** take the `.tar.gz` archive for your system, then see [Compatibility]({DEPOT}/blob/v{v}/README.md#compatibility). With an AMD card, the Linux installer currently gets the processor version of PyTorch.
+**Linux (x86_64, arm64) and macOS Apple Silicon, beta:** take the `.tar.gz` archive for your system, then see [Compatibility]({DEPOT}/blob/v{v}/README.md#compatibility).
 
 ## ⭐ Highlights
 
@@ -154,7 +154,7 @@ Windows may show "Windows protected your PC", because the installer is not signe
 
 Windows peut afficher « Windows a protégé votre ordinateur », car l'installateur n'est pas encore signé : **Informations complémentaires**, puis **Exécuter quand même**. Tu peux comparer le fichier avec son `.sha256`.
 
-**Linux (x86_64, arm64) et macOS Apple Silicon, en bêta :** prends l'archive `.tar.gz` de ton système, puis vois la [compatibilité]({DEPOT}/blob/v{v}/docs/fr/README.md#compatibilite). Avec une carte AMD, l'installateur Linux installe pour l'instant la version processeur de PyTorch.
+**Linux (x86_64, arm64) et macOS Apple Silicon, en bêta :** prends l'archive `.tar.gz` de ton système, puis vois la [compatibilité]({DEPOT}/blob/v{v}/docs/fr/README.md#compatibilite).
 
 ## ⭐ À retenir
 

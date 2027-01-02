@@ -57,7 +57,7 @@ from core import distant  # noqa: E402
 from core import fiche  # noqa: E402
 
 t = console.translate                      # sans effet en français
-VERSION = "1.7.0"
+VERSION = "1.7.1"
 DATASETS = os.path.join(ROOT, "examples")
 FICHIERS_STOP = [os.path.join(ROOT, "system", n) for n in ("stop", "sft_stop")]
 

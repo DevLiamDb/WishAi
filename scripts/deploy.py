@@ -12,7 +12,7 @@ import tarfile
 
 # Mêmes fichiers que l'installeur (installer/build_installer.py, qui n'est pas livré) : jamais model/, data/ ni system/
 FICHIERS = ("LICENSE", "NOTICE", "THIRD-PARTY-LICENSES.txt", "requirements.txt", "go.py", "wish", "wishai",
-            "installer/install.sh")
+            "installer/install.sh", "installer/versions.txt")
 DOSSIERS = ("src", "ui", "scripts", "examples")
 EXECUTABLES = ("wish", "wishai", "installer/install.sh")
 FINS_DE_LIGNE_UNIX = EXECUTABLES + ("scripts/wishai-chat.service",)

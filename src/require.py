@@ -29,9 +29,9 @@ TORCH_PKGS = "torch>=2.10"
 TORCH_CPU  = TORCH_PKGS
 # Index CUDA essayés du plus récent au plus ancien : un index qui ne publie plus de
 # roues pour ta version de Python échoue vite, on passe au suivant. Pour forcer :
-#   WISHAI_TORCH_INDEX=cu126  python go.py   (ou xpu, rocm6.2, cpu)
+#   WISHAI_TORCH_INDEX=cu126  python go.py   (ou xpu, rocm7.2, cpu)
 TORCH_INDEX_CUDA = ["cu132", "cu130", "cu128", "cu126"]   # les plus anciens n'ont pas torch 2.10
-TORCH_INDEX_ROCM = ["rocm7.1", "rocm7.0", "rocm6.4", "rocm6.3"]  # AMD Radeon sous Linux
+TORCH_INDEX_ROCM = ["rocm7.2", "rocm7.1"]  # AMD Radeon sous Linux
 TORCH_URL        = "https://download.pytorch.org/whl/"
 
 PAQUETS_GPU = {}
