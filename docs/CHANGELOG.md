@@ -47,6 +47,8 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Cleanup: renamed `src/nanogpt_bpe.py` to `src/train.py`, `hashlib.file_digest` in `estimation.py`, removed unused packages (`gputil`, `nvidia-ml-py`, `onnxscript`), LTO size optimization for the Tauri binary (`app/Cargo.toml`), and unified hardware routing (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
 - **Linux & macOS Apple Silicon CLI-first beta**: full zero-GUI-dependency `wishai` CLI (`doctor`, `info`, `export` GGUF/ONNX/Ollama, streaming interactive `chat` + `stdin` pipe, headless `serve`, `pause`, `logs -f`, `completion bash|zsh`, `train --steps/--arch v2/--eco-vram/--no-compile/--device`), `NO_COLOR`-aware terminal styling, `uv`-based `installer/install.sh` (off-`tmpfs` `TMPDIR`, `--cli-only`, `--update`), `installer/build_unix.py`, optional desktop GUI (`wishai-app`), and CI builds on `ubuntu-22.04` + `macos-15`.
 - **Opt-in v2 model architecture (`WISHAI_ARCH=v2` / `--arch v2`)**: native **GQA** (`enable_gqa=True`, -50% KV cache), **weight tying** (`tete_lm.weight = token_embedding.weight`), **QK-Norm**, and no dead `masque_causal` buffer — 100% backward-compatible with all v1 models.
+- Linux is tested automatically on **8 distributions** (Ubuntu 22.04 and 24.04, Debian 12 and 13, Fedora, Rocky Linux 9, Arch, openSUSE Tumbleweed): install, short training and answer, on the processor.
+- `install.sh` downloads a fixed version of `uv`, checks its SHA-256 before running it, and installs the same library versions as Windows.
 - New unit tests in `tests/test_hardware_optim.py`, `tests/test_v2_and_unix.py`, and `tests/test_cli_complete.py`.
 
 ### 📊 Real benchmarks (RTX 3050 Ti Laptop 4 GB, bfloat16)

@@ -401,6 +401,7 @@ Regarde l'erreur avec `.\wishai.bat list`. Au-dessus de 4, l'IA débute encore :
 | `wishai train NOM --on utilisateur@machine --data FICHIER` | entraîner sur cette machine |
 | `wishai sft BASE --on utilisateur@machine --data FICHIER` | affiner sur cette machine |
 | `wishai train NOM --on utilisateur@machine --there --data FICHIER` | utiliser un texte déjà sur cette machine |
+| `wishai train NOM --on utilisateur@machine --keep …` | garder aussi le modèle sur cette machine une fois revenu (`sft` aussi) |
 | `wishai remote data utilisateur@machine` | lister les textes de cette machine |
 | `wishai remote download utilisateur@machine ID [--mo N]` | télécharger une source du catalogue sur cette machine |
 | `wishai remote` | état de chaque machine enregistrée |
@@ -409,5 +410,7 @@ Regarde l'erreur avec `.\wishai.bat list`. Au-dessus de 4, l'IA débute encore :
 | `wishai remote find` | machines avec SSH sur ton réseau local |
 | `wishai remote add\|forget utilisateur@machine` | enregistrer ou oublier une machine |
 | `wishai remote wifi utilisateur@machine` | faire revenir seul le Pi sur le Wi-Fi (demande son mot de passe administrateur) |
+
+`install` accepte aussi `--model NOM` (envoyer un modèle, répétable). `install` et `remote` acceptent `--key FICHIER` pour choisir la clé SSH.
 
 Voir [RASPBERRY_PI.md](RASPBERRY_PI.md).

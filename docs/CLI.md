@@ -401,6 +401,7 @@ Look at the error with `.\wishai.bat list`. Above 4, the AI is still a beginner:
 | `wishai train NAME --on user@host --data FILE` | train on that machine |
 | `wishai sft BASE --on user@host --data FILE` | fine-tune on that machine |
 | `wishai train NAME --on user@host --there --data FILE` | use a text already on that machine |
+| `wishai train NAME --on user@host --keep …` | also keep the model on that machine once it is back (`sft` too) |
 | `wishai remote data user@host` | list the texts on that machine |
 | `wishai remote download user@host ID [--mo N]` | download a catalog source onto that machine |
 | `wishai remote` | state of each registered machine |
@@ -409,5 +410,7 @@ Look at the error with `.\wishai.bat list`. Above 4, the AI is still a beginner:
 | `wishai remote find` | machines with SSH on your local network |
 | `wishai remote add\|forget user@host` | register or forget a machine |
 | `wishai remote wifi user@host` | make a Pi reconnect to Wi-Fi on its own (asks its administrator password) |
+
+`install` also takes `--model NAME` (send a model too, repeatable). `install` and `remote` take `--key FILE` to choose the SSH key.
 
 See [RASPBERRY_PI.md](RASPBERRY_PI.md).

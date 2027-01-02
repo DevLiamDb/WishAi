@@ -74,7 +74,7 @@ go.py (orchestrator)
 
 ## 🌐 Local servers
 
-All three listen on **localhost** only, refuse a non-local `Host` or `Origin`, and on Windows only answer the account that started them. Details: [SECURITY.md](../SECURITY.md).
+All three listen on **localhost** only, refuse a non-local `Host` or `Origin`, and only answer the user account that started them (Windows, Linux and macOS). Details: [SECURITY.md](../SECURITY.md).
 
 **`dashboard.py`**
 
@@ -125,6 +125,8 @@ WishAi/
 │   ├── chat/           ← talk to your AI
 │   ├── words/          ← word map
 │   ├── library/        ← text library
+│   ├── devices/        ← your machines
+│   ├── settings/       ← settings
 │   ├── home/           ← list of your AIs
 │   └── common/         ← colours, icons, fonts, animations
 ├── src/                ← the Python engine (training, fine-tuning, servers)

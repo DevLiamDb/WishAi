@@ -21,6 +21,8 @@ WishAi/
 │   ├── chat/           ← discuter avec ton IA
 │   ├── words/          ← carte des mots
 │   ├── library/        ← bibliothèque de textes
+│   ├── devices/        ← tes machines
+│   ├── settings/       ← réglages
 │   ├── home/           ← liste de tes IA
 │   └── common/         ← couleurs, icônes, polices, animations
 ├── src/                ← le moteur en Python (entraînement, affinage, serveurs)
@@ -49,7 +51,8 @@ WishAi/
 2. Crée un **virtualenv** :
    ```bash
    python -m venv .venv
-   .venv\Scripts\activate
+   .venv\Scripts\activate        # Windows
+   source .venv/bin/activate     # Linux, macOS
    ```
 3. Installe les dépendances :
    ```bash
@@ -101,6 +104,8 @@ WishAi/
    - **Quoi** : ce que tu changes
    - **Pourquoi** : le problème que ça résout
    - **Comment tester** : les étapes pour vérifier que ça marche
+
+Sur GitHub, chaque pull request relance aussi les tests unitaires. Un changement du moteur, de la ligne de commande ou de l'installateur lance un test complet Linux et macOS, et un essai d'installation sur 8 distributions Linux (`tests/distro_linux.sh`).
 
 ---
 

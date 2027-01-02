@@ -74,7 +74,7 @@ go.py (chef d'orchestre)
 
 ## 🌐 Serveurs locaux
 
-Les trois n'écoutent que sur **localhost**, refusent un `Host` ou un `Origin` non local, et sous Windows ne répondent qu'au compte qui les a lancés. Détail : [SECURITY.md](../../SECURITY.md).
+Les trois n'écoutent que sur **localhost**, refusent un `Host` ou un `Origin` non local, et ne répondent qu'au compte utilisateur qui les a lancés (Windows, Linux et macOS). Détail : [SECURITY.md](../../SECURITY.md).
 
 **`dashboard.py`**
 
@@ -125,6 +125,8 @@ WishAi/
 │   ├── chat/           ← discuter avec ton IA
 │   ├── words/          ← carte des mots
 │   ├── library/        ← bibliothèque de textes
+│   ├── devices/        ← tes machines
+│   ├── settings/       ← réglages
 │   ├── home/           ← liste de tes IA
 │   └── common/         ← couleurs, icônes, polices, animations
 ├── src/                ← le moteur en Python (entraînement, affinage, serveurs)

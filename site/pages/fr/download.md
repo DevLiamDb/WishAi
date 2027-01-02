@@ -38,12 +38,12 @@ Télécharge `WishAI-Linux-x86_64-<version>.tar.gz` ou `WishAI-macOS-arm64-<vers
 ```bash
 sha256sum -c WishAI-*.tar.gz.sha256        # sur macOS : shasum -a 256 -c WishAI-*.tar.gz.sha256
 tar -xzf WishAI-*.tar.gz
-cd WishAI-*
+cd WishAI-*/
 ./installer/install.sh
 wishai doctor
 ```
 
-`install.sh` installe `uv`, crée un `.venv` Python 3.12 isolé, ajoute la commande globale `wishai` (avec autocomplétion) et choisit automatiquement PyTorch (**NVIDIA CUDA**, **AMD ROCm**, **Apple Silicon MPS** ou **CPU** ; ajoute `--backend xpu` pour Intel Arc / Core Ultra).
+`install.sh` installe `uv`, crée un `.venv` Python 3.12 isolé, ajoute la commande globale `wishai` (avec autocomplétion) et choisit automatiquement PyTorch (**NVIDIA CUDA**, **Apple Silicon MPS** ou **CPU** ; ajoute `--backend xpu` pour Intel Arc / Core Ultra). Avec une carte **AMD**, il installe pour l'instant la version processeur.
 
 Commandes principales :
 

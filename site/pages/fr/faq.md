@@ -11,6 +11,10 @@ Les réponses courtes, avant d'ouvrir un ticket.
 
 Linux et macOS sont en bêta : ils ne sont pas encore terminés et certaines choses peuvent être imparfaites. Windows est le système le plus essayé. La version Mac est testée automatiquement sur une machine virtuelle, pas encore sur un vrai Mac.
 
+## Quelles distributions Linux fonctionnent ?
+
+Des tests automatiques couvrent Ubuntu 22.04 et 24.04, Debian 12 et 13, Fedora, Rocky Linux 9, Arch Linux et openSUSE Tumbleweed, sur le processeur et en ligne de commande. Les cartes graphiques sous Linux ne font pas partie de ce test. Alpine n'est pas pris en charge.
+
 ## L'entraînement s'arrête tout seul, c'est cassé ?
 
 Non. En mode automatique de `python go.py`, il s'arrête quand l'erreur ne baisse plus depuis 5 évaluations. L'affinage sans nombre d'étapes utilise la même patience, après le plus petit des deux nombres : 200 étapes, ou un quart des étapes prévues.

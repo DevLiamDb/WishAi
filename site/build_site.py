@@ -45,6 +45,8 @@ GUIDES = {
                "GGUF and ONNX, from Int4 to FP32.", "GGUF et ONNX, de Int4 à FP32."),
     "architecture": ("docs/ARCHITECTURE.md", "docs/fr/ARCHITECTURE.md", "Architecture", "Architecture",
                      "How the parts fit together.", "Comment les morceaux s'assemblent."),
+    "pi": ("docs/RASPBERRY_PI.md", "docs/fr/RASPBERRY_PI.md", "Raspberry Pi", "Raspberry Pi",
+           "Raspberry Pi and other machines (beta).", "Raspberry Pi et autres machines (bêta)."),
     "comparison": ("docs/COMPARISON.md", "docs/fr/COMPARISON.md", "Comparison", "Comparaison",
                    "WishAI next to other tools.", "WishAI à côté d'autres outils."),
     "contributing": ("docs/CONTRIBUTING.md", "docs/fr/CONTRIBUTING.md", "Contributing", "Contribuer",
@@ -276,7 +278,7 @@ def page(lang, nom, titre, corps, classe="", base=None):
 </main>
 <footer>
   <a class="logo" href="{ici}index.html"><img src="{racine}icon.png" alt="" width="28" height="28">WishAI</a>
-  <p class="devise">{'Crée, affine et discute avec ta propre IA. Gratuit, pour Windows. Tout tourne sur ton PC.' if fr else 'Create, fine-tune and chat with your own AI. Free, for Windows. Everything runs on your PC.'}</p>
+  <p class="devise">{'Crée, affine et discute avec ta propre IA. Gratuit, pour Windows (Linux et macOS en bêta). Tout tourne sur ton PC.' if fr else 'Create, fine-tune and chat with your own AI. Free, for Windows (Linux and macOS in beta). Everything runs on your PC.'}</p>
   <div class="colonnes">
     <div><strong>WishAI</strong>{pied_projet}</div>
     <div><strong>{t['legal']}</strong>{pied_legal}</div>
@@ -284,7 +286,7 @@ def page(lang, nom, titre, corps, classe="", base=None):
   </div>
   <p class="marques">{"Microsoft et Windows sont des marques du groupe Microsoft. NVIDIA, Hugging Face, PyTorch et les autres noms cités appartiennent à leurs propriétaires ; WishAI n'est affilié à aucun d'eux." if fr else "Microsoft and Windows are trademarks of the Microsoft group of companies. NVIDIA, Hugging Face, PyTorch and the other names mentioned belong to their owners; WishAI is not affiliated with them."}</p>
   <p class="geant" aria-hidden="true">WishAI</p>
-  <div class="bas"><span>© <span class="annee">{date.today().year}</span> LiamDB – WishAI</span><span>{'100 % local · Gratuit · Windows' if fr else '100% local · Free · Windows'}</span></div>
+  <div class="bas"><span>© <span class="annee">{date.today().year}</span> LiamDB – WishAI</span><span>{'100 % local · Gratuit' if fr else '100% local · Free'}</span></div>
 </footer>
 </body>
 </html>

@@ -11,6 +11,10 @@ Short answers, before you open an issue.
 
 Linux and macOS are in beta: they are not finished yet, and some things may not work perfectly. Windows is the most tried system. The Mac version is tested automatically on a virtual machine, not yet on a physical Mac.
 
+## Which Linux distributions work?
+
+Automated tests cover Ubuntu 22.04 and 24.04, Debian 12 and 13, Fedora, Rocky Linux 9, Arch Linux and openSUSE Tumbleweed, on the processor and from the command line. Graphics cards under Linux are not part of that test. Alpine is not supported.
+
 ## Training stopped on its own. Is it broken?
 
 No. In the automatic mode of `python go.py`, it stops when the error has not fallen for 5 evaluations. Fine-tuning without a step count uses the same patience, after the smaller of 200 steps and a quarter of the planned steps.

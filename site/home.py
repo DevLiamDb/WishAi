@@ -143,7 +143,7 @@ def accueil(lang, telecharger, copier, copier_vers):
     oui, non = t("Oui", "Yes"), t("Non", "No")
     lignes = (
         (t("Fait pour", "Made for"), t("Apprendre, sur ton PC", "Learning, on your PC"), t("Un petit ChatGPT, par le code", "A small ChatGPT, through code"), t("Affiner des modèles existants", "Fine-tuning existing models")),
-        (t("Système", "System"), "Windows", "Linux, macOS", t("Linux, macOS, WSL2", "Linux, macOS, WSL2")),
+        (t("Système", "System"), t("Windows (Linux, macOS en bêta)", "Windows (Linux, macOS in beta)"), "Linux, macOS", t("Linux, macOS, WSL2", "Linux, macOS, WSL2")),
         (t("Tableau de bord", "Dashboard"), t("Intégré", "Built in"), t("Par W&amp;B", "Through W&amp;B"), t("Par W&amp;B", "Through W&amp;B")),
         (t("Textes avec licences", "Texts with licenses"), t("6 300 sources", "6,300 sources"), non, non),
         (t("Mémoire pleine", "Out of memory"), t("Ralentit, puis reprend", "Slows, then resumes"), t("À régler à la main", "Handled by hand"), t("À régler à la main", "Handled by hand")),
@@ -155,7 +155,7 @@ def accueil(lang, telecharger, copier, copier_vers):
 
     # ── Avant d'installer, et questions ──
     besoins = "".join(f'<div class="tuile besoin"><strong>{a}</strong><span>{b}</span></div>' for a, b in (
-        ("Windows", t("Le seul système testé pour l'instant. Aucun droit administrateur demandé.", "The only system tested so far. No administrator rights needed.")),
+        ("Windows", t("Le système principal. Linux et macOS sont en bêta. Aucun droit administrateur demandé.", "The main system. Linux and macOS are in beta. No administrator rights needed.")),
         (t("2,5 Go", "2.5 GB"), t("à prévoir avec une carte NVIDIA. L'installateur télécharge tout, Python compris.", "to plan for with an NVIDIA card. The installer downloads everything, Python included.")),
         (t("Carte NVIDIA", "NVIDIA card"), t("conseillée. Sans elle, tout marche sur le processeur, mais lentement.", "recommended. Without one, everything runs on the processor, but slowly.")),
         (t("Pas encore signé", "Not signed yet"), t("Windows peut afficher un avertissement. Une empreinte SHA-256 est publiée pour vérifier le fichier.", "Windows may show a warning. A SHA-256 fingerprint is published so you can check the file.")),

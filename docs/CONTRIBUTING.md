@@ -17,6 +17,8 @@ WishAi/
 │   ├── chat/           ← talk to your AI
 │   ├── words/          ← word map
 │   ├── library/        ← text library
+│   ├── devices/        ← your machines
+│   ├── settings/       ← settings
 │   ├── home/           ← list of your AIs
 │   └── common/         ← colours, icons, fonts, animations
 ├── src/                ← the Python engine (training, fine-tuning, servers)
@@ -45,7 +47,8 @@ WishAi/
 2. Create a **virtualenv**:
    ```bash
    python -m venv .venv
-   .venv\Scripts\activate
+   .venv\Scripts\activate        # Windows
+   source .venv/bin/activate     # Linux, macOS
    ```
 3. Install dependencies:
    ```bash
@@ -97,6 +100,8 @@ WishAi/
    - **What**: what you're changing
    - **Why**: the problem it solves
    - **How to test**: steps to verify it works
+
+On GitHub, every pull request also runs the unit tests. Changes to the engine, the command line or the installer run a full Linux and macOS test, and an install test on 8 Linux distributions (`tests/distro_linux.sh`).
 
 ---
 
