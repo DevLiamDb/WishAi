@@ -142,6 +142,9 @@ def _reponse(sortie):
     return json.loads(next(l for l in reversed(texte.splitlines()) if l.startswith("{")))
 
 
+HORS_LIGNE = "Appareil éteint ou hors ligne."
+
+
 def interroger_toutes(liste=None):
     """Toutes les machines en même temps, avec peu d'attente : une machine éteinte ne bloque pas."""
     from concurrent.futures import ThreadPoolExecutor
@@ -179,7 +182,7 @@ def interroger(m, delai=30):
     return {"cible": cible, "etat": etat, "pilotable": "agent" in d,
             **{c: d.get(c) for c in ("modele", "etape", "etapes", "temp", "carte", "hote", "modeles", "reprenable",
                                      "genre", "fiche", "telechargement", "jetons",
-                                     "parametres", "erreur")}}
+                                     "parametres", "erreur", "eta", "phrase")}}
 
 
 def _agir(cible, suite, delai=60, **kwargs):
@@ -187,9 +190,9 @@ def _agir(cible, suite, delai=60, **kwargs):
     try:
         r = _ssh(m, suite, delai=delai, **kwargs)
     except subprocess.TimeoutExpired:
-        raise ValueError("Machine injoignable : impossible de savoir")
+        raise ValueError(HORS_LIGNE)
     if r.returncode == 255:
-        raise ValueError("Machine injoignable : impossible de savoir")
+        raise ValueError(HORS_LIGNE)
     try:
         d = _reponse(r.stdout)
         if d.get("agent") != 1 or d.get("action") != suite[0]:
@@ -258,7 +261,7 @@ def _confier(travail, reglages, envoyer):
     try:
         return envoyer()
     except ValueError as e:
-        if "injoignable" not in str(e):        # refus clair : rien n'a démarré
+        if str(e) != HORS_LIGNE:        # refus clair : rien n'a démarré
             _noter_travail(retirer=travail)
         raise
 

@@ -15,7 +15,7 @@
     wishai serve                 serveur web headless (--port 8763, --chat, --open, --background, --stop)
     wishai status | pause | stop | logs [-f] | rename A B | delete A --yes | bench
     wishai install user@machine  installer sur un Raspberry Pi ou un Mac (--model NOM)
-    wishai remote                autres machines : find, stop, pause, resume, fetch, data, download
+    wishai remote                autres machines : find, stop, pause, resume, fetch, data, download, wifi
     wishai lang [fr|en]          voir ou changer la langue
     wishai completion bash|zsh   autocomplétion terminal
 
@@ -357,6 +357,11 @@ def cmd_remote(a):
     if a.action:
         if not a.cible:
             raise ValueError("Destination attendue : utilisateur@machine")
+        if a.action == "wifi":
+            import deploy
+
+            deploy.wifi(a.cible)
+            return 0, {"message": "C'est réglé : la machine reviendra seule sur le Wi-Fi.", "machine": a.cible}
         if a.action == "add":
             distant.enregistrer(a.cible, a.key)
         elif a.action == "forget":
@@ -389,7 +394,7 @@ def cmd_remote(a):
 
 ETATS_MACHINE = {"en_cours": "entraînement en cours", "pause": "en pause", "preparation": "en préparation",
                  "aucun": "aucun entraînement", "interrompu": "entraînement interrompu",
-                 "injoignable": "injoignable, impossible de savoir", "cle": "clé SSH refusée",
+                 "injoignable": "éteint ou hors ligne", "cle": "clé SSH refusée",
                  "erreur": "vérification impossible"}
 
 
@@ -675,7 +680,7 @@ AIDE_EN = """wishai: every WishAI action in one command, for a person or an AI.
     wishai serve                 headless web server (--port 8763, --chat, --open, --background, --stop)
     wishai status | pause | stop | logs [-f] | rename A B | delete A --yes | bench
     wishai install user@machine  install on a Raspberry Pi or a Mac (--model NAME)
-    wishai remote                other machines: find, stop, pause, resume, fetch, data, download
+    wishai remote                other machines: find, stop, pause, resume, fetch, data, download, wifi
     wishai lang [fr|en]          show or change the language
     wishai completion bash|zsh   shell tab-completion script
 
@@ -807,7 +812,7 @@ def analyseur():
     p.add_argument("--follow", action="store_true", help=t("laisser ce PC suivre et piloter les entraînements de la machine"))
     p = commande("remote", cmd_remote, "entraînements des autres machines")
     p.add_argument("action", nargs="?",
-                   choices=["add", "forget", "find", "pause", "unpause", "stop", "resume", "fetch", "data", "download"])
+                   choices=["add", "forget", "find", "pause", "unpause", "stop", "resume", "fetch", "data", "download", "wifi"])
     p.add_argument("cible", nargs="?", help=t("utilisateur@machine"))
     p.add_argument("--key", help=t("fichier de clé SSH"))
     p.add_argument("modele", nargs="?")

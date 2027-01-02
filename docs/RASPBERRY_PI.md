@@ -24,11 +24,13 @@ If you already used `--follow` with an older version, run it again.
 
 Restart the app (`wishai app`):
 
-- the home screen shows what the Pi is doing and its specs, checked every 30 seconds, with Pause, Stop and Resume buttons;
+- the home screen shows the Pi's training on the same card as a training on the PC, checked every 30 seconds, with Pause and Stop buttons;
+- the **Devices** page shows its specs and the largest model it can train, with Resume, texts, adding and forgetting a machine;
 - **Watch it**, on the Pi card, opens the same page as for a training on your PC (progress, speed, temperature, curves, generated text, parameter count), refreshed about every 10 seconds;
 - when you create or fine-tune an AI, **Where to train it** offers the Pi. It has no graphics card, so it is much slower: start with the smallest size. No duration is estimated;
 - **Machine texts** lists the texts on the Pi and downloads new ones straight to it;
 - **Add a machine** searches your network and installs WishAI there; you type the password in a separate window.
+- **Wi-Fi: reconnect automatically**, on the Pi in the **Devices** page (or `wishai remote wifi user@raspberrypi.local`), makes the Pi keep retrying your Wi-Fi and turns Wi-Fi power saving off. It needs the Pi's administrator password and does not cut the current connection.
 
 ### Where the finished model goes
 

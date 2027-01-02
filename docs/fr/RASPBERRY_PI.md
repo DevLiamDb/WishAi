@@ -24,11 +24,13 @@ Si tu avais déjà utilisé `--follow` avec une version plus ancienne, relance-l
 
 Relance l'application (`wishai app`) :
 
-- l'accueil montre ce que fait le Pi et sa fiche, vérifiés toutes les 30 secondes, avec les boutons Pause, Arrêter et Reprendre ;
+- l'accueil montre l'entraînement du Pi sur la même carte qu'un entraînement du PC, vérifié toutes les 30 secondes, avec les boutons Pause et Arrêter ;
+- la page **Appareils** montre sa fiche et le plus gros modèle qu'il peut entraîner, avec Reprendre, les textes, l'ajout et l'oubli d'une machine ;
 - **Voir le suivi**, sur la carte du Pi, ouvre la même page que pour un entraînement sur ton PC (progression, vitesse, température, courbes, textes écrits, nombre de paramètres), rafraîchie toutes les 10 secondes environ ;
 - à la création ou à l'affinage d'une IA, **Où l'entraîner** propose le Pi. Sans carte graphique, il est beaucoup plus lent : commence par la plus petite taille. Aucune durée n'est estimée ;
 - **Textes de la machine** liste les textes du Pi et en télécharge directement dessus ;
 - **Ajouter une machine** cherche sur ton réseau et y installe WishAI ; tu tapes le mot de passe dans une fenêtre à part.
+- **Wi-Fi : reconnexion automatique**, sur le Pi dans la page **Appareils** (ou `wishai remote wifi utilisateur@raspberrypi.local`), fait réessayer le Wi-Fi sans limite et coupe son économie d'énergie. Il faut le mot de passe administrateur du Pi ; la connexion en cours n'est pas coupée.
 
 ### Où va le modèle terminé
 

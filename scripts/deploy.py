@@ -161,3 +161,31 @@ def installer(racine, cible, cle=None, modeles=(), dossier_modeles=None, en_json
     commande += [cible, "bash -c " + shlex.quote(script)]
     print(f"Envoi de {len(donnees) / 1e6:.1f} Mo vers {cible}…", file=sys.stderr, flush=True)
     return subprocess.run(commande, input=donnees, stdout=sys.__stderr__ if en_json else None).returncode
+
+
+# Ne touche qu'à la connexion Wi-Fi active : ni coupure, ni mot de passe Wi-Fi lu ou envoyé
+SCRIPT_WIFI = """command -v nmcli >/dev/null || exit 3
+reseau=$(nmcli -t -f UUID,TYPE connection show --active | sed -n "s/:802-11-wireless$//p" | head -n 1)
+[ -n "$reseau" ] || exit 4
+nmcli connection modify "$reseau" connection.autoconnect yes connection.autoconnect-retries 0 802-11-wireless.powersave 2
+"""
+
+ERREURS_WIFI = {3: "Cette machine n'utilise pas NetworkManager : rien n'est changé.",
+                4: "Cette machine n'est pas connectée en Wi-Fi : rien n'est changé.",
+                255: "Appareil éteint ou hors ligne."}
+
+
+def wifi(cible):
+    """Règle la machine pour qu'elle revienne seule sur le Wi-Fi. Le mot de passe administrateur est demandé par elle."""
+    from core import distant
+
+    if not distant.cible_valide(cible):
+        raise ValueError("Destination attendue : utilisateur@machine")
+    ssh = shutil.which("ssh")
+    if not ssh:
+        raise ValueError("La commande ssh est introuvable : installe le client OpenSSH.")
+    # -t : sudo peut demander le mot de passe dans cette fenêtre
+    code = subprocess.run([ssh, "-t", "-o", "ConnectTimeout=15", cible, "sudo sh -c " + shlex.quote(SCRIPT_WIFI)],
+                          stdout=sys.__stderr__).returncode
+    if code:
+        raise ValueError(ERREURS_WIFI.get(code, "Le réglage du Wi-Fi a échoué : rien n'est sûr d'être changé."))

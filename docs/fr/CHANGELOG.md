@@ -14,6 +14,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 
 ## [1.7 — En cours]
 
+### 🍓 Raspberry Pi et autres machines
+
+- WishAI tourne sur **Raspberry Pi** (64 bits) : chat ONNX sans PyTorch, température du processeur, service de chat facultatif, guide dédié (`docs/fr/RASPBERRY_PI.md`). `wishai install utilisateur@machine` l'installe depuis ton PC.
+- **Entraîner et affiner sur une autre machine** (Raspberry Pi ou Mac) depuis l'application ou `wishai train/sft --on`, avec une clé SSH limitée. Les modèles terminés reviennent seuls sur le PC.
+- **La même carte d'entraînement** sur l'accueil pour ce PC et les autres appareils, avec le nom de l'appareil, et une page de suivi (courbes, textes écrits, nombre de paramètres).
+- Page **Mes appareils** : ce PC et tes machines, caractéristiques, plus gros modèle que chacune peut entraîner, textes, ajout ou oubli d'une machine, reconnexion Wi-Fi automatique du Pi (`wishai remote wifi`).
+- Les **Réglages** ont leur propre page, ouverte par le bouton en haut à droite.
+- Un appareil éteint est affiché « Éteint ou hors ligne ».
+- La langue se choisit à l'installation (relance l'installateur pour la changer ; `wishai lang` en ligne de commande). Les boutons **FR / EN** disparaissent.
+
 ### ⭐ À retenir
 
 - **Entraînement nettement plus rapide** : **+26 % à +112 %** selon la taille (`+38 %` sur `MINI` ~21 M, **2,1× plus rapide** sur `SMALL` ~7 M) et évaluations **2,3× plus rapides** sur RTX 3050 Ti (PyTorch 2.10), sans aucun changement de format de modèle (`modele.pt` 100 % rétrocompatible).
@@ -31,7 +41,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 - SFT : `zero_grad()` déplacé avant le forward (**-10 à -20 %** de pic VRAM), suppression du check `isfinite(perte)` redondant, petits datasets (< 50 Mo) gardés sur GPU, évaluation en flux et support `torch.compile` sous Linux+GPU.
 - **Mode Éco VRAM & pics mémoire maîtrisés** : *gradient checkpointing* (`WISHAI_ECO_VRAM=1`, jusqu'à **-42 %** de VRAM), chargement sur CPU (`assign=True`, fin des pics 2×–3× VRAM au chargement/changement d'IA et correction d'une fuite VRAM en SFT), cache BPE en `int16` + `mmap`, datasets SFT en `int16` (**-75 %** RAM) et `--no-cache-dir` sur `pip` (**2,5–7,5 Go** économisés à l'installation CLI).
 - Nettoyage : `src/nanogpt_bpe.py` renommé en `src/train.py`, `hashlib.file_digest` dans `estimation.py`, retrait des paquets inutilisés (`gputil`, `nvidia-ml-py`, `onnxscript`), optimisation LTO du binaire Tauri (`app/Cargo.toml`), et branchement unifié via `src/core/hardware.py` (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
-- **Support Linux & macOS Apple Silicon (bêta CLI-first)** : CLI `wishai` complet sans dépendance graphique (`doctor`, `info`, `export` GGUF/ONNX/Ollama, `chat` interactif en streaming + pipe `stdin`, `serve` headless, `pause`, `logs -f`, `completion bash|zsh`, `train --steps/--arch v2/--eco-vram/--no-compile/--device`), couleurs ANSI respectant `NO_COLOR`, `installer/install.sh` (`uv`, `TMPDIR` hors `tmpfs`, `--cli-only`, `--update`), `installer/build_unix.py`, intégration bureau optionnelle (`wishai-app`), et builds CI `ubuntu-22.04` + `macos-14`.
+- **Support Linux & macOS Apple Silicon (bêta CLI-first)** : CLI `wishai` complet sans dépendance graphique (`doctor`, `info`, `export` GGUF/ONNX/Ollama, `chat` interactif en streaming + pipe `stdin`, `serve` headless, `pause`, `logs -f`, `completion bash|zsh`, `train --steps/--arch v2/--eco-vram/--no-compile/--device`), couleurs ANSI respectant `NO_COLOR`, `installer/install.sh` (`uv`, `TMPDIR` hors `tmpfs`, `--cli-only`, `--update`), `installer/build_unix.py`, intégration bureau optionnelle (`wishai-app`), et builds CI `ubuntu-22.04` + `macos-15`.
 - **Architecture modèle v2 optionnelle (`WISHAI_ARCH=v2` / `--arch v2`)** : **GQA** natif (`enable_gqa=True`, -50 % cache KV), **Weight tying** (`tete_lm.weight = token_embedding.weight`), **QK-Norm** et suppression du buffer mort `masque_causal` — 100 % rétrocompatible avec tous les modèles v1.
 - Nouveaux tests unitaires dans `tests/test_hardware_optim.py`, `tests/test_v2_and_unix.py` et `tests/test_cli_complete.py`.
 

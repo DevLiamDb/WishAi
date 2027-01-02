@@ -268,7 +268,7 @@ ${FORMAT}`;
     if (vue === vueMachine) return;          // rien de neuf : le message affiché reste
     vueMachine = vue;
     avisOu.hidden = !m;
-    avisOu.textContent = !m ? '' : m.absente ? tr('Machine injoignable : impossible de savoir')
+    avisOu.textContent = !m ? '' : m.absente ? tr('Cet appareil est éteint ou hors ligne.')
       : m.carte === 'cpu' ? tr('Pas de carte graphique : l’entraînement utilise le processeur et la RAM, c’est beaucoup plus long.') : '';
     avisOu.hidden = !avisOu.textContent;
     resumer();
@@ -297,11 +297,11 @@ ${FORMAT}`;
     try {
       if (source === MES) await api('/api/app/dataset', { fichier: MES, contenu: JSON.stringify(prets(), null, 2) });
       const m = ailleurs(), demande = { base: base.nom, donnees: source, nom: nom.value.trim(), etapes: $('etapes').value, teinte };
-      if (m?.absente) throw new Error(tr('Machine injoignable : impossible de savoir'));
+      if (m?.absente) throw new Error(tr('Cet appareil est éteint ou hors ligne.'));
       if (m) {
         await api('/api/app/remote', { ...demande, cible: m.cible, action: 'sft' });
-        occupe = false;
-        dire(tr`Entraînement lancé sur ${m.cible}. Son état s’affiche en haut de l’accueil.`);
+        // Le même suivi que sur ce PC, avec le journal lu sur l'autre appareil
+        location.href = `../index.html#machine=${encodeURIComponent(m.cible)}`;
         return;
       }
       await api('/api/app/sft', demande);

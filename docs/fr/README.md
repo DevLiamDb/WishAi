@@ -76,7 +76,7 @@ Get-FileHash .\WishAI-Setup-*.exe -Algorithm SHA256
 
 Si elle correspond : **Informations complémentaires**, puis **Exécuter quand même**. Sinon, supprime le fichier.
 
-Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface est en français ou en anglais : l'installateur te le demande, et **FR / EN** en haut de l'accueil la change.
+Appuie ensuite sur **Nouvelle IA** pour créer ton premier modèle. L'interface est en français ou en anglais : l'installateur te le demande. Pour la changer ensuite, relance l'installateur.
 
 <div align="center">
 <img src="../../assets/images/French/screenshot_home.webp" srcset="../../assets/images/French/screenshot_home-800.webp 800w, ../../assets/images/French/screenshot_home.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="Accueil de WishAI : chaque IA dans un carré de couleur" />

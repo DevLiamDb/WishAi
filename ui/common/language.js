@@ -33,29 +33,3 @@ function traduirePage() {
 
 document.documentElement.lang = LANGUE;
 if (LANGUE !== 'fr') document.documentElement.style.visibility = 'hidden';   // pas d'éclair de français avant traduirePage()
-
-function brancherLangues() {
-  let box = document.getElementById('langues');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'langues';
-    box.className = 'langues';
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', 'Langue / Language');
-    box.innerHTML = '<button type="button" lang="fr" data-langue="fr" title="Français">FR</button><button type="button" lang="en" data-langue="en" title="English">EN</button>';
-    const hote = document.querySelector('.liens, .barre, header.app-bar, header, nav:not(#conv-list)') || document.body;
-    hote.appendChild(box);
-  }
-  for (const b of box.querySelectorAll('button')) {
-    b.setAttribute('aria-pressed', String(b.dataset.langue === LANGUE));
-    b.onclick = async () => {
-      if (b.dataset.langue === LANGUE) return;
-      try {
-        const r = await fetch('/api/app/lang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ langue: b.dataset.langue }) });
-        if (r.ok) location.reload();
-      } catch { /* serveur injoignable */ }
-    };
-  }
-}
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', brancherLangues);
-else brancherLangues();

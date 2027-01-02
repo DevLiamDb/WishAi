@@ -10,6 +10,16 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [1.7 — Unreleased]
 
+### 🍓 Raspberry Pi and other machines
+
+- WishAI runs on a **Raspberry Pi** (64-bit): ONNX chat without PyTorch, processor temperature, optional chat service, dedicated guide (`docs/RASPBERRY_PI.md`). `wishai install user@host` sends it there from your PC.
+- **Train and fine-tune on another machine** (Raspberry Pi or Mac) from the app or `wishai train/sft --on`, with a restricted SSH key. Finished models come back to the PC by themselves.
+- **Same training card** on the home screen for this PC and other devices, with the device name, and a follow page with curves, generated text and parameter count.
+- **My devices** page: this PC and your machines, specs, largest model each can train, texts, adding or forgetting a machine, and automatic Wi-Fi reconnection for the Pi (`wishai remote wifi`).
+- **Settings** have their own page, opened by the button at the top right.
+- A device that is off is shown as "Off or offline".
+- The language is chosen at installation (run the installer again to change it; `wishai lang` on the command line). The **FR / EN** buttons are gone.
+
 ### ⭐ Highlights
 
 - **Significantly faster training**: **+26% to +112%** faster depending on preset (`+38%` on `MINI` ~21M, **2.1× faster** on `SMALL` ~7M) and **2.3× faster** evaluations on an RTX 3050 Ti (PyTorch 2.10), while staying 100% compatible with existing `modele.pt` checkpoints.
@@ -27,7 +37,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - SFT: moved `zero_grad()` before forward (**-10% to -20%** peak VRAM), removed redundant `isfinite(perte)` sync, keep small datasets (< 50 MB) on GPU, streaming validation batches, and `torch.compile` support on Linux+GPU.
 - Low-VRAM mode (`WISHAI_ECO_VRAM=1`, up to **-42%** VRAM), CPU-staged loading (`assign=True`, eliminates 2×–3× VRAM spikes and fixes an SFT VRAM leak), `int16` + `mmap` BPE cache, `int16` SFT datasets (**-75%** RAM), and `--no-cache-dir` in `pip` (**2.5–7.5 GB** saved on CLI installs).
 - Cleanup: renamed `src/nanogpt_bpe.py` to `src/train.py`, `hashlib.file_digest` in `estimation.py`, removed unused packages (`gputil`, `nvidia-ml-py`, `onnxscript`), LTO size optimization for the Tauri binary (`app/Cargo.toml`), and unified hardware routing (`bench.py`, `require.py`, `presets.py`, `protection_runtime.py`, `chat_server.py`, `chat.py`, `cli.py`).
-- **Linux & macOS Apple Silicon CLI-first beta**: full zero-GUI-dependency `wishai` CLI (`doctor`, `info`, `export` GGUF/ONNX/Ollama, streaming interactive `chat` + `stdin` pipe, headless `serve`, `pause`, `logs -f`, `completion bash|zsh`, `train --steps/--arch v2/--eco-vram/--no-compile/--device`), `NO_COLOR`-aware terminal styling, `uv`-based `installer/install.sh` (off-`tmpfs` `TMPDIR`, `--cli-only`, `--update`), `installer/build_unix.py`, optional desktop GUI (`wishai-app`), and CI builds on `ubuntu-22.04` + `macos-14`.
+- **Linux & macOS Apple Silicon CLI-first beta**: full zero-GUI-dependency `wishai` CLI (`doctor`, `info`, `export` GGUF/ONNX/Ollama, streaming interactive `chat` + `stdin` pipe, headless `serve`, `pause`, `logs -f`, `completion bash|zsh`, `train --steps/--arch v2/--eco-vram/--no-compile/--device`), `NO_COLOR`-aware terminal styling, `uv`-based `installer/install.sh` (off-`tmpfs` `TMPDIR`, `--cli-only`, `--update`), `installer/build_unix.py`, optional desktop GUI (`wishai-app`), and CI builds on `ubuntu-22.04` + `macos-15`.
 - **Opt-in v2 model architecture (`WISHAI_ARCH=v2` / `--arch v2`)**: native **GQA** (`enable_gqa=True`, -50% KV cache), **weight tying** (`tete_lm.weight = token_embedding.weight`), **QK-Norm**, and no dead `masque_causal` buffer — 100% backward-compatible with all v1 models.
 - New unit tests in `tests/test_hardware_optim.py`, `tests/test_v2_and_unix.py`, and `tests/test_cli_complete.py`.
 

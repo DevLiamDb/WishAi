@@ -136,6 +136,8 @@ def etat(status):
              jetons={n: j for n in (os.listdir(gm.MODELES) if os.path.isdir(gm.MODELES) else [])
                      if (j := _marque(os.path.join(gm.MODELES, n)))},
              parametres=(journal.get("hyperparams") or {}).get("nb_params"),
+             eta=journal.get("eta_secondes"),
+             phrase=" ".join(str(((journal.get("steps") or [{}])[-1]).get("exemple") or "").split())[:120],
              reprenable=any(i["nom"] == d.get("modele") for i in gm.inacheves()),
              telechargement=_telechargement())
     return d

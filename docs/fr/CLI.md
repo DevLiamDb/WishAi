@@ -381,5 +381,6 @@ Regarde l'erreur avec `.\wishai.bat list`. Au-dessus de 4, l'IA débute encore :
 | `wishai remote resume\|fetch utilisateur@machine NOM` | reprendre un entraînement, ou recopier ici un modèle terminé |
 | `wishai remote find` | machines avec SSH sur ton réseau local |
 | `wishai remote add\|forget utilisateur@machine` | enregistrer ou oublier une machine |
+| `wishai remote wifi utilisateur@machine` | faire revenir seul le Pi sur le Wi-Fi (demande son mot de passe administrateur) |
 
 Voir [RASPBERRY_PI.md](RASPBERRY_PI.md).

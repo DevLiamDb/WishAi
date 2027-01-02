@@ -855,5 +855,12 @@
 "avec --on : laisser aussi le modèle sur la machine": "with --on: also keep the model on the machine",
 "download : taille en Mo": "download: size in MB",
 "Un envoi vers cette machine est déjà en cours.": "Something is already being sent to that machine.",
-"--arch, --eco-vram et --device ne sont pas disponibles avec --on.": "--arch, --eco-vram and --device are not available with --on."
+"--arch, --eco-vram et --device ne sont pas disponibles avec --on.": "--arch, --eco-vram and --device are not available with --on.",
+  "L'erreur ne baisse plus : l'IA n'apprend presque plus rien.": "The error is no longer going down: the AI is learning almost nothing new.",
+  "Appareil éteint ou hors ligne.": "Device off or offline.",
+  "éteint ou hors ligne": "off or offline",
+  "C'est réglé : la machine reviendra seule sur le Wi-Fi.": "Done: the machine will come back to Wi-Fi on its own.",
+  "Cette machine n'utilise pas NetworkManager : rien n'est changé.": "This machine does not use NetworkManager: nothing changed.",
+  "Cette machine n'est pas connectée en Wi-Fi : rien n'est changé.": "This machine is not connected over Wi-Fi: nothing changed.",
+  "Le réglage du Wi-Fi a échoué : rien n'est sûr d'être changé.": "Setting up Wi-Fi failed: the change may not have been made."
 }

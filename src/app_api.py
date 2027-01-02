@@ -753,6 +753,20 @@ def arriere_plan(_=None):
     return {"ok": True}
 
 
+def _plafond(ram_mo, carte_mo=None):
+    p = estimation.plafond(ram_mo, carte_mo)
+    return {**p, "taille": p["taille"] and language.traduire(p["taille"])}
+
+
+def ce_pc(_=None):
+    """Ce qu'est ce PC et le plus gros modèle qu'il peut entraîner."""
+    f = capteurs.fiche(ROOT)
+    gpu = vd.carte_graphique()
+    if gpu:
+        f["carte_go"] = round(gpu[0] / 1000, 1)
+    return {"fiche": f, "maxi": _plafond(f.get("ram_go", 0) * 1073.74, gpu[0] if gpu else None)}
+
+
 def machines_distantes(_=None):
     locaux = {m["nom"].lower() for m in gm.lister()}
     etats = [dict(e) for e in distant.suivi.lire()["machines"]]
@@ -769,6 +783,10 @@ def machines_distantes(_=None):
         e["a_recuperer"] += [n for n in a_moi_rates if n in (e.get("modeles") or []) and n not in e["a_recuperer"]]
         e["attendus"] = sorted(a_moi)
         e["echecs"] = [f"{n} : {language.traduire(distant.echecs[e['cible'], n])}" for n in a_moi_rates]
+        f = e.get("fiche") or {}
+        if f.get("ram_go") and f.get("carte") in ("cpu", "mps"):   # la mémoire d'une carte distante n'est pas connue
+            ram = f["ram_go"] * 1073.74
+            e["maxi"] = _plafond(ram, ram * 0.6 if f["carte"] == "mps" else None)
     return {"machines": etats}
 
 
@@ -861,18 +879,30 @@ def chercher_machines(_=None):
     return {"trouvees": distant.chercher()}
 
 
-def ajouter_machine(d):
-    """Ouvre une fenêtre où l'utilisateur tape le mot de passe de la machine : l'application ne le voit jamais."""
-    cible = str((d or {}).get("cible") or "").strip()
-    if not distant.cible_valide(cible):
-        raise ValueError("Destination attendue : utilisateur@machine")
+def _dans_une_fenetre(*args):
+    """Lance « wishai … » dans une fenêtre où l'utilisateur tape le mot de passe : l'application ne le voit jamais."""
     python = sys.executable.replace("pythonw.exe", "python.exe")
-    commande = [python, os.path.join(ROOT, "scripts", "cli.py"), "install", cible, "--follow"]
+    commande = [python, os.path.join(ROOT, "scripts", "cli.py"), *args]
     if os.name == "nt":
         attendre = "import subprocess, sys; subprocess.call(sys.argv[1:]); input(chr(10) + 'Entree / Enter')"
         subprocess.Popen([python, "-c", attendre, *commande], cwd=ROOT, creationflags=subprocess.CREATE_NEW_CONSOLE)
         return {"ok": True, "ouvert": True}
-    return {"ok": True, "ouvert": False, "commande": f"wishai install {cible} --follow"}
+    return {"ok": True, "ouvert": False, "commande": "wishai " + " ".join(args)}
+
+
+def ajouter_machine(d):
+    """Installe WishAI sur une machine du réseau."""
+    cible = str((d or {}).get("cible") or "").strip()
+    if not distant.cible_valide(cible):
+        raise ValueError("Destination attendue : utilisateur@machine")
+    return _dans_une_fenetre("install", cible, "--follow")
+
+
+def wifi_machine(d):
+    """Règle une machine enregistrée pour qu'elle revienne seule sur le Wi-Fi."""
+    cible = str((d or {}).get("cible") or "")
+    distant.machine(cible)
+    return _dans_une_fenetre("remote", "wifi", cible)
 
 
 def catalogue(_=None):
@@ -884,11 +914,11 @@ def catalogue(_=None):
                         if s["telechargeable"] and "/" not in s["nom"]]}      # le catalogue choisi, pas tout Hugging Face
 
 
-GET = {"/api/app/machines": machines_distantes, "/api/app/machines-find": chercher_machines,
+GET = {"/api/app/device": ce_pc, "/api/app/machines": machines_distantes, "/api/app/machines-find": chercher_machines,
        "/api/app/catalogue": catalogue, "/api/app/models": modeles, "/api/app/datasets": datasets, "/api/app/status": statut,
        "/api/app/options": options, "/api/app/texts": textes,
        "/api/app/sources": sources_info, "/api/app/settings": reglages_generaux}
-POST = {"/api/app/remote": agir_a_distance, "/api/app/machines-add": ajouter_machine, "/api/app/lang": language.choisir, "/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
+POST = {"/api/app/remote": agir_a_distance, "/api/app/machines-add": ajouter_machine, "/api/app/machines-wifi": wifi_machine, "/api/app/rename": renommer, "/api/app/delete": supprimer, "/api/app/dataset": enregistrer_dataset,
         "/api/app/sft": lancer_sft, "/api/app/first": premier_modele, "/api/app/stop": arreter,
         "/api/app/continue": continuer, "/api/app/keep": garder_etat,
         "/api/app/pause": pause, "/api/app/estimate": estimer, "/api/app/text-delete": supprimer_texte, "/api/app/resume": reprendre,

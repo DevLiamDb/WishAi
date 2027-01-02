@@ -27,10 +27,8 @@
         <a class="home-link" href="library/library.html">Données</a>
         <a class="home-link" href="finetune/index.html">Affiner</a>
         <button type="button" class="home-link" id="open-dash">Entraînement</button>
-        <button type="button" class="home-link" id="open-reglages" aria-expanded="false" aria-controls="reglages">Réglages</button>
-        <div class="langues" id="langues" role="group" aria-label="Langue / Language">
-          <button type="button" lang="fr" data-langue="fr" title="Français">FR</button><button type="button" lang="en" data-langue="en" title="English">EN</button>
-        </div>
+        <a class="home-link" href="devices/index.html">Appareils</a>
+        <a class="home-reglages" href="settings/index.html" title="Réglages" aria-label="Réglages"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></a>
       </nav>
     </header>
     <div class="home-head">
@@ -40,11 +38,11 @@
       </div>
       <button type="button" class="pill primary" id="new-ai" aria-expanded="false" hidden>Nouvelle IA</button>
     </div>
-    <div id="machines" hidden aria-live="polite"></div>
     <div id="restes" aria-live="polite"></div>
-    <div id="reglages" hidden></div>
     <p id="models-msg" class="helper" role="status"></p>
     <div id="creation" aria-live="polite"></div>
+    <div id="machines-cours" aria-live="polite"></div>
+    <p id="machines-avis" class="helper" hidden><span></span> <a href="devices/index.html">Voir mes appareils</a></p>
     <div id="models"></div>
   </div>
 </div>
@@ -376,7 +374,6 @@
 <script src="common/common.js"></script>
 <script src="common/machine-choice.js"></script>
 <script src="home/models.js"></script>
-<script src="home/settings.js"></script>
 <script src="home/dashboard.js"></script>
 <script src="home/machines.js"></script>
 </body>

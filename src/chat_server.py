@@ -355,13 +355,6 @@ class ChatHandler(SimpleHTTPRequestHandler):
             self._json({"error": "JSON attendu"}, 415); return
         p = urlparse(self.path).path.rstrip("/")
 
-        if p == "/api/app/lang":
-            try:
-                self._json(language.choisir(payload))
-            except ValueError as e:
-                self._json({"error": str(e)}, 400)
-            return
-
         if entrainement_en_cours():
             self._json({"error": language.traduire("Un entraînement est en cours. Attends la fin ou arrête-le.")}, 409); return
 

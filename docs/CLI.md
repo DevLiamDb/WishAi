@@ -381,5 +381,6 @@ Look at the error with `.\wishai.bat list`. Above 4, the AI is still a beginner:
 | `wishai remote resume\|fetch user@host NAME` | resume a training, or copy a finished model here |
 | `wishai remote find` | machines with SSH on your local network |
 | `wishai remote add\|forget user@host` | register or forget a machine |
+| `wishai remote wifi user@host` | make a Pi reconnect to Wi-Fi on its own (asks its administrator password) |
 
 See [RASPBERRY_PI.md](RASPBERRY_PI.md).

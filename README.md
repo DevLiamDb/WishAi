@@ -76,7 +76,7 @@ Get-FileHash .\WishAI-Setup-*.exe -Algorithm SHA256
 
 If it matches: **More info**, then **Run anyway**. If not, delete the file.
 
-Then press **New AI** to create your first model. The interface is in English or French: the installer asks you, and **FR / EN** at the top of the home screen changes it.
+Then press **New AI** to create your first model. The interface is in English or French: the installer asks you. To change it later, run the installer again.
 
 <div align="center">
 <img src="assets/images/English/screenshot_home.webp" srcset="assets/images/English/screenshot_home-800.webp 800w, assets/images/English/screenshot_home.webp 1400w" sizes="(max-width: 800px) 100vw, 800px" width="1400" height="903" alt="WishAI home screen: every AI in a coloured square" />
